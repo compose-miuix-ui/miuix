@@ -14,6 +14,11 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Miuix"
         tools:ignore="UnusedAttribute">
+        <!-- Miuix handles both themes; retain its colors on OriginOS. -->
+        <meta-data
+            android:name="android.vivo_nightmode_support"
+            android:value="false" />
+
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|mnc|colorMode|density|fontScale|fontWeightAdjustment|keyboard|layoutDirection|locale|mcc|navigation|smallestScreenSize|touchscreen|uiMode"

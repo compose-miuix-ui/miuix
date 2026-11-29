@@ -3,6 +3,7 @@
 
 package top.yukonga.miuix.kmp.utils
 
+import androidx.annotation.RestrictTo
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.window.DialogProperties
@@ -52,3 +53,9 @@ expect fun RemovePlatformDialogDefaultEffects()
  * See: https://issuetracker.google.com/issues/433382598
  */
 expect val hasFocusReassignBug: Boolean
+
+/**
+ * Whether OEM forced dark rendering replaces color filters applied directly to icon paths.
+ */
+@get:RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+expect val hasPathColorFilterBug: Boolean

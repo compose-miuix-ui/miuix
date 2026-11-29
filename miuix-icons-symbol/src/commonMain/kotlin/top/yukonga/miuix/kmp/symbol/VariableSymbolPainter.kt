@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.utils.hasPathColorFilterBug
 
 /**
  * A [Painter] that renders a [VariableSymbol] at any continuous `wght` coordinate (`150f..700f`).
@@ -54,6 +55,8 @@ class VariableSymbolPainter(
     }
 
     override fun applyColorFilter(colorFilter: ColorFilter?): Boolean {
+        // Let Painter composite the tint in a layer where OriginOS cannot replace the path filter.
+        if (hasPathColorFilterBug) return false
         this.colorFilter = colorFilter
         return true
     }

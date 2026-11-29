@@ -12,6 +12,8 @@ import androidx.compose.ui.window.DialogProperties
 
 actual val hasFocusReassignBug: Boolean = false
 
+actual val hasPathColorFilterBug: Boolean = false
+
 @Composable
 actual fun getRoundedCorner(): Dp = 0.dp
 
