@@ -6,6 +6,7 @@ package top.yukonga.miuix.kmp.material
 import android.annotation.SuppressLint
 import android.os.Build
 import androidx.annotation.ChecksSdkIntAtLeast
+import androidx.annotation.Keep
 import androidx.annotation.RequiresApi
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shader
@@ -23,7 +24,9 @@ actual fun isRuntimeShaderSupported(): Boolean = Build.VERSION.SDK_INT >= Build.
  * @param shaderString The AGSL shader source to compile.
  */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-actual fun RuntimeShader(@Language("AGSL") shaderString: String): RuntimeShader = AndroidRuntimeShader(android.graphics.RuntimeShader(shaderString))
+actual fun RuntimeShader(@Language("AGSL") shaderString: String): RuntimeShader = AndroidRuntimeShader(
+    if (Build.MANUFACTURER.equals("vivo", ignoreCase = true)) VivoRuntimeShader(shaderString) else android.graphics.RuntimeShader(shaderString),
+)
 
 actual fun RuntimeShader.asComposeShader(): Shader = asAndroidRuntimeShader()
 
@@ -34,6 +37,18 @@ actual fun isRuntimeShaderBrushImmutable(): Boolean = false
 
 /** Returns the underlying [android.graphics.RuntimeShader] for interop with native render-effect APIs. */
 fun RuntimeShader.asAndroidRuntimeShader(): android.graphics.RuntimeShader = (this as AndroidRuntimeShader).shader
+
+@Keep
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+private class VivoRuntimeShader(shaderString: String) : android.graphics.RuntimeShader(shaderString) {
+
+    // OriginOS copies shaders during forced dark rendering, but its base copy loses the runtime
+    // program. These OEM methods are absent from the SDK; keep their exact Shader return type.
+    fun copyShader(): android.graphics.Shader = this
+
+    @Suppress("UNUSED_PARAMETER")
+    fun copyShader(isText: Boolean): android.graphics.Shader = this
+}
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private class AndroidRuntimeShader(val shader: android.graphics.RuntimeShader) : RuntimeShader {

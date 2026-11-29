@@ -205,6 +205,20 @@ fun MyApp() {
 }
 ```
 
+### OriginOS 深色模式适配
+
+OriginOS 可能会在深色模式下对系统应用进行额外的颜色转换，导致配色与所选 Miuix 主题不一致。
+
+如果系统应用已提供浅色和深色主题，可在 `AndroidManifest.xml` 的 `<application>` 中添加以下配置，禁用该颜色转换：
+
+```xml
+<meta-data
+    android:name="android.vivo_nightmode_support"
+    android:value="false" />
+```
+
+`ColorSchemeMode.System` 仍会跟随系统深色模式。
+
 ## 屏幕缺口适配 (`ProvideDisplayCutoutFix`)
 
 Miuix 在 `MiuixTheme` 根组合项中默认集成了 `ProvideDisplayCutoutFix`。

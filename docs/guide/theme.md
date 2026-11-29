@@ -204,6 +204,21 @@ fun MyApp() {
         // Application content
     }
 }
+```
+
+### OriginOS Dark Mode Adaptation
+
+OriginOS may apply additional color conversion to system apps in dark mode, causing their colors to differ from the selected Miuix theme.
+
+If your system app provides both light and dark themes, add the following metadata to `<application>` in `AndroidManifest.xml` to disable this conversion:
+
+```xml
+<meta-data
+    android:name="android.vivo_nightmode_support"
+    android:value="false" />
+```
+
+`ColorSchemeMode.System` still follows the system's dark mode.
 
 ## Display Cutout Adaptation (`ProvideDisplayCutoutFix`)
 
@@ -231,5 +246,4 @@ CompositionLocalProvider(LocalDisplayCutoutFixEnabled provides false) {
         // Content with automatic cutout fix disabled
     }
 }
-```
 ```
