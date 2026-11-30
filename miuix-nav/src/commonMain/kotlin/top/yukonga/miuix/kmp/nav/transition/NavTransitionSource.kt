@@ -9,6 +9,8 @@ import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -54,6 +56,8 @@ import top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled
 
 internal enum class NavSourceDrawing { InPlace, Handoff, Covered }
 
+private val DefaultSourceCorners = NavTransitionCorners()
+
 /** A retained Compose drawing whose layer can outlive the source node during an exit. */
 @Stable
 internal class NavTransitionSource(internal val graphicsContext: GraphicsContext) {
@@ -62,6 +66,19 @@ internal class NavTransitionSource(internal val graphicsContext: GraphicsContext
     internal var coordinates: LayoutCoordinates? by mutableStateOf(null)
         private set
     internal var shape: Shape? by mutableStateOf(null)
+    private var containerColorBits by mutableLongStateOf(Color.Unspecified.value.toLong())
+    internal var containerColor: Color
+        get() = Color(containerColorBits.toULong())
+        set(value) {
+            containerColorBits = value.value.toLong()
+        }
+    private var cornerRadiusDp by mutableFloatStateOf(16f)
+    internal var cornerRadius: Dp
+        get() = cornerRadiusDp.dp
+        set(value) {
+            cornerRadiusDp = value.value
+        }
+    internal var corners by mutableStateOf(DefaultSourceCorners)
     internal var squircleEnabled by mutableStateOf(false)
     internal var density: Density by mutableStateOf(Density(1f))
     internal var layoutDirection by mutableStateOf(LayoutDirection.Ltr)
@@ -110,11 +127,13 @@ internal class NavTransitionSource(internal val graphicsContext: GraphicsContext
 
     internal fun draw(scope: ContentDrawScope) {
         var handoff = false
-        for (owner in drawingOwners.values) {
-            when (owner.value) {
-                NavSourceDrawing.Covered -> return
-                NavSourceDrawing.Handoff -> handoff = true
-                NavSourceDrawing.InPlace -> Unit
+        if (drawingOwners.isNotEmpty()) {
+            for (owner in drawingOwners.values) {
+                when (owner.value) {
+                    NavSourceDrawing.Covered -> return
+                    NavSourceDrawing.Handoff -> handoff = true
+                    NavSourceDrawing.InPlace -> Unit
+                }
             }
         }
         if (pendingCapture || pressed || handoff) {
@@ -128,7 +147,7 @@ internal class NavTransitionSource(internal val graphicsContext: GraphicsContext
         }
     }
 
-    internal fun containsVisiblePoint(host: LayoutCoordinates, positionInWindow: Offset, corners: NavTransitionCorners): Boolean {
+    internal fun containsVisiblePoint(host: LayoutCoordinates, positionInWindow: Offset): Boolean {
         val coordinates = coordinates?.takeIf { it.isAttached } ?: return false
         val visible = host.navVisibleBoundsOf(coordinates) ?: return false
         if (!visible.contains(host.windowToLocal(positionInWindow))) return false
@@ -165,13 +184,15 @@ internal class NavTransitionSource(internal val graphicsContext: GraphicsContext
     }
 
     /** Validate geometry before retaining any drawing resources. */
-    internal fun capture(cornerRadius: Dp, containerColor: Color, corners: NavTransitionCorners): NavTransitionAnchor? {
+    internal fun capture(): NavTransitionAnchor? {
         val coordinates = coordinates?.takeIf { it.isAttached } ?: return null
         val bounds = currentBounds ?: return null
         val size = Size(coordinates.size.width.toFloat(), coordinates.size.height.toFloat())
-        val sourceShape = sourceShape(corners)
+        val currentCorners = corners
+        val currentRadius = cornerRadius
+        val sourceShape = sourceShape(currentCorners)
         if (!outline.update(sourceShape, size, layoutDirection, density)) return null
-        return NavTransitionAnchor(bounds, cornerRadius, containerColor, corners, sourceShape).also {
+        return NavTransitionAnchor(bounds, currentRadius, containerColor, currentCorners, sourceShape).also {
             it.source = this
             it.retain()
         }
@@ -214,10 +235,7 @@ private data class NavTransitionSourceElement(
 ) : ModifierNodeElement<NavTransitionSourceNode>() {
     override fun create() = NavTransitionSourceNode(this)
 
-    override fun update(node: NavTransitionSourceNode) {
-        node.element = this
-        node.refresh()
-    }
+    override fun update(node: NavTransitionSourceNode) = node.update(this)
 
     override fun InspectorInfo.inspectableProperties() {
         name = "navTransitionSource"
@@ -238,6 +256,16 @@ private class NavTransitionSourceNode(var element: NavTransitionSourceElement) :
     override fun onReset() = clearRecording()
 
     override fun onDetach() = clearRecording()
+
+    fun update(newElement: NavTransitionSourceElement) {
+        val bindingChanged = element.route != newElement.route || element.sourceKey != newElement.sourceKey
+        element = newElement
+        if (bindingChanged) {
+            refresh()
+        } else {
+            recording?.update(newElement)
+        }
+    }
 
     fun refresh() {
         if (!isAttached) return
@@ -308,15 +336,14 @@ private class NavSourceRecordingNode(
     fun matches(state: NavExpansionState, origin: NavKey, route: NavKey, sourceKey: String?, context: GraphicsContext): Boolean = this.state === state && this.origin == origin && this.route == route && this.sourceKey == sourceKey && source.graphicsContext === context
 
     fun update(element: NavTransitionSourceElement) {
-        if (::binding.isInitialized) {
-            binding.cornerRadius = element.cornerRadius
-            binding.containerColor = element.containerColor
-            binding.corners = element.corners
-        } else {
-            binding = NavExpansionBinding(origin, route, source, element.cornerRadius, element.containerColor, element.corners, sourceKey)
+        source.cornerRadius = element.cornerRadius
+        source.containerColor = element.containerColor
+        source.corners = element.corners
+        source.shape = element.shape
+        if (!::binding.isInitialized) {
+            binding = NavExpansionBinding(origin, route, source, sourceKey)
             state.bind(binding)
         }
-        source.shape = element.shape
     }
 
     override fun onGloballyPositioned(coordinates: LayoutCoordinates) {

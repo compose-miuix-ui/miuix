@@ -28,7 +28,12 @@ data class NavTransitionCorners(
     val bottomLeft: Dp = topLeft,
 ) {
     init {
-        require(listOf(topLeft, topRight, bottomRight, bottomLeft).all { it.value.isFinite() && it >= 0.dp }) {
+        require(
+            topLeft.value.isFinite() && topLeft >= 0.dp &&
+                topRight.value.isFinite() && topRight >= 0.dp &&
+                bottomRight.value.isFinite() && bottomRight >= 0.dp &&
+                bottomLeft.value.isFinite() && bottomLeft >= 0.dp,
+        ) {
             "Source corner radii must be finite and non-negative"
         }
     }
@@ -42,9 +47,9 @@ data class NavTransitionCorners(
 @Stable
 internal class NavTransitionAnchor(
     val bounds: Rect,
-    val cornerRadius: Dp = 16.dp,
-    val containerColor: Color = Color.Unspecified,
-    val corners: NavTransitionCorners = NavTransitionCorners(cornerRadius),
+    private val initialCornerRadius: Dp = 16.dp,
+    private val initialContainerColor: Color = Color.Unspecified,
+    private val initialCorners: NavTransitionCorners = NavTransitionCorners(initialCornerRadius),
     val shape: Shape? = null,
 ) {
     internal var source: NavTransitionSource? by mutableStateOf(null)
@@ -54,8 +59,17 @@ internal class NavTransitionAnchor(
     internal var openingShape: Shape? by mutableStateOf(shape)
     private var retained = false
 
+    val cornerRadius: Dp
+        get() = source?.cornerRadius?.takeIf { it.value.isFinite() && it >= 0.dp } ?: initialCornerRadius
+
+    val containerColor: Color
+        get() = source?.containerColor ?: initialContainerColor
+
+    val corners: NavTransitionCorners
+        get() = source?.corners ?: initialCorners
+
     init {
-        require(cornerRadius.value.isFinite() && cornerRadius >= 0.dp)
+        require(initialCornerRadius.value.isFinite() && initialCornerRadius >= 0.dp)
     }
 
     internal fun retain() {

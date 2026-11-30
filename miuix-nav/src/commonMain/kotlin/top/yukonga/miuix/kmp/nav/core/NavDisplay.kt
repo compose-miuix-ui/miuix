@@ -1035,10 +1035,12 @@ private fun NavEntryHost(
         }
         LaunchedEffect(renderer) { renderer.trackLifetime() }
     }
-    val renderingModifier = if (renderer == null) {
-        Modifier
-    } else {
-        Modifier.drawWithContent { renderer.drawContent(this) }.graphicsLayer { with(renderer) { transformPage() } }
+    val renderingModifier = remember(renderer) {
+        if (renderer == null) {
+            Modifier
+        } else {
+            Modifier.drawWithContent { renderer.drawContent(this) }.graphicsLayer { with(renderer) { transformPage() } }
+        }
     }
 
     val clipModifier = if ((depthBuckets and DEPTH_BUCKET_CLIP_CORNERS) != 0 && !activeTransition.handlesCornerClip(transitionScope)) {

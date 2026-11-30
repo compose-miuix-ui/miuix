@@ -759,4 +759,128 @@ class NavExpandRenderingTest {
         waitForIdle()
         assertEquals(ExpandRoot, stack.last())
     }
+
+    @Test
+    fun returningExpansionUsesUpdatedSourceContainerColorAfterThemeSwitch() = runComposeUiTest {
+        val darkSurface = Color(0xFF000000)
+        val darkCard = Color(0xFF1F1F1F)
+        val lightSurface = Color(0xFFF7F7F7)
+        val lightCard = Color(0xFFFFFFFF)
+        val isDark = mutableStateOf(true)
+        val stack = navBackStackOf(ExpandRoot)
+        val detail = ExpandDetail(1)
+        var expansion: NavExpansionState? = null
+        var detailScope: LiveNavTransitionScope? = null
+        setContent {
+            val surface = if (isDark.value) darkSurface else lightSurface
+            val card = if (isDark.value) darkCard else lightCard
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                NavDisplay(
+                    stack,
+                    modifier = Modifier.size(320.dp),
+                    effects = NavDisplayEffects(
+                        enableCornerClip = false,
+                        dimAmount = 0f,
+                        backdropColor = surface,
+                    ),
+                    transition = NavTransitions.Expansion,
+                ) {
+                    entry<ExpandRoot> {
+                        expansion = LocalNavExpansionState.current
+                        Box(Modifier.fillMaxSize().background(surface)) {
+                            // Mirror CardSegment + ArrowPreference: background sits outside navTransitionSource.
+                            Box(Modifier.padding(16.dp).size(120.dp, 64.dp).background(card)) {
+                                Box(
+                                    Modifier.fillMaxSize().testTag("theme-source")
+                                        .navTransitionSource(detail, containerColor = card, sourceKey = "theme")
+                                        .clickable { stack.add(detail) },
+                                )
+                            }
+                        }
+                    }
+                    entry<ExpandDetail> {
+                        detailScope = LocalNavTransitionScope.current as LiveNavTransitionScope
+                        Box(Modifier.fillMaxSize().background(surface))
+                    }
+                }
+            }
+        }
+        onNodeWithTag("theme-source").performTouchInput { click() }
+        waitForIdle()
+        val anchor = assertNotNull(assertNotNull(expansion).anchorState(detail).value)
+        assertEquals(darkCard, anchor.containerColor)
+
+        runOnIdle { isDark.value = false }
+        waitForIdle()
+        assertEquals(lightCard, anchor.containerColor)
+
+        mainClock.autoAdvance = false
+        runOnIdle { stack.removeLastOrNull() }
+        mainClock.advanceTimeUntil(800) { assertNotNull(detailScope).relativeDepth <= -0.82f }
+        waitForIdle()
+        runOnIdle {
+            val d = assertNotNull(detailScope).relativeDepth
+            assertTrue(d < -0.76f && d > -1f, "expected handoff frame before landing, got d=$d")
+        }
+        val pixels = onRoot().captureToImage().toPixelMap()
+        val sample = pixels[76, 48]
+        assertTrue(sample.red > 0.9f && sample.green > 0.9f && sample.blue > 0.9f, "expected updated light container color, got $sample")
+
+        mainClock.autoAdvance = true
+        waitForIdle()
+        assertEquals(listOf<NavKey>(ExpandRoot), stack.toList())
+    }
+
+    @Test
+    fun reconnectedCulledSourceUpdatesContainerColorAfterThemeSwitch() = runComposeUiTest {
+        val darkCard = Color(0xFF1F1F1F)
+        val lightCard = Color(0xFFFFFFFF)
+        val isDark = mutableStateOf(true)
+        val middle = ExpandDetail(1)
+        val top = ExpandDetail(2)
+        val stack = navBackStackOf(ExpandRoot)
+        var expansion: NavExpansionState? = null
+        setContent {
+            val card = if (isDark.value) darkCard else lightCard
+            NavDisplay(stack, effects = NavDisplayEffects.None, transition = NavTransitions.expansion(Color.Blue)) {
+                entry<ExpandRoot> {
+                    expansion = LocalNavExpansionState.current
+                    Box(
+                        Modifier.size(80.dp).testTag("culled-source")
+                            .navTransitionSource(middle, containerColor = card, sourceKey = "culled")
+                            .background(card)
+                            .clickable { stack.add(middle) },
+                    )
+                }
+                entry<ExpandDetail> { route ->
+                    Box(Modifier.fillMaxSize().background(Color.Blue)) {
+                        if (route == middle) {
+                            Box(
+                                Modifier.size(80.dp)
+                                    .navTransitionSource(top, containerColor = card, sourceKey = "toTop")
+                                    .background(card),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        onNodeWithTag("culled-source").performTouchInput { click() }
+        waitForIdle()
+        val state = assertNotNull(expansion)
+        val middleAnchor = assertNotNull(state.anchorState(middle).value)
+        assertEquals(darkCard, middleAnchor.containerColor)
+
+        runOnIdle { stack.add(top) }
+        waitForIdle()
+        assertFalse(assertNotNull(middleAnchor.source).hasLivePlacement)
+
+        runOnIdle {
+            isDark.value = false
+            stack.removeLastOrNull()
+        }
+        waitForIdle()
+        assertTrue(assertNotNull(middleAnchor.source).hasLivePlacement)
+        assertEquals(lightCard, middleAnchor.containerColor)
+    }
 }

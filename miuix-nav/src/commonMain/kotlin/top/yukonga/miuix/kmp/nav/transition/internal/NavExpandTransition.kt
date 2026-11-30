@@ -16,7 +16,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import top.yukonga.miuix.kmp.nav.core.LiveNavTransitionScope
 import top.yukonga.miuix.kmp.nav.runtime.NavDriverSpec
@@ -24,7 +23,6 @@ import top.yukonga.miuix.kmp.nav.transition.NavMotion
 import top.yukonga.miuix.kmp.nav.transition.NavTransition
 import top.yukonga.miuix.kmp.nav.transition.NavTransitionAnchor
 import top.yukonga.miuix.kmp.nav.transition.NavTransitionScope
-import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -81,7 +79,7 @@ internal class NavExpandTransition(
     override fun Modifier.transformEntry(scope: NavTransitionScope): Modifier {
         val live = scope as? LiveNavTransitionScope
         val squircleEnabled = live?.squircleEnabled == true
-        val outlineMorph = lazy(LazyThreadSafetyMode.NONE) { live?.expansionOutline ?: NavOutlineMorph() }
+        var fallbackMorph: NavOutlineMorph? = null
         return graphicsLayer {
             val d = scope.relativeDepth
             if (d > 0f || scope.layoutSize.width <= 0 || scope.layoutSize.height <= 0) return@graphicsLayer
@@ -103,7 +101,7 @@ internal class NavExpandTransition(
             val source = anchor(scope)
             val sourceBounds = frame.sourceBounds?.takeIf { frame.hasSource }
             shape = NavExpandShape(
-                morph = outlineMorph.value,
+                morph = live?.expansionOutline ?: (fallbackMorph ?: NavOutlineMorph().also { fallbackMorph = it }),
                 frame = frame,
                 sourceShape = source?.shapeFor(scope, squircleEnabled),
                 sourceSize = source?.source?.size ?: sourceBounds?.size ?: frame.origin.size,

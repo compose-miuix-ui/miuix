@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -20,7 +21,9 @@ import top.yukonga.miuix.kmp.nav.transition.NavTransition
 import top.yukonga.miuix.kmp.nav.transition.NavTransitionScope
 import top.yukonga.miuix.kmp.nav.transition.NavTransitions
 import top.yukonga.miuix.kmp.nav.transition.internal.LocalNavExpansionState
+import top.yukonga.miuix.kmp.nav.transition.internal.NavExpansionPreset
 import top.yukonga.miuix.kmp.nav.transition.internal.NavExpansionState
+import top.yukonga.miuix.kmp.nav.transition.internal.NavTransitionHostContext
 import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -151,6 +154,84 @@ class NavDisplayRecompositionTest {
                 "(composition delta = $hostDelta across $drawDelta drawn frames)",
         )
     }
+
+    @Test
+    fun updatingExpansionSourceContainerColorDoesNotInvalidateCompositionWhenOpacityIsUnchanged() = runComposeUiTest {
+        val stack = navBackStackOf(HomeRoute)
+        val sourceColor = mutableStateOf(Color.Red)
+        var homeCompositions = 0
+        var detailCompositions = 0
+        var transitionEvaluations = 0
+        var expansionState: NavExpansionState? = null
+        val hostContext = NavTransitionHostContext(
+            expansion = NavExpansionState(stack) { true },
+            currentEffects = { NavDisplayEffects.None },
+        )
+        val boundTransition = NavExpansionPreset(
+            containerColor = Color.Unspecified,
+            cornerRadius = 28.dp,
+            motion = NavTransitions.Expansion.motion,
+        ).bind(hostContext, DetailRoute)
+        setContent {
+            NavDisplay(
+                stack,
+                transition = NavTransitions.Expansion,
+                effects = NavDisplayEffects(enableCornerClip = false, dimAmount = 0f, backdropColor = Color.Black),
+            ) {
+                entry<HomeRoute> {
+                    expansionState = LocalNavExpansionState.current
+                    SideEffect { homeCompositions++ }
+                    Box(Modifier.fillMaxSize()) {
+                        ColorUpdatingSource { sourceColor.value }
+                    }
+                }
+                entry<DetailRoute> {
+                    SideEffect { detailCompositions++ }
+                    Box(Modifier.fillMaxSize().background(Color.Black))
+                }
+            }
+            val scope = object : NavTransitionScope {
+                override val relativeDepth: Float = 0f
+                override val role = top.yukonga.miuix.kmp.nav.transition.NavRole.Top
+                override val change = top.yukonga.miuix.kmp.nav.runtime.NavChange.None
+                override val gesture = null
+                override val layoutSize = androidx.compose.ui.unit.IntSize(320, 320)
+                override val layoutDirection = androidx.compose.ui.unit.LayoutDirection.Ltr
+                override val density = androidx.compose.ui.unit.Density(1f)
+            }
+            val modifier = with(boundTransition) {
+                transitionEvaluations++
+                Modifier.transformEntry(scope)
+            }
+            Box(modifier)
+        }
+        waitForIdle()
+        runOnIdle { stack.add(DetailRoute) }
+        waitForIdle()
+        val anchor = assertNotNull(assertNotNull(expansionState).anchorState(DetailRoute).value)
+        val liveSource = assertNotNull(anchor.source)
+        runOnIdle { hostContext.expansion.anchorState(DetailRoute).value = anchor }
+        waitForIdle()
+
+        val homeBaseline = homeCompositions
+        val detailBaseline = detailCompositions
+        val transitionBaseline = transitionEvaluations
+
+        for (color in listOf(Color.Green, Color.Blue, Color.Yellow, Color.White, Color.DarkGray)) {
+            runOnIdle { sourceColor.value = color }
+            waitForIdle()
+            assertEquals(color, liveSource.containerColor)
+            assertEquals(color, anchor.containerColor)
+        }
+
+        assertEquals(homeBaseline, homeCompositions, "updating source containerColor must not recompose HomeRoute")
+        assertEquals(detailBaseline, detailCompositions, "updating source containerColor must not recompose DetailRoute")
+        assertEquals(
+            transitionBaseline,
+            transitionEvaluations,
+            "updating source containerColor between opaque colors must not invalidate NavExpansionTransition composition readers",
+        )
+    }
 }
 
 @Composable
@@ -169,4 +250,14 @@ private fun SourceParent(onComposed: () -> Unit, onSourceComposed: () -> Unit, u
 private fun CountedSource(onComposed: () -> Unit, modifier: Modifier = Modifier) {
     SideEffect { onComposed() }
     Box(modifier.background(Color.Green))
+}
+
+@Composable
+private fun ColorUpdatingSource(color: () -> Color) {
+    val current = color()
+    Box(
+        Modifier.size(64.dp)
+            .navTransitionSource(DetailRoute, containerColor = current)
+            .background(current),
+    )
 }

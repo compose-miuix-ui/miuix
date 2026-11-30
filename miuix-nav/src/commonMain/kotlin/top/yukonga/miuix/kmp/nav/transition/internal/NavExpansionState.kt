@@ -7,13 +7,10 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.unit.Dp
 import top.yukonga.miuix.kmp.nav.core.NavBackStack
 import top.yukonga.miuix.kmp.nav.core.NavKey
 import top.yukonga.miuix.kmp.nav.transition.NavTransitionAnchor
-import top.yukonga.miuix.kmp.nav.transition.NavTransitionCorners
 import top.yukonga.miuix.kmp.nav.transition.NavTransitionSource
 
 internal val LocalNavExpansionState = staticCompositionLocalOf<NavExpansionState?> { null }
@@ -103,9 +100,9 @@ internal class NavExpansionState(private val backStack: NavBackStack, private va
         val origin = originStack.lastOrNull() ?: return null
         if (key in originStack) return null
         val binding = bindings.firstOrNull { it.source === source && it.origin == origin && it.destination == key } ?: return null
-        if (!source.containsVisiblePoint(host, positionInWindow, binding.corners)) return null
+        if (!source.containsVisiblePoint(host, positionInWindow)) return null
         return reopen@{ releaseInWindow ->
-            if (binding !in bindings || backStack.toList() != originStack || !source.containsVisiblePoint(host, releaseInWindow, binding.corners)) {
+            if (binding !in bindings || backStack.toList() != originStack || !source.containsVisiblePoint(host, releaseInWindow)) {
                 return@reopen
             }
             // A valid press can outlive the exiting entry and its retained drawing.
@@ -131,12 +128,9 @@ internal class NavExpansionBinding(
     val origin: NavKey,
     val destination: NavKey,
     val source: NavTransitionSource,
-    var cornerRadius: Dp,
-    var containerColor: Color,
-    var corners: NavTransitionCorners,
     val sourceKey: String? = null,
 ) {
-    fun captureAnchor(): NavTransitionAnchor? = source.capture(cornerRadius, containerColor, corners)?.also {
+    fun captureAnchor(): NavTransitionAnchor? = source.capture()?.also {
         it.sourceOrigin = origin
         it.sourceKey = sourceKey
     }

@@ -5,6 +5,9 @@ package top.yukonga.miuix.kmp.nav.transition.internal
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -58,21 +61,21 @@ private class NavExpansionTransition(
     NavTransitionReentry {
     // The upper page also governs the covered layer: resolve against its owner, not the
     // scope's entryKey, which belongs to whichever layer is currently being transformed.
-    private fun transition(): NavTransition {
-        val source = anchor?.value ?: return NavTransitions.MiuixDefault
-        return if (navExpansionContainerColor(containerColor(), source.containerColor).isSpecified) delegate else NavTransitions.MiuixDefault
+    private val activeTransition by derivedStateOf(referentialEqualityPolicy()) {
+        val source = anchor?.value ?: return@derivedStateOf NavTransitions.MiuixDefault
+        if (navExpansionContainerColor(containerColor(), source.containerColor).isSpecified) delegate else NavTransitions.MiuixDefault
     }
 
-    override fun Modifier.transformEntry(scope: NavTransitionScope): Modifier = with(transition()) { transformEntry(scope) }
+    override fun Modifier.transformEntry(scope: NavTransitionScope): Modifier = with(activeTransition) { transformEntry(scope) }
 
-    override fun Modifier.transformContent(scope: NavTransitionScope): Modifier = with(transition()) { transformContent(scope) }
+    override fun Modifier.transformContent(scope: NavTransitionScope): Modifier = with(activeTransition) { transformContent(scope) }
 
-    override fun handlesCornerClip(scope: NavTransitionScope): Boolean = transition().handlesCornerClip(scope)
+    override fun handlesCornerClip(scope: NavTransitionScope): Boolean = activeTransition.handlesCornerClip(scope)
 
-    override fun scrimFraction(scope: NavTransitionScope): Float = transition().scrimFraction(scope)
+    override fun scrimFraction(scope: NavTransitionScope): Float = activeTransition.scrimFraction(scope)
 
     @Composable
-    override fun rememberRenderer(scope: NavTransitionScope): NavEntryRenderer? = (transition() as? NavHostTransition)?.rememberRenderer(scope)
+    override fun rememberRenderer(scope: NavTransitionScope): NavEntryRenderer? = (activeTransition as? NavHostTransition)?.rememberRenderer(scope)
 
     override fun reentryAt(key: NavKey, host: LayoutCoordinates, positionInWindow: Offset): ((Offset) -> Unit)? = state.reentryAt(key, host, positionInWindow)
 }
