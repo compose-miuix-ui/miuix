@@ -19,7 +19,7 @@ import androidx.compose.ui.util.lerp
 import top.yukonga.miuix.kmp.nav.transition.NavTransitionCorners
 import top.yukonga.miuix.kmp.squircle.SquircleDefaults
 import top.yukonga.miuix.kmp.squircle.addSquircleRect
-import kotlin.math.PI
+import kotlin.math.TAU
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
@@ -339,7 +339,7 @@ internal class NavOutlineMorph {
         // clipping work while keeping the axis and diagonal directions exact.
         const val PLANE_COUNT = 64
         val NORMALS = FloatArray(PLANE_COUNT * 2) { index ->
-            val angle = 2.0 * PI * (index / 2) / PLANE_COUNT
+            val angle = TAU * (index / 2) / PLANE_COUNT
             (if (index % 2 == 0) cos(angle) else sin(angle)).toFloat()
         }
     }

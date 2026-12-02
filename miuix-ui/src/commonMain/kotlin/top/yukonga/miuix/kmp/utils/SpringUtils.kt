@@ -6,7 +6,7 @@ package top.yukonga.miuix.kmp.utils
 import androidx.compose.runtime.withFrameNanos
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
-import kotlin.math.PI
+import kotlin.math.TAU
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -57,7 +57,7 @@ private class SpringOperator(dampingRatio: Float, naturalPeriod: Float) {
     private val stiffnessOverMass: Double
 
     init {
-        val angularFrequency = (2.0 * PI) / naturalPeriod
+        val angularFrequency = TAU / naturalPeriod
         stiffnessOverMass = angularFrequency * angularFrequency // k/m = ω^2
         dampingCoefficient = 2.0 * dampingRatio * angularFrequency // c/m = 2 * ζ * ω
     }

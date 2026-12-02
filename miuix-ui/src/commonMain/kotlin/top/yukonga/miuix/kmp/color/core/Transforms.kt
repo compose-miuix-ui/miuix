@@ -8,6 +8,7 @@ import androidx.annotation.Size
 import androidx.compose.ui.graphics.Color
 import top.yukonga.miuix.kmp.color.space.Hsv
 import kotlin.math.PI
+import kotlin.math.TAU
 import kotlin.math.atan2
 import kotlin.math.cbrt
 import kotlin.math.cos
@@ -231,8 +232,9 @@ object Transforms {
      * @return sRGB array [r, g, b] in 0..1
      */
     fun okhsvToSrgb(h: Float, s: Float, v: Float): FloatArray {
-        val a = cos(2f * PI.toFloat() * h)
-        val b = sin(2f * PI.toFloat() * h)
+        val angle = TAU.toFloat() * h
+        val a = cos(angle)
+        val b = sin(angle)
 
         val stMax = getSTMax(a, b)
         val sMax = stMax[0]

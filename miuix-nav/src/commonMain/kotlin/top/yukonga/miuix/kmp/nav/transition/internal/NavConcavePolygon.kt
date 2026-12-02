@@ -9,7 +9,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathSegment
 import androidx.compose.ui.util.lerp
-import kotlin.math.PI
+import kotlin.math.TAU
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -60,10 +60,10 @@ internal class NavConcavePolygon private constructor(private val center: Offset,
             val center = Offset(kernel.sumOf { it.x.toDouble() }.toFloat() / kernel.size, kernel.sumOf { it.y.toDouble() }.toFloat() / kernel.size)
             if (vertices.indices.any { i -> cross(vertices[(i + 1) % vertices.size] - vertices[i], center - vertices[i]) * winding <= 0f }) return null
             // Include every vertex, so a sharp tip is never lost between angular samples.
-            val angles = MutableList(RAY_COUNT) { it * 2.0 * PI / RAY_COUNT }
+            val angles = MutableList(RAY_COUNT) { it * TAU / RAY_COUNT }
             vertices.forEach { point ->
                 val angle = atan2((point.y - center.y).toDouble(), (point.x - center.x).toDouble())
-                angles.add(if (angle < 0.0) angle + 2.0 * PI else angle)
+                angles.add(if (angle < 0.0) angle + TAU else angle)
             }
             angles.sort()
             val profile = FloatArray(angles.size * 2)

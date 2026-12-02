@@ -102,7 +102,7 @@ import top.yukonga.miuix.kmp.material.GlassStyle
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import kotlin.math.PI
+import kotlin.math.TAU
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.cos
@@ -114,7 +114,7 @@ private const val SEARCH_TOP_BAR_BLUR_RADIUS = 50f
 
 // Map one second of spring motion onto the 400ms search transition.
 private val SearchModeEasing: Easing = run {
-    val omega = 2.0 * PI / 0.75f
+    val omega = TAU / 0.75f
     val stiffness = (omega * omega).toFloat()
     val damping = (0.98f * 2.0 * omega).toFloat()
     val decay = -damping / 2f
