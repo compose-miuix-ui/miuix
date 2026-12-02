@@ -43,7 +43,12 @@ aboutLibraries {
 compose.desktop {
     application {
         mainClass = "Main_desktopKt"
-        jvmArgs += listOf("--enable-native-access=ALL-UNNAMED")
+        jvmArgs +=
+            listOf(
+                "--enable-native-access=ALL-UNNAMED",
+                "-Dskiko.rendering.macos.metalSynchronousLiveResize=true",
+                "-Dskiko.rendering.windows.direct3DSynchronousLiveResize=true",
+            )
         if (System.getProperty("os.name").startsWith("Linux")) {
             jvmArgs +=
                 listOf(
