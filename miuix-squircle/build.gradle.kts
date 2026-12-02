@@ -1,7 +1,6 @@
 // Copyright 2026, compose-miuix-ui contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import kotlin.io.encoding.Base64
 import kotlin.math.sqrt
 
@@ -192,7 +191,6 @@ kotlin {
     iosSimulatorArm64()
     macosArm64()
 
-    @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
         browser()
     }

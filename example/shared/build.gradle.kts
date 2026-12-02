@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import com.mikepenz.aboutlibraries.plugin.AboutLibrariesTask
-import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 
 plugins {
     alias(libs.plugins.aboutLibraries)
@@ -47,7 +46,6 @@ kotlin {
 
     macosArm64()
 
-    @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
         browser()
     }
