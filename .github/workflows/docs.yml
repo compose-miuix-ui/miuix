@@ -1,6 +1,8 @@
 name: Build Docs Page
 
 on:
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -9,11 +11,12 @@ permissions:
   id-token: write
 
 concurrency:
-  group: "pages"
+  group: ${{ github.event.release.prerelease && format('pages-skip-{0}', github.run_id) || 'pages' }}
   cancel-in-progress: false
 
 jobs:
   build:
+    if: github.event_name == 'workflow_dispatch' || github.event.release.prerelease == false
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Sources
