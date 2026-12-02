@@ -3,11 +3,19 @@ name: Build Example App
 on:
   push:
     branches: [main]
-    paths-ignore:
-      - "README.md"
-      - "CLAUDE.md"
-      - "AGENTS.md"
-      - "docs/**"
+    paths:
+      - "example/**"
+      - "!example/web/**"
+      - "miuix-*/src/*Main/**"
+      - "miuix-*/build.gradle.kts"
+      - "baselineprofile/**"
+      - "build-logic/**"
+      - "gradle/**"
+      - "gradlew"
+      - "gradlew.bat"
+      - "settings.gradle.kts"
+      - "build.gradle.kts"
+      - "gradle.properties"
 
 concurrency:
   group: example-${{ github.ref }}

@@ -3,18 +3,20 @@ name: Build All Tests
 on:
   push:
     branches: ["main"]
-    paths-ignore:
-      - "README.md"
-      - "CLAUDE.md"
-      - "AGENTS.md"
-      - "docs/**"
+    paths: &test-paths
+      - "miuix-*/src/**"
+      - "miuix-*/build.gradle.kts"
+      - "example/**"
+      - "baselineprofile/**"
+      - "build-logic/**"
+      - "gradle/**"
+      - "gradlew"
+      - "settings.gradle.kts"
+      - "build.gradle.kts"
+      - "gradle.properties"
   pull_request:
     branches: ["main"]
-    paths-ignore:
-      - "README.md"
-      - "CLAUDE.md"
-      - "AGENTS.md"
-      - "docs/**"
+    paths: *test-paths
 
 permissions:
   contents: read
