@@ -1,6 +1,7 @@
 // Copyright 2025, compose-miuix-ui contributors
 // SPDX-License-Identifier: Apache-2.0
 
+import org.jetbrains.compose.desktop.application.dsl.AotMode
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.compose.desktop.application.tasks.AbstractProguardTask
 import java.util.zip.ZipEntry
@@ -50,6 +51,9 @@ compose.desktop {
                     "--add-opens=java.desktop/sun.awt.X11=ALL-UNNAMED",
                     "--add-opens=java.desktop/java.awt=ALL-UNNAMED",
                 )
+        }
+        buildTypes.release.aot {
+            mode = AotMode.AppCdsAuto
         }
         buildTypes.release.proguard {
             version = "7.10.0"
