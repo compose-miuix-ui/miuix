@@ -3,23 +3,9 @@ name: Publish to GitHub Packages
 on:
   push:
     branches: ["main"]
-    tags: ["*"]
     paths:
-      - "miuix-core/**"
-      - "miuix-ui/**"
-      - "miuix-preference/**"
-      - "miuix-material/**"
-      - "miuix-blur/**"
-      - "miuix-glass/**"
-      - "miuix-squircle/**"
-      - "miuix-icons-symbol/**"
-      - "miuix-nav/**"
-      - "miuix-window/**"
-      - "build-logic/**"
-      - "gradle/**"
-      - "settings.gradle.kts"
-      - "build.gradle.kts"
-      - "gradle.properties"
+      - "miuix-*/src/*Main/**"
+      - "miuix-*/build.gradle.kts"
 
 concurrency:
   group: publish-${{ github.ref }}
@@ -28,7 +14,6 @@ concurrency:
 jobs:
   publish_snapshot:
     runs-on: ubuntu-latest
-    if: github.ref_type == 'branch'
     permissions:
       contents: read
       packages: write
