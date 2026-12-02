@@ -11,10 +11,13 @@ import androidx.compose.foundation.interaction.FocusInteraction
 import androidx.compose.foundation.interaction.HoverInteraction
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.util.fastCoerceIn
@@ -25,9 +28,12 @@ import top.yukonga.miuix.kmp.anim.folmeSpring
 import top.yukonga.miuix.kmp.interfaces.HoldDownInteraction
 import kotlin.time.Duration.Companion.milliseconds
 
-private const val HOVER_ALPHA_DELTA = 0.06f
-private const val FOCUS_ALPHA_DELTA = 0.08f
-private const val PRESS_ALPHA_DELTA = 20f / 255f
+private const val LIGHT_PRESS_ALPHA_DELTA = 20f / 255f
+private const val DARK_PRESS_ALPHA_DELTA = 36f / 255f
+private const val LIGHT_HOVER_ALPHA_DELTA = 0.08f
+private const val DARK_HOVER_ALPHA_DELTA = 0.06f
+private const val LIGHT_FOCUS_ALPHA_DELTA = 0.08f
+private const val DARK_FOCUS_ALPHA_DELTA = 0.12f
 private const val HOLD_DOWN_ALPHA_DELTA = 20f / 255f
 private const val PRESS_RELEASE_HOLD_MS = 200L
 
@@ -36,15 +42,31 @@ private val PressExitSpring: SpringSpec<Float> = folmeSpring(damping = 0.99f, re
 private val HoverEnterSpring: SpringSpec<Float> = folmeSpring(damping = 1.0f, response = 0.6f)
 private val HoverExitSpring: SpringSpec<Float> = folmeSpring(damping = 0.96f, response = 0.2f)
 
+@Composable
+internal fun rememberMiuixIndication(
+    color: Color,
+    background: Color,
+): MiuixIndication {
+    val isDark = background.luminance() < 0.5f
+    return remember(color, isDark) {
+        MiuixIndication(
+            color = color,
+            pressAlpha = if (isDark) DARK_PRESS_ALPHA_DELTA else LIGHT_PRESS_ALPHA_DELTA,
+            hoverAlpha = if (isDark) DARK_HOVER_ALPHA_DELTA else LIGHT_HOVER_ALPHA_DELTA,
+            focusAlpha = if (isDark) DARK_FOCUS_ALPHA_DELTA else LIGHT_FOCUS_ALPHA_DELTA,
+        )
+    }
+}
+
 /**
  * Miuix default [Indication] that draws a rectangular overlay when pressed.
  */
 @Immutable
 class MiuixIndication(
     private val color: Color = Color.Black,
-    private val pressAlpha: Float = PRESS_ALPHA_DELTA,
-    private val hoverAlpha: Float = HOVER_ALPHA_DELTA,
-    private val focusAlpha: Float = FOCUS_ALPHA_DELTA,
+    private val pressAlpha: Float = LIGHT_PRESS_ALPHA_DELTA,
+    private val hoverAlpha: Float = LIGHT_HOVER_ALPHA_DELTA,
+    private val focusAlpha: Float = LIGHT_FOCUS_ALPHA_DELTA,
 ) : IndicationNodeFactory {
     override fun create(interactionSource: InteractionSource): DelegatableNode = MiuixIndicationInstance(interactionSource, color, pressAlpha, hoverAlpha, focusAlpha)
 
