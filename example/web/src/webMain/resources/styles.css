@@ -1,6 +1,3 @@
-/* For KernelSU WebUI */
-@import url('https://mui.kernelsu.org/internal/insets.css');
-
 :root {
     color-scheme: light dark;
     --loading-bg: #ffffff;
