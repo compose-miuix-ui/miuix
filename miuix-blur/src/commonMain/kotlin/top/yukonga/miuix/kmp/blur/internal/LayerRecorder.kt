@@ -10,6 +10,14 @@ import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.requireDensity
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.toIntSize
+import androidx.compose.ui.util.fastCoerceAtLeast
+import androidx.compose.ui.util.fastRoundToInt
+
+/** Integer texture dimensions shared by layer recording and blur sampling bounds. */
+internal fun backdropTextureSize(fullWidth: Int, fullHeight: Int, scale: Float): IntSize = IntSize(
+    (fullWidth / scale).fastRoundToInt().fastCoerceAtLeast(1),
+    (fullHeight / scale).fastRoundToInt().fastCoerceAtLeast(1),
+)
 
 internal fun ContentDrawScope.recordContentLayer(
     layer: GraphicsLayer,

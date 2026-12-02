@@ -82,10 +82,7 @@ internal fun createBlurEffect(
 ): RenderEffect? {
     if (radiusX <= 0f && radiusY <= 0f) return null
 
-    // `size / downScale` is the recording's texel space, which is the space the shader samples in;
-    // the clamp sits just inside it.
-    val texW = (size.width / downScale).fastCoerceAtLeast(1f)
-    val texH = (size.height / downScale).fastCoerceAtLeast(1f)
+    val (texW, texH) = backdropTextureSize(size.width.toInt(), size.height.toInt(), downScale)
 
     val rawScratch = scope.blurRawWeights
     val paramOffsets = scope.blurParamOffsets
@@ -245,8 +242,11 @@ internal fun createProgressiveBlurEffect(
     val gradVecY = scope.progGradVecY
     val gradOffset = scope.progGradOffset
     val clampedCurve = scope.progClampedCurve
-    val texW = ((compW + padLeft + padRight) / downScale).fastCoerceAtLeast(1f)
-    val texH = ((compH + padTop + padBottom) / downScale).fastCoerceAtLeast(1f)
+    val (texW, texH) = backdropTextureSize(
+        (compW + padLeft + padRight).toInt(),
+        (compH + padTop + padBottom).toInt(),
+        downScale,
+    )
     val curveKind = progressiveCurveKind(clampedCurve)
 
     // Shader uses σ = radius·0.5 + 0.5, so radius = 2·σ_ds − 1; capped at the constant loop bound.

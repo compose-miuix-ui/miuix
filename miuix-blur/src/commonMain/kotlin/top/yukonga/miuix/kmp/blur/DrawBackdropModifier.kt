@@ -54,7 +54,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.util.fastCoerceAtLeast
-import androidx.compose.ui.util.fastRoundToInt
 import androidx.lifecycle.Lifecycle
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -63,6 +62,7 @@ import top.yukonga.miuix.kmp.blur.internal.DOWNSAMPLE_4X_SHADER
 import top.yukonga.miuix.kmp.blur.internal.NOISE_DITHER_SHADER
 import top.yukonga.miuix.kmp.blur.internal.PROGRESSIVE_SHARP_MASK_MAX_DP
 import top.yukonga.miuix.kmp.blur.internal.ShapeProvider
+import top.yukonga.miuix.kmp.blur.internal.backdropTextureSize
 import top.yukonga.miuix.kmp.blur.internal.chain
 import top.yukonga.miuix.kmp.blur.internal.computeProgressiveEdgePadding
 import top.yukonga.miuix.kmp.blur.internal.createProgressiveSharpOverlayEffect
@@ -831,16 +831,12 @@ private class DrawBackdropNode(
         val longestSide = maxOf(fullWidth, fullHeight)
         if (level <= 1f && effect != null && longestSide > MAX_OFFSCREEN_PX) {
             target.cascadeFirstStepScale = 1f
-            drawFullResolutionTiles(target, effect, IntSize(fullWidth, fullHeight))
+            drawFullResolutionTiles(target, effect, backdropTextureSize(fullWidth, fullHeight, 1f))
             return
         }
         releaseEffectTiles()
 
-        // Texel size of the padded region recorded at [scale].
-        fun recordedSize(scale: Float): IntSize = IntSize(
-            (fullWidth / scale).fastRoundToInt().fastCoerceAtLeast(1),
-            (fullHeight / scale).fastRoundToInt().fastCoerceAtLeast(1),
-        )
+        fun recordedSize(scale: Float): IntSize = backdropTextureSize(fullWidth, fullHeight, scale)
 
         // Filters from an earlier frame must not survive into this one: the cascade layers are
         // reused across frames and swap between destination and source roles.
@@ -851,7 +847,7 @@ private class DrawBackdropNode(
             if (layer.renderEffect == null && padL == 0f && padT == 0f && target.padRight == 0f && target.padBottom == 0f) {
                 recordBackdrop(target)
             } else {
-                recordLayer(layer, size = IntSize(fullWidth, fullHeight), block = target.recordBackdropBlock)
+                recordLayer(layer, size = recordedSize(1f), block = target.recordBackdropBlock)
                 drawShiftedLayer(layer, padL, padT, 1f)
             }
             return
@@ -881,9 +877,9 @@ private class DrawBackdropNode(
 
         // 4× box steps while a full 4× reduction still fits inside the level (one pass instead of two).
         while (covered * 4f <= level + LEVEL_EPS) {
-            val after = covered * 4f
-            val dest = if (abs(after - level) < LEVEL_EPS) layer else target.obtainCascade(step + 1)
-            val destSize = recordedSize(after)
+            val next = if (abs(covered * 4f - level) <= LEVEL_EPS) level else covered * 4f
+            val dest = if (next == level) layer else target.obtainCascade(step + 1)
+            val destSize = recordedSize(next)
             applyDownsampleStep(
                 target = target,
                 slot = step,
@@ -891,21 +887,21 @@ private class DrawBackdropNode(
                 sourceSize = sourceSize,
                 dest = dest,
                 destSize = destSize,
-                scale = 0.25f,
+                scale = covered / next,
                 shaderKey = "Downsample4x",
                 shaderSrc = DOWNSAMPLE_4X_SHADER,
             )
             source = dest
             sourceSize = destSize
-            covered = after
+            covered = next
             step++
         }
 
         // One 2× box step when a halving still fits.
         if (covered * 2f <= level + LEVEL_EPS) {
-            val after = covered * 2f
-            val dest = if (abs(after - level) < LEVEL_EPS) layer else target.obtainCascade(step + 1)
-            val destSize = recordedSize(after)
+            val next = if (abs(covered * 2f - level) <= LEVEL_EPS) level else covered * 2f
+            val dest = if (next == level) layer else target.obtainCascade(step + 1)
+            val destSize = recordedSize(next)
             applyDownsampleStep(
                 target = target,
                 slot = step,
@@ -913,13 +909,13 @@ private class DrawBackdropNode(
                 sourceSize = sourceSize,
                 dest = dest,
                 destSize = destSize,
-                scale = 0.5f,
+                scale = covered / next,
                 shaderKey = "Downsample2x",
                 shaderSrc = DOWNSAMPLE_2X_SHADER,
             )
             source = dest
             sourceSize = destSize
-            covered = after
+            covered = next
             // Fresh slot: the remainder step would otherwise evict this 2x effect every frame.
             step++
         }
@@ -1103,29 +1099,42 @@ private class DrawBackdropNode(
     }
 
     private fun DrawScope.clampBlurPaddingToBackdrop() {
-        if (effectScope.progressiveRampActive || layerBlock != null || blurBasePadding <= 0f) return
-        val layerCoords = backdrop.backdropCoordinates ?: return
-        val coords = layoutCoordinates?.takeIf { it.isAttached } ?: return
-        val pos = try {
-            layerCoords.localPositionOf(coords)
-        } catch (_: Exception) {
-            return
+        if (blurBasePadding <= 0f) return
+        val layerCoords = if (layerBlock == null) backdrop.backdropCoordinates else null
+        val coords = layoutCoordinates?.takeIf { it.isAttached }
+        val pos = if (layerCoords != null && coords != null) {
+            try {
+                layerCoords.localPositionOf(coords)
+            } catch (_: Exception) {
+                null
+            }
+        } else {
+            null
         }
-        val layerW = layerCoords.size.width.toFloat()
-        val layerH = layerCoords.size.height.toFloat()
-        val availL = pos.x.fastCoerceAtLeast(0f)
-        val availT = pos.y.fastCoerceAtLeast(0f)
-        val availR = (layerW - (pos.x + size.width)).fastCoerceAtLeast(0f)
-        val availB = (layerH - (pos.y + size.height)).fastCoerceAtLeast(0f)
-        val nextL = minOf(blurBasePadding, availL)
-        val nextT = minOf(blurBasePadding, availT)
-        val nextR = minOf(blurBasePadding, availR)
-        val nextB = minOf(blurBasePadding, availB)
-        if (nextL != primary.padLeft || nextT != primary.padTop || nextR != primary.padRight || nextB != primary.padBottom) {
-            effectScope.maxPadLeft = availL
-            effectScope.maxPadTop = availT
-            effectScope.maxPadRight = availR
-            effectScope.maxPadBottom = availB
+
+        // A missing or transformed backdrop has no usable rectangular bounds for this draw.
+        val unbounded = Float.POSITIVE_INFINITY
+        val availL = pos?.x?.fastCoerceAtLeast(0f) ?: unbounded
+        val availT = pos?.y?.fastCoerceAtLeast(0f) ?: unbounded
+        val availR = if (layerCoords != null && pos != null) {
+            (layerCoords.size.width - (pos.x + size.width)).fastCoerceAtLeast(0f)
+        } else {
+            unbounded
+        }
+        val availB = if (layerCoords != null && pos != null) {
+            (layerCoords.size.height - (pos.y + size.height)).fastCoerceAtLeast(0f)
+        } else {
+            unbounded
+        }
+        effectScope.maxPadLeft = availL
+        effectScope.maxPadTop = availT
+        effectScope.maxPadRight = availR
+        effectScope.maxPadBottom = availB
+        if (minOf(blurBasePadding, availL) != primary.padLeft ||
+            minOf(blurBasePadding, availT) != primary.padTop ||
+            minOf(blurBasePadding, availR) != primary.padRight ||
+            minOf(blurBasePadding, availB) != primary.padBottom
+        ) {
             observeEffects(this)
         }
     }
