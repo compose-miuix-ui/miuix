@@ -518,8 +518,31 @@
             ]
         },
         {
+            "uniqueId": "dev.nucleusframework:nucleus.angle-natives",
+            "artifactVersion": "8059",
+            "name": "Nucleus ANGLE Natives",
+            "description": "ANGLE runtime libraries (libEGL, libGLESv2) for Windows x64 and arm64, built for Direct3D 11 only. Redistribution of the upstream ANGLE project, unmodified in behaviour: the Vulkan, desktop-GL/WGL, SwiftShader, WebGPU and OpenCL backends are disabled at build configuration level. Built by https://github.com/NucleusFramework/angle, whose chromium/8059 branch is an untouched mirror of the upstream sources.",
+            "website": "https://github.com/NucleusFramework/angle",
+            "developers": [
+                {
+                    "name": "NucleusFramework"
+                }
+            ],
+            "scm": {
+                "connection": "scm:git:git://github.com/NucleusFramework/angle.git",
+                "developerConnection": "scm:git:ssh://git@github.com/NucleusFramework/angle.git",
+                "url": "https://github.com/NucleusFramework/angle"
+            },
+            "licenses": [
+                "b274c578d0550070eaaa321e6ff0994f"
+            ],
+            "funding": [
+                
+            ]
+        },
+        {
             "uniqueId": "dev.nucleusframework:nucleus.aot-runtime",
-            "artifactVersion": "2.5.18",
+            "artifactVersion": "3.0.0",
             "name": "Nucleus AOT Runtime",
             "description": "AOT runtime library for the Nucleus Gradle plugin",
             "website": "https://github.com/NucleusFramework/Nucleus",
@@ -542,7 +565,7 @@
         },
         {
             "uniqueId": "dev.nucleusframework:nucleus.core-runtime",
-            "artifactVersion": "2.5.18",
+            "artifactVersion": "3.0.0",
             "name": "Nucleus Core Runtime",
             "description": "Core runtime library for the Nucleus Gradle plugin",
             "website": "https://github.com/NucleusFramework/Nucleus",
@@ -565,7 +588,7 @@
         },
         {
             "uniqueId": "dev.nucleusframework:nucleus.darkmode-detector",
-            "artifactVersion": "2.5.18",
+            "artifactVersion": "3.0.0",
             "name": "Nucleus Dark Mode Detector",
             "description": "Reactive dark mode detection for Compose Desktop across Windows, macOS and Linux",
             "website": "https://github.com/NucleusFramework/Nucleus",
@@ -587,77 +610,8 @@
             ]
         },
         {
-            "uniqueId": "dev.nucleusframework:nucleus.decorated-window-awt",
-            "artifactVersion": "2.5.18",
-            "name": "Nucleus Decorated Window AWT",
-            "description": "AWT/Compose Desktop integration of Nucleus Decorated Window (consumed by JBR and JNI backends)",
-            "website": "https://github.com/NucleusFramework/Nucleus",
-            "developers": [
-                {
-                    "name": "NucleusFramework"
-                }
-            ],
-            "scm": {
-                "connection": "scm:git:git://github.com/NucleusFramework/Nucleus.git",
-                "developerConnection": "scm:git:ssh://git@github.com/NucleusFramework/Nucleus.git",
-                "url": "https://github.com/NucleusFramework/Nucleus"
-            },
-            "licenses": [
-                "MIT"
-            ],
-            "funding": [
-                
-            ]
-        },
-        {
-            "uniqueId": "dev.nucleusframework:nucleus.decorated-window-core",
-            "artifactVersion": "2.5.18",
-            "name": "Nucleus Decorated Window Core",
-            "description": "Shared types, layout, styling, and resources for Nucleus Decorated Window",
-            "website": "https://github.com/NucleusFramework/Nucleus",
-            "developers": [
-                {
-                    "name": "NucleusFramework"
-                }
-            ],
-            "scm": {
-                "connection": "scm:git:git://github.com/NucleusFramework/Nucleus.git",
-                "developerConnection": "scm:git:ssh://git@github.com/NucleusFramework/Nucleus.git",
-                "url": "https://github.com/NucleusFramework/Nucleus"
-            },
-            "licenses": [
-                "MIT"
-            ],
-            "funding": [
-                
-            ]
-        },
-        {
-            "uniqueId": "dev.nucleusframework:nucleus.decorated-window-tao",
-            "artifactVersion": "2.5.18",
-            "name": "Nucleus Decorated Window Tao",
-            "description": "Experimental no-AWT decorated window backend for Compose Desktop, powered by Tao via direct JNI for macOS, Windows, and Linux.",
-            "website": "https://github.com/NucleusFramework/Nucleus",
-            "developers": [
-                {
-                    "name": "NucleusFramework"
-                }
-            ],
-            "scm": {
-                "connection": "scm:git:git://github.com/NucleusFramework/Nucleus.git",
-                "developerConnection": "scm:git:ssh://git@github.com/NucleusFramework/Nucleus.git",
-                "url": "https://github.com/NucleusFramework/Nucleus"
-            },
-            "licenses": [
-                "MIT"
-            ],
-            "funding": [
-                
-            ]
-        },
-        {
             "uniqueId": "dev.nucleusframework:nucleus.energy-manager",
-            "artifactVersion": "2.5.18",
+            "artifactVersion": "3.0.0",
             "name": "Nucleus Energy Manager",
             "description": "Process-level energy efficiency mode (EcoQoS/PRIO_DARWIN_BG) for Compose Desktop",
             "website": "https://github.com/NucleusFramework/Nucleus",
@@ -679,8 +633,31 @@
             ]
         },
         {
+            "uniqueId": "dev.nucleusframework:nucleus.fs-watcher",
+            "artifactVersion": "3.0.0",
+            "name": "Nucleus FS Watcher",
+            "description": "Filesystem watching API for JVM desktop applications, backed by a native watcher bridge.",
+            "website": "https://github.com/NucleusFramework/Nucleus",
+            "developers": [
+                {
+                    "name": "NucleusFramework"
+                }
+            ],
+            "scm": {
+                "connection": "scm:git:git://github.com/NucleusFramework/Nucleus.git",
+                "developerConnection": "scm:git:ssh://git@github.com/NucleusFramework/Nucleus.git",
+                "url": "https://github.com/NucleusFramework/Nucleus"
+            },
+            "licenses": [
+                "MIT"
+            ],
+            "funding": [
+                
+            ]
+        },
+        {
             "uniqueId": "dev.nucleusframework:nucleus.graalvm-runtime",
-            "artifactVersion": "2.5.18",
+            "artifactVersion": "3.0.0",
             "name": "Nucleus GraalVM Runtime",
             "description": "GraalVM native-image runtime initialization and font manager substitutions",
             "website": "https://github.com/NucleusFramework/Nucleus",
@@ -703,7 +680,7 @@
         },
         {
             "uniqueId": "dev.nucleusframework:nucleus.linux-hidpi",
-            "artifactVersion": "2.5.18",
+            "artifactVersion": "3.0.0",
             "name": "Nucleus Linux HiDPI",
             "description": "Native HiDPI scale factor detection for Compose Desktop on Linux (GSettings, GDK_SCALE, Xft.dpi)",
             "website": "https://github.com/NucleusFramework/Nucleus",
@@ -726,7 +703,7 @@
         },
         {
             "uniqueId": "dev.nucleusframework:nucleus.menu-macos",
-            "artifactVersion": "2.5.18",
+            "artifactVersion": "3.0.0",
             "name": "Nucleus Menu macOS",
             "description": "Complete NSMenu / NSMenuItem / NSMenuItemBadge / NSMenuDelegate mapping for JVM desktop applications via JNI",
             "website": "https://github.com/NucleusFramework/Nucleus",
@@ -749,9 +726,9 @@
         },
         {
             "uniqueId": "dev.nucleusframework:nucleus.nucleus-application",
-            "artifactVersion": "2.5.18",
+            "artifactVersion": "3.0.0",
             "name": "Nucleus Application",
-            "description": "Unified entry point picking the decorated-window backend (JBR/JNI AWT or no-AWT Tao) and exposing a backend-agnostic window handle.",
+            "description": "Unified entry point for a Nucleus desktop application on the no-AWT Tao backend, exposing a portable window handle.",
             "website": "https://github.com/NucleusFramework/Nucleus",
             "developers": [
                 {
@@ -772,7 +749,7 @@
         },
         {
             "uniqueId": "dev.nucleusframework:nucleus.sf-symbols",
-            "artifactVersion": "2.5.18",
+            "artifactVersion": "3.0.0",
             "name": "Nucleus SF Symbols",
             "description": "Type-safe Apple SF Symbols constants for JVM desktop applications (macOS 11+)",
             "website": "https://github.com/NucleusFramework/Nucleus",
@@ -795,9 +772,55 @@
         },
         {
             "uniqueId": "dev.nucleusframework:nucleus.spellcheck",
-            "artifactVersion": "2.5.18",
+            "artifactVersion": "3.0.0",
             "name": "Nucleus Spellcheck",
             "description": "Spell checker for Compose text fields: Linux Hunspell (system dictionaries via dlopen), macOS NSSpellChecker, and Windows ISpellChecker. No-op when the native engine or a dictionary is unavailable.",
+            "website": "https://github.com/NucleusFramework/Nucleus",
+            "developers": [
+                {
+                    "name": "NucleusFramework"
+                }
+            ],
+            "scm": {
+                "connection": "scm:git:git://github.com/NucleusFramework/Nucleus.git",
+                "developerConnection": "scm:git:ssh://git@github.com/NucleusFramework/Nucleus.git",
+                "url": "https://github.com/NucleusFramework/Nucleus"
+            },
+            "licenses": [
+                "MIT"
+            ],
+            "funding": [
+                
+            ]
+        },
+        {
+            "uniqueId": "dev.nucleusframework:nucleus.window-core",
+            "artifactVersion": "3.0.0",
+            "name": "Nucleus Decorated Window Core",
+            "description": "Shared types, layout, styling, and resources for Nucleus Decorated Window",
+            "website": "https://github.com/NucleusFramework/Nucleus",
+            "developers": [
+                {
+                    "name": "NucleusFramework"
+                }
+            ],
+            "scm": {
+                "connection": "scm:git:git://github.com/NucleusFramework/Nucleus.git",
+                "developerConnection": "scm:git:ssh://git@github.com/NucleusFramework/Nucleus.git",
+                "url": "https://github.com/NucleusFramework/Nucleus"
+            },
+            "licenses": [
+                "MIT"
+            ],
+            "funding": [
+                
+            ]
+        },
+        {
+            "uniqueId": "dev.nucleusframework:nucleus.window-runtime",
+            "artifactVersion": "3.0.0",
+            "name": "Nucleus Decorated Window Tao",
+            "description": "Experimental no-AWT decorated window backend for Compose Desktop, powered by Tao via direct JNI for macOS, Windows, and Linux.",
             "website": "https://github.com/NucleusFramework/Nucleus",
             "developers": [
                 {
@@ -1981,6 +2004,11 @@
             "internalHash": "MIT",
             "spdxId": "MIT",
             "hash": "MIT"
+        },
+        "b274c578d0550070eaaa321e6ff0994f": {
+            "name": "BSD 3-Clause License",
+            "url": "https://chromium.googlesource.com/angle/angle/+/main/LICENSE",
+            "hash": "b274c578d0550070eaaa321e6ff0994f"
         }
     }
 }

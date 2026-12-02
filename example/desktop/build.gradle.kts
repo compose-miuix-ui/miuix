@@ -61,7 +61,6 @@ compose.desktop {
             mode = AotMode.AppCdsAuto
         }
         buildTypes.release.proguard {
-            version = "7.10.0"
             isEnabled = true
             optimize = false
             configurationFiles.from(project.file("proguard-rules.pro"))

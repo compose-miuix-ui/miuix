@@ -519,7 +519,7 @@
         },
         {
             "uniqueId": "dev.nucleusframework:nucleus.core-runtime",
-            "artifactVersion": "2.5.18",
+            "artifactVersion": "3.0.0",
             "name": "Nucleus Core Runtime",
             "description": "Core runtime library for the Nucleus Gradle plugin",
             "website": "https://github.com/NucleusFramework/Nucleus",
@@ -542,7 +542,7 @@
         },
         {
             "uniqueId": "dev.nucleusframework:nucleus.darkmode-detector",
-            "artifactVersion": "2.5.18",
+            "artifactVersion": "3.0.0",
             "name": "Nucleus Dark Mode Detector",
             "description": "Reactive dark mode detection for Compose Desktop across Windows, macOS and Linux",
             "website": "https://github.com/NucleusFramework/Nucleus",

@@ -25,7 +25,7 @@ kotlin {
                 implementation(projects.example.shared)
                 implementation(libs.jetbrains.compose.foundation)
                 implementation(libs.nucleus.application)
-                implementation(libs.nucleus.decorated.window.tao)
+                implementation(libs.nucleus.window.runtime)
             }
         }
     }
@@ -41,21 +41,16 @@ aboutLibraries {
 nucleus.application {
     mainClass = "Main_desktopKt"
     buildTypes.release.proguard {
-        version = "7.10.0"
         isEnabled = true
         optimize = false
         obfuscate = false
         joinOutputJars = true
-        configurationFiles.from(project.file("proguard-rules.pro"))
     }
 
     graalvm {
         isEnabled = true
         imageName = "miuix"
         optimization = NativeImageOptimization.SIZE
-        toolchain.version = "25i4"
-        buildArgs.addAll("-H:-IncludeMethodData")
-        buildArgs.addAll("-H:ExcludeResources=.libskiko.")
     }
 
     nativeDistributions {
