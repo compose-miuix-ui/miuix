@@ -7,6 +7,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.isSpecified
 import top.yukonga.miuix.kmp.blur.BackdropEffectScope
+import top.yukonga.miuix.kmp.blur.backdropInputTextureSize
+import top.yukonga.miuix.kmp.blur.backdropTextureOrigin
 import top.yukonga.miuix.kmp.blur.buildRuntimeShaderEffect
 import top.yukonga.miuix.kmp.blur.runtimeShaderEffect
 import top.yukonga.miuix.kmp.material.GlassColorBlendMode
@@ -16,6 +18,7 @@ import top.yukonga.miuix.kmp.material.GlassMaterial
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.GlassStyle
 import top.yukonga.miuix.kmp.material.RuntimeShader
+import top.yukonga.miuix.kmp.material.internal.InternalGraphicsResourceApi
 import top.yukonga.miuix.kmp.material.setSilhouetteUniforms
 import kotlin.math.PI
 import kotlin.math.max
@@ -29,6 +32,7 @@ import kotlin.math.min
  * @param alpha Material opacity multiplier.
  * @param tint Optional tint override; its alpha replaces the style's tint strength.
  */
+@OptIn(InternalGraphicsResourceApi::class)
 internal fun BackdropEffectScope.glassEffect(
     style: GlassStyle,
     shape: GlassShape,
@@ -40,10 +44,8 @@ internal fun BackdropEffectScope.glassEffect(
     if (width <= 0f || height <= 0f) return
 
     val scale = downscaleFactor
-    val paddedWidth = width + padding * 2f
-    val paddedHeight = height + padding * 2f
-    val textureWidth = (paddedWidth / downscaleFactor).coerceAtLeast(1f)
-    val textureHeight = (paddedHeight / downscaleFactor).coerceAtLeast(1f)
+    val textureOrigin = backdropTextureOrigin
+    val (textureWidth, textureHeight) = backdropInputTextureSize
 
     val sourceScale = density / GlassDefaults.SourceDensity
     val edgeFullPx = (style.edge.width * sourceScale).coerceAtLeast(1f)
@@ -58,7 +60,7 @@ internal fun BackdropEffectScope.glassEffect(
 
     runtimeShaderEffect(GLASS_SHADER_KEY, GLASS_SHADER, "child") {
         setSilhouetteUniforms(shape, layoutDirection, size, this@glassEffect, scale)
-        setFloatUniform("in_pad", padding / scale, padding / scale)
+        setFloatUniform("in_pad", textureOrigin.x, textureOrigin.y)
         setFloatUniform("in_maxCoord", textureWidth - 0.5f, textureHeight - 0.5f)
         setFloatUniform(
             "in_alphaEdge",

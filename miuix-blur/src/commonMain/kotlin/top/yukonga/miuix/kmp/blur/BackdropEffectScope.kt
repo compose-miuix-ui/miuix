@@ -3,15 +3,19 @@
 
 package top.yukonga.miuix.kmp.blur
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import top.yukonga.miuix.kmp.blur.internal.COLOR_CONTROLS_SHADER
 import top.yukonga.miuix.kmp.blur.internal.MAX_BLUR_TAPS
+import top.yukonga.miuix.kmp.blur.internal.backdropPaddedExtent
+import top.yukonga.miuix.kmp.blur.internal.backdropTextureSize
 import top.yukonga.miuix.kmp.blur.internal.chain
 import top.yukonga.miuix.kmp.material.DefaultRuntimeShaderCache
 import top.yukonga.miuix.kmp.material.RuntimeShader
@@ -52,6 +56,16 @@ sealed interface BackdropEffectScope :
      */
     var noiseCoefficient: Float
 }
+
+/** Content origin in texels of the clipped, single-layer backdrop input. */
+@InternalGraphicsResourceApi
+val BackdropEffectScope.backdropTextureOrigin: Offset
+    get() = Offset(impl.clippedPadLeft / downscaleFactor, impl.clippedPadTop / downscaleFactor)
+
+/** Recorded dimensions of the clipped backdrop when the effect uses a single input layer. */
+@InternalGraphicsResourceApi
+val BackdropEffectScope.backdropInputTextureSize: IntSize
+    get() = backdropTextureSize(impl.paddedWidth.toInt(), impl.paddedHeight.toInt(), downscaleFactor)
 
 /** Effective shader cache used by this scope. Compare by identity when caching shader effects. */
 @InternalGraphicsResourceApi
@@ -262,6 +276,13 @@ internal abstract class BackdropEffectScopeImpl :
     internal var maxPadRight: Float = Float.POSITIVE_INFINITY
     internal var maxPadBottom: Float = Float.POSITIVE_INFINITY
 
+    internal val clippedPadLeft: Float get() = minOf(padding, maxPadLeft)
+    internal val clippedPadTop: Float get() = minOf(padding, maxPadTop)
+    internal val clippedPadRight: Float get() = minOf(padding, maxPadRight)
+    internal val clippedPadBottom: Float get() = minOf(padding, maxPadBottom)
+    internal val paddedWidth: Float get() = backdropPaddedExtent(size.width, clippedPadLeft, clippedPadRight)
+    internal val paddedHeight: Float get() = backdropPaddedExtent(size.height, clippedPadTop, clippedPadBottom)
+
     override fun obtainRuntimeShader(key: String, string: String): RuntimeShader = runtimeShaderCache.obtainRuntimeShader(key, string)
 
     fun update(scope: DrawScope): Boolean {
@@ -302,8 +323,8 @@ internal abstract class BackdropEffectScopeImpl :
         // blur() bakes its sampling clamp from the padding at its call site. If a later effect
         // raised the padding, re-run once (padding only grows, so one pass converges) — otherwise
         // the clamp sits inside the recording and the bottom/right edge smears.
-        val expectedPaddedW = size.width + minOf(padding, maxPadLeft) + minOf(padding, maxPadRight)
-        val expectedPaddedH = size.height + minOf(padding, maxPadTop) + minOf(padding, maxPadBottom)
+        val expectedPaddedW = paddedWidth
+        val expectedPaddedH = paddedHeight
         if (!blurBuiltPaddedW.isNaN() &&
             (blurBuiltPaddedW != expectedPaddedW || blurBuiltPaddedH != expectedPaddedH)
         ) {

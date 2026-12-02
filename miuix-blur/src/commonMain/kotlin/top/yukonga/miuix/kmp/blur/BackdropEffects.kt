@@ -90,12 +90,8 @@ private fun BackdropEffectScope.blur(radiusX: Float, radiusY: Float, fitFullBack
         padding = kernelPadding
     }
 
-    val padL = minOf(padding, scope.maxPadLeft)
-    val padT = minOf(padding, scope.maxPadTop)
-    val padR = minOf(padding, scope.maxPadRight)
-    val padB = minOf(padding, scope.maxPadBottom)
-    val paddedW = size.width + padL + padR
-    val paddedH = size.height + padT + padB
+    val paddedW = scope.paddedWidth
+    val paddedH = scope.paddedHeight
     // apply() compares these against the final padding to detect a stale sampling clamp.
     scope.blurBuiltPaddedW = paddedW
     scope.blurBuiltPaddedH = paddedH

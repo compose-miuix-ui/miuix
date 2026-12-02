@@ -62,6 +62,7 @@ import top.yukonga.miuix.kmp.blur.internal.DOWNSAMPLE_4X_SHADER
 import top.yukonga.miuix.kmp.blur.internal.NOISE_DITHER_SHADER
 import top.yukonga.miuix.kmp.blur.internal.PROGRESSIVE_SHARP_MASK_MAX_DP
 import top.yukonga.miuix.kmp.blur.internal.ShapeProvider
+import top.yukonga.miuix.kmp.blur.internal.backdropPaddedExtent
 import top.yukonga.miuix.kmp.blur.internal.backdropTextureSize
 import top.yukonga.miuix.kmp.blur.internal.chain
 import top.yukonga.miuix.kmp.blur.internal.computeProgressiveEdgePadding
@@ -825,8 +826,8 @@ private class DrawBackdropNode(
         val padL = target.padLeft
         val padT = target.padTop
         val level = target.downscaleFactor
-        val fullWidth = (size.width + padL + target.padRight).toInt()
-        val fullHeight = (size.height + padT + target.padBottom).toInt()
+        val fullWidth = backdropPaddedExtent(size.width, padL, target.padRight).toInt()
+        val fullHeight = backdropPaddedExtent(size.height, padT, target.padBottom).toInt()
         val effect = layer.renderEffect
         val longestSide = maxOf(fullWidth, fullHeight)
         if (level <= 1f && effect != null && longestSide > MAX_OFFSCREEN_PX) {
@@ -1370,12 +1371,11 @@ private class DrawBackdropNode(
             chainFullResNoiseIfNeeded()
             midSharpOverlay.active = false
             sharpOverlay.active = false
-            val basePad = effectScope.padding
-            blurBasePadding = basePad
-            primary.padLeft = minOf(basePad, effectScope.maxPadLeft)
-            primary.padTop = minOf(basePad, effectScope.maxPadTop)
-            primary.padRight = minOf(basePad, effectScope.maxPadRight)
-            primary.padBottom = minOf(basePad, effectScope.maxPadBottom)
+            blurBasePadding = effectScope.padding
+            primary.padLeft = effectScope.clippedPadLeft
+            primary.padTop = effectScope.clippedPadTop
+            primary.padRight = effectScope.clippedPadRight
+            primary.padBottom = effectScope.clippedPadBottom
         }
         primary.mainLayer?.renderEffect = effectScope.renderEffect
         primary.downscaleFactor = effectScope.downscaleFactor.fastCoerceAtLeast(1f)
