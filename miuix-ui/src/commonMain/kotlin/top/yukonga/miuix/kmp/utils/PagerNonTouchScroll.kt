@@ -393,21 +393,11 @@ private class PagerScrollingLogic(
      * instead of through the callback.
      */
     suspend fun flingWithVelocity(initialVelocity: Velocity) {
-        val availableVelocity = initialVelocity.singleAxisVelocity()
-
-        val performFling: suspend (Velocity) -> Velocity = { velocity ->
-            val preConsumedByParent = nestedScrollDispatcher.dispatchPreFling(velocity)
-            val available = velocity - preConsumedByParent
-
-            val velocityLeft = doFlingAnimation(available)
-
-            val consumedPost =
-                nestedScrollDispatcher.dispatchPostFling(available - velocityLeft, velocityLeft)
-            val totalLeft = velocityLeft - consumedPost
-            velocity - totalLeft
-        }
-
-        performFling(availableVelocity)
+        val velocity = initialVelocity.singleAxisVelocity()
+        val preConsumedByParent = nestedScrollDispatcher.dispatchPreFling(velocity)
+        val available = velocity - preConsumedByParent
+        val velocityLeft = doFlingAnimation(available)
+        nestedScrollDispatcher.dispatchPostFling(available - velocityLeft, velocityLeft)
     }
 
     private suspend fun doFlingAnimation(available: Velocity): Velocity {
