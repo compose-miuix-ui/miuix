@@ -42,7 +42,6 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
         with:
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
-          gradle-home-cache-cleanup: true
       - name: Build ${{ matrix.platform }} platform
         run: ./gradlew createReleaseDistributable
       - name: Rename ${{ matrix.platform }} artifact
@@ -129,7 +128,6 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
         with:
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
-          gradle-home-cache-cleanup: true
       - name: Decode android signing key
         run: echo ${{ secrets.SIGNING_KEY }} | base64 -d > keystore.jks
       - name: Build android universal platform
@@ -177,7 +175,6 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
         with:
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
-          gradle-home-cache-cleanup: true
       - name: Setup MSVC
         if: runner.os == 'Windows'
         uses: ilammy/msvc-dev-cmd@v1
