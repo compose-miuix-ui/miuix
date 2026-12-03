@@ -93,65 +93,35 @@ dependencies {
 }
 ```
 
-- For other projects, add platform-specific dependencies as needed:
+- For standalone Kotlin/JVM desktop projects:
 
 ```kotlin
-implementation("top.yukonga.miuix.kmp:miuix-ui-iosarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-ui-iossimulatorarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-ui-macosarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-ui-desktop:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-ui-wasm-js:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-ui-js:<version>")
-// Optional: Add miuix-preference
-implementation("top.yukonga.miuix.kmp:miuix-preference-iosarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-preference-iossimulatorarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-preference-macosarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-preference-desktop:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-preference-wasm-js:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-preference-js:<version>")
-// Optional: Add miuix-icons-symbol
-implementation("top.yukonga.miuix.kmp:miuix-icons-symbol-iosarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-icons-symbol-iossimulatorarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-icons-symbol-macosarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-icons-symbol-desktop:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-icons-symbol-wasm-js:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-icons-symbol-js:<version>")
-// Optional: Add miuix-material
-implementation("top.yukonga.miuix.kmp:miuix-material-iosarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-material-iossimulatorarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-material-macosarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-material-desktop:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-material-wasm-js:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-material-js:<version>")
-// Optional: Add miuix-blur
-implementation("top.yukonga.miuix.kmp:miuix-blur-iosarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-blur-iossimulatorarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-blur-macosarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-blur-desktop:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-blur-wasm-js:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-blur-js:<version>")
-// Optional: Add miuix-squircle
-implementation("top.yukonga.miuix.kmp:miuix-squircle-iosarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-squircle-iossimulatorarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-squircle-macosarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-squircle-desktop:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-squircle-wasm-js:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-squircle-js:<version>")
-// Optional: Add miuix-glass
-implementation("top.yukonga.miuix.kmp:miuix-glass-iosarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-glass-iossimulatorarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-glass-macosarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-glass-desktop:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-glass-wasm-js:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-glass-js:<version>")
-// Optional: Add miuix-nav
-implementation("top.yukonga.miuix.kmp:miuix-nav-iosarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-nav-iossimulatorarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-nav-macosarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-nav-desktop:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-nav-wasm-js:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-nav-js:<version>")
+dependencies {
+    implementation("top.yukonga.miuix.kmp:miuix-ui-desktop:<version>")
+    // Optional: Add miuix-preference for preference components
+    implementation("top.yukonga.miuix.kmp:miuix-preference-desktop:<version>")
+    // Optional: Add miuix-icons-symbol for variable Symbol icons
+    implementation("top.yukonga.miuix.kmp:miuix-icons-symbol-desktop:<version>")
+    // Optional: Add miuix-material for render primitives and material definitions
+    implementation("top.yukonga.miuix.kmp:miuix-material-desktop:<version>")
+    // Optional: Add miuix-blur for blur effects
+    implementation("top.yukonga.miuix.kmp:miuix-blur-desktop:<version>")
+    // Optional: Add miuix-squircle for smooth rounded corner shapes
+    implementation("top.yukonga.miuix.kmp:miuix-squircle-desktop:<version>")
+    // Optional: Add miuix-glass for glass surfaces and components
+    implementation("top.yukonga.miuix.kmp:miuix-glass-desktop:<version>")
+    // Optional: Add miuix-nav for navigation
+    implementation("top.yukonga.miuix.kmp:miuix-nav-desktop:<version>")
+    // Optional: Add window and caption bar styling
+    implementation("top.yukonga.miuix.kmp:miuix-window-desktop:<version>")
+}
 ```
+
+### Kotlin Archive publications
+
+From `0.9.5`, each module bundles its iOS, macOS Native, JS, and Wasm JS artifacts into a [Kotlin Archive (`.kar.xz`)](https://kotlinlang.org/docs/whatsnew25.html#new-publication-format-for-kotlin-multiplatform-libraries). Android AARs and Desktop JVM JARs remain separate.
+
+Use unsuffixed coordinates in KMP projects, such as `top.yukonga.miuix.kmp:miuix-ui:<version>`. Gradle selects the target variant. When upgrading, remove any `-iosarm64`, `-iossimulatorarm64`, `-macosarm64`, `-js`, or `-wasm-js` suffixes.
 
 ## Basic Usage
 

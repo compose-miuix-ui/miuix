@@ -93,65 +93,35 @@ dependencies {
 }
 ```
 
-- 在其他常规项目中使用，则只需要根据需要添加对应平台后缀的依赖即可：
+- 在独立的 Kotlin/JVM 桌面项目中：
 
 ```kotlin
-implementation("top.yukonga.miuix.kmp:miuix-ui-iosarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-ui-iossimulatorarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-ui-macosarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-ui-desktop:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-ui-wasm-js:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-ui-js:<version>")
-// 可选：添加 miuix-preference
-implementation("top.yukonga.miuix.kmp:miuix-preference-iosarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-preference-iossimulatorarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-preference-macosarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-preference-desktop:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-preference-wasm-js:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-preference-js:<version>")
-// 可选：添加 miuix-icons-symbol
-implementation("top.yukonga.miuix.kmp:miuix-icons-symbol-iosarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-icons-symbol-iossimulatorarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-icons-symbol-macosarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-icons-symbol-desktop:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-icons-symbol-wasm-js:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-icons-symbol-js:<version>")
-// 可选：添加 miuix-material
-implementation("top.yukonga.miuix.kmp:miuix-material-iosarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-material-iossimulatorarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-material-macosarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-material-desktop:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-material-wasm-js:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-material-js:<version>")
-// 可选：添加 miuix-blur
-implementation("top.yukonga.miuix.kmp:miuix-blur-iosarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-blur-iossimulatorarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-blur-macosarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-blur-desktop:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-blur-wasm-js:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-blur-js:<version>")
-// 可选：添加 miuix-squircle
-implementation("top.yukonga.miuix.kmp:miuix-squircle-iosarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-squircle-iossimulatorarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-squircle-macosarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-squircle-desktop:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-squircle-wasm-js:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-squircle-js:<version>")
-// 可选：添加 miuix-glass
-implementation("top.yukonga.miuix.kmp:miuix-glass-iosarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-glass-iossimulatorarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-glass-macosarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-glass-desktop:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-glass-wasm-js:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-glass-js:<version>")
-// 可选：添加 miuix-nav
-implementation("top.yukonga.miuix.kmp:miuix-nav-iosarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-nav-iossimulatorarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-nav-macosarm64:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-nav-desktop:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-nav-wasm-js:<version>")
-implementation("top.yukonga.miuix.kmp:miuix-nav-js:<version>")
+dependencies {
+    implementation("top.yukonga.miuix.kmp:miuix-ui-desktop:<version>")
+    // 可选：添加 miuix-preference 以获取 Preference 组件
+    implementation("top.yukonga.miuix.kmp:miuix-preference-desktop:<version>")
+    // 可选：添加 miuix-icons-symbol 以获取可变 Symbol 图标
+    implementation("top.yukonga.miuix.kmp:miuix-icons-symbol-desktop:<version>")
+    // 可选：添加 miuix-material 以获取渲染原语与材质定义
+    implementation("top.yukonga.miuix.kmp:miuix-material-desktop:<version>")
+    // 可选：添加 miuix-blur 以获取模糊效果
+    implementation("top.yukonga.miuix.kmp:miuix-blur-desktop:<version>")
+    // 可选：添加 miuix-squircle 以获取平滑圆角形状
+    implementation("top.yukonga.miuix.kmp:miuix-squircle-desktop:<version>")
+    // 可选：添加 miuix-glass 以获取玻璃表面与组件
+    implementation("top.yukonga.miuix.kmp:miuix-glass-desktop:<version>")
+    // 可选：添加 miuix-nav 以获取导航支持
+    implementation("top.yukonga.miuix.kmp:miuix-nav-desktop:<version>")
+    // 可选：添加桌面端窗口和标题栏样式支持
+    implementation("top.yukonga.miuix.kmp:miuix-window-desktop:<version>")
+}
 ```
+
+### Kotlin Archive 发布格式
+
+从 `0.9.5` 起，每个模块的 iOS、macOS Native、JS 和 Wasm JS 产物合并为一个 [Kotlin Archive（`.kar.xz`）](https://kotlinlang.org/docs/whatsnew25.html#new-publication-format-for-kotlin-multiplatform-libraries)。Android AAR 和 Desktop JVM JAR 仍单独发布。
+
+KMP 项目使用不带平台后缀的坐标，例如 `top.yukonga.miuix.kmp:miuix-ui:<version>`，由 Gradle 选择目标变体。升级时请移除 `-iosarm64`、`-iossimulatorarm64`、`-macosarm64`、`-js` 或 `-wasm-js` 后缀。
 
 ## 基本用法
 
