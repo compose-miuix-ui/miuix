@@ -242,7 +242,7 @@ import top.yukonga.miuix.kmp.icon.symbol.JumpPrevious
 import top.yukonga.miuix.kmp.icon.symbol.JumpToRecording
 import top.yukonga.miuix.kmp.icon.symbol.Key
 import top.yukonga.miuix.kmp.icon.symbol.Keyboard
-import top.yukonga.miuix.kmp.icon.symbol.KeyboardMouseKeyboardMouseSharing
+import top.yukonga.miuix.kmp.icon.symbol.KeyboardMouseSharing
 import top.yukonga.miuix.kmp.icon.symbol.KeyboardStylus
 import top.yukonga.miuix.kmp.icon.symbol.LargeScreenZone
 import top.yukonga.miuix.kmp.icon.symbol.Layers
@@ -477,7 +477,6 @@ import top.yukonga.miuix.kmp.icon.symbol.SunProtectionAdvised
 import top.yukonga.miuix.kmp.icon.symbol.SuperXiaoai
 import top.yukonga.miuix.kmp.icon.symbol.SuperXiaoaiMuted
 import top.yukonga.miuix.kmp.icon.symbol.Surround
-import top.yukonga.miuix.kmp.icon.symbol.SusceptibleVerySusceptibleToCold
 import top.yukonga.miuix.kmp.icon.symbol.SwapSmallWindows
 import top.yukonga.miuix.kmp.icon.symbol.SystemPersonalization
 import top.yukonga.miuix.kmp.icon.symbol.SystemUpdate
@@ -550,6 +549,7 @@ import top.yukonga.miuix.kmp.icon.symbol.UsageHelp
 import top.yukonga.miuix.kmp.icon.symbol.Usb
 import top.yukonga.miuix.kmp.icon.symbol.UsbDriveBackupRestore
 import top.yukonga.miuix.kmp.icon.symbol.VerticalSplit
+import top.yukonga.miuix.kmp.icon.symbol.VerySusceptibleToCold
 import top.yukonga.miuix.kmp.icon.symbol.Video
 import top.yukonga.miuix.kmp.icon.symbol.Videography
 import top.yukonga.miuix.kmp.icon.symbol.ViewInDocumentViewer
@@ -827,7 +827,7 @@ val AllVariableSymbols: List<VariableSymbol> by lazy {
         MiuixIcons.Symbol.JumpToRecording,
         MiuixIcons.Symbol.Key,
         MiuixIcons.Symbol.Keyboard,
-        MiuixIcons.Symbol.KeyboardMouseKeyboardMouseSharing,
+        MiuixIcons.Symbol.KeyboardMouseSharing,
         MiuixIcons.Symbol.KeyboardStylus,
         MiuixIcons.Symbol.LargeScreenZone,
         MiuixIcons.Symbol.Layers,
@@ -1062,7 +1062,6 @@ val AllVariableSymbols: List<VariableSymbol> by lazy {
         MiuixIcons.Symbol.SuperXiaoai,
         MiuixIcons.Symbol.SuperXiaoaiMuted,
         MiuixIcons.Symbol.Surround,
-        MiuixIcons.Symbol.SusceptibleVerySusceptibleToCold,
         MiuixIcons.Symbol.SwapSmallWindows,
         MiuixIcons.Symbol.SystemPersonalization,
         MiuixIcons.Symbol.SystemUpdate,
@@ -1135,6 +1134,7 @@ val AllVariableSymbols: List<VariableSymbol> by lazy {
         MiuixIcons.Symbol.Usb,
         MiuixIcons.Symbol.UsbDriveBackupRestore,
         MiuixIcons.Symbol.VerticalSplit,
+        MiuixIcons.Symbol.VerySusceptibleToCold,
         MiuixIcons.Symbol.Video,
         MiuixIcons.Symbol.Videography,
         MiuixIcons.Symbol.ViewInDocumentViewer,

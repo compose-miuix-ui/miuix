@@ -103,6 +103,11 @@ RAW_NAME_FIXES: dict[str, str] = {
     "battery_new_1000_Charging_on_surface": "battery_new_100_charging_on_surface",
 }
 
+BASE_NAME_FIXES: dict[str, str] = {
+    "KeyboardMouseKeyboardMouseSharing": "KeyboardMouseSharing",
+    "SusceptibleVerySusceptibleToCold": "VerySusceptibleToCold",
+}
+
 EXCLUDED_RAW_NAMES: set[str] = {
     "search_surface",
 }
@@ -121,7 +126,7 @@ def to_base_name(raw_name: str) -> str:
         if name.endswith(suffix) and len(name) > len(suffix):
             name = name[: -len(suffix)]
             break
-    return name
+    return BASE_NAME_FIXES.get(name, name)
 
 
 def resolve_symbol_names(records: list[GlyphRecord]) -> None:

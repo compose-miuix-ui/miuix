@@ -27681,9 +27681,9 @@ SPLtop/yukonga/miuix/kmp/icon/symbol/KeyKt;->getKey(Ltop/yukonga/miuix/kmp/icon/
 Ltop/yukonga/miuix/kmp/icon/symbol/KeyboardKt;
 SPLtop/yukonga/miuix/kmp/icon/symbol/KeyboardKt;-><clinit>()V
 SPLtop/yukonga/miuix/kmp/icon/symbol/KeyboardKt;->getKeyboard(Ltop/yukonga/miuix/kmp/icon/MiuixIcons$Symbol;)Ltop/yukonga/miuix/kmp/symbol/VariableSymbol;
-Ltop/yukonga/miuix/kmp/icon/symbol/KeyboardMouseKeyboardMouseSharingKt;
-SPLtop/yukonga/miuix/kmp/icon/symbol/KeyboardMouseKeyboardMouseSharingKt;-><clinit>()V
-SPLtop/yukonga/miuix/kmp/icon/symbol/KeyboardMouseKeyboardMouseSharingKt;->getKeyboardMouseKeyboardMouseSharing(Ltop/yukonga/miuix/kmp/icon/MiuixIcons$Symbol;)Ltop/yukonga/miuix/kmp/symbol/VariableSymbol;
+Ltop/yukonga/miuix/kmp/icon/symbol/KeyboardMouseSharingKt;
+SPLtop/yukonga/miuix/kmp/icon/symbol/KeyboardMouseSharingKt;-><clinit>()V
+SPLtop/yukonga/miuix/kmp/icon/symbol/KeyboardMouseSharingKt;->getKeyboardMouseSharing(Ltop/yukonga/miuix/kmp/icon/MiuixIcons$Symbol;)Ltop/yukonga/miuix/kmp/symbol/VariableSymbol;
 Ltop/yukonga/miuix/kmp/icon/symbol/KeyboardStylusKt;
 SPLtop/yukonga/miuix/kmp/icon/symbol/KeyboardStylusKt;-><clinit>()V
 SPLtop/yukonga/miuix/kmp/icon/symbol/KeyboardStylusKt;->getKeyboardStylus(Ltop/yukonga/miuix/kmp/icon/MiuixIcons$Symbol;)Ltop/yukonga/miuix/kmp/symbol/VariableSymbol;
@@ -28386,9 +28386,6 @@ SPLtop/yukonga/miuix/kmp/icon/symbol/SuperXiaoaiMutedKt;->getSuperXiaoaiMuted(Lt
 Ltop/yukonga/miuix/kmp/icon/symbol/SurroundKt;
 SPLtop/yukonga/miuix/kmp/icon/symbol/SurroundKt;-><clinit>()V
 SPLtop/yukonga/miuix/kmp/icon/symbol/SurroundKt;->getSurround(Ltop/yukonga/miuix/kmp/icon/MiuixIcons$Symbol;)Ltop/yukonga/miuix/kmp/symbol/VariableSymbol;
-Ltop/yukonga/miuix/kmp/icon/symbol/SusceptibleVerySusceptibleToColdKt;
-SPLtop/yukonga/miuix/kmp/icon/symbol/SusceptibleVerySusceptibleToColdKt;-><clinit>()V
-SPLtop/yukonga/miuix/kmp/icon/symbol/SusceptibleVerySusceptibleToColdKt;->getSusceptibleVerySusceptibleToCold(Ltop/yukonga/miuix/kmp/icon/MiuixIcons$Symbol;)Ltop/yukonga/miuix/kmp/symbol/VariableSymbol;
 Ltop/yukonga/miuix/kmp/icon/symbol/SwapSmallWindowsKt;
 SPLtop/yukonga/miuix/kmp/icon/symbol/SwapSmallWindowsKt;-><clinit>()V
 SPLtop/yukonga/miuix/kmp/icon/symbol/SwapSmallWindowsKt;->getSwapSmallWindows(Ltop/yukonga/miuix/kmp/icon/MiuixIcons$Symbol;)Ltop/yukonga/miuix/kmp/symbol/VariableSymbol;
@@ -28605,6 +28602,9 @@ SPLtop/yukonga/miuix/kmp/icon/symbol/UsbKt;->getUsb(Ltop/yukonga/miuix/kmp/icon/
 Ltop/yukonga/miuix/kmp/icon/symbol/VerticalSplitKt;
 SPLtop/yukonga/miuix/kmp/icon/symbol/VerticalSplitKt;-><clinit>()V
 SPLtop/yukonga/miuix/kmp/icon/symbol/VerticalSplitKt;->getVerticalSplit(Ltop/yukonga/miuix/kmp/icon/MiuixIcons$Symbol;)Ltop/yukonga/miuix/kmp/symbol/VariableSymbol;
+Ltop/yukonga/miuix/kmp/icon/symbol/VerySusceptibleToColdKt;
+SPLtop/yukonga/miuix/kmp/icon/symbol/VerySusceptibleToColdKt;-><clinit>()V
+SPLtop/yukonga/miuix/kmp/icon/symbol/VerySusceptibleToColdKt;->getVerySusceptibleToCold(Ltop/yukonga/miuix/kmp/icon/MiuixIcons$Symbol;)Ltop/yukonga/miuix/kmp/symbol/VariableSymbol;
 Ltop/yukonga/miuix/kmp/icon/symbol/VideoKt;
 SPLtop/yukonga/miuix/kmp/icon/symbol/VideoKt;-><clinit>()V
 SPLtop/yukonga/miuix/kmp/icon/symbol/VideoKt;->getVideo(Ltop/yukonga/miuix/kmp/icon/MiuixIcons$Symbol;)Ltop/yukonga/miuix/kmp/symbol/VariableSymbol;
