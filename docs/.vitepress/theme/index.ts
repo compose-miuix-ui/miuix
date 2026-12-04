@@ -21,6 +21,7 @@ import { onMounted, watch, nextTick, h } from "vue";
 import { useData, useRoute } from "vitepress";
 import DefaultTheme from "vitepress/theme";
 
+import IconExplorer from "./components/IconExplorer.vue";
 import "./style/index.css";
 
 export default {
@@ -35,6 +36,7 @@ export default {
     });
   },
   enhanceApp({ app }: { app: App }) {
+    app.component("IconExplorer", IconExplorer);
     app.use(NolebaseGitChangelogPlugin);
     app.provide(InjectionKeyGitChangelogPlugin, {
       hideChangelogNoChangesText: true,

@@ -20,6 +20,99 @@ private val SYMBOL_WEIGHT_PRESETS = listOf(
     "Demibold" to SymbolWeights.Demibold,
 )
 
+/** Fixed steps exposed by the docs explorer, evenly spaced on the slider. */
+private val SYMBOL_WEIGHT_STEPS = listOf(
+    "Min" to SymbolWeights.Min,
+    "Light" to SymbolWeights.Light,
+    "Normal" to SymbolWeights.Normal,
+    "Regular" to SymbolWeights.Regular,
+    "Medium" to SymbolWeights.Medium,
+    "Demibold" to SymbolWeights.Demibold,
+    "Max" to SymbolWeights.Max,
+)
+
+private fun weightFolder(weight: Float) = "w${weight.toInt()}"
+
+private data class StyleMetrics(val coverage: Float, val holeRatio: Float)
+
+/** Measure ink coverage and hole ratio from the generated vector outline. */
+private fun analyzeStyle(paths: List<VectorPath>, viewportWidth: Float, viewportHeight: Float): StyleMetrics {
+    var outer = 0.0
+    var hole = 0.0
+    paths.forEach { path ->
+        val contours = mutableListOf<List<Pair<Double, Double>>>()
+        var current: MutableList<Pair<Double, Double>>? = null
+        path.pathData.forEach { node ->
+            when (node) {
+                is PathNode.MoveTo -> {
+                    current?.let { contours.add(it) }
+                    current = mutableListOf(node.x.toDouble() to node.y.toDouble())
+                }
+
+                is PathNode.LineTo -> current?.add(node.x.toDouble() to node.y.toDouble())
+
+                is PathNode.QuadTo -> {
+                    val start = current?.lastOrNull() ?: return@forEach
+                    for (step in 1..8) {
+                        val s = step / 8.0
+                        val u = 1 - s
+                        current.add(
+                            u * u * start.first + 2 * u * s * node.x1 + s * s * node.x2 to
+                                u * u * start.second + 2 * u * s * node.y1 + s * s * node.y2,
+                        )
+                    }
+                }
+
+                PathNode.Close -> {
+                    current?.let { contours.add(it) }
+                    current = null
+                }
+
+                else -> Unit
+            }
+        }
+        current?.let { contours.add(it) }
+        contours.forEach { contour ->
+            var area = 0.0
+            for (i in contour.indices) {
+                val (x1, y1) = contour[i]
+                val (x2, y2) = contour[(i + 1) % contour.size]
+                area += x1 * y2 - x2 * y1
+            }
+            area /= 2
+            if (area < 0) outer += -area else hole += area
+        }
+    }
+    val viewport = viewportWidth.toDouble() * viewportHeight.toDouble()
+    val coverage = if (viewport > 0) (outer - hole) / viewport else 0.0
+    val holeRatio = if (outer > 0) hole / outer else 0.0
+    return StyleMetrics(coverage.toFloat(), holeRatio.toFloat())
+}
+
+/** Manual overrides where the geometric heuristic disagrees with the actual artwork. */
+private val FORCED_FILLED_STYLES = setOf(
+    "Address",
+    "AiCall",
+    "Child",
+    "ChildSafetyMode",
+    "Custom",
+    "DisplayBrightness",
+    "Flashlight",
+    "Iphone",
+    "Unstar",
+    "TopDownloads",
+)
+
+/** Conservative: leave ambiguous icons unclassified instead of guessing. */
+private fun classifyStyle(name: String, metrics: StyleMetrics): String? = when {
+    name in FORCED_FILLED_STYLES -> "filled"
+    name.startsWith("Battery") -> null
+    name.contains("Fill") -> "filled"
+    metrics.coverage >= 0.32f && metrics.holeRatio < 0.18f -> "filled"
+    metrics.coverage < 0.24f || metrics.holeRatio >= 0.50f -> "outlined"
+    else -> null
+}
+
 private data class SvgPath(
     val d: String,
     val fill: String,
@@ -56,6 +149,7 @@ fun main(args: Array<String>) {
 
     var count = 0
     val symbolIconsMap = mutableMapOf<String, MutableMap<String, String>>()
+    val symbolStyles = mutableMapOf<String, String?>()
 
     srcDirs.forEach { srcDir ->
         val src = File(srcDir)
@@ -73,6 +167,7 @@ fun main(args: Array<String>) {
                         dark = dark,
                         preserveColors = preserveColors,
                         symbolIconsMap = symbolIconsMap,
+                        symbolStyles = symbolStyles,
                     )
                 }
             }
@@ -80,53 +175,52 @@ fun main(args: Array<String>) {
 
     println("[iconGen] Generated $count SVG(s) into ${dest.absolutePath}")
 
-    if (genDoc && symbolIconsMap.isNotEmpty()) {
-        val weightNames = SYMBOL_WEIGHT_PRESETS.map { it.first }
-        val separator = "|" + "---|".repeat(weightNames.size + 1)
-
-        fun generateTable(headerName: String): String {
-            val sb = StringBuilder()
-            sb.append("| $headerName | ${weightNames.joinToString(" | ")} |\n")
-            sb.append("$separator\n")
-            symbolIconsMap.keys.sorted().forEach { name ->
-                val styles = symbolIconsMap[name]!!
-                val row = weightNames.joinToString(" | ") { weight ->
-                    val path = styles[weight]
-                    if (path != null) """<img src="/icons/$path" width="24" height="24" />""" else ""
-                }
-                sb.append("| `$name` | $row |\n")
-            }
-            return sb.toString()
-        }
-
-        if (docFilePath != null || docFilePathZh == null) {
-            val content = buildString {
-                append("### Symbol Icons\n\n")
+    if (symbolIconsMap.isNotEmpty()) {
+        val manifest = File(dest, "symbol/manifest.json")
+        manifest.parentFile.mkdirs()
+        manifest.writeText(
+            buildString {
+                append("{\n  \"weights\": [\n")
                 append(
-                    "Variable symbol icons ship in `miuix-icons-symbol` and are exposed through `MiuixIcons.Symbol`. " +
-                        "They support any continuous `wght` in `150f..700f`. " +
-                        "Below is the complete list across the five named weight presets:\n\n",
+                    SYMBOL_WEIGHT_STEPS.joinToString(",\n") { (label, weight) ->
+                        val isPreset = SYMBOL_WEIGHT_PRESETS.any { it.second == weight }
+                        "    { \"label\": \"$label\", \"folder\": \"${weightFolder(weight)}\", \"value\": ${weight.toInt()}, \"preset\": $isPreset }"
+                    },
                 )
-                append(generateTable("Icon Name")).append("\n")
-            }
-            if (docFilePath != null) {
-                updateDocFile(File(docFilePath), content, "### Symbol Icons")
-            } else {
-                val docFile = File(dest, "icons-list.md")
-                docFile.writeText(content)
-                println("[iconGen] Generated documentation list into $docFile")
-            }
+                append("\n  ],\n  \"icons\": [\n")
+                append(symbolIconsMap.keys.sorted().joinToString(",\n") { name -> "    \"$name\"" })
+                append("\n  ],\n  \"styles\": {\n")
+                append(
+                    symbolIconsMap.keys.sorted().joinToString(",\n") { name ->
+                        val style = symbolStyles[name]
+                        val value = if (style != null) "\"$style\"" else "null"
+                        "    \"$name\": $value"
+                    },
+                )
+                append("\n  }\n}\n")
+            },
+        )
+        println("[iconGen] Generated icon manifest at ${manifest.absolutePath}")
+    }
+
+    if (genDoc && symbolIconsMap.isNotEmpty()) {
+        if (docFilePath != null) {
+            val content = """### Symbol Icons
+
+Variable symbol icons ship in `miuix-icons-symbol` and are exposed through `MiuixIcons.Symbol`. They support any continuous `wght` in `150f..700f`. Search by icon name or alias below, then use the slider to switch between the named weight steps.
+
+<IconExplorer />
+"""
+            updateDocFile(File(docFilePath), content, "### Symbol Icons")
         }
 
         if (docFilePathZh != null) {
-            val content = buildString {
-                append("### Symbol（可变符号图标）\n\n")
-                append(
-                    "可变符号图标位于 `miuix-icons-symbol` 构件中，通过 `MiuixIcons.Symbol` 访问，" +
-                        "支持 `150f..700f` 任意连续字重。以下展示五个命名预设字重下的完整列表：\n\n",
-                )
-                append(generateTable("图标名称")).append("\n")
-            }
+            val content = """### Symbol（可变符号图标）
+
+可变符号图标位于 `miuix-icons-symbol` 构件中，通过 `MiuixIcons.Symbol` 访问，支持 `150f..700f` 任意连续字重。可在下方按图标名称或别名搜索，并通过滑块在命名字重档位间切换。
+
+<IconExplorer />
+"""
             updateDocFile(File(docFilePathZh), content, "### Symbol（可变符号图标）")
         }
     }
@@ -139,6 +233,7 @@ private fun generateSymbolSvgs(
     dark: String,
     preserveColors: Boolean,
     symbolIconsMap: MutableMap<String, MutableMap<String, String>>,
+    symbolStyles: MutableMap<String, String?>,
 ): Int {
     val name = Regex("""name\s*=\s*"([^"]+)"""").find(content)?.groupValues?.get(1) ?: return 0
     val categoryName = Regex("""category\s*=\s*SymbolCategory\.(\w+)""").find(content)?.groupValues?.get(1) ?: "Core"
@@ -164,21 +259,26 @@ private fun generateSymbolSvgs(
     val fillHex = defaultColorHex?.let { "#${it.substring(2)}" }
     val preserveThis = preserveColors || fillHex != null
 
-    for ((weightLabel, weightValue) in SYMBOL_WEIGHT_PRESETS) {
+    for (weightValue in SYMBOL_WEIGHT_STEPS.map { it.second }) {
         val iv = symbol.toImageVector(weight = weightValue)
-        val paths = iv.root.filterIsInstance<VectorPath>().map { vp ->
+        val vectorPaths = iv.root.filterIsInstance<VectorPath>()
+        val paths = vectorPaths.map { vp ->
             SvgPath(
                 d = pathNodesToSvgD(vp.pathData),
                 fill = fillHex ?: "#000000",
                 fillRule = "nonzero",
             )
         }
-        val subDir = File(dest, "symbol/${weightLabel.lowercase()}")
+        if (weightValue == SymbolWeights.Regular) {
+            symbolStyles[name] = classifyStyle(name, analyzeStyle(vectorPaths, iv.viewportWidth, iv.viewportHeight))
+        }
+        val folder = weightFolder(weightValue)
+        val subDir = File(dest, "symbol/$folder")
         if (!subDir.exists()) subDir.mkdirs()
         File(subDir, "$name.svg").writeText(
             buildSvg(paths, iv.viewportWidth, iv.viewportHeight, light, dark, preserveThis),
         )
-        symbolIconsMap.getOrPut(name) { mutableMapOf() }[weightLabel] = "symbol/${weightLabel.lowercase()}/$name.svg"
+        symbolIconsMap.getOrPut(name) { mutableMapOf() }[folder] = "symbol/$folder/$name.svg"
         generated++
     }
     return generated
