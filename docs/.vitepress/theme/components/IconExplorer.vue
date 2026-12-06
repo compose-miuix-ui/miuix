@@ -1,7 +1,7 @@
 <template>
   <div class="icon-explorer">
     <div class="icon-explorer-toolbar">
-      <div class="icon-explorer-search">
+      <div class="icon-explorer-search" @click="onSearchSurfaceClick">
         <svg class="icon-explorer-search-icon" viewBox="0 0 24 24" aria-hidden="true">
           <path
             d="M10.5 3a7.5 7.5 0 1 0 4.55 13.46l4.74 4.75 1.42-1.42-4.75-4.74A7.5 7.5 0 0 0 10.5 3Zm0 2a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11Z"
@@ -23,7 +23,16 @@
           :aria-label="t.clear"
           @click="clearQuery"
         >
-          ×
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <circle cx="10" cy="10" r="10" fill="currentColor" opacity="0.3" />
+            <path
+              d="M6.7 6.7 13.3 13.3M13.3 6.7 6.7 13.3"
+              fill="none"
+              stroke="var(--miuix-color-surface-container-high)"
+              stroke-linecap="round"
+              stroke-width="1.5"
+            />
+          </svg>
         </button>
       </div>
 
@@ -324,13 +333,14 @@ const weightLabel = computed(
   () => `${activeWeight.value.label} · ${activeWeight.value.value}f`,
 );
 const weightAriaText = computed(() => `${weightLabel.value}`);
-const THUMB_SIZE = 22;
+const thumbSize = ref(30);
 
 function pointOffset(index: number) {
   const count = weights.value.length;
   const width = trackWidth.value;
+  const thumb = thumbSize.value;
   if (count <= 1 || width <= 0) return "0px";
-  return `${THUMB_SIZE / 2 + (index / (count - 1)) * (width - THUMB_SIZE)}px`;
+  return `${thumb / 2 + (index / (count - 1)) * (width - thumb)}px`;
 }
 
 const weightFill = computed(() => pointOffset(activeIndex.value));
@@ -438,8 +448,20 @@ function clearQuery() {
   searchInput.value?.blur();
 }
 
+function onSearchSurfaceClick(event: MouseEvent) {
+  const target = event.target;
+  if (target instanceof Element && target.closest(".icon-explorer-clear")) return;
+  searchInput.value?.focus();
+}
+
 function updateTrackWidth() {
-  trackWidth.value = sliderRef.value?.clientWidth ?? 0;
+  const slider = sliderRef.value;
+  if (!slider) return;
+  trackWidth.value = slider.clientWidth;
+  const cssThumb = Number.parseFloat(
+    getComputedStyle(slider).getPropertyValue("--icon-explorer-thumb-size"),
+  );
+  if (Number.isFinite(cssThumb) && cssThumb > 0) thumbSize.value = cssThumb;
 }
 
 function onWeightInput(event: Event) {
@@ -601,6 +623,9 @@ onUnmounted(() => {
 .icon-explorer {
   --icon-explorer-card: var(--vp-c-bg-soft);
   --icon-explorer-border: var(--vp-c-divider);
+  --icon-explorer-control-height: 30px;
+  --icon-explorer-search-height: 34px;
+  --icon-explorer-thumb-size: 30px;
   margin: 24px 0 8px;
 }
 
@@ -613,38 +638,43 @@ onUnmounted(() => {
 }
 
 .icon-explorer-search {
-  position: relative;
   display: flex;
   flex: 1 1 260px;
+  gap: 6px;
   align-items: center;
   max-width: 420px;
+  height: var(--icon-explorer-search-height);
+  padding: 0 12px;
+  background: var(--miuix-color-surface-container-high);
+  border-radius: 999px;
 }
 
 .icon-explorer-search-icon {
-  position: absolute;
-  left: 12px;
-  width: 18px;
-  height: 18px;
-  color: var(--vp-c-text-3);
-  pointer-events: none;
+  flex: 0 0 auto;
+  width: 15px;
+  height: 15px;
+  color: var(--miuix-color-on-surface-container-high);
 }
 
 .icon-explorer-search input {
-  width: 100%;
-  height: 40px;
-  padding: 0 40px 0 38px;
-  font-size: 14px;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--vp-c-text-1);
-  background: var(--vp-c-bg);
-  border: 1px solid var(--icon-explorer-border);
-  border-radius: 10px;
+  caret-color: var(--vp-c-brand-1);
+  appearance: none;
+  background: transparent;
+  border: 0;
   outline: none;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.icon-explorer-search input:focus {
-  border-color: var(--vp-c-brand-1);
-  box-shadow: 0 0 0 3px var(--vp-c-brand-soft);
+.icon-explorer-search input::placeholder {
+  font-weight: 500;
+  color: var(--miuix-color-on-surface-container-high);
 }
 
 .icon-explorer-search input::-webkit-search-cancel-button {
@@ -652,27 +682,31 @@ onUnmounted(() => {
 }
 
 .icon-explorer-clear {
-  position: absolute;
-  right: 9px;
   display: grid;
+  flex: 0 0 auto;
   place-items: center;
-  width: 24px;
-  height: 24px;
-  font-size: 14px;
-  line-height: 1;
-  color: var(--vp-c-text-3);
+  width: 15px;
+  height: 15px;
+  padding: 0;
+  color: var(--vp-c-text-1);
   background: transparent;
   border: 0;
-  border-radius: 6px;
-}
-
-.icon-explorer-clear {
+  border-radius: 50%;
   cursor: pointer;
 }
 
-.icon-explorer-clear:hover {
-  color: var(--vp-c-text-2);
-  background: var(--vp-c-bg-soft);
+.icon-explorer-clear svg {
+  width: 15px;
+  height: 15px;
+}
+
+.icon-explorer-clear:hover circle {
+  opacity: 0.4;
+}
+
+.icon-explorer-clear:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 2px;
 }
 
 .icon-explorer-weight {
@@ -690,7 +724,7 @@ onUnmounted(() => {
   flex: 1 1 auto;
   align-items: center;
   min-width: 90px;
-  height: 24px;
+  height: var(--icon-explorer-control-height);
   background: linear-gradient(
     to right,
     var(--vp-c-brand-1) 0%,
@@ -721,7 +755,7 @@ onUnmounted(() => {
   position: relative;
   z-index: 1;
   width: 100%;
-  height: 24px;
+  height: 100%;
   padding: 0;
   margin: 0;
   appearance: none;
@@ -733,30 +767,38 @@ onUnmounted(() => {
   cursor: pointer;
 }
 
+.icon-explorer-weight-track input[type="range"]::-webkit-slider-runnable-track {
+  height: 100%;
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+}
+
 .icon-explorer-weight-track input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
   box-sizing: border-box;
-  width: 22px;
-  height: 22px;
+  width: var(--icon-explorer-thumb-size);
+  height: var(--icon-explorer-thumb-size);
   margin: 0;
   background: #fff;
-  border: 3px solid var(--vp-c-brand-1);
+  border: 5px solid var(--vp-c-brand-1);
   border-radius: 50%;
   cursor: pointer;
 }
 
 .icon-explorer-weight-track input[type="range"]::-moz-range-thumb {
   box-sizing: border-box;
-  width: 22px;
-  height: 22px;
+  width: var(--icon-explorer-thumb-size);
+  height: var(--icon-explorer-thumb-size);
   margin: 0;
   background: #fff;
-  border: 3px solid var(--vp-c-brand-1);
+  border: 5px solid var(--vp-c-brand-1);
   border-radius: 50%;
   cursor: pointer;
 }
 
 .icon-explorer-weight-track input[type="range"]::-moz-range-track {
+  height: 100%;
   background: transparent;
   border: 0;
 }

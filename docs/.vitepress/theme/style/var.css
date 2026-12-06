@@ -22,6 +22,10 @@
     --miuix-slider-key-point-foreground: #6EB5FF;
     --miuix-slider-background: rgba(0, 0, 0, 0.06);
 
+    /* 搜索框（对应 MiuixTheme.colorScheme.surfaceContainerHigh / onSurfaceContainerHigh） */
+    --miuix-color-surface-container-high: #E8E8E8;
+    --miuix-color-on-surface-container-high: #A2A2A2;
+
     /* 边框和分隔线颜色 */
     --vp-c-divider: var(--miuix-color-divider-line);
     --vp-c-gutter: var(--miuix-color-outline);
@@ -50,6 +54,8 @@
     --miuix-slider-key-point: rgba(122, 138, 166, 0.3);
     --miuix-slider-key-point-foreground: #5DAAFF;
     --miuix-slider-background: rgba(255, 255, 255, 0.15);
+    --miuix-color-surface-container-high: #242424;
+    --miuix-color-on-surface-container-high: #666666;
 }
 
 /* 标题颜色 */
