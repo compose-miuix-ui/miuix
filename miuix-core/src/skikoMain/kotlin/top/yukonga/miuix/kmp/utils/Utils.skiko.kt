@@ -3,6 +3,7 @@
 
 package top.yukonga.miuix.kmp.utils
 
+import androidx.annotation.RestrictTo
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.graphics.Color
@@ -12,6 +13,7 @@ import androidx.compose.ui.window.DialogProperties
 
 actual val hasFocusReassignBug: Boolean = false
 
+@get:RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 actual val hasPathColorFilterBug: Boolean = false
 
 @Composable
