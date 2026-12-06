@@ -155,15 +155,10 @@ CompositionLocalProvider(LocalOverscrollFactory provides null) {
 }
 ```
 
-显式使用 `MiuixOverscrollEffect`（例如与自定义 `Modifier.overscroll()` 配合）：
+设置 `clipToBounds = false` 可为垂直于滚动方向的阴影留出空间。Compose 仍会沿滚动方向裁剪内容。
 
 ```kotlin
-val overscrollEffect = rememberOverscrollEffect()
-
-LazyColumn(
-    modifier = Modifier.overscroll(overscrollEffect),
-    overscrollEffect = overscrollEffect,
-) {
+LazyRow(overscrollEffect = remember { MiuixOverscrollEffect(clipToBounds = false) }) {
     items(list) { item -> ItemRow(item) }
 }
 ```

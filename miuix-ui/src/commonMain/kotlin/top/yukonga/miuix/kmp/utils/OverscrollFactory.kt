@@ -48,8 +48,12 @@ object MiuixOverscrollFactory : OverscrollFactory {
 /**
  * Spring overscroll sharing damping and spring physics with [overScrollVertical] and
  * [overScrollHorizontal]. Axes settle independently and coordinate with pull-to-refresh.
+ *
+ * @param clipToBounds Whether to clip to the overscroll layer bounds. Defaults to `true`.
  */
-class MiuixOverscrollEffect : OverscrollEffect {
+class MiuixOverscrollEffect(clipToBounds: Boolean) : OverscrollEffect {
+    constructor() : this(clipToBounds = true)
+
     private val offsetThreshold = 1f
 
     // Round only the layer translation, not the spring state.
@@ -94,7 +98,7 @@ class MiuixOverscrollEffect : OverscrollEffect {
     override val isInProgress: Boolean
         get() = abs(offsetX) > offsetThreshold || abs(offsetY) > offsetThreshold
 
-    override val node: DelegatableNode = MiuixOverscrollEffectNode(this)
+    override val node: DelegatableNode = MiuixOverscrollEffectNode(this, clipToBounds)
 
     private fun shouldBypassForPullToRefreshY(): Boolean {
         val pts = getPullToRefreshState?.invoke() ?: return false
@@ -351,6 +355,7 @@ class MiuixOverscrollEffect : OverscrollEffect {
 
 private class MiuixOverscrollEffectNode(
     val effect: MiuixOverscrollEffect,
+    private val clipToBounds: Boolean,
 ) : Modifier.Node(),
     CompositionLocalConsumerModifierNode,
     OverscrollMotionNode,
@@ -391,7 +396,7 @@ private class MiuixOverscrollEffectNode(
             placeable.placeWithLayer(0, 0) {
                 translationX = effect.translationX
                 translationY = effect.translationY
-                clip = true
+                clip = clipToBounds
             }
         }
     }

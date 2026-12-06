@@ -7,12 +7,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.overscroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,6 +55,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
@@ -83,6 +88,78 @@ class OverscrollContractTest {
         assertClipped(shift)
         runOnIdle { effect.resetAll() }
         assertClipped(0)
+    }
+
+    @Test
+    fun lazyRowWithLayerClippingDisabledPreservesCrossAxisDecoration() = assertScrollableDecoration(vertical = false) { viewport, effect, card ->
+        LazyRow(modifier = viewport, overscrollEffect = effect) {
+            items(3) { Box(card) }
+        }
+    }
+
+    @Test
+    fun lazyColumnWithLayerClippingDisabledPreservesCrossAxisDecoration() = assertScrollableDecoration(vertical = true) { viewport, effect, card ->
+        LazyColumn(modifier = viewport, overscrollEffect = effect) {
+            items(3) { Box(card) }
+        }
+    }
+
+    @Test
+    fun horizontalScrollWithLayerClippingDisabledPreservesCrossAxisDecoration() = assertScrollableDecoration(vertical = false) { viewport, effect, card ->
+        Row(viewport.horizontalScroll(rememberScrollState(), overscrollEffect = effect)) {
+            repeat(3) { Box(card) }
+        }
+    }
+
+    private fun assertScrollableDecoration(
+        vertical: Boolean,
+        content: @Composable (Modifier, MiuixOverscrollEffect, Modifier) -> Unit,
+    ) = runComposeUiTest {
+        setContent {
+            MiuixTheme {
+                Box(Modifier.size(120.dp).background(Color.White).testTag("viewport"), contentAlignment = Alignment.Center) {
+                    content(
+                        Modifier.size(40.dp).testTag("scrollable"),
+                        remember { MiuixOverscrollEffect(clipToBounds = false) },
+                        Modifier.size(40.dp).drawBehind {
+                            val overflow = size.width / 4f
+                            drawRect(Color.Red, Offset(-overflow, -overflow), Size(size.width + 2f * overflow, size.height + 2f * overflow))
+                            drawRect(Color.Blue)
+                        },
+                    )
+                }
+            }
+        }
+
+        fun assertRendering(atRest: Boolean) {
+            val pixels = onNodeWithTag("viewport").captureToImage().toPixelMap()
+            fun sample(main: Int, cross: Int): Color = if (vertical) {
+                pixels[pixels.width / 2 + cross, pixels.height / 2 + main]
+            } else {
+                pixels[pixels.width / 2 + main, pixels.height / 2 + cross]
+            }
+            val outside = pixels.width * 5 / 24
+            assertEquals(Color.Red, sample(0, -outside), "Cross-axis decoration should remain visible")
+            assertEquals(Color.White, sample(-outside, 0), "The viewport should still clip the leading edge")
+            assertEquals(Color.White, sample(outside, 0), "The viewport should still clip the trailing edge")
+            val leadingEdge = sample(-pixels.width / 6 + 2, 0)
+            if (atRest) {
+                assertEquals(Color.Blue, leadingEdge, "The card should be at its original position")
+            } else {
+                assertNotEquals(Color.Blue, leadingEdge, "The card should still translate during overscroll")
+            }
+        }
+
+        assertRendering(atRest = true)
+        val scrollable = onNodeWithTag("scrollable")
+        scrollable.performTouchInput {
+            down(center)
+            val distance = width * 0.3f
+            repeat(3) { moveBy(if (vertical) Offset(0f, distance) else Offset(distance, 0f), delayMillis = 16) }
+        }
+        assertRendering(atRest = false)
+        scrollable.performTouchInput { up() }
+        assertRendering(atRest = true)
     }
 
     @Test

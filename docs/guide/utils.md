@@ -155,15 +155,10 @@ CompositionLocalProvider(LocalOverscrollFactory provides null) {
 }
 ```
 
-Use `MiuixOverscrollEffect` explicitly (e.g., to share with a custom `Modifier.overscroll()`):
+Set `clipToBounds = false` to give shadows room on the cross axis. Compose still clips along the scroll axis.
 
 ```kotlin
-val overscrollEffect = rememberOverscrollEffect()
-
-LazyColumn(
-    modifier = Modifier.overscroll(overscrollEffect),
-    overscrollEffect = overscrollEffect,
-) {
+LazyRow(overscrollEffect = remember { MiuixOverscrollEffect(clipToBounds = false) }) {
     items(list) { item -> ItemRow(item) }
 }
 ```
