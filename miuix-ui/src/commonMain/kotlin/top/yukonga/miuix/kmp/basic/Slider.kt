@@ -371,8 +371,8 @@ fun Slider(
             backgroundColor = colors.backgroundColor(enabled),
             foregroundColor = colors.foregroundColor(enabled),
             thumbColor = colors.thumbColor(enabled),
-            keyPointColor = colors.keyPointColor(),
-            keyPointForegroundColor = colors.keyPointForegroundColor(),
+            keyPointColor = colors.keyPointColor(enabled),
+            keyPointForegroundColor = colors.keyPointForegroundColor(enabled),
             fractionProvider = fractionProvider,
             isDragging = isDragging,
             isVertical = false,
@@ -681,8 +681,8 @@ fun VerticalSlider(
             backgroundColor = colors.backgroundColor(enabled),
             foregroundColor = colors.foregroundColor(enabled),
             thumbColor = colors.thumbColor(enabled),
-            keyPointColor = colors.keyPointColor(),
-            keyPointForegroundColor = colors.keyPointForegroundColor(),
+            keyPointColor = colors.keyPointColor(enabled),
+            keyPointForegroundColor = colors.keyPointForegroundColor(enabled),
             fractionProvider = fractionProvider,
             isDragging = isDragging,
             isVertical = true,
@@ -1185,8 +1185,8 @@ fun RangeSlider(
             backgroundColor = colors.backgroundColor(enabled),
             foregroundColor = colors.foregroundColor(enabled),
             thumbColor = colors.thumbColor(enabled),
-            keyPointColor = colors.keyPointColor(),
-            keyPointForegroundColor = colors.keyPointForegroundColor(),
+            keyPointColor = colors.keyPointColor(enabled),
+            keyPointForegroundColor = colors.keyPointForegroundColor(enabled),
             startFractionProvider = startFractionProvider,
             endFractionProvider = endFractionProvider,
             startThumbScaleProvider = startThumbScaleProvider,
@@ -1848,8 +1848,12 @@ data class SliderColors(
     internal fun thumbColor(enabled: Boolean): Color = if (enabled) thumbColor else disabledThumbColor
 
     @Stable
-    internal fun keyPointColor(): Color = keyPointColor
+    internal fun keyPointColor(enabled: Boolean): Color = if (enabled) keyPointColor else disabledThumbColor.copy(alpha = disabledThumbColor.alpha * 0.3f)
 
     @Stable
-    internal fun keyPointForegroundColor(): Color = keyPointForegroundColor
+    internal fun keyPointForegroundColor(enabled: Boolean): Color = if (enabled) {
+        keyPointForegroundColor
+    } else {
+        disabledThumbColor.copy(alpha = disabledThumbColor.alpha * 0.6f)
+    }
 }

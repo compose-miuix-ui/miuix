@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
@@ -19,6 +20,8 @@ import top.yukonga.miuix.kmp.basic.CardColors
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
+
+internal val LocalGlassSheetOpaqueCards = compositionLocalOf { false }
 
 /**
  * A [Card] for content placed on a glass surface, such as a [GlassBottomSheet] or [GlassDialog].
@@ -118,6 +121,8 @@ object GlassCardDefaults {
     @ReadOnlyComposable
     fun color(): Color {
         val scheme = MiuixTheme.colorScheme
+        if (LocalGlassSheetOpaqueCards.current) return scheme.surfaceContainer
+
         val isDark = scheme.background.luminance() < 0.5f
         return when {
             MiuixTheme.isDynamicColor -> if (isDark) {

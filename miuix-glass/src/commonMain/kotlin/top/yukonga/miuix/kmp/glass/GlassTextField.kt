@@ -258,11 +258,7 @@ object GlassTextFieldDefaults {
     private fun defaultBackgroundColor(): Color {
         val scheme = MiuixTheme.colorScheme
         val isDark = scheme.background.luminance() < 0.5f
-        val alpha = when {
-            isDark -> 26f / 255f
-            MiuixTheme.isDynamicColor -> 66f / 255f
-            else -> 24f / 255f
-        }
+        val alpha = if (isDark) 26f / 255f else 24f / 255f
         return scheme.onBackground.copy(alpha = alpha)
     }
 

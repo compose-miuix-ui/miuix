@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.internal.ScrimBackdrop
+import top.yukonga.miuix.kmp.layout.BottomSheetDefaults
 import top.yukonga.miuix.kmp.layout.BottomSheetSurfaceScope
 import top.yukonga.miuix.kmp.material.EdgeStroke
 import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
@@ -43,9 +44,6 @@ object GlassBottomSheetDefaults {
 
     /** Extension of the progressive header band below the title row. */
     val ProgressiveBlurOverhang: Dp = 24.dp
-
-    /** Scroll distance over which the progressive header band fades in. */
-    val ProgressiveBlurRampDistance: Dp = 32.dp
 
     /** Diameter of the glass pill behind a bottom-sheet header button. */
     val ButtonSize: Dp = 44.dp
@@ -72,16 +70,12 @@ object GlassBottomSheetDefaults {
     /** Opaque fallback when no scene or runtime shader support is available. */
     @Composable
     @ReadOnlyComposable
-    fun containerColor(): Color = MiuixTheme.colorScheme.background
+    fun containerColor(): Color = BottomSheetDefaults.backgroundColor()
 
     /** Fallback fill for bottom-sheet header buttons when backdrop material is unavailable. */
     @Composable
     @ReadOnlyComposable
-    fun buttonFill(): Color = when {
-        MiuixTheme.isDynamicColor -> MiuixTheme.colorScheme.surfaceContainerHigh
-        MiuixTheme.colorScheme.background.luminance() < 0.5f -> Color(0xFF2C2C2C)
-        else -> Color.White
-    }
+    fun buttonFill(): Color = MiuixTheme.colorScheme.surfaceContainerHigh
 
     /** Default material for bottom-sheet header buttons. */
     @Composable

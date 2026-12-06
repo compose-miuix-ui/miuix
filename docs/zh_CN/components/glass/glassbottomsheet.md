@@ -136,7 +136,6 @@ Scaffold { padding ->
 | InsideMargin | DpSize | 默认面板内容内边距 | `DpSize(12.dp, 0.dp)` |
 | ProgressiveBlurRadius | Dp | 渐进模糊标题带的最大模糊半径 | `32.dp` |
 | ProgressiveBlurOverhang | Dp | 渐进模糊标题带向标题栏下方延伸的距离 | `24.dp` |
-| ProgressiveBlurRampDistance | Dp | 渐进模糊标题带随滚动渐显的距离阈值 | `32.dp` |
 | ButtonSize | Dp | 标题栏操作按钮直径 | `44.dp` |
 
 #### 方法
@@ -145,7 +144,7 @@ Scaffold { padding ->
 | --- | --- | --- |
 | material() | GlassMaterial | 随主题变化的 `GlassMaterials.dialogGlass`，与 GlassDialog 共用 |
 | stroke() | EdgeStroke | 随主题选择 `GlassEdgeStrokes.MiddleLight` 或 `MiddleDark` 辉光描边 |
-| containerColor() | Color | 用于不透明回退的主题背景色 |
+| containerColor() | Color | 默认不透明回退填充色 |
 | buttonFill() | Color | 标题栏按钮回退填充色 |
 | buttonMaterial() | GlassMaterial | 随主题变化的标题栏按钮 `GlassMaterials.puredThinGlass` 材质 |
 | buttonStroke() | EdgeStroke | 标题栏按钮的小尺寸辉光描边 |

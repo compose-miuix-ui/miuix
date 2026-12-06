@@ -136,7 +136,6 @@ With `progressiveBlur = false` (default), `innerPadding` is `0.dp`. With `progre
 | InsideMargin | DpSize | Default panel content padding | `DpSize(12.dp, 0.dp)` |
 | ProgressiveBlurRadius | Dp | Maximum blur radius of the progressive header band | `32.dp` |
 | ProgressiveBlurOverhang | Dp | Extension of the progressive header band below the title row | `24.dp` |
-| ProgressiveBlurRampDistance | Dp | Scroll distance over which the progressive header band fades in | `32.dp` |
 | ButtonSize | Dp | Diameter of header action buttons | `44.dp` |
 
 #### Methods
@@ -145,7 +144,7 @@ With `progressiveBlur = false` (default), `innerPadding` is `0.dp`. With `progre
 | --- | --- | --- |
 | material() | GlassMaterial | Theme-aware `GlassMaterials.dialogGlass`, shared with GlassDialog |
 | stroke() | EdgeStroke | Theme-aware `GlassEdgeStrokes.MiddleLight` or `MiddleDark` edge stroke |
-| containerColor() | Color | Theme background color for the opaque fallback |
+| containerColor() | Color | Default opaque fallback fill |
 | buttonFill() | Color | Fallback fill for header action buttons |
 | buttonMaterial() | GlassMaterial | Theme-aware `GlassMaterials.puredThinGlass` for header buttons |
 | buttonStroke() | EdgeStroke | Small bloom stroke for header buttons |

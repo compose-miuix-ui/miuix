@@ -4,8 +4,6 @@
 package top.yukonga.miuix.kmp.layout
 
 import androidx.compose.animation.core.AnimationSpec
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.TargetBasedAnimation
 import androidx.compose.animation.core.VectorConverter
@@ -41,11 +39,10 @@ class DialogMotion private constructor(
         val Default: DialogMotion = DialogMotion("Default")
 
         /**
-         * The motion of the HyperOS launcher's glass dialog.
-         *
-         * Bottom-attached: slides up on a 0.84 / 0.3 s spring and drops back on a softer
-         * 0.97 / 0.33 s spring. Centered: scales up from 0.75 on a 0.7 / 0.45 s spring while
-         * fading in, then fades out at full size. The scrim fades in and out linearly over 100 ms.
+         * The motion of the HyperOS launcher's glass dialog for bottom-attached presentation.
+         * It slides up on a 0.84 / 0.3 s spring and drops back on a softer 0.97 / 0.33 s spring.
+         * The centered panel shares the scale and fade of [Default].
+         * The scrim fades in and out linearly over 100 ms.
          */
         val Glass: DialogMotion = DialogMotion("Glass")
     }
@@ -53,15 +50,6 @@ class DialogMotion private constructor(
 
 /** Visibility threshold for the 0..1 progress values the dialog animates. */
 internal const val DIALOG_PROGRESS_THRESHOLD = 0.001f
-
-// The launcher drives its dialog off a 723 ms route; its fades are fractions of that route.
-private const val GLASS_ROUTE_MILLIS = 723
-
-// Cubic(0.39, 0.575, 0.565, 1.0), Flutter's Curves.easeOutSine.
-private val GlassFadeEasing: Easing = CubicBezierEasing(0.39f, 0.575f, 0.565f, 1f)
-
-/** The launcher's reverse fade: [GlassFadeEasing] read backwards along the route. */
-private val GlassFadeOutEasing: Easing = Easing { fraction -> 1f - GlassFadeEasing.transform(1f - fraction) }
 
 private val ClassicDecelerate = DecelerateEasing(1.5f)
 
@@ -86,9 +74,8 @@ internal fun DialogMotion.dimExitSpec(durationMillis: Int? = null): AnimationSpe
 
 /** Spring that carries the panel's slide (bottom-attached) or scale (centered) in. */
 internal fun DialogMotion.enterSpec(largeScreen: Boolean): AnimationSpec<Float> = when {
-    isGlass && largeScreen -> folmeSpring(damping = 0.7f, response = 0.45f, visibilityThreshold = DIALOG_PROGRESS_THRESHOLD)
-    isGlass -> folmeSpring(damping = 0.84f, response = 0.3f, visibilityThreshold = DIALOG_PROGRESS_THRESHOLD)
     largeScreen -> folmeSpring(damping = 0.8f, response = 0.3f, visibilityThreshold = DIALOG_PROGRESS_THRESHOLD)
+    isGlass -> folmeSpring(damping = 0.84f, response = 0.3f, visibilityThreshold = DIALOG_PROGRESS_THRESHOLD)
     else -> folmeSpring(damping = 0.82f, response = 0.3f, visibilityThreshold = DIALOG_PROGRESS_THRESHOLD)
 }
 
@@ -98,31 +85,18 @@ internal fun DialogMotion.enterSpec(largeScreen: Boolean): AnimationSpec<Float> 
  * @param interrupted Whether the panel is still opening. The glass sheet then drops back on a
  *   slower spring.
  */
-internal fun DialogMotion.exitSpec(interrupted: Boolean): AnimationSpec<Float> = when {
-    isGlass && interrupted -> folmeSpring(damping = 0.97f, response = 0.45f, visibilityThreshold = DIALOG_PROGRESS_THRESHOLD)
-    isGlass -> folmeSpring(damping = 0.97f, response = 0.33f, visibilityThreshold = DIALOG_PROGRESS_THRESHOLD)
-    else -> tween(durationMillis = 200, easing = ClassicDecelerate)
+internal fun DialogMotion.exitSpec(largeScreen: Boolean, interrupted: Boolean): AnimationSpec<Float> = when {
+    largeScreen || !isGlass -> tween(durationMillis = 200, easing = ClassicDecelerate)
+    interrupted -> folmeSpring(damping = 0.97f, response = 0.45f, visibilityThreshold = DIALOG_PROGRESS_THRESHOLD)
+    else -> folmeSpring(damping = 0.97f, response = 0.33f, visibilityThreshold = DIALOG_PROGRESS_THRESHOLD)
 }
-
-/**
- * Spec of the glass centered panel's fade in: easeOutSine over the first 0.2315 of the route
- * (~167 ms). The default motion fades on [enterSpec] instead.
- */
-internal fun DialogMotion.glassFadeInSpec(): AnimationSpec<Float> = tween(durationMillis = (GLASS_ROUTE_MILLIS * 0.23148148f).toInt(), easing = GlassFadeEasing)
-
-/**
- * Spec of the glass centered panel's fade out: easeOutSine run backwards over the first 0.1543
- * of the reverse route (~112 ms). The default motion fades on [exitSpec] instead.
- */
-internal fun DialogMotion.glassFadeOutSpec(): AnimationSpec<Float> = tween(durationMillis = (GLASS_ROUTE_MILLIS * 0.15432099f).toInt(), easing = GlassFadeOutEasing)
 
 /**
  * Scale the centered panel starts from and returns to.
  *
- * The default motion shrinks the panel by 60 px on its longer side, but never below 0.8.
+ * Shrinks the panel by 60 px on its longer side, but never below 0.8.
  */
-internal fun DialogMotion.startScale(panelWidthPx: Int, panelHeightPx: Int): Float {
-    if (isGlass) return 0.75f
+internal fun centeredDialogStartScale(panelWidthPx: Int, panelHeightPx: Int): Float {
     val longerSide = max(panelWidthPx, panelHeightPx)
     if (longerSide <= 0) return 0.8f
     return max(0.8f, 1f - 60f / longerSide)

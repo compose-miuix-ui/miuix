@@ -66,6 +66,8 @@ fun LazyListScope.basicSliderSection() {
                 onValueChange = {},
                 modifier = Modifier.padding(top = 8.dp),
                 enabled = false,
+                steps = 9,
+                showKeyPoints = true,
             )
         }
     }

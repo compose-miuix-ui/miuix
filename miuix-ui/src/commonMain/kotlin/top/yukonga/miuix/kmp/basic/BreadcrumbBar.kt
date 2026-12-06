@@ -352,17 +352,20 @@ object BreadcrumbBarDefaults {
     /**
      * The default [BreadcrumbBarColors] for all breadcrumb bars.
      *
-     * The background colors are derived from their text colors via alpha, so they automatically
-     * adapt to light/dark themes without hardcoding theme-specific values.
+     * The highlighted segment uses the theme's accent container colors in Monet modes.
      */
     @Composable
     fun breadcrumbBarColors(
         color: Color = MiuixTheme.colorScheme.onBackground.copy(alpha = 0.55f),
-        highlightColor: Color = MiuixTheme.colorScheme.primary,
+        highlightColor: Color = if (MiuixTheme.isDynamicColor) MiuixTheme.colorScheme.onPrimaryContainer else MiuixTheme.colorScheme.primary,
         disabledColor: Color = MiuixTheme.colorScheme.disabledOnSecondaryVariant,
         separatorColor: Color = MiuixTheme.colorScheme.onSurfaceVariantActions,
         backgroundColor: Color = MiuixTheme.colorScheme.onBackground.copy(alpha = 0.1f),
-        highlightBackgroundColor: Color = MiuixTheme.colorScheme.primary.copy(alpha = 0.2f),
+        highlightBackgroundColor: Color = if (MiuixTheme.isDynamicColor) {
+            MiuixTheme.colorScheme.primaryContainer
+        } else {
+            MiuixTheme.colorScheme.primary.copy(alpha = 0.2f)
+        },
         disabledBackgroundColor: Color = MiuixTheme.colorScheme.disabledSecondaryVariant,
     ): BreadcrumbBarColors = remember(
         color,

@@ -54,7 +54,7 @@ This page lists all colors in the Miuix color scheme with their default light an
 | `surfaceContainer` | Surface container | `#FFFFFFFF` | `#FF242424` |
 | `onSurfaceContainer` | Text on surface container | `#FF000000` | `#E6FFFFFF` |
 | `onSurfaceContainerVariant` | Variant text on surface container | `#FF959595` | `#FF737373` |
-| `surfaceContainerHigh` | High surface container | `#FFE8E8E8` | `#FF242424` |
+| `surfaceContainerHigh` | High surface container | `#FFF0F0F0` | `#FF292929` |
 | `onSurfaceContainerHigh` | Text on high surface container | `#FFA2A2A2` | `#FF666666` |
 | `surfaceContainerHighest` | Highest surface container | `#FFE8E8E8` | `#FF2D2D2D` |
 | `onSurfaceContainerHighest` | Text on highest surface container | `#FF000000` | `#FFE9E9E9` |

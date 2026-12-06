@@ -4,154 +4,83 @@
 package top.yukonga.miuix.kmp.theme
 
 import androidx.compose.ui.graphics.Color
+import com.materialkolor.palettes.TonalPalette
 
-/**
- * A data class representing the Monet color roles.
- */
-internal data class MonetRoles(
-    val primary: Color,
-    val onPrimary: Color,
-    val primaryFixed: Color,
-    val onPrimaryFixed: Color,
-    val error: Color,
-    val onError: Color,
-    val errorContainer: Color,
-    val onErrorContainer: Color,
-    val primaryContainer: Color,
-    val onPrimaryContainer: Color,
-    val secondary: Color,
-    val onSecondary: Color,
-    val secondaryContainer: Color,
-    val onSecondaryContainer: Color,
-    val tertiaryContainer: Color,
-    val onTertiaryContainer: Color,
-    val background: Color,
-    val onBackground: Color,
-    val surface: Color,
-    val onSurface: Color,
-    val surfaceVariant: Color,
-    val surfaceContainer: Color,
-    val surfaceContainerHigh: Color,
-    val surfaceContainerHighest: Color,
-    val outline: Color,
-    val outlineVariant: Color,
-    val onSurfaceVariant: Color,
-)
+/** Resolves dynamic color palettes into Miuix roles for one appearance. */
+internal fun monetColors(
+    primaryPalette: TonalPalette,
+    secondaryPalette: TonalPalette,
+    tertiaryPalette: TonalPalette,
+    neutralPalette: TonalPalette,
+    neutralVariantPalette: TonalPalette,
+    errorPalette: TonalPalette,
+    dark: Boolean,
+): Colors {
+    fun TonalPalette.color(light: Int, darkTone: Int): Color = Color(tone(if (dark) darkTone else light))
 
-/** Composites a foreground color over a background color using alpha blending.
- *
- * @param fg The foreground color.
- * @param bg The background color.
- * @return The resulting color after compositing.
- */
-private fun compositeOver(fg: Color, bg: Color): Color {
-    val fa = fg.alpha
-    val ba = bg.alpha
-    val outA = fa + ba * (1f - fa)
-    if (outA == 0f) return Color(0f, 0f, 0f, 0f)
-    val r = (fg.red * fa + bg.red * ba * (1f - fa)) / outA
-    val g = (fg.green * fa + bg.green * ba * (1f - fa)) / outA
-    val b = (fg.blue * fa + bg.blue * ba * (1f - fa)) / outA
-    return Color(r, g, b, outA)
-}
-
-/** Composites a foreground color over a background color and returns an opaque color.
- *
- * @param fg The foreground color.
- * @param bg The background color.
- * @return The resulting opaque color after compositing.
- */
-private fun opaqueOver(fg: Color, bg: Color): Color {
-    val c = compositeOver(fg, bg)
-    return Color(c.red, c.green, c.blue, 1f)
-}
-
-/** Ensures that the foreground color is opaque over the background color.
- *
- * @param fg The foreground color.
- * @param bg The background color.
- * @return The resulting opaque color.
- */
-private fun ensureOpaqueOver(fg: Color, bg: Color): Color = if (fg.alpha >= 1f) fg else opaqueOver(fg, bg)
-
-/** Maps Monet color roles to MIUIX color scheme.
- *
- * This function flattens colors with alpha transparency over appropriate background colors
- * to ensure all colors in the resulting [Colors] are opaque.
- *
- * @param roles The Monet color roles.
- * @param dark Whether the color scheme is for dark mode.
- * @return The mapped MIUIX [Colors].
- */
-internal fun mapMd3RolesToMiuixColorsCommon(roles: MonetRoles, dark: Boolean): Colors {
-    val baseSurface = roles.surface
-    val baseSurfaceContainerHigh = roles.surfaceContainerHigh
-    val onSurfaceSecondaryOpaque = ensureOpaqueOver(roles.onSurface.copy(alpha = 0.8f), baseSurface)
-    val onSurfaceContainerHighOpaque = ensureOpaqueOver(roles.onSurface.copy(alpha = 0.8f), baseSurfaceContainerHigh)
-    val sliderBackground = ensureOpaqueOver(roles.primary.copy(alpha = 0.2f), baseSurface)
-    val disabledPrimaryOpaque = ensureOpaqueOver(roles.primary.copy(alpha = 0.38f), baseSurface)
-    val disabledOnPrimaryOpaque = ensureOpaqueOver(roles.onPrimary.copy(alpha = 0.38f), disabledPrimaryOpaque)
-    val disabledPrimaryButtonOpaque = ensureOpaqueOver(roles.primary.copy(alpha = 0.38f), baseSurface)
-    val disabledOnPrimaryButtonOpaque = ensureOpaqueOver(roles.onPrimary.copy(alpha = 0.6f), disabledPrimaryButtonOpaque)
-    val disabledPrimarySliderOpaque = ensureOpaqueOver(roles.primary.copy(alpha = 0.38f), baseSurface)
-    val disabledSecondaryOpaque = ensureOpaqueOver(roles.outlineVariant.copy(alpha = 0.5f), baseSurface)
-    val disabledOnSecondaryOpaque = ensureOpaqueOver(roles.onSurface.copy(alpha = 0.38f), disabledSecondaryOpaque)
-    val disabledSecondaryVariantOpaque = ensureOpaqueOver(roles.surfaceContainerHigh.copy(alpha = 0.6f), baseSurface)
-    val disabledOnSecondaryVariantOpaque = ensureOpaqueOver(roles.onSurface.copy(alpha = 0.38f), disabledSecondaryVariantOpaque)
+    val primary = primaryPalette.color(42, 78)
+    val onPrimary = primaryPalette.color(100, 14)
+    val disabledPrimary = neutralPalette.color(90, 24)
+    val disabledForeground = neutralPalette.color(72, 43)
+    val onSurface = neutralPalette.color(10, 94)
+    val surfaceContainer = neutralPalette.color(94, 15)
+    val surfaceContainerHigh = neutralPalette.color(92, 17)
+    val surfaceContainerHighest = neutralPalette.color(87, 22)
+    val onSurfaceVariant = neutralVariantPalette.color(42, 77)
 
     return Colors(
-        primary = roles.primary,
-        onPrimary = roles.onPrimary,
-        primaryVariant = roles.primaryFixed,
-        onPrimaryVariant = roles.onPrimaryFixed,
-        error = roles.error,
-        onError = roles.onError,
-        errorContainer = roles.errorContainer,
-        onErrorContainer = roles.onErrorContainer,
-        disabledPrimary = disabledPrimaryOpaque,
-        disabledOnPrimary = disabledOnPrimaryOpaque,
-        disabledPrimaryButton = disabledPrimaryButtonOpaque,
-        disabledOnPrimaryButton = disabledOnPrimaryButtonOpaque,
-        disabledPrimarySlider = disabledPrimarySliderOpaque,
-        primaryContainer = roles.primaryContainer,
-        onPrimaryContainer = roles.onPrimaryContainer,
-        secondary = roles.outlineVariant,
-        onSecondary = roles.outline,
-        secondaryVariant = roles.surfaceContainerHigh,
-        onSecondaryVariant = roles.onSurface,
-        disabledSecondary = disabledSecondaryOpaque,
-        disabledOnSecondary = disabledOnSecondaryOpaque,
-        disabledSecondaryVariant = disabledSecondaryVariantOpaque,
-        disabledOnSecondaryVariant = disabledOnSecondaryVariantOpaque,
-        secondaryContainer = roles.secondaryContainer,
-        onSecondaryContainer = roles.onSecondaryContainer,
-        secondaryContainerVariant = roles.surfaceContainerHighest,
-        onSecondaryContainerVariant = roles.onSurfaceVariant,
-        tertiaryContainer = roles.tertiaryContainer,
-        onTertiaryContainer = roles.onTertiaryContainer,
-        tertiaryContainerVariant = roles.onTertiaryContainer,
-        background = roles.background,
-        onBackground = roles.onBackground,
-        onBackgroundVariant = roles.primary,
-        surface = roles.surface,
-        onSurface = roles.onSurface,
-        surfaceVariant = roles.surfaceVariant,
-        onSurfaceSecondary = onSurfaceSecondaryOpaque,
-        onSurfaceVariantSummary = roles.onSurfaceVariant,
-        onSurfaceVariantActions = roles.onSurfaceVariant,
-        disabledOnSurface = roles.onSurface,
-        surfaceContainer = roles.surfaceContainer,
-        onSurfaceContainer = roles.onSurface,
-        onSurfaceContainerVariant = roles.onSurfaceVariant,
-        surfaceContainerHigh = roles.surfaceContainerHigh,
-        onSurfaceContainerHigh = onSurfaceContainerHighOpaque,
-        surfaceContainerHighest = roles.surfaceContainerHighest,
-        onSurfaceContainerHighest = roles.onSurface,
-        outline = roles.outline,
-        dividerLine = roles.outlineVariant,
-        windowDimming = if (dark) Color.Black.copy(alpha = 0.6f) else Color.Black.copy(alpha = 0.3f),
-        sliderKeyPoint = roles.primary,
-        sliderKeyPointForeground = roles.surfaceContainerHigh,
-        sliderBackground = sliderBackground,
+        primary = primary,
+        onPrimary = onPrimary,
+        primaryVariant = primaryPalette.color(36, 85),
+        onPrimaryVariant = onPrimary,
+        error = errorPalette.color(40, 80),
+        onError = errorPalette.color(100, 20),
+        errorContainer = errorPalette.color(92, 28),
+        onErrorContainer = errorPalette.color(15, 94),
+        disabledPrimary = disabledPrimary,
+        disabledOnPrimary = disabledForeground,
+        disabledPrimaryButton = disabledPrimary,
+        disabledOnPrimaryButton = disabledForeground,
+        disabledPrimarySlider = neutralPalette.color(83, 32),
+        primaryContainer = primaryPalette.color(90, 32),
+        onPrimaryContainer = primaryPalette.color(15, 94),
+        secondary = neutralVariantPalette.color(88, 32),
+        onSecondary = neutralVariantPalette.color(47, 78),
+        secondaryVariant = surfaceContainerHigh,
+        onSecondaryVariant = onSurface,
+        disabledSecondary = neutralPalette.color(91, 21),
+        disabledOnSecondary = disabledForeground,
+        disabledSecondaryVariant = neutralPalette.color(95, 14),
+        disabledOnSecondaryVariant = disabledForeground,
+        secondaryContainer = neutralPalette.color(90, 25),
+        onSecondaryContainer = neutralPalette.color(68, 50),
+        secondaryContainerVariant = secondaryPalette.color(86, 35),
+        onSecondaryContainerVariant = secondaryPalette.color(25, 90),
+        tertiaryContainer = tertiaryPalette.color(91, 29),
+        onTertiaryContainer = tertiaryPalette.color(22, 91),
+        tertiaryContainerVariant = tertiaryPalette.color(86, 35),
+        background = neutralPalette.color(98, 6),
+        onBackground = onSurface,
+        onBackgroundVariant = primary,
+        surface = neutralPalette.color(97, 7),
+        onSurface = onSurface,
+        surfaceVariant = neutralPalette.color(89, 9),
+        onSurfaceSecondary = onSurface.copy(alpha = 0.8f),
+        onSurfaceVariantSummary = onSurface.copy(alpha = 0.65f),
+        onSurfaceVariantActions = onSurface.copy(alpha = 0.45f),
+        disabledOnSurface = disabledForeground,
+        surfaceContainer = surfaceContainer,
+        onSurfaceContainer = onSurface,
+        onSurfaceContainerVariant = onSurfaceVariant,
+        surfaceContainerHigh = surfaceContainerHigh,
+        onSurfaceContainerHigh = onSurfaceVariant,
+        surfaceContainerHighest = surfaceContainerHighest,
+        onSurfaceContainerHighest = onSurface,
+        outline = neutralVariantPalette.color(54, 57),
+        dividerLine = neutralPalette.color(83, 25),
+        windowDimming = Color.Black.copy(alpha = if (dark) 0.6f else 0.3f),
+        sliderKeyPoint = neutralVariantPalette.color(65, 55).copy(alpha = 0.3f),
+        sliderKeyPointForeground = primaryPalette.color(70, 62),
+        sliderBackground = onSurface.copy(alpha = if (dark) 0.15f else 0.06f),
     )
 }

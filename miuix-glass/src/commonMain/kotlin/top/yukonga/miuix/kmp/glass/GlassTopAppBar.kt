@@ -3,9 +3,7 @@
 
 package top.yukonga.miuix.kmp.glass
 
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -130,11 +128,7 @@ object GlassTopAppBarDefaults {
     /** Fallback button fill when backdrop material is unavailable. */
     @Composable
     @ReadOnlyComposable
-    fun buttonFill(): Color = when {
-        MiuixTheme.isDynamicColor -> MiuixTheme.colorScheme.surfaceContainerHigh
-        isDarkTheme() -> Color(0xFF2C2C2C)
-        else -> Color.White
-    }
+    fun buttonFill(): Color = MiuixTheme.colorScheme.surfaceContainerHigh
 
     /** Default material for action-bar buttons. */
     @Composable
@@ -360,7 +354,7 @@ fun GlassTopAppBar(
     }
     val transition = updateTransition(contentScrolled, label = "glassTopBarFloat")
     val maskProgress = transition.animateFloat(
-        transitionSpec = { tween(durationMillis = 100, easing = LinearEasing) },
+        transitionSpec = { GlassMotion.headerBandFade() },
         label = "glassTopBarMask",
     ) { if (it) 1f else 0f }
     val useCollapseProgress = expandable && scrollBehavior != null

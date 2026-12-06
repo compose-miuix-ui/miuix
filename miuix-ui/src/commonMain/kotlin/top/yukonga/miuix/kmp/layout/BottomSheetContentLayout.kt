@@ -54,6 +54,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -1343,7 +1344,17 @@ object BottomSheetDefaults {
      */
     @Composable
     @ReadOnlyComposable
-    fun backgroundColor() = MiuixTheme.colorScheme.background
+    fun backgroundColor(): Color {
+        val colors = MiuixTheme.colorScheme
+        val background = colors.background
+        val isDark = background.luminance() < 0.5f
+        if (MiuixTheme.isDynamicColor) return if (isDark) colors.surfaceVariant else colors.surface
+        if (isDark) return background
+        return when {
+            colors.surface.luminance() < colors.surfaceContainer.luminance() -> colors.surface
+            else -> colors.surfaceContainerHigh
+        }
+    }
 
     /**
      * The default color of the drag handle.

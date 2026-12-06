@@ -166,8 +166,7 @@ internal fun DialogContentLayout(
             }
             val enterSpec = motionAtStart.enterSpec(largeAtStart)
             if (largeAtStart) {
-                val fadeSpec = if (motionAtStart.isGlass) motionAtStart.glassFadeInSpec() else enterSpec
-                launch { alphaProgress.animateTo(1f, fadeSpec) }
+                launch { alphaProgress.animateTo(1f, enterSpec) }
             } else {
                 alphaProgress.snapTo(1f)
             }
@@ -178,7 +177,7 @@ internal fun DialogContentLayout(
             if (imeInsets.getBottom(density) > 0) {
                 keyboardController?.hide()
             }
-            val exitSpec = motionAtStart.exitSpec(interrupted = !enterSettled.value)
+            val exitSpec = motionAtStart.exitSpec(largeScreen = largeAtStart, interrupted = !enterSettled.value)
             val offScreenTarget = if (!largeAtStart && dialogHeightPx.intValue > 0) {
                 val insetBottom = if (defaultWindowInsetsPadding) {
                     maxOf(
@@ -211,9 +210,6 @@ internal fun DialogContentLayout(
             }
             coroutineScope {
                 when {
-                    // The glass panel fades out at its current size.
-                    largeAtStart && motionAtStart.isGlass -> alphaProgress.animateTo(0f, motionAtStart.glassFadeOutSpec())
-
                     largeAtStart -> {
                         launch { alphaProgress.animateTo(0f, exitSpec) }
                         animationProgress.animateTo(0f, exitSpec)
@@ -255,7 +251,7 @@ internal fun DialogContentLayout(
     val enterScale = remember(isLargeScreen, animationProgress) {
         computedStateOf {
             if (isLargeScreen) {
-                val start = currentMotion.startScale(dialogWidthPx.intValue, dialogHeightPx.intValue)
+                val start = centeredDialogStartScale(dialogWidthPx.intValue, dialogHeightPx.intValue)
                 start + (1f - start) * animationProgress.value
             } else {
                 1f

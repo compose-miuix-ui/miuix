@@ -57,14 +57,23 @@ class GlassDialogButtonTest {
         val primary = Color(0xFF3467AB)
         val error = Color(0xFFD02040)
         val parent = Color(0xFF8090A0)
+        val disabledPrimary = Color(0xFF576677)
+        val disabledOnPrimary = Color(0xFFC9CFD5)
         setContent {
             MiuixTheme(
                 colors = if (isDark) {
-                    darkColorScheme(primary = primary, error = error)
+                    darkColorScheme(
+                        primary = primary,
+                        error = error,
+                        disabledPrimaryButton = disabledPrimary,
+                        disabledOnPrimaryButton = disabledOnPrimary,
+                    )
                 } else {
                     lightColorScheme(
                         primary = primary,
                         error = error,
+                        disabledPrimaryButton = disabledPrimary,
+                        disabledOnPrimaryButton = disabledOnPrimary,
                     )
                 },
             ) {
@@ -103,9 +112,8 @@ class GlassDialogButtonTest {
         }
 
         runOnIdle { enabled.value = false }
-        val disabledFills = listOf(tonal, primary.copy(alpha = 0.3f).compositeOver(parent), tonal)
-        val disabledContent =
-            listOf(ink.copy(alpha = 0.38f), Color.White.copy(alpha = if (isDark) 77f / 255f else 1f), error.copy(alpha = 0.3f))
+        val disabledFills = listOf(tonal, disabledPrimary, tonal)
+        val disabledContent = listOf(ink.copy(alpha = 0.38f), disabledOnPrimary, error.copy(alpha = 0.3f))
         for ((i, role) in GlassDialogButtonRole.entries.withIndex()) {
             val node = onNodeWithTag(role.name)
             node.assertIsNotEnabled()

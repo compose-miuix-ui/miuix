@@ -14,7 +14,6 @@ import top.yukonga.miuix.kmp.icon.symbol.AddFolder
 import top.yukonga.miuix.kmp.icon.symbol.AddMarker
 import top.yukonga.miuix.kmp.icon.symbol.AddSetCircleBottom
 import top.yukonga.miuix.kmp.icon.symbol.AddWindow
-import top.yukonga.miuix.kmp.icon.symbol.AddWithCircleBottom
 import top.yukonga.miuix.kmp.icon.symbol.Address
 import top.yukonga.miuix.kmp.icon.symbol.AfterSalesPolicy
 import top.yukonga.miuix.kmp.icon.symbol.Ai
@@ -599,7 +598,6 @@ val AllVariableSymbols: List<VariableSymbol> by lazy {
         MiuixIcons.Symbol.AddMarker,
         MiuixIcons.Symbol.AddSetCircleBottom,
         MiuixIcons.Symbol.AddWindow,
-        MiuixIcons.Symbol.AddWithCircleBottom,
         MiuixIcons.Symbol.Address,
         MiuixIcons.Symbol.AfterSalesPolicy,
         MiuixIcons.Symbol.Ai,

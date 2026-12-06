@@ -449,33 +449,37 @@ private fun AboutContent(
     ) { innerPadding ->
         LazyColumn(contentPadding = innerPadding) {
             item {
-                val effectVariantOptions = listOf("OS2", "OS3")
-                GlassDropdownPreference(
-                    backdrop = overlayBackdrop,
-                    title = "Effect Variant",
-                    items = effectVariantOptions,
-                    selectedIndex = if (isOs3Effect) 1 else 0,
-                    onSelectedIndexChange = { isOs3Effect = (it == 1) },
-                )
+                GlassCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+                    val effectVariantOptions = listOf("OS2", "OS3")
+                    GlassDropdownPreference(
+                        backdrop = overlayBackdrop,
+                        title = "Effect Variant",
+                        items = effectVariantOptions,
+                        selectedIndex = if (isOs3Effect) 1 else 0,
+                        onSelectedIndexChange = { isOs3Effect = (it == 1) },
+                    )
 
-                SwitchPreference(
-                    title = "Dynamic Background",
-                    checked = dynamicBackground.value,
-                    onCheckedChange = {
-                        dynamicBackground.value = it
-                    },
-                )
+                    SwitchPreference(
+                        title = "Dynamic Background",
+                        checked = dynamicBackground.value,
+                        onCheckedChange = {
+                            dynamicBackground.value = it
+                        },
+                    )
 
-                SwitchPreference(
-                    title = "Full Screen Background",
-                    checked = isFullScreenBackground.value,
-                    onCheckedChange = {
-                        isFullScreenBackground.value = it
-                    },
-                )
+                    SwitchPreference(
+                        title = "Full Screen Background",
+                        checked = isFullScreenBackground.value,
+                        onCheckedChange = {
+                            isFullScreenBackground.value = it
+                        },
+                    )
+                }
             }
             // This sheet is window-owned: reserve its navigation area, not the page sidebar.
-            item { Spacer(modifier = Modifier.height(WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())) }
+            item {
+                Spacer(modifier = Modifier.height(WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp))
+            }
         }
     }
 }

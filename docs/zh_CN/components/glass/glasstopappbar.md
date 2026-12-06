@@ -127,7 +127,7 @@ Scaffold(
 | 方法名 | 返回类型 | 说明 |
 | --- | --- | --- |
 | collapseRamp(scrollBehavior: ScrollBehavior?, visualContentOffset: (() -> Float)? = null) | State\<Float> | 根据传入的位置或滚动行为计算阴影进度；两者均未提供时返回 1f |
-| buttonFill() | Color | 浅色模式为白色，深色模式为 `#FF2C2C2C` |
+| buttonFill() | Color | `surfaceContainerHigh` |
 | buttonMaterial() | GlassMaterial | 随主题选择的 `GlassMaterials.puredThinGlass` |
 | buttonStroke() | EdgeStroke | 浅色模式为 `GlassEdgeStrokes.SmallLight`，深色模式为 `SmallDark` |
 | buttonPressedOverlay() | Color | 浅色模式为透明度 0.10 的黑色，深色模式为透明度 0.14 的白色 |

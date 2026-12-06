@@ -176,11 +176,7 @@ object GlassPopupDefaults {
     /** Opaque fallback color for the current theme. */
     @Composable
     @ReadOnlyComposable
-    fun containerColor(): Color = when {
-        MiuixTheme.isDynamicColor -> MiuixTheme.colorScheme.surfaceContainer
-        MiuixTheme.colorScheme.background.luminance() < 0.5f -> Color(0xFF2C2C2C)
-        else -> Color.White
-    }
+    fun containerColor(): Color = MiuixTheme.colorScheme.surfaceContainer
 }
 
 /**

@@ -24,6 +24,7 @@ fun App() {
   使用 `ThemeController` 的 `Monet` 模式启用动态取色。
   - 如果提供了 `keyColor`，将从该种子颜色生成配色方案。
   - 如果 `keyColor` 为 `null`（默认），则尝试使用系统的壁纸颜色（Android "Material You"）。
+  - 两种取色来源共用同一套 Miuix 表面、控件和文字色彩角色。
 
   ```kotlin
   @Composable

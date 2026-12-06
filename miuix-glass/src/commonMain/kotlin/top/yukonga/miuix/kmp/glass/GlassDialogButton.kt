@@ -120,7 +120,7 @@ object GlassDialogButtonDefaults {
             scheme.onBackground.copy(alpha = if (isDark) 36f / 255f else 15f / 255f)
         }
         val color = if (role == GlassDialogButtonRole.Primary) scheme.primary else tonal
-        val disabledColor = if (role == GlassDialogButtonRole.Primary) scheme.primary.copy(alpha = 0.3f) else tonal
+        val disabledColor = if (role == GlassDialogButtonRole.Primary) scheme.disabledPrimaryButton else tonal
         val contentColor = when (role) {
             GlassDialogButtonRole.Normal -> scheme.onBackground.copy(alpha = if (isDark) 0.8f else 0.9f)
             GlassDialogButtonRole.Primary -> scheme.onPrimary
@@ -128,15 +128,7 @@ object GlassDialogButtonDefaults {
         }
         val disabledContentColor = when (role) {
             GlassDialogButtonRole.Normal -> scheme.onBackground.copy(alpha = 0.38f)
-
-            GlassDialogButtonRole.Primary -> scheme.onPrimary.copy(
-                alpha = when {
-                    !isDark -> 1f
-                    MiuixTheme.isDynamicColor -> 0.6f
-                    else -> 77f / 255f
-                },
-            )
-
+            GlassDialogButtonRole.Primary -> scheme.disabledOnPrimaryButton
             GlassDialogButtonRole.Destructive -> scheme.error.copy(alpha = 0.3f)
         }
         return remember(color, disabledColor, contentColor, disabledContentColor) {

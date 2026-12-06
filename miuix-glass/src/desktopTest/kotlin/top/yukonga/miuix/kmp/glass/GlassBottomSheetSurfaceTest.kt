@@ -7,12 +7,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -36,7 +39,9 @@ import top.yukonga.miuix.kmp.material.GlassColorBlendMode
 import top.yukonga.miuix.kmp.material.GlassColorLayer
 import top.yukonga.miuix.kmp.material.GlassMaterial
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
+import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.theme.ThemeController
 import top.yukonga.miuix.kmp.theme.darkColorScheme
 import top.yukonga.miuix.kmp.theme.lightColorScheme
 import kotlin.test.Test
@@ -45,6 +50,58 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class GlassBottomSheetSurfaceTest {
+
+    @Test
+    fun fallbackSeparatesTheSheetFromItsDefaultCards() = runComposeUiTest {
+        val progressiveBlur = mutableStateOf(false)
+        val theme = mutableStateOf(ThemeController(ColorSchemeMode.Light))
+        val monetLight = ThemeController(ColorSchemeMode.MonetLight, keyColor = Color(0xFF6750A4))
+        val monetDark = ThemeController(ColorSchemeMode.MonetDark, keyColor = Color(0xFF6750A4))
+        var pageSurface = Color.Unspecified
+        setContent {
+            MiuixTheme(controller = theme.value) {
+                DialogTestHost {
+                    val surface = MiuixTheme.colorScheme.surface
+                    SideEffect { pageSurface = surface }
+                    GlassBottomSheet(
+                        onDismissRequest = {},
+                        show = true,
+                        backdrop = null,
+                        progressiveBlur = progressiveBlur.value,
+                        modifier = Modifier.testTag("sheet"),
+                        stroke = null,
+                    ) { padding ->
+                        Box(Modifier.fillMaxWidth().padding(padding).padding(24.dp)) {
+                            GlassCard(Modifier.fillMaxWidth().testTag("card")) {
+                                Box(Modifier.height(80.dp))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        for (progressive in listOf(false, true)) {
+            runOnIdle { progressiveBlur.value = progressive }
+            val sheet = onNodeWithTag("sheet").captureToImage().toPixelMap()
+            val card = onNodeWithTag("card").captureToImage().toPixelMap()
+            assertColorNear(Color(0xFFF7F7F7), sheet[8, sheet.height - 8])
+            assertColorNear(Color.White, card[card.width / 2, card.height / 2])
+        }
+        runOnIdle { theme.value = monetLight }
+        val sheet = onNodeWithTag("sheet").captureToImage().toPixelMap()
+        val card = onNodeWithTag("card").captureToImage().toPixelMap()
+        val sheetColor = sheet[8, sheet.height - 8]
+        val cardColor = card[card.width / 2, card.height / 2]
+        assertColorNear(pageSurface, sheetColor)
+        assertTrue(cardColor.luminance() < sheetColor.luminance(), "Expected a darker card, got card=$cardColor, sheet=$sheetColor")
+
+        runOnIdle { theme.value = monetDark }
+        val darkSheet = onNodeWithTag("sheet").captureToImage().toPixelMap()
+        val darkCard = onNodeWithTag("card").captureToImage().toPixelMap()
+        val darkSheetLuminance = darkSheet[8, darkSheet.height - 8].luminance()
+        assertTrue(darkSheetLuminance > pageSurface.luminance(), "The sheet should be brighter than the dark Monet page")
+        assertTrue(darkSheetLuminance < darkCard[darkCard.width / 2, darkCard.height / 2].luminance())
+    }
 
     @Test
     fun fallbackReplacesTheFillRoundsOnlyTheTopAndRetainsDismissal() = runComposeUiTest {
