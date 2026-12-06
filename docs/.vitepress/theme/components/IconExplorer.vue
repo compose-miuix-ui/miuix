@@ -76,7 +76,7 @@
               :class="{ 'is-alias-match': !!item.matchedAlias }"
               type="button"
               :title="`${t.openIcon}: ${item.name}`"
-              @click="openIcon(item.name)"
+              @click="openIcon(item.name, $event)"
               @contextmenu.prevent="copyName(item.name)"
             >
               <img
@@ -108,7 +108,7 @@
         :aria-label="selectedIcon"
         @click.self="closeModal"
       >
-        <div class="icon-explorer-dialog">
+        <div ref="dialogRef" class="icon-explorer-dialog" tabindex="-1">
           <div class="icon-explorer-dialog-header">
             <div>
               <div class="icon-explorer-dialog-title">{{ selectedIcon }}</div>
@@ -190,8 +190,15 @@
               </button>
             </div>
             <div class="icon-explorer-copy-row">
-              <span class="icon-explorer-copy-content">{{ svgCode }}</span>
-              <button type="button" class="icon-explorer-copy-action" @click="copySvg">
+              <span class="icon-explorer-copy-content">
+                {{ svgCode || (svgLoading ? t.svgLoading : "") }}
+              </span>
+              <button
+                type="button"
+                class="icon-explorer-copy-action"
+                :disabled="!svgCode"
+                @click="copySvg"
+              >
                 {{ t.copy }}
               </button>
             </div>
@@ -246,6 +253,7 @@ const t = computed(() =>
         back: "返回字重列表",
         clickToEnlarge: "点击放大",
         loading: "正在加载图标…",
+        svgLoading: "正在加载 SVG…",
         error: "图标列表加载失败，请尝试运行 ./gradlew :docs:iconGen:generateIcons 重新生成。",
         noResults: "没有找到匹配的图标",
         resultCount: (count: number) => `${count} 个图标`,
@@ -262,6 +270,7 @@ const t = computed(() =>
         back: "Back to weights",
         clickToEnlarge: "Click to enlarge",
         loading: "Loading icons…",
+        svgLoading: "Loading SVG…",
         error: "Could not load the icon list. Try running ./gradlew :docs:iconGen:generateIcons.",
         noResults: "No matching icons found",
         resultCount: (count: number) => `${count} icon${count === 1 ? "" : "s"}`,
@@ -279,11 +288,15 @@ const sliderRef = ref<HTMLInputElement | null>(null);
 const trackWidth = ref(0);
 const selectedIcon = ref("");
 const svgCode = ref("");
+const svgLoading = ref(false);
 const enlargedWeight = ref<WeightPreset | null>(null);
 const closeButton = ref<HTMLButtonElement | null>(null);
+const dialogRef = ref<HTMLDivElement | null>(null);
 let copyTimer: number | undefined;
 let renderTimer: number | undefined;
 let resizeObserver: ResizeObserver | undefined;
+let svgRequestId = 0;
+let openerElement: HTMLElement | null = null;
 
 const normalize = (value: string) =>
   value.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]/g, "");
@@ -381,19 +394,43 @@ function iconSrc(name: string) {
   return withBase(`/icons/symbol/${currentWeight.value.folder}/${name}.svg`);
 }
 
-function weightIconSrc(weight: WeightPreset) {
-  return withBase(`/icons/symbol/${weight.folder}/${selectedIcon.value}.svg`);
+function weightIconSrc(weight: WeightPreset, name = selectedIcon.value) {
+  return withBase(`/icons/symbol/${weight.folder}/${name}.svg`);
 }
 
-function openIcon(name: string) {
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function focusableInDialog(): HTMLElement[] {
+  const dialog = dialogRef.value;
+  if (!dialog) return [];
+  return Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+    (element) => element.getClientRects().length > 0,
+  );
+}
+
+function openIcon(name: string, event?: MouseEvent) {
+  const target = event?.currentTarget;
+  const active = document.activeElement;
+  openerElement =
+    target instanceof HTMLElement
+      ? target
+      : active instanceof HTMLElement
+        ? active
+        : null;
   selectedIcon.value = name;
   enlargedWeight.value = null;
   nextTick(() => closeButton.value?.focus());
 }
 
 function closeModal() {
+  const opener = openerElement;
+  openerElement = null;
   selectedIcon.value = "";
   enlargedWeight.value = null;
+  nextTick(() => {
+    if (opener?.isConnected) opener.focus();
+  });
 }
 
 function clearQuery() {
@@ -430,15 +467,28 @@ function sanitizeSvg(text: string) {
 }
 
 async function loadSvgCode() {
-  if (!selectedIcon.value) {
+  const requestId = ++svgRequestId;
+  const name = selectedIcon.value;
+  const weight = enlargedWeight.value ?? currentWeight.value;
+
+  if (!name) {
+    svgLoading.value = false;
     svgCode.value = "";
     return;
   }
+
+  svgCode.value = "";
+  svgLoading.value = true;
   try {
-    const response = await fetch(weightIconSrc(currentWeight.value));
-    svgCode.value = response.ok ? sanitizeSvg(await response.text()) : "";
+    const response = await fetch(weightIconSrc(weight, name));
+    const text = response.ok ? await response.text() : "";
+    if (requestId !== svgRequestId) return;
+    svgCode.value = text ? sanitizeSvg(text) : "";
   } catch {
+    if (requestId !== svgRequestId) return;
     svgCode.value = "";
+  } finally {
+    if (requestId === svgRequestId) svgLoading.value = false;
   }
 }
 
@@ -460,20 +510,56 @@ function copyName(name: string) {
 }
 
 function copySvg() {
+  if (!svgCode.value) return;
   void copyText(svgCode.value);
 }
 
 function onKeydown(event: KeyboardEvent) {
-  if (event.key !== "Escape" || !selectedIcon.value) return;
-  if (enlargedWeight.value) enlargedWeight.value = null;
-  else closeModal();
+  if (!selectedIcon.value) return;
+
+  if (event.key === "Escape") {
+    event.preventDefault();
+    if (enlargedWeight.value) enlargedWeight.value = null;
+    else closeModal();
+    return;
+  }
+
+  if (event.key !== "Tab") return;
+
+  const dialog = dialogRef.value;
+  if (!dialog) return;
+
+  const focusable = focusableInDialog();
+  if (!focusable.length) {
+    event.preventDefault();
+    dialog.focus();
+    return;
+  }
+
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  const active = document.activeElement;
+
+  if (!(active instanceof HTMLElement) || !dialog.contains(active)) {
+    event.preventDefault();
+    (event.shiftKey ? last : first).focus();
+    return;
+  }
+
+  if (event.shiftKey && active === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && active === last) {
+    event.preventDefault();
+    first.focus();
+  }
 }
 
 watch(selectedIcon, (name) => {
   document.body.style.overflow = name ? "hidden" : "";
 });
 
-watch([selectedIcon, currentWeight], () => {
+watch([selectedIcon, currentWeight, enlargedWeight], () => {
   void loadSvgCode();
 });
 
@@ -968,7 +1054,12 @@ onUnmounted(() => {
   cursor: pointer;
 }
 
-.icon-explorer-copy-action:hover {
+.icon-explorer-copy-action:disabled {
+  color: var(--vp-c-text-3);
+  cursor: not-allowed;
+}
+
+.icon-explorer-copy-action:hover:not(:disabled) {
   text-decoration: underline;
 }
 
