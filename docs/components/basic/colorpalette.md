@@ -93,18 +93,17 @@ ColorPalette(
 
 ### Using in Forms
 
-Combine with other inputs to build a simple color form. The example below maintains a HEX string.
-You may extend it to include alpha if needed.
+Combine with other inputs to build a simple color form. The read-only HEX field displays the selected RGB color without its alpha channel.
 
 ```kotlin
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.ui.graphics.toArgb
+
+fun Color.toRgbHex() = "#" + toArgb().toHexString(HexFormat.UpperCase).takeLast(6)
+
 var currentColor by remember { mutableStateOf(Color(0xFF2196F3)) }
-var hexValue by remember(currentColor) {
-    mutableStateOf(
-        "#${(currentColor.red * 255).toInt().toString(16).padStart(2, '0').uppercase()}" +
-                (currentColor.green * 255).toInt().toString(16).padStart(2, '0').uppercase() +
-                (currentColor.blue * 255).toInt().toString(16).padStart(2, '0').uppercase()
-    )
-}
+val hexState = remember { TextFieldState(initialText = currentColor.toRgbHex()) }
 
 Surface {
     Column(
@@ -121,15 +120,13 @@ Surface {
             color = currentColor,
             onColorChanged = {
                 currentColor = it
-                hexValue = "#${(it.red * 255).toInt().toString(16).padStart(2, '0').uppercase()}" +
-                        (it.green * 255).toInt().toString(16).padStart(2, '0').uppercase() +
-                        (it.blue * 255).toInt().toString(16).padStart(2, '0').uppercase()
+                hexState.setTextAndPlaceCursorAtEnd(it.toRgbHex())
             }
         )
         Spacer(modifier = Modifier.height(16.dp))
         TextField(
-            value = hexValue,
-            onValueChange = { /* Add hex parsing logic if needed */ },
+            state = hexState,
+            readOnly = true,
             label = "Hex Value",
             modifier = Modifier.fillMaxWidth()
         )

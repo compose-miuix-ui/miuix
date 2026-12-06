@@ -262,8 +262,11 @@ Scaffold {
 ### 带表单的底部抽屉
 
 ```kotlin
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+
 var showBottomSheet by remember { mutableStateOf(false) }
-var textFieldValue by remember { mutableStateOf("") }
+val textFieldState = rememberTextFieldState()
 var switchState by remember { mutableStateOf(false) }
 
 Scaffold {
@@ -278,14 +281,15 @@ Scaffold {
         onDismissRequest = { showBottomSheet = false }
     ) {
         Card(
-            color = MiuixTheme.colorScheme.secondaryContainer,
+            colors = CardDefaults.defaultColors(
+                color = MiuixTheme.colorScheme.secondaryContainer,
+            ),
         ) {
             TextField(
+                state = textFieldState,
                 modifier = Modifier.padding(vertical = 12.dp),
-                value = textFieldValue,
                 label = "输入内容",
-                maxLines = 1,
-                onValueChange = { textFieldValue = it }
+                lineLimits = TextFieldLineLimits.SingleLine,
             )
             
             SwitchPreference(

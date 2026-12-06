@@ -9,6 +9,7 @@
 ## 引入
 
 ```kotlin
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import top.yukonga.miuix.kmp.basic.TextField
 ```
 
@@ -17,31 +18,27 @@ import top.yukonga.miuix.kmp.basic.TextField
 TextField 组件可以用于获取用户输入：
 
 ```kotlin
-var text by remember { mutableStateOf("") }
+val textState = rememberTextFieldState()
 
 TextField(
-    value = text,
-    onValueChange = { text = it },
+    state = textState,
     label = "用户名"
 )
 ```
 
-::: info 信息
-此 TextFiled 组件现在也支持最新基于状态的版本，具体请参考 [State-based](https://developer.android.com/develop/ui/compose/text/user-input?textfield=state-based&hl=zh-cn) 文档。
-:::
+`TextFieldState` 保存文本和选区。通过 `textState.text` 读取当前文本，通过 `textState.edit { … }` 在代码中修改文本或选区。用 `InputTransformation` 过滤用户输入，用 `OutputTransformation` 格式化显示而不修改原始文本。更多示例请参阅 [Compose 迁移指南](https://developer.android.com/develop/ui/compose/text/migrate-state-based?hl=zh-cn)。
 
 ## 输入框类型
 
 ### 带标签输入框
 
-标签会在输入框获得焦点或有内容时自动移动到顶部：
+默认情况下，输入框有内容时，标签才会上浮到文本上方。空输入框获得焦点时只改变边框，标签不会移动：
 
 ```kotlin
-var text by remember { mutableStateOf("") }
+val textState = rememberTextFieldState()
 
 TextField(
-    value = text,
-    onValueChange = { text = it },
+    state = textState,
     label = "邮箱地址"
 )
 ```
@@ -49,11 +46,10 @@ TextField(
 ### 使用标签作为占位符
 
 ```kotlin
-var text by remember { mutableStateOf("") }
+val textState = rememberTextFieldState()
 
 TextField(
-    value = text,
-    onValueChange = { text = it },
+    state = textState,
     label = "请输入内容",
     useLabelAsPlaceholder = true
 )
@@ -64,10 +60,9 @@ TextField(
 ### 禁用状态
 
 ```kotlin
-var text by remember { mutableStateOf("") }
+val textState = rememberTextFieldState()
 TextField(
-    value = text,
-    onValueChange = { text = it },
+    state = textState,
     label = "禁用输入框",
     enabled = false
 )
@@ -76,46 +71,16 @@ TextField(
 ### 只读状态
 
 ```kotlin
-var text by remember { mutableStateOf("这是只读内容") }
+val textState = rememberTextFieldState(initialText = "这是只读内容")
 
 TextField(
-    value = text,
-    onValueChange = { text = it },
+    state = textState,
     label = "只读输入框",
     readOnly = true
 )
 ```
 
 ## 属性
-
-### TextField 属性
-
-| 属性名                | 类型                                         | 说明                   | 默认值                                               | 是否必须 |
-| --------------------- | -------------------------------------------- | ---------------------- | ---------------------------------------------------- | -------- |
-| value                 | String 或 TextFieldValue                     | 输入框的文本值         | -                                                    | 是       |
-| onValueChange         | (String) -> Unit 或 (TextFieldValue) -> Unit | 文本变化时的回调函数   | -                                                    | 是       |
-| modifier              | Modifier                                     | 应用于输入框的修饰符   | Modifier                                             | 否       |
-| insideMargin          | DpSize                                       | 输入框内部边距         | TextFieldDefaults.InsideMargin                        | 否       |
-| colors                | TextFieldColors                              | 输入框使用的颜色       | TextFieldDefaults.textFieldColors()                  | 否       |
-| cornerRadius          | Dp                                           | 输入框圆角半径         | TextFieldDefaults.CornerRadius                        | 否       |
-| label                 | String                                       | 输入框标签文本         | ""                                                   | 否       |
-| useLabelAsPlaceholder | Boolean                                      | 是否使用标签作为占位符 | false                                                | 否       |
-| enabled               | Boolean                                      | 输入框是否可用         | true                                                 | 否       |
-| readOnly              | Boolean                                      | 输入框是否只读         | false                                                | 否       |
-| textStyle             | TextStyle                                    | 输入文本样式           | MiuixTheme.textStyles.main                           | 否       |
-| keyboardOptions       | KeyboardOptions                              | 键盘选项配置           | KeyboardOptions.Default                              | 否       |
-| keyboardActions       | KeyboardActions                              | 键盘操作配置           | KeyboardActions.Default                              | 否       |
-| leadingIcon           | @Composable (() -> Unit)?                    | 前置图标               | null                                                 | 否       |
-| trailingIcon          | @Composable (() -> Unit)?                    | 后置图标               | null                                                 | 否       |
-| singleLine            | Boolean                                      | 是否为单行输入         | false                                                | 否       |
-| maxLines              | Int                                          | 最大行数               | 如果 singleLine 为 true 则为 1，否则为 Int.MAX_VALUE | 否       |
-| minLines              | Int                                          | 最小行数               | 1                                                    | 否       |
-| visualTransformation  | VisualTransformation                         | 视觉转换器             | VisualTransformation.None                            | 否       |
-| onTextLayout          | (TextLayoutResult) -> Unit                   | 文本布局变化回调       | {}                                                   | 否       |
-| interactionSource     | MutableInteractionSource?                    | 交互源                 | null                                                 | 否       |
-| cursorBrush           | Brush                                        | 光标画刷               | SolidColor(colors.borderColor)                       | 否       |
-
-### TextField（state-based）属性
 
 | 属性名                | 类型                                                | 说明                           | 默认值                                        | 是否必须 |
 | --------------------- | --------------------------------------------------- | ------------------------------ | --------------------------------------------- | -------- |
@@ -167,15 +132,18 @@ TextFieldDefaults 对象提供了 TextField 组件的默认值。
 ### 带图标输入框
 
 ```kotlin
-var text by remember { mutableStateOf("") }
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Search
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+
+val textState = rememberTextFieldState()
 
 TextField(
-    value = text,
-    onValueChange = { text = it },
+    state = textState,
     label = "搜索",
     leadingIcon = {
         Icon(
-            imageVector = MiuixIcons.Search,
+            painter = rememberSymbolPainter(MiuixIcons.Symbol.Search),
             contentDescription = "搜索图标",
             modifier = Modifier.padding(horizontal = 12.dp)
         )
@@ -185,46 +153,52 @@ TextField(
 
 ### 密码输入框
 
-```kotlin
-var password by remember { mutableStateOf("") }
-var passwordVisible by remember { mutableStateOf(false) }
+密码输入请使用 Compose Foundation 的 `BasicSecureTextField`，不要用普通 `TextField` 加显示遮罩代替。密码只保存在内存中，不参与状态恢复。
 
-TextField(
-    value = password,
-    onValueChange = { password = it },
-    label = "密码",
-    visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-    trailingIcon = {
-        IconButton(
-            onClick = { passwordVisible = !passwordVisible },
-            modifier = Modifier.padding(end = 12.dp)
-        ) {
-            Icon(
-                imageVector = MiuixIcons.Rename,
-                tint = if (passwordVisible) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSecondaryContainer,
-                contentDescription = if (passwordVisible) "隐藏密码" else "显示密码"
-            )
-        }
+```kotlin
+import androidx.compose.foundation.text.BasicSecureTextField
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.hintText
+import androidx.compose.ui.semantics.semantics
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Hide
+import top.yukonga.miuix.kmp.icon.symbol.Show
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+
+val passwordState = remember { TextFieldState() }
+var passwordVisible by remember { mutableStateOf(false) }
+val passwordLabel = "密码"
+
+Text(passwordLabel, modifier = Modifier.semantics { hideFromAccessibility() })
+Row(verticalAlignment = Alignment.CenterVertically) {
+    BasicSecureTextField(
+        state = passwordState,
+        modifier = Modifier.weight(1f).semantics { hintText = passwordLabel },
+        textObfuscationMode = if (passwordVisible) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
+    )
+    IconButton(onClick = { passwordVisible = !passwordVisible }) {
+        Icon(
+            painter = rememberSymbolPainter(if (passwordVisible) MiuixIcons.Symbol.Hide else MiuixIcons.Symbol.Show),
+            contentDescription = if (passwordVisible) "隐藏密码" else "显示密码"
+        )
     }
-)
+}
 ```
 
 ### 带验证的输入框
 
 ```kotlin
-var email by remember { mutableStateOf("") }
-var isError by remember { mutableStateOf(false) }
-val errorColor = Color.Red.copy(0.3f)
+val emailState = rememberTextFieldState()
+val email = emailState.text
+val errorColor = MiuixTheme.colorScheme.error
 val emailPattern = remember { Regex("[a-zA-Z0-9._-]+@[a-z]+\\.+[a-z]+") }
+val isError = email.isNotEmpty() && !emailPattern.matches(email)
 
 Column {
     TextField(
-        value = email,
-        onValueChange = {
-            email = it
-            isError = email.isNotEmpty() && !emailPattern.matches(email)
-        },
+        state = emailState,
         label = "电子邮箱",
         colors = TextFieldDefaults.textFieldColors(
             labelColor = if (isError) errorColor else MiuixTheme.colorScheme.onSecondaryContainer,
@@ -245,11 +219,10 @@ Column {
 ### 自定义样式
 
 ```kotlin
-var text by remember { mutableStateOf("") }
+val textState = rememberTextFieldState()
 
 TextField(
-    value = text,
-    onValueChange = { text = it },
+    state = textState,
     label = "自定义输入框",
     cornerRadius = 8.dp,
     colors = TextFieldDefaults.textFieldColors(
@@ -263,17 +236,21 @@ TextField(
 )
 ```
 
-### 使用 TextFieldValue
+### 编辑文本与选区
 
-当需要更细致地控制文本选择和光标位置时：
+用 `TextFieldState.edit` 响应用户操作，修改文本或选区：
 
 ```kotlin
-var textFieldValue by remember { mutableStateOf(TextFieldValue("")) }
+import androidx.compose.ui.text.TextRange
+
+val textState = rememberTextFieldState(initialText = "可编辑的文本")
 
 TextField(
-    value = textFieldValue,
-    onValueChange = { textFieldValue = it },
+    state = textState,
     label = "高级输入控制",
-    // TextFieldValue 提供了对文本、选择范围和光标位置的控制
+)
+TextButton(
+    text = "全选",
+    onClick = { textState.edit { selection = TextRange(0, length) } },
 )
 ```

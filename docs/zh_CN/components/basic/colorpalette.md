@@ -92,17 +92,17 @@ ColorPalette(
 
 ### 表单场景
 
-与其它输入控件组合，维护 HEX 字符串（如需可扩展到包含 alpha）：
+与其他输入控件组合使用时，可以用只读的 HEX 输入框显示所选颜色的 RGB 值（不含透明度）：
 
 ```kotlin
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.ui.graphics.toArgb
+
+fun Color.toRgbHex() = "#" + toArgb().toHexString(HexFormat.UpperCase).takeLast(6)
+
 var currentColor by remember { mutableStateOf(Color(0xFF2196F3)) }
-var hexValue by remember(currentColor) {
-    mutableStateOf(
-        "#${(currentColor.red * 255).toInt().toString(16).padStart(2, '0').uppercase()}" +
-                (currentColor.green * 255).toInt().toString(16).padStart(2, '0').uppercase() +
-                (currentColor.blue * 255).toInt().toString(16).padStart(2, '0').uppercase()
-    )
-}
+val hexState = remember { TextFieldState(initialText = currentColor.toRgbHex()) }
 
 Surface {
     Column(
@@ -119,15 +119,13 @@ Surface {
             color = currentColor,
             onColorChanged = {
                 currentColor = it
-                hexValue = "#${(it.red * 255).toInt().toString(16).padStart(2, '0').uppercase()}" +
-                        (it.green * 255).toInt().toString(16).padStart(2, '0').uppercase() +
-                        (it.blue * 255).toInt().toString(16).padStart(2, '0').uppercase()
+                hexState.setTextAndPlaceCursorAtEnd(it.toRgbHex())
             }
         )
         Spacer(modifier = Modifier.height(16.dp))
         TextField(
-            value = hexValue,
-            onValueChange = { /* 可以添加十六进制值解析逻辑 */ },
+            state = hexState,
+            readOnly = true,
             label = "十六进制值",
             modifier = Modifier.fillMaxWidth()
         )

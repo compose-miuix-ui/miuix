@@ -9,23 +9,21 @@
 ## 引入
 
 ```kotlin
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import top.yukonga.miuix.kmp.glass.GlassTextField
 ```
 
 ## 基本用法
 
 ```kotlin
-var text by remember { mutableStateOf("") }
+val textState = rememberTextFieldState()
 
 GlassTextField(
-    value = text,
-    onValueChange = { text = it },
-    label = "Input something...",
+    state = textState,
+    label = "请输入内容…",
     useLabelAsPlaceholder = true,
 )
 ```
-
-`GlassTextField` 同样提供与 `TextField` 一致的 `TextFieldState` 与 `TextFieldValue` 重载。
 
 ## 属性
 

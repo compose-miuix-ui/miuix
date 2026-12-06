@@ -9,11 +9,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -21,8 +18,8 @@ import top.yukonga.miuix.kmp.glass.GlassTextField
 
 @Composable
 fun GlassTextFieldDemo() {
-    var text1 by remember { mutableStateOf("") }
-    var text2 by remember { mutableStateOf("") }
+    val usernameState = rememberTextFieldState()
+    val placeholderState = rememberTextFieldState()
 
     Box(
         modifier = Modifier
@@ -39,13 +36,11 @@ fun GlassTextFieldDemo() {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             GlassTextField(
-                value = text1,
-                onValueChange = { text1 = it },
+                state = usernameState,
                 label = "Username",
             )
             GlassTextField(
-                value = text2,
-                onValueChange = { text2 = it },
+                state = placeholderState,
                 label = "Input something...",
                 useLabelAsPlaceholder = true,
             )

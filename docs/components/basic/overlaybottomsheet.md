@@ -264,8 +264,11 @@ Scaffold {
 ### Bottom Sheet with Form
 
 ```kotlin
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+
 var showBottomSheet by remember { mutableStateOf(false) }
-var textFieldValue by remember { mutableStateOf("") }
+val textFieldState = rememberTextFieldState()
 var switchState by remember { mutableStateOf(false) }
 
 Scaffold {
@@ -285,11 +288,10 @@ Scaffold {
             ),
         ) {
             TextField(
+                state = textFieldState,
                 modifier = Modifier.padding(vertical = 12.dp),
-                value = textFieldValue,
                 label = "Enter content",
-                maxLines = 1,
-                onValueChange = { textFieldValue = it }
+                lineLimits = TextFieldLineLimits.SingleLine,
             )
             
             SwitchPreference(

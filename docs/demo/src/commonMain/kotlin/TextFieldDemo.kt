@@ -9,11 +9,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -35,31 +32,28 @@ fun TextFieldDemo() {
             verticalArrangement = Arrangement.spacedBy(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            var text1 by remember { mutableStateOf("") }
-            var text2 by remember { mutableStateOf("") }
-            var text3 by remember { mutableStateOf("This is read-only content") }
+            val usernameState = rememberTextFieldState()
+            val placeholderState = rememberTextFieldState()
+            val disabledState = rememberTextFieldState()
+            val readOnlyState = rememberTextFieldState(initialText = "This is read-only content")
 
             TextField(
-                value = text1,
-                onValueChange = { text1 = it },
+                state = usernameState,
                 label = "Username",
             )
 
             TextField(
-                value = text2,
-                onValueChange = { text2 = it },
+                state = placeholderState,
                 label = "Please enter content",
                 useLabelAsPlaceholder = true,
             )
             TextField(
-                value = "",
-                onValueChange = { },
+                state = disabledState,
                 label = "Disabled Input Field",
                 enabled = false,
             )
             TextField(
-                value = text3,
-                onValueChange = { text3 = it },
+                state = readOnlyState,
                 label = "Read-Only Input Field",
                 readOnly = true,
             )

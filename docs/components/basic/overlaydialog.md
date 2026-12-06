@@ -214,8 +214,11 @@ Scaffold {
 ### Dialog with Input Field
 
 ```kotlin
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+
 var showDialog by remember { mutableStateOf(false) }
-var textFieldValue by remember { mutableStateOf("") }
+val textFieldState = rememberTextFieldState()
 
 Scaffold {
     TextButton(
@@ -229,10 +232,9 @@ Scaffold {
         onDismissRequest = { showDialog = false } // Close dialog
     ) {
         TextField(
+            state = textFieldState,
             modifier = Modifier.padding(bottom = 16.dp),
-            value = textFieldValue,
-            maxLines = 1,
-            onValueChange = { textFieldValue = it }
+            lineLimits = TextFieldLineLimits.SingleLine,
         )
         
         Row(

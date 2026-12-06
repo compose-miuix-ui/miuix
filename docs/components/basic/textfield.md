@@ -9,6 +9,7 @@
 ## Import
 
 ```kotlin
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import top.yukonga.miuix.kmp.basic.TextField
 ```
 
@@ -17,31 +18,27 @@ import top.yukonga.miuix.kmp.basic.TextField
 The TextField component can be used to get user input:
 
 ```kotlin
-var text by remember { mutableStateOf("") }
+val textState = rememberTextFieldState()
 
 TextField(
-    value = text,
-    onValueChange = { text = it },
+    state = textState,
     label = "Username"
 )
 ```
 
-::: info
-This TextField component now also supports the latest state-based version. Please refer to the [State-based](https://developer.android.com/develop/ui/compose/text/user-input?textfield=state-based) documentation for details.
-:::
+`TextFieldState` owns the text and selection. Read the current text from `textState.text` and use `textState.edit { … }` for programmatic edits. Use `InputTransformation` to filter user edits and `OutputTransformation` to format the display without changing the stored text. See the [Compose migration guide](https://developer.android.com/develop/ui/compose/text/migrate-state-based) for more examples.
 
 ## Input Types
 
 ### TextField with Label
 
-The label automatically moves to the top when the input field gains focus or has content:
+With the default settings, the label floats above the text when the field is not empty. Focusing an empty field changes the border but does not move the label:
 
 ```kotlin
-var text by remember { mutableStateOf("") }
+val textState = rememberTextFieldState()
 
 TextField(
-    value = text,
-    onValueChange = { text = it },
+    state = textState,
     label = "Email Address"
 )
 ```
@@ -49,11 +46,10 @@ TextField(
 ### Using Label as Placeholder
 
 ```kotlin
-var text by remember { mutableStateOf("") }
+val textState = rememberTextFieldState()
 
 TextField(
-    value = text,
-    onValueChange = { text = it },
+    state = textState,
     label = "Please enter content",
     useLabelAsPlaceholder = true
 )
@@ -64,10 +60,9 @@ TextField(
 ### Disabled State
 
 ```kotlin
-var text by remember { mutableStateOf("") }
+val textState = rememberTextFieldState()
 TextField(
-    value = text,
-    onValueChange = { text = it },
+    state = textState,
     label = "Disabled Input Field",
     enabled = false
 )
@@ -76,46 +71,16 @@ TextField(
 ### Read-Only State
 
 ```kotlin
-var text by remember { mutableStateOf("This is read-only content") }
+val textState = rememberTextFieldState(initialText = "This is read-only content")
 
 TextField(
-    value = text,
-    onValueChange = { text = it },
+    state = textState,
     label = "Read-Only Input Field",
     readOnly = true
 )
 ```
 
 ## Properties
-
-### TextField Properties
-
-| Property Name         | Type                                         | Description                         | Default Value                                    | Required |
-| --------------------- | -------------------------------------------- | ----------------------------------- | ------------------------------------------------ | -------- |
-| value                 | String or TextFieldValue                     | Text value of the input field       | -                                                | Yes      |
-| onValueChange         | (String) -> Unit or (TextFieldValue) -> Unit | Callback when text changes          | -                                                | Yes      |
-| modifier              | Modifier                                     | Modifier applied to the input field | Modifier                                         | No       |
-| insideMargin          | DpSize                                       | Internal padding of input field     | TextFieldDefaults.InsideMargin                    | No       |
-| colors                | TextFieldColors                              | Colors used by the field            | TextFieldDefaults.textFieldColors()              | No       |
-| cornerRadius          | Dp                                           | Corner radius                       | TextFieldDefaults.CornerRadius                    | No       |
-| label                 | String                                       | Label text                          | ""                                               | No       |
-| useLabelAsPlaceholder | Boolean                                      | Use label as placeholder            | false                                            | No       |
-| enabled               | Boolean                                      | Whether input field is enabled      | true                                             | No       |
-| readOnly              | Boolean                                      | Whether input field is read-only    | false                                            | No       |
-| textStyle             | TextStyle                                    | Text style                          | MiuixTheme.textStyles.main                       | No       |
-| keyboardOptions       | KeyboardOptions                              | Keyboard options                    | KeyboardOptions.Default                          | No       |
-| keyboardActions       | KeyboardActions                              | Keyboard actions                    | KeyboardActions.Default                          | No       |
-| leadingIcon           | @Composable (() -> Unit)?                    | Leading icon                        | null                                             | No       |
-| trailingIcon          | @Composable (() -> Unit)?                    | Trailing icon                       | null                                             | No       |
-| singleLine            | Boolean                                      | Single line input                   | false                                            | No       |
-| maxLines              | Int                                          | Maximum lines                       | If singleLine is true then 1, else Int.MAX_VALUE | No       |
-| minLines              | Int                                          | Minimum lines                       | 1                                                | No       |
-| visualTransformation  | VisualTransformation                         | Visual transformation               | VisualTransformation.None                        | No       |
-| onTextLayout          | (TextLayoutResult) -> Unit                   | Text layout callback                | {}                                               | No       |
-| interactionSource     | MutableInteractionSource?                    | Interaction source                  | null                                             | No       |
-| cursorBrush           | Brush                                        | Cursor brush                        | SolidColor(colors.borderColor)                   | No       |
-
-### TextField (state-based) Properties
 
 | Property Name         | Type                                           | Description                                        | Default Value                              | Required |
 | --------------------- | ---------------------------------------------- | -------------------------------------------------- | ------------------------------------------ | -------- |
@@ -167,15 +132,18 @@ Builds a [TextFieldColors] instance. Override any subset; unspecified params fal
 ### TextField with Icons
 
 ```kotlin
-var text by remember { mutableStateOf("") }
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Search
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+
+val textState = rememberTextFieldState()
 
 TextField(
-    value = text,
-    onValueChange = { text = it },
+    state = textState,
     label = "Search",
     leadingIcon = {
         Icon(
-            imageVector = MiuixIcons.Search,
+            painter = rememberSymbolPainter(MiuixIcons.Symbol.Search),
             contentDescription = "Search Icon",
             modifier = Modifier.padding(horizontal = 12.dp)
         )
@@ -185,46 +153,52 @@ TextField(
 
 ### Password Input Field
 
-```kotlin
-var password by remember { mutableStateOf("") }
-var passwordVisible by remember { mutableStateOf(false) }
+For passwords, use Compose Foundation's `BasicSecureTextField`, not a regular `TextField` with visual masking. Keep the password in memory rather than saving it for state restoration.
 
-TextField(
-    value = password,
-    onValueChange = { password = it },
-    label = "Password",
-    visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-    trailingIcon = {
-        IconButton(
-            onClick = { passwordVisible = !passwordVisible },
-            modifier = Modifier.padding(end = 12.dp)
-        ) {
-            Icon(
-                imageVector = MiuixIcons.Rename,
-                tint = if (passwordVisible) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSecondaryContainer,
-                contentDescription = if (passwordVisible) "Hide Password" else "Show Password"
-            )
-        }
+```kotlin
+import androidx.compose.foundation.text.BasicSecureTextField
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.hintText
+import androidx.compose.ui.semantics.semantics
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Hide
+import top.yukonga.miuix.kmp.icon.symbol.Show
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+
+val passwordState = remember { TextFieldState() }
+var passwordVisible by remember { mutableStateOf(false) }
+val passwordLabel = "Password"
+
+Text(passwordLabel, modifier = Modifier.semantics { hideFromAccessibility() })
+Row(verticalAlignment = Alignment.CenterVertically) {
+    BasicSecureTextField(
+        state = passwordState,
+        modifier = Modifier.weight(1f).semantics { hintText = passwordLabel },
+        textObfuscationMode = if (passwordVisible) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
+    )
+    IconButton(onClick = { passwordVisible = !passwordVisible }) {
+        Icon(
+            painter = rememberSymbolPainter(if (passwordVisible) MiuixIcons.Symbol.Hide else MiuixIcons.Symbol.Show),
+            contentDescription = if (passwordVisible) "Hide Password" else "Show Password"
+        )
     }
-)
+}
 ```
 
 ### Input Field with Validation
 
 ```kotlin
-var email by remember { mutableStateOf("") }
-var isError by remember { mutableStateOf(false) }
-val errorColor = Color.Red.copy(0.3f)
+val emailState = rememberTextFieldState()
+val email = emailState.text
+val errorColor = MiuixTheme.colorScheme.error
 val emailPattern = remember { Regex("[a-zA-Z0-9._-]+@[a-z]+\\.+[a-z]+") }
+val isError = email.isNotEmpty() && !emailPattern.matches(email)
 
 Column {
     TextField(
-        value = email,
-        onValueChange = {
-            email = it
-            isError = email.isNotEmpty() && !emailPattern.matches(email)
-        },
+        state = emailState,
         label = "Email",
         colors = TextFieldDefaults.textFieldColors(
             labelColor = if (isError) errorColor else MiuixTheme.colorScheme.onSecondaryContainer,
@@ -245,11 +219,10 @@ Column {
 ### Custom Styles
 
 ```kotlin
-var text by remember { mutableStateOf("") }
+val textState = rememberTextFieldState()
 
 TextField(
-    value = text,
-    onValueChange = { text = it },
+    state = textState,
     label = "Custom Input Field",
     cornerRadius = 8.dp,
     colors = TextFieldDefaults.textFieldColors(
@@ -263,17 +236,21 @@ TextField(
 )
 ```
 
-### Using TextFieldValue
+### Editing Text and Selection
 
-When you need more fine-grained control over text selection and cursor position:
+Use `TextFieldState.edit` to change text or selection in response to an action:
 
 ```kotlin
-var textFieldValue by remember { mutableStateOf(TextFieldValue("")) }
+import androidx.compose.ui.text.TextRange
+
+val textState = rememberTextFieldState(initialText = "Editable text")
 
 TextField(
-    value = textFieldValue,
-    onValueChange = { textFieldValue = it },
+    state = textState,
     label = "Advanced Input Control",
-    // TextFieldValue provides control over text, selection range, and cursor position
+)
+TextButton(
+    text = "Select All",
+    onClick = { textState.edit { selection = TextRange(0, length) } },
 )
 ```

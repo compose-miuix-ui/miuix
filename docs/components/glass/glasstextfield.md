@@ -9,23 +9,21 @@
 ## Import
 
 ```kotlin
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import top.yukonga.miuix.kmp.glass.GlassTextField
 ```
 
 ## Basic Usage
 
 ```kotlin
-var text by remember { mutableStateOf("") }
+val textState = rememberTextFieldState()
 
 GlassTextField(
-    value = text,
-    onValueChange = { text = it },
+    state = textState,
     label = "Input something...",
     useLabelAsPlaceholder = true,
 )
 ```
-
-`GlassTextField` also provides `TextFieldState` and `TextFieldValue` overloads matching `TextField`.
 
 ## Properties
 
