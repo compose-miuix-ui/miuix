@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
@@ -572,6 +573,9 @@ fun GlassPage(padding: PaddingValues) {
                                         style = style,
                                         material = material,
                                         surfaceAlpha = alpha,
+                                        fill = Color.Transparent,
+                                        stroke = null,
+                                        shadow = null,
                                         modifier = Modifier.glassPopupAnchor(
                                             anchor = alignedAnchors[index],
                                             cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
