@@ -145,7 +145,7 @@ Scaffold { padding ->
 | --- | --- | --- |
 | material() | GlassMaterial | 随主题变化的 `GlassMaterials.dialogGlass`，与 GlassDialog 共用 |
 | stroke() | EdgeStroke | 随主题选择 `GlassEdgeStrokes.MiddleLight` 或 `MiddleDark` 辉光描边 |
-| containerColor() | Color | 用于不透明回退的主题背景色 |
+| containerColor() | Color | 默认不透明回退填充色 |
 | buttonFill() | Color | 标题栏按钮回退填充色 |
 | buttonMaterial() | GlassMaterial | 随主题变化的标题栏按钮 `GlassMaterials.puredThinGlass` 材质 |
 | buttonStroke() | EdgeStroke | 标题栏按钮的小尺寸辉光描边 |

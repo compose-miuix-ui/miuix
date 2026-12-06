@@ -3,7 +3,6 @@
 
 package component
 
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -26,7 +25,6 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Close1
@@ -42,6 +40,7 @@ import top.yukonga.miuix.kmp.theme.LocalDismissState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 import top.yukonga.miuix.kmp.window.WindowBottomSheet
+import ui.isInDarkTheme
 
 private val BottomSheetDropdownOptions = listOf("Option 1", "Option 2")
 
@@ -207,20 +206,19 @@ private fun BottomSheetContent(
     onSwitchCheckedChange: (Boolean) -> Unit,
     dropdown: @Composable () -> Unit,
 ) {
+    val cardColors = if (isInDarkTheme()) {
+        CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)
+    } else {
+        CardDefaults.defaultColors()
+    }
     LazyColumn(
         modifier = Modifier.fillMaxWidth()
             .scrollEndHaptic(),
     ) {
         item {
-            SmallTitle(
-                text = "Behavior Settings",
-                insideMargin = PaddingValues(16.dp, 8.dp),
-            )
             Card(
                 modifier = Modifier.padding(bottom = 12.dp),
-                colors = CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.secondaryContainer,
-                ),
+                colors = cardColors,
             ) {
                 SwitchPreference(
                     title = "Allow Dismiss",
@@ -245,9 +243,7 @@ private fun BottomSheetContent(
             )
             Card(
                 modifier = Modifier.padding(bottom = 12.dp),
-                colors = CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.secondaryContainer,
-                ),
+                colors = cardColors,
             ) {
                 dropdown()
                 SwitchPreference(

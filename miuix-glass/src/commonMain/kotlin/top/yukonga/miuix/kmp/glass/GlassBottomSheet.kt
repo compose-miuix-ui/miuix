@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -49,6 +50,7 @@ import top.yukonga.miuix.kmp.material.GlassMaterial
 import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private val SheetHeaderProgressiveGradient = ProgressiveBlur.Top.copy(curve = 0.25f)
 
@@ -117,12 +119,23 @@ fun GlassBottomSheet(
     dragHandleColor: Color = BottomSheetDefaults.dragHandleColor(),
     material: GlassMaterial = GlassBottomSheetDefaults.material(),
     stroke: EdgeStroke? = GlassBottomSheetDefaults.stroke(),
-    containerColor: Color = GlassBottomSheetDefaults.containerColor(),
+    containerColor: Color = if (backdrop != null && isRuntimeShaderSupported()) {
+        MiuixTheme.colorScheme.background
+    } else {
+        GlassBottomSheetDefaults.containerColor()
+    },
     dimColor: Color = GlassBottomSheetDefaults.ScrimColor,
     onDismissFinished: (() -> Unit)? = null,
     scrollOffset: (() -> Float)? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
+    val blurActive = backdrop != null && isRuntimeShaderSupported()
+    val useOpaqueCards = !blurActive && MiuixTheme.colorScheme.background.luminance() >= 0.5f
+    val sheetContent: @Composable (PaddingValues) -> Unit = { padding ->
+        CompositionLocalProvider(LocalGlassSheetOpaqueCards provides useOpaqueCards) {
+            content(padding)
+        }
+    }
     if (!progressiveBlur) {
         BottomSheetOverlayLayout(
             show = show,
@@ -148,12 +161,11 @@ fun GlassBottomSheet(
             motion = SheetMotion.Glass,
             overlayHeader = false,
             surface = glassBottomSheetSurface(backdrop, material, stroke, containerColor),
-            content = content,
+            content = sheetContent,
         )
         return
     }
 
-    val blurActive = backdrop != null && isRuntimeShaderSupported()
     val sheetSurfaceBackdrop = if (blurActive) rememberLayerBackdrop() else null
     var bodyCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val sheetSceneBackdrop = if (blurActive && sheetSurfaceBackdrop != null) {
@@ -368,6 +380,6 @@ fun GlassBottomSheet(
         backgroundModifier = backgroundModifier,
         bodyModifier = bodyModifier,
         scrollOffset = scrollOffset,
-        content = content,
+        content = sheetContent,
     )
 }

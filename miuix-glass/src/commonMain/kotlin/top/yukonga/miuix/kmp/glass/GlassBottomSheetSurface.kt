@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.internal.ScrimBackdrop
+import top.yukonga.miuix.kmp.layout.BottomSheetDefaults
 import top.yukonga.miuix.kmp.layout.BottomSheetSurfaceScope
 import top.yukonga.miuix.kmp.material.EdgeStroke
 import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
@@ -72,7 +73,7 @@ object GlassBottomSheetDefaults {
     /** Opaque fallback when no scene or runtime shader support is available. */
     @Composable
     @ReadOnlyComposable
-    fun containerColor(): Color = MiuixTheme.colorScheme.background
+    fun containerColor(): Color = BottomSheetDefaults.backgroundColor()
 
     /** Fallback fill for bottom-sheet header buttons when backdrop material is unavailable. */
     @Composable

@@ -145,7 +145,7 @@ With `progressiveBlur = false` (default), `innerPadding` is `0.dp`. With `progre
 | --- | --- | --- |
 | material() | GlassMaterial | Theme-aware `GlassMaterials.dialogGlass`, shared with GlassDialog |
 | stroke() | EdgeStroke | Theme-aware `GlassEdgeStrokes.MiddleLight` or `MiddleDark` edge stroke |
-| containerColor() | Color | Theme background color for the opaque fallback |
+| containerColor() | Color | Default opaque fallback fill |
 | buttonFill() | Color | Fallback fill for header action buttons |
 | buttonMaterial() | GlassMaterial | Theme-aware `GlassMaterials.puredThinGlass` for header buttons |
 | buttonStroke() | EdgeStroke | Small bloom stroke for header buttons |
