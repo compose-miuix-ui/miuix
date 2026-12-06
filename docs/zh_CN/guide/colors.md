@@ -54,7 +54,7 @@
 | `surfaceContainer` | 表面容器 | `#FFFFFFFF` | `#FF242424` |
 | `onSurfaceContainer` | 表面容器上的文本 | `#FF000000` | `#E6FFFFFF` |
 | `onSurfaceContainerVariant` | 表面容器上的次级文本 | `#FF959595` | `#FF737373` |
-| `surfaceContainerHigh` | 高对比表面容器 | `#FFE8E8E8` | `#FF242424` |
+| `surfaceContainerHigh` | 高对比表面容器 | `#FFF0F0F0` | `#FF292929` |
 | `onSurfaceContainerHigh` | 高对比表面容器上的文本 | `#FFA2A2A2` | `#FF666666` |
 | `surfaceContainerHighest` | 最高对比表面容器 | `#FFE8E8E8` | `#FF2D2D2D` |
 | `onSurfaceContainerHighest` | 最高对比表面容器上的文本 | `#FF000000` | `#FFE9E9E9` |
