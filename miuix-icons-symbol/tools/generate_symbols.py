@@ -112,6 +112,10 @@ EXCLUDED_RAW_NAMES: set[str] = {
     "search_surface",
 }
 
+EXCLUDED_BASE_NAMES: set[str] = {
+    "AddWithCircleBottom",
+}
+
 
 def to_base_name(raw_name: str) -> str:
     fixed = RAW_NAME_FIXES.get(raw_name, raw_name)
@@ -695,6 +699,7 @@ def main() -> None:
         recs = parse_font_records(category, font_path)
         all_records.extend(recs)
         print(f"Parsed {category:8s} ({filename}): {len(recs)} symbols")
+    all_records = [rec for rec in all_records if to_base_name(rec.raw_name) not in EXCLUDED_BASE_NAMES]
 
     resolve_symbol_names(all_records)
     expected_files = {f"{rec.kotlin_name}.kt" for rec in all_records}
