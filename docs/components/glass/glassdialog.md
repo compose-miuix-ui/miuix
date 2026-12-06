@@ -95,7 +95,7 @@ Include any page bars that the overlay can cover in `backdrop`, but exclude the 
 | enableWindowDim | Boolean | Draw and sample the animated scrim | true | No |
 | defaultWindowInsetsPadding | Boolean | Apply IME, navigation-bar and caption-bar padding; top safe inset is always applied | true | No |
 | renderInRootScaffold | Boolean | Use the outermost Scaffold; false uses the current Scaffold | true | No |
-| largeScreen | Boolean? | Centered scale/fade presentation; null detects the window size | null | No |
+| largeScreen | Boolean? | Overrides the large-screen presentation with a centered scale and fade. When null, detected from the window size | null | No |
 | title | String? | Dialog title | null | No |
 | titleColor | Color | Title text color | DialogDefaults.titleColor() | No |
 | summary | String? | Supporting text | null | No |

@@ -95,7 +95,7 @@ Scaffold { padding ->
 | enableWindowDim | Boolean | 绘制并采样动画遮罩 | true | 否 |
 | defaultWindowInsetsPadding | Boolean | 应用输入法、导航栏和标题栏内边距；顶部安全内边距始终保留 | true | 否 |
 | renderInRootScaffold | Boolean | 使用最外层 Scaffold；false 使用当前 Scaffold | true | 否 |
-| largeScreen | Boolean? | 使用居中缩放淡入淡出样式；null 根据窗口尺寸判断 | null | 否 |
+| largeScreen | Boolean? | 覆盖大屏呈现样式。大屏时居中缩放淡入淡出。为 null 时根据窗口尺寸自动检测 | null | 否 |
 | title | String? | 对话框标题 | null | 否 |
 | titleColor | Color | 标题文本颜色 | DialogDefaults.titleColor() | 否 |
 | summary | String? | 辅助说明 | null | 否 |

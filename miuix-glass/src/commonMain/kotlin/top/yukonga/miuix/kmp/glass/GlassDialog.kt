@@ -18,7 +18,7 @@ import top.yukonga.miuix.kmp.overlay.OverlayDialog
 /**
  * A Scaffold-hosted glass dialog with an animated scrim and predictive-back support.
  *
- * It opens and closes with [DialogMotion.Glass], the HyperOS launcher's dialog motion.
+ * The centered panel scales and fades on entry and exit.
  *
  * The [backdrop] must include the page and bars but exclude the dialog host and its scrim.
  * A `null` backdrop or unavailable runtime shaders use [containerColor]. Use [GlassDialogButton]

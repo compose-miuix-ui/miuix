@@ -50,6 +50,7 @@ class GlassOverlayComponentsTest {
 
     @Test
     fun dialogDefaultsApplyTheMaterialAndRetainHostDismissal() = runComposeUiTest {
+        mainClock.autoAdvance = false
         val show = mutableStateOf(true)
         val owner = TestNavigationOwner()
         var finished = 0
@@ -73,12 +74,23 @@ class GlassOverlayComponentsTest {
                 }
             }
         }
+        mainClock.advanceTimeBy(64)
+        val dialog = onNodeWithTag("dialog")
+        val openingWidth = dialog.fetchSemanticsNode().boundsInRoot.width
+        mainClock.autoAdvance = true
         waitForIdle()
         onNodeWithText("Glass dialog").assertIsDisplayed()
         onNodeWithText("Shared material").assertIsDisplayed()
-        val pixels = onNodeWithTag("dialog").captureToImage().toPixelMap()
+        val restingWidth = dialog.fetchSemanticsNode().boundsInRoot.width
+        assertTrue(openingWidth < restingWidth, "The centered dialog should scale up as it opens")
+        val pixels = dialog.captureToImage().toPixelMap()
         assertColorNear(Color(0xFFCECECE), pixels[8, pixels.height / 2], tolerance = 4f / 255f)
+        mainClock.autoAdvance = false
         onNodeWithText("Close").performClick()
+        mainClock.advanceTimeBy(80)
+        val closingWidth = dialog.fetchSemanticsNode().boundsInRoot.width
+        assertTrue(closingWidth < restingWidth, "The centered dialog should shrink before it is removed")
+        mainClock.autoAdvance = true
         waitForIdle()
         onNodeWithText("Close").assertDoesNotExist()
         assertEquals(1, finished)
