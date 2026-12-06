@@ -862,10 +862,11 @@ onUnmounted(() => {
 .icon-explorer-item {
   display: flex;
   flex-direction: column;
-  align-items: center;
   gap: 6px;
+  align-items: center;
+  justify-content: center;
   min-height: 92px;
-  padding: 14px 6px 10px;
+  padding: 12px 6px;
   overflow: hidden;
   font-family: inherit;
   text-align: center;
