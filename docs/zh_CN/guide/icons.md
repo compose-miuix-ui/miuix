@@ -62,6 +62,6 @@ val searchVector = MiuixIcons.Symbol.Search.toImageVector(weight = SymbolWeights
 
 ### Symbol（可变符号图标）
 
-可变符号图标位于 `miuix-icons-symbol` 构件中，通过 `MiuixIcons.Symbol` 访问，支持 `150f..700f` 任意连续字重。可在下方按图标名称或别名搜索，并通过滑块在命名字重档位间切换。
+`miuix-icons-symbol` 提供可变符号图标，可通过 `MiuixIcons.Symbol` 访问，支持 `150f..700f` 连续字重。
 
 <IconExplorer />

@@ -62,6 +62,6 @@ Symbols support continuous weights from `SymbolWeights.Min` (`150f`) to `SymbolW
 
 ### Symbol Icons
 
-Variable symbol icons ship in `miuix-icons-symbol` and are exposed through `MiuixIcons.Symbol`. They support any continuous `wght` in `150f..700f`. Search by icon name or alias below, then use the slider to switch between the named weight steps.
+Variable symbol icons ship in `miuix-icons-symbol`, are exposed through `MiuixIcons.Symbol`, and support continuous weights from `150f` to `700f`.
 
 <IconExplorer />

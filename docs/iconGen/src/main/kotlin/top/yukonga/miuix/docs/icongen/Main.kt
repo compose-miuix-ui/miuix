@@ -20,16 +20,8 @@ private val SYMBOL_WEIGHT_PRESETS = listOf(
     "Demibold" to SymbolWeights.Demibold,
 )
 
-/** Fixed steps exposed by the docs explorer, evenly spaced on the slider. */
-private val SYMBOL_WEIGHT_STEPS = listOf(
-    "Min" to SymbolWeights.Min,
-    "Light" to SymbolWeights.Light,
-    "Normal" to SymbolWeights.Normal,
-    "Regular" to SymbolWeights.Regular,
-    "Medium" to SymbolWeights.Medium,
-    "Demibold" to SymbolWeights.Demibold,
-    "Max" to SymbolWeights.Max,
-)
+private val SYMBOL_WEIGHT_STEPS = listOf("Min" to SymbolWeights.Min) + SYMBOL_WEIGHT_PRESETS + ("Max" to SymbolWeights.Max)
+private val SYMBOL_INTEGER_PROPERTY = Regex("""\b(advanceWidth(?:DeltaMin|DeltaMax)?|ascent|descent)\s*=\s*(-?\d+)""")
 
 private fun weightFolder(weight: Float) = "w${weight.toInt()}"
 
@@ -148,7 +140,7 @@ fun main(args: Array<String>) {
     if (!dest.exists()) dest.mkdirs()
 
     var count = 0
-    val symbolIconsMap = mutableMapOf<String, MutableMap<String, String>>()
+    val symbolOutlines = mutableMapOf<String, String>()
     val symbolStyles = mutableMapOf<String, String?>()
 
     srcDirs.forEach { srcDir ->
@@ -166,7 +158,7 @@ fun main(args: Array<String>) {
                         light = light,
                         dark = dark,
                         preserveColors = preserveColors,
-                        symbolIconsMap = symbolIconsMap,
+                        symbolOutlines = symbolOutlines,
                         symbolStyles = symbolStyles,
                     )
                 }
@@ -175,12 +167,13 @@ fun main(args: Array<String>) {
 
     println("[iconGen] Generated $count SVG(s) into ${dest.absolutePath}")
 
-    if (symbolIconsMap.isNotEmpty()) {
+    if (symbolOutlines.isNotEmpty()) {
+        val names = symbolOutlines.keys.sorted()
         val manifest = File(dest, "symbol/manifest.json")
         manifest.parentFile.mkdirs()
         manifest.writeText(
             buildString {
-                append("{\n  \"weights\": [\n")
+                append("{\n  \"colors\": [${light.jsonString()}, ${dark.jsonString()}],\n  \"weights\": [\n")
                 append(
                     SYMBOL_WEIGHT_STEPS.joinToString(",\n") { (label, weight) ->
                         val isPreset = SYMBOL_WEIGHT_PRESETS.any { it.second == weight }
@@ -188,26 +181,28 @@ fun main(args: Array<String>) {
                     },
                 )
                 append("\n  ],\n  \"icons\": [\n")
-                append(symbolIconsMap.keys.sorted().joinToString(",\n") { name -> "    \"$name\"" })
+                append(names.joinToString(",\n") { name -> "    \"$name\"" })
                 append("\n  ],\n  \"styles\": {\n")
                 append(
-                    symbolIconsMap.keys.sorted().joinToString(",\n") { name ->
+                    names.joinToString(",\n") { name ->
                         val style = symbolStyles[name]
                         val value = if (style != null) "\"$style\"" else "null"
                         "    \"$name\": $value"
                     },
                 )
+                append("\n  },\n  \"outlines\": {\n")
+                append(names.joinToString(",\n") { name -> "    \"$name\": ${symbolOutlines.getValue(name)}" })
                 append("\n  }\n}\n")
             },
         )
         println("[iconGen] Generated icon manifest at ${manifest.absolutePath}")
     }
 
-    if (genDoc && symbolIconsMap.isNotEmpty()) {
+    if (genDoc && symbolOutlines.isNotEmpty()) {
         if (docFilePath != null) {
             val content = """### Symbol Icons
 
-Variable symbol icons ship in `miuix-icons-symbol` and are exposed through `MiuixIcons.Symbol`. They support any continuous `wght` in `150f..700f`. Search by icon name or alias below, then use the slider to switch between the named weight steps.
+Variable symbol icons ship in `miuix-icons-symbol`, are exposed through `MiuixIcons.Symbol`, and support continuous weights from `150f` to `700f`.
 
 <IconExplorer />
 """
@@ -217,7 +212,7 @@ Variable symbol icons ship in `miuix-icons-symbol` and are exposed through `Miui
         if (docFilePathZh != null) {
             val content = """### Symbol（可变符号图标）
 
-可变符号图标位于 `miuix-icons-symbol` 构件中，通过 `MiuixIcons.Symbol` 访问，支持 `150f..700f` 任意连续字重。可在下方按图标名称或别名搜索，并通过滑块在命名字重档位间切换。
+`miuix-icons-symbol` 提供可变符号图标，可通过 `MiuixIcons.Symbol` 访问，支持 `150f..700f` 连续字重。
 
 <IconExplorer />
 """
@@ -232,13 +227,13 @@ private fun generateSymbolSvgs(
     light: String,
     dark: String,
     preserveColors: Boolean,
-    symbolIconsMap: MutableMap<String, MutableMap<String, String>>,
+    symbolOutlines: MutableMap<String, String>,
     symbolStyles: MutableMap<String, String?>,
 ): Int {
     val name = Regex("""name\s*=\s*"([^"]+)"""").find(content)?.groupValues?.get(1) ?: return 0
     val categoryName = Regex("""category\s*=\s*SymbolCategory\.(\w+)""").find(content)?.groupValues?.get(1) ?: "Core"
     val category = runCatching { SymbolCategory.valueOf(categoryName) }.getOrDefault(SymbolCategory.Core)
-    val advanceWidth = Regex("""advanceWidth\s*=\s*(\d+)""").find(content)?.groupValues?.get(1)?.toInt() ?: 1330
+    val metrics = SYMBOL_INTEGER_PROPERTY.findAll(content).associate { match -> match.groupValues[1] to match.groupValues[2].toInt() }
     val defaultColorHex = Regex("""defaultColor\s*=\s*Color\(0x([0-9A-Fa-f]{8})\)""").find(content)?.groupValues?.get(1)
     val encodedData = Regex("""encodedData\s*=\s*"([^"]+)"""").find(content)?.groupValues?.get(1) ?: return 0
 
@@ -250,16 +245,22 @@ private fun generateSymbolSvgs(
     val symbol = VariableSymbol(
         name = name,
         category = category,
-        advanceWidth = advanceWidth,
+        advanceWidth = metrics["advanceWidth"] ?: VariableSymbol.DEFAULT_EM_HEIGHT,
+        advanceWidthDeltaMin = metrics["advanceWidthDeltaMin"] ?: 0,
+        advanceWidthDeltaMax = metrics["advanceWidthDeltaMax"] ?: 0,
+        ascent = metrics["ascent"] ?: VariableSymbol.DEFAULT_ASCENT,
+        descent = metrics["descent"] ?: VariableSymbol.DEFAULT_DESCENT,
         defaultColor = defaultColor,
         encodedData = encodedData,
     )
 
-    var generated = 0
     val fillHex = defaultColorHex?.let { "#${it.substring(2)}" }
     val preserveThis = preserveColors || fillHex != null
+    val outlineFill = if (preserveThis) (fillHex ?: "#000000").jsonString() else "null"
+    symbolOutlines[name] = "[${encodedData.jsonString()}, ${symbol.advanceWidth}, ${symbol.advanceWidthDeltaMin}, " +
+        "${symbol.advanceWidthDeltaMax}, ${symbol.ascent}, ${symbol.emHeight}, $outlineFill]"
 
-    for (weightValue in SYMBOL_WEIGHT_STEPS.map { it.second }) {
+    for ((_, weightValue) in SYMBOL_WEIGHT_STEPS) {
         val iv = symbol.toImageVector(weight = weightValue)
         val vectorPaths = iv.root.filterIsInstance<VectorPath>()
         val paths = vectorPaths.map { vp ->
@@ -278,10 +279,20 @@ private fun generateSymbolSvgs(
         File(subDir, "$name.svg").writeText(
             buildSvg(paths, iv.viewportWidth, iv.viewportHeight, light, dark, preserveThis),
         )
-        symbolIconsMap.getOrPut(name) { mutableMapOf() }[folder] = "symbol/$folder/$name.svg"
-        generated++
     }
-    return generated
+    return SYMBOL_WEIGHT_STEPS.size
+}
+
+private fun String.jsonString(): String = buildString(length + 2) {
+    append('"')
+    for (char in this@jsonString) {
+        when (char) {
+            '"', '\\' -> append('\\').append(char)
+            in '\u0000'..'\u001f' -> append("\\u").append(char.code.toString(16).padStart(4, '0'))
+            else -> append(char)
+        }
+    }
+    append('"')
 }
 
 private fun pathNodesToSvgD(nodes: List<PathNode>): String {
@@ -311,8 +322,11 @@ private fun updateDocFile(docFile: File, newContent: String, startHeader: String
     val content = docFile.readText()
     val startIndex = content.indexOf(startHeader)
     if (startIndex != -1) {
-        docFile.writeText(content.substring(0, startIndex) + newContent)
-        println("[iconGen] Updated documentation at $docFile")
+        val updated = content.substring(0, startIndex) + newContent
+        if (updated != content) {
+            docFile.writeText(updated)
+            println("[iconGen] Updated documentation at $docFile")
+        }
     } else {
         println("[iconGen] Warning: Could not find header '$startHeader' in $docFile")
     }
