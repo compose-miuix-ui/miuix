@@ -206,7 +206,7 @@ private fun BottomSheetContent(
     onSwitchCheckedChange: (Boolean) -> Unit,
     dropdown: @Composable () -> Unit,
 ) {
-    val cardColors = if (isInDarkTheme()) {
+    val cardColors = if (isInDarkTheme() && !MiuixTheme.isDynamicColor) {
         CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)
     } else {
         CardDefaults.defaultColors()

@@ -165,36 +165,15 @@ internal fun colorsFromSeed(
             platform = DynamicScheme.Platform.PHONE,
         )
     }
-    val roles = MonetRoles(
-        primary = Color(scheme.primary),
-        onPrimary = Color(scheme.onPrimary),
-        primaryFixed = Color(scheme.primaryFixed),
-        onPrimaryFixed = Color(scheme.onPrimaryFixed),
-        error = Color(scheme.error),
-        onError = Color(scheme.onError),
-        errorContainer = Color(scheme.errorContainer),
-        onErrorContainer = Color(scheme.onErrorContainer),
-        primaryContainer = Color(scheme.primaryContainer),
-        onPrimaryContainer = Color(scheme.onPrimaryContainer),
-        secondary = Color(scheme.secondary),
-        onSecondary = Color(scheme.onSecondary),
-        secondaryContainer = Color(scheme.secondaryContainer),
-        onSecondaryContainer = Color(scheme.onSecondaryContainer),
-        tertiaryContainer = Color(scheme.tertiaryContainer),
-        onTertiaryContainer = Color(scheme.onTertiaryContainer),
-        background = Color(scheme.background),
-        onBackground = Color(scheme.onBackground),
-        surface = Color(scheme.surface),
-        onSurface = Color(scheme.onSurface),
-        surfaceVariant = Color(scheme.surfaceVariant),
-        surfaceContainer = Color(scheme.surfaceContainer),
-        surfaceContainerHigh = Color(scheme.surfaceContainerHigh),
-        surfaceContainerHighest = Color(scheme.surfaceContainerHighest),
-        outline = Color(scheme.outline),
-        outlineVariant = Color(scheme.outlineVariant),
-        onSurfaceVariant = Color(scheme.onSurfaceVariant),
+    return monetColors(
+        primaryPalette = scheme.primaryPalette,
+        secondaryPalette = scheme.secondaryPalette,
+        tertiaryPalette = scheme.tertiaryPalette,
+        neutralPalette = scheme.neutralPalette,
+        neutralVariantPalette = scheme.neutralVariantPalette,
+        errorPalette = scheme.errorPalette,
+        dark = dark,
     )
-    return mapMd3RolesToMiuixColorsCommon(roles, dark)
 }
 
 @Stable
@@ -253,44 +232,18 @@ class ThemeController(
 
         ColorSchemeMode.Dark -> darkColors
 
-        ColorSchemeMode.MonetSystem -> {
-            val dark = isDark ?: isSystemInDarkTheme()
-            keyColor?.let {
-                remember(keyColor, dark, colorSpec, paletteStyle) {
-                    colorsFromSeed(
-                        seed = it,
-                        colorSpec = colorSpec,
-                        paletteStyle = paletteStyle,
-                        dark = dark,
-                    )
-                }
-            } ?: platformDynamicColors(dark = dark)
-        }
+        ColorSchemeMode.MonetSystem -> dynamicColors(isDark ?: isSystemInDarkTheme())
 
-        ColorSchemeMode.MonetLight -> {
-            keyColor?.let {
-                remember(keyColor, colorSpec, paletteStyle) {
-                    colorsFromSeed(
-                        seed = it,
-                        colorSpec = colorSpec,
-                        paletteStyle = paletteStyle,
-                        dark = false,
-                    )
-                }
-            } ?: platformDynamicColors(dark = false)
-        }
+        ColorSchemeMode.MonetLight -> dynamicColors(dark = false)
 
-        ColorSchemeMode.MonetDark -> {
-            keyColor?.let {
-                remember(keyColor, colorSpec, paletteStyle) {
-                    colorsFromSeed(
-                        seed = it,
-                        colorSpec = colorSpec,
-                        paletteStyle = paletteStyle,
-                        dark = true,
-                    )
-                }
-            } ?: platformDynamicColors(dark = true)
+        ColorSchemeMode.MonetDark -> dynamicColors(dark = true)
+    }
+
+    @Composable
+    private fun dynamicColors(dark: Boolean): Colors {
+        val seed = keyColor ?: return platformDynamicColors(dark)
+        return remember(seed, colorSpec, paletteStyle, dark) {
+            colorsFromSeed(seed, colorSpec, paletteStyle, dark)
         }
     }
 }

@@ -253,7 +253,7 @@ fun GlassSearchOverlay(
         onBackCompleted = onDismissRequest,
     )
     val colors = MiuixTheme.colorScheme
-    val mutedColor = if (MiuixTheme.isDynamicColor) colors.onSurfaceVariantSummary else colors.disabledOnSurface
+    val hintColor = colors.onSurfaceContainerHigh
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -439,10 +439,10 @@ fun GlassSearchOverlay(
                                     searchIcon,
                                     contentDescription = null,
                                     modifier = Modifier.size(28.dp),
-                                    tint = mutedColor,
+                                    tint = hintColor,
                                 )
                                 Box(Modifier.weight(1f)) {
-                                    if (queryState.text.isEmpty()) Text(label, color = mutedColor, style = MiuixTheme.textStyles.body1)
+                                    if (queryState.text.isEmpty()) Text(label, color = hintColor, style = MiuixTheme.textStyles.body1)
                                     field()
                                 }
                                 if (queryState.text.isNotEmpty()) {

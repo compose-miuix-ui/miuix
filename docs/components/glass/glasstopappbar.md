@@ -127,7 +127,7 @@ The explicit-overlap overload adds one required parameter:
 | Method Name | Return Type | Description |
 | --- | --- | --- |
 | collapseRamp(scrollBehavior: ScrollBehavior?, visualContentOffset: (() -> Float)? = null) | State\<Float> | Shadow progress from the supplied position or behavior; returns 1f when neither is provided |
-| buttonFill() | Color | White in light mode; `#FF2C2C2C` in dark mode |
+| buttonFill() | Color | `surfaceContainerHigh` |
 | buttonMaterial() | GlassMaterial | Theme-selected `GlassMaterials.puredThinGlass` |
 | buttonStroke() | EdgeStroke | `GlassEdgeStrokes.SmallLight` in light mode; `SmallDark` in dark mode |
 | buttonPressedOverlay() | Color | Black at 0.10 alpha in light mode; white at 0.14 alpha in dark mode |

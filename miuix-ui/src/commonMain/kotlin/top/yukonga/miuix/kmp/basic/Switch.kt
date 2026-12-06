@@ -55,9 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastRoundToInt
 import top.yukonga.miuix.kmp.anim.folmeSpring
-import top.yukonga.miuix.kmp.theme.LocalColors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.theme.MiuixTheme.isDynamicColor
 import kotlin.math.absoluteValue
 
 private val ThumbStart = 4.dp
@@ -263,9 +261,9 @@ object SwitchDefaults {
      */
     @Composable
     fun switchColors(
-        checkedThumbColor: Color = if (isDynamicColor) LocalColors.current.onPrimary else MiuixTheme.colorScheme.onPrimary,
-        uncheckedThumbColor: Color = if (isDynamicColor) LocalColors.current.onSurface.copy(0.38f) else MiuixTheme.colorScheme.onSecondary,
-        disabledCheckedThumbColor: Color = if (isDynamicColor) LocalColors.current.surface else MiuixTheme.colorScheme.disabledOnPrimary,
+        checkedThumbColor: Color = MiuixTheme.colorScheme.onPrimary,
+        uncheckedThumbColor: Color = MiuixTheme.colorScheme.onSecondary,
+        disabledCheckedThumbColor: Color = MiuixTheme.colorScheme.disabledOnPrimary,
         disabledUncheckedThumbColor: Color = MiuixTheme.colorScheme.disabledOnSecondary,
         checkedTrackColor: Color = MiuixTheme.colorScheme.primary,
         uncheckedTrackColor: Color = MiuixTheme.colorScheme.secondary,

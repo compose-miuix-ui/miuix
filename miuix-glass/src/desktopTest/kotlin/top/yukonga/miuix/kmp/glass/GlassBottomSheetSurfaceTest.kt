@@ -57,12 +57,12 @@ class GlassBottomSheetSurfaceTest {
         val theme = mutableStateOf(ThemeController(ColorSchemeMode.Light))
         val monetLight = ThemeController(ColorSchemeMode.MonetLight, keyColor = Color(0xFF6750A4))
         val monetDark = ThemeController(ColorSchemeMode.MonetDark, keyColor = Color(0xFF6750A4))
-        var pageBackground = Color.Unspecified
+        var pageSurface = Color.Unspecified
         setContent {
-            DialogTestHost {
-                MiuixTheme(controller = theme.value) {
-                    val background = MiuixTheme.colorScheme.background
-                    SideEffect { pageBackground = background }
+            MiuixTheme(controller = theme.value) {
+                DialogTestHost {
+                    val surface = MiuixTheme.colorScheme.surface
+                    SideEffect { pageSurface = surface }
                     GlassBottomSheet(
                         onDismissRequest = {},
                         show = true,
@@ -90,16 +90,16 @@ class GlassBottomSheetSurfaceTest {
         runOnIdle { theme.value = monetLight }
         val sheet = onNodeWithTag("sheet").captureToImage().toPixelMap()
         val card = onNodeWithTag("card").captureToImage().toPixelMap()
-        val sheetLuminance = sheet[8, sheet.height - 8].luminance()
-        val cardLuminance = card[card.width / 2, card.height / 2].luminance()
-        val contrast = (cardLuminance + 0.05f) / (sheetLuminance + 0.05f)
-        assertTrue(contrast >= 1.08f, "Expected visible separation between the Monet sheet and card, got $contrast")
+        val sheetColor = sheet[8, sheet.height - 8]
+        val cardColor = card[card.width / 2, card.height / 2]
+        assertColorNear(pageSurface, sheetColor)
+        assertTrue(cardColor.luminance() < sheetColor.luminance(), "Expected a darker card, got card=$cardColor, sheet=$sheetColor")
 
         runOnIdle { theme.value = monetDark }
         val darkSheet = onNodeWithTag("sheet").captureToImage().toPixelMap()
         val darkCard = onNodeWithTag("card").captureToImage().toPixelMap()
         val darkSheetLuminance = darkSheet[8, darkSheet.height - 8].luminance()
-        assertTrue(darkSheetLuminance > pageBackground.luminance(), "The sheet should be brighter than the dark Monet page")
+        assertTrue(darkSheetLuminance > pageSurface.luminance(), "The sheet should be brighter than the dark Monet page")
         assertTrue(darkSheetLuminance < darkCard[darkCard.width / 2, darkCard.height / 2].luminance())
     }
 

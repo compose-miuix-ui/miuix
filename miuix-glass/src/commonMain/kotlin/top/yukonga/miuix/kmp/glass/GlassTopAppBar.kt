@@ -130,11 +130,7 @@ object GlassTopAppBarDefaults {
     /** Fallback button fill when backdrop material is unavailable. */
     @Composable
     @ReadOnlyComposable
-    fun buttonFill(): Color = when {
-        MiuixTheme.isDynamicColor -> MiuixTheme.colorScheme.surfaceContainerHigh
-        isDarkTheme() -> Color(0xFF2C2C2C)
-        else -> Color.White
-    }
+    fun buttonFill(): Color = MiuixTheme.colorScheme.surfaceContainerHigh
 
     /** Default material for action-bar buttons. */
     @Composable

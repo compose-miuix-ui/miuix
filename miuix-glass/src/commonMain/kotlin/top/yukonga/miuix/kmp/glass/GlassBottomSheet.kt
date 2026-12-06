@@ -130,7 +130,7 @@ fun GlassBottomSheet(
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val blurActive = backdrop != null && isRuntimeShaderSupported()
-    val useOpaqueCards = !blurActive && MiuixTheme.colorScheme.background.luminance() >= 0.5f
+    val useOpaqueCards = !blurActive && (MiuixTheme.isDynamicColor || MiuixTheme.colorScheme.background.luminance() >= 0.5f)
     val sheetContent: @Composable (PaddingValues) -> Unit = { padding ->
         CompositionLocalProvider(LocalGlassSheetOpaqueCards provides useOpaqueCards) {
             content(padding)

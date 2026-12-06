@@ -78,11 +78,7 @@ object GlassBottomSheetDefaults {
     /** Fallback fill for bottom-sheet header buttons when backdrop material is unavailable. */
     @Composable
     @ReadOnlyComposable
-    fun buttonFill(): Color = when {
-        MiuixTheme.isDynamicColor -> MiuixTheme.colorScheme.surfaceContainerHigh
-        MiuixTheme.colorScheme.background.luminance() < 0.5f -> Color(0xFF2C2C2C)
-        else -> Color.White
-    }
+    fun buttonFill(): Color = MiuixTheme.colorScheme.surfaceContainerHigh
 
     /** Default material for bottom-sheet header buttons. */
     @Composable

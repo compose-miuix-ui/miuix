@@ -25,6 +25,7 @@ fun App() {
   Use `ThemeController` with `Monet` modes to enable dynamic colors.
   - If `keyColor` is provided, colors are generated from this seed color.
   - If `keyColor` is `null` (default), it attempts to use the system's wallpaper colors (Android "Material You").
+  - Both sources use the same Miuix color roles for surfaces, controls, and text.
 
   ```kotlin
   @Composable
