@@ -3,9 +3,7 @@
 
 package top.yukonga.miuix.kmp.glass
 
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -356,7 +354,7 @@ fun GlassTopAppBar(
     }
     val transition = updateTransition(contentScrolled, label = "glassTopBarFloat")
     val maskProgress = transition.animateFloat(
-        transitionSpec = { tween(durationMillis = 100, easing = LinearEasing) },
+        transitionSpec = { GlassMotion.headerBandFade() },
         label = "glassTopBarMask",
     ) { if (it) 1f else 0f }
     val useCollapseProgress = expandable && scrollBehavior != null

@@ -115,6 +115,10 @@ object GlassMotion {
     @Stable
     fun <T> barTrack(): SpringSpec<T> = springOf(1f, 0.6f)
 
+    /** Fade for the blur band when content starts or stops overlapping a header. */
+    @Stable
+    internal fun headerBandFade(): FiniteAnimationSpec<Float> = tween(durationMillis = 100, easing = LinearEasing)
+
     /** Linear transition for a floating action-bar button. */
     @Stable
     fun topBarButtonFloat(): FiniteAnimationSpec<Float> = tween(

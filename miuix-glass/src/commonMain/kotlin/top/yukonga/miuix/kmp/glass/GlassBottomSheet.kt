@@ -13,13 +13,15 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
@@ -168,7 +170,7 @@ fun GlassBottomSheet(
 
     val sheetSurfaceBackdrop = if (blurActive) rememberLayerBackdrop() else null
     var bodyCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
-    val sheetSceneBackdrop = if (blurActive && sheetSurfaceBackdrop != null) {
+    val sheetSceneBackdrop = if (sheetSurfaceBackdrop != null) {
         rememberLayerBackdrop(
             onDrawUnderlay = {
                 val coords = bodyCoordinates?.takeIf { it.isAttached }
@@ -181,7 +183,6 @@ fun GlassBottomSheet(
         null
     }
     val density = LocalDensity.current
-    val rampDistancePx = with(density) { GlassBottomSheetDefaults.ProgressiveBlurRampDistance.toPx() }
     val overhangPx = with(density) { GlassBottomSheetDefaults.ProgressiveBlurOverhang.roundToPx().coerceAtLeast(0) }
     val blendColors = remember(containerColor) {
         listOf(BlendColorEntry(containerColor.copy(alpha = 0.2f)))
@@ -196,8 +197,15 @@ fun GlassBottomSheet(
             1f to Color.Transparent,
         )
     }
-    var isContentScrolled by remember { mutableStateOf(false) }
-    val headerTransition = updateTransition(isContentScrolled, label = "glassBottomSheetHeaderFloat")
+    var headerSession by remember { mutableIntStateOf(0) }
+    var isContentScrolled by remember(headerSession) { mutableStateOf(false) }
+    val headerTransition = key(headerSession) {
+        updateTransition(isContentScrolled, label = "glassBottomSheetHeaderFloat")
+    }
+    val maskProgress = headerTransition.animateFloat(
+        transitionSpec = { GlassMotion.headerBandFade() },
+        label = "glassBottomSheetHeaderMask",
+    ) { if (it) 1f else 0f }
     val materialProgress = headerTransition.animateFloat(
         transitionSpec = { GlassMotion.topBarButtonFloat() },
         label = "glassBottomSheetHeaderMaterial",
@@ -271,37 +279,31 @@ fun GlassBottomSheet(
         glassBottomSheetPanelSurface(backdrop, material, containerColor)
     val foregroundSurface: @Composable BottomSheetSurfaceScope.() -> Modifier =
         glassBottomSheetForegroundSurface(stroke)
-    val backgroundModifier: @Composable (scrollOffset: () -> Float) -> Modifier =
+    val backgroundModifier: (@Composable (scrollOffset: () -> Float) -> Modifier)? =
         remember(sheetSurfaceBackdrop) {
-            { _ ->
-                if (sheetSurfaceBackdrop != null) {
-                    Modifier.layerBackdrop(sheetSurfaceBackdrop)
-                } else {
-                    Modifier
-                }
+            sheetSurfaceBackdrop?.let { surfaceBackdrop ->
+                { _ -> Modifier.layerBackdrop(surfaceBackdrop) }
             }
         }
-    val bodyModifier: @Composable (scrollOffset: () -> Float) -> Modifier =
+    val bodyModifier: (@Composable (scrollOffset: () -> Float) -> Modifier)? =
         remember(sheetSceneBackdrop) {
-            { _ ->
-                if (sheetSceneBackdrop != null) {
+            sheetSceneBackdrop?.let { sceneBackdrop ->
+                { _ ->
                     Modifier
                         .onGloballyPositioned { bodyCoordinates = it }
-                        .layerBackdrop(sheetSceneBackdrop)
-                } else {
-                    Modifier
+                        .layerBackdrop(sceneBackdrop)
                 }
             }
         }
     val headerBackground: @Composable (scrollOffset: () -> Float, headerHeightPx: () -> Int) -> Unit =
-        remember(sheetSceneBackdrop, rampDistancePx, overhangPx, blurColors, containerColor, scrimBrush) {
+        remember(sheetSceneBackdrop, maskProgress, overhangPx, blurColors, containerColor, scrimBrush) {
             { scrollOffset, headerHeightPx ->
-                LaunchedEffect(scrollOffset) {
-                    snapshotFlow { scrollOffset() > 1f }
+                LaunchedEffect(scrollOffset, headerSession) {
+                    snapshotFlow { scrollOffset() > 0.5f }
                         .collect { isContentScrolled = it }
                 }
-                val bandActive by remember(rampDistancePx) {
-                    computedStateOf { (scrollOffset() / rampDistancePx).coerceIn(0f, 1f) > 0.001f }
+                val bandActive by remember(maskProgress) {
+                    computedStateOf { maskProgress.value > 0.001f }
                 }
                 Box(
                     modifier = Modifier
@@ -314,7 +316,7 @@ fun GlassBottomSheet(
                             }
                         }
                         .graphicsLayer {
-                            alpha = (scrollOffset() / rampDistancePx).coerceIn(0f, 1f)
+                            alpha = maskProgress.value
                         }
                         .then(
                             if (sheetSceneBackdrop != null) {
@@ -327,11 +329,8 @@ fun GlassBottomSheet(
                                         colors = blurColors,
                                         enabled = bandActive,
                                     )
-                                    .drawWithContent {
-                                        drawContent()
-                                        if (bandActive) {
-                                            drawRect(brush = scrimBrush)
-                                        }
+                                    .drawBehind {
+                                        if (bandActive) drawRect(brush = scrimBrush)
                                     }
                             } else {
                                 Modifier.drawWithCache {
@@ -363,7 +362,10 @@ fun GlassBottomSheet(
         cornerRadius = cornerRadius,
         sheetMaxWidth = sheetMaxWidth,
         onDismissRequest = onDismissRequest,
-        onDismissFinished = onDismissFinished,
+        onDismissFinished = {
+            headerSession++
+            onDismissFinished?.invoke()
+        },
         outsideMargin = outsideMargin,
         insideMargin = insideMargin,
         defaultWindowInsetsPadding = defaultWindowInsetsPadding,

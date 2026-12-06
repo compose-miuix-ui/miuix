@@ -45,9 +45,6 @@ object GlassBottomSheetDefaults {
     /** Extension of the progressive header band below the title row. */
     val ProgressiveBlurOverhang: Dp = 24.dp
 
-    /** Scroll distance over which the progressive header band fades in. */
-    val ProgressiveBlurRampDistance: Dp = 32.dp
-
     /** Diameter of the glass pill behind a bottom-sheet header button. */
     val ButtonSize: Dp = 44.dp
 
