@@ -121,7 +121,7 @@ Scaffold { padding ->
 | modifier | Modifier | 应用于按钮的修饰符 | Modifier | 否 |
 | enabled | Boolean | 是否接受输入 | true | 否 |
 | role | GlassDialogButtonRole | 操作按钮的配色样式 | GlassDialogButtonRole.Normal | 否 |
-| cornerRadius | Dp | 填充、裁剪和按压反馈的圆角 | GlassDialogButtonDefaults.CornerRadius | 否 |
+| cornerRadius | Dp | 按钮圆角半径 | GlassDialogButtonDefaults.CornerRadius | 否 |
 | minWidth | Dp | 按钮最小宽度 | GlassDialogButtonDefaults.MinWidth | 否 |
 | minHeight | Dp | 按钮最小高度 | GlassDialogButtonDefaults.MinHeight | 否 |
 | colors | ButtonColors | 启用和禁用时的填充及内容颜色 | GlassDialogButtonDefaults.buttonColors(role) | 否 |

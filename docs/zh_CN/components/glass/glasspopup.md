@@ -153,7 +153,7 @@ backdrop 非 null 时使用材质或样式模糊。`material = null` 会移除�
 | `ItemTickSize` | `Dp` | 选中勾大小 | `24.dp` |
 | `ItemArrowSize` | `Dp` | 子菜单箭头大小 | `16.dp` |
 | `ItemPressInset` | `Dp` | 按压填充内缩 | `7.dp` |
-| `ItemPressRadius` | `Dp` | 按压填充圆角 | `15.dp` |
+| `ItemPressRadius` | `Dp` | 按压高亮圆角半径 | `15.dp` |
 | `DividerPaddingHorizontal` | `Dp` | 分割线水平内缩 | `20.dp` |
 | `DividerPaddingVertical` | `Dp` | 分割线垂直间距 | `7.75.dp` |
 | `DividerThickness` | `Dp` | 分割线厚度 | `0.5.dp` |

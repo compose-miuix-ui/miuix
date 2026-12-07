@@ -153,7 +153,7 @@ With a non-null backdrop, the popup uses material or style blur. `material = nul
 | `ItemTickSize` | `Dp` | Selection tick size | `24.dp` |
 | `ItemArrowSize` | `Dp` | Submenu arrow size | `16.dp` |
 | `ItemPressInset` | `Dp` | Press-fill inset | `7.dp` |
-| `ItemPressRadius` | `Dp` | Press-fill corner radius | `15.dp` |
+| `ItemPressRadius` | `Dp` | Press highlight corner radius | `15.dp` |
 | `DividerPaddingHorizontal` | `Dp` | Divider horizontal inset | `20.dp` |
 | `DividerPaddingVertical` | `Dp` | Divider vertical space | `7.75.dp` |
 | `DividerThickness` | `Dp` | Divider thickness | `0.5.dp` |

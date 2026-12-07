@@ -3,7 +3,6 @@
 
 package top.yukonga.miuix.kmp.glass
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -12,14 +11,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
@@ -27,6 +24,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.ButtonColors
+import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.MiuixIndication
@@ -48,7 +46,7 @@ enum class GlassDialogButtonRole {
  * @param modifier Modifier applied to the action.
  * @param enabled Whether the action accepts input.
  * @param role The tonal, primary or destructive treatment.
- * @param cornerRadius Radius shared by the fill, content clipping and press feedback.
+ * @param cornerRadius Button corner radius.
  * @param minWidth Minimum action width; the dialog's action row usually supplies its width.
  * @param minHeight Minimum action height.
  * @param colors Enabled and disabled fill/content colors.
@@ -72,7 +70,6 @@ fun GlassDialogButton(
     interactionSource: MutableInteractionSource? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
-    val shape = remember(cornerRadius) { RoundedCornerShape(cornerRadius) }
     val indication = remember(pressedColor) {
         MiuixIndication(color = pressedColor.copy(alpha = 1f), pressAlpha = pressedColor.alpha)
     }
@@ -81,8 +78,7 @@ fun GlassDialogButton(
     CompositionLocalProvider(LocalContentColor provides contentColor) {
         Row(
             modifier = modifier
-                .clip(shape)
-                .background(containerColor)
+                .squircleSurface(color = containerColor, cornerRadius = cornerRadius)
                 .clickable(
                     interactionSource = interactionSource,
                     indication = if (enabled) indication else null,

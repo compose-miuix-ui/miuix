@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.computedStateOf
@@ -23,7 +22,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlurEffect
@@ -54,6 +52,7 @@ import top.yukonga.miuix.kmp.material.GlassShadow
 import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.GlassStyle
+import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -356,7 +355,6 @@ fun GlassPopupItem(
     pressedColor: Color = GlassPopupDefaults.itemPressedColor(),
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val itemShape = remember { RoundedCornerShape(GlassPopupDefaults.ItemPressRadius) }
     val itemIndication = remember(pressedColor) {
         MiuixIndication(
             color = pressedColor.copy(alpha = 1f),
@@ -373,7 +371,7 @@ fun GlassPopupItem(
             .fillMaxWidth()
             .heightIn(min = GlassPopupDefaults.ItemMinHeight)
             .padding(horizontal = GlassPopupDefaults.ItemPressInset)
-            .clip(itemShape)
+            .squircleClip(GlassPopupDefaults.ItemPressRadius)
             .selectable(
                 selected = selected,
                 enabled = enabled,

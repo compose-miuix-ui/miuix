@@ -121,7 +121,7 @@ Include any page bars that the overlay can cover in `backdrop`, but exclude the 
 | modifier | Modifier | Modifier applied to the button | Modifier | No |
 | enabled | Boolean | Whether the button accepts input | true | No |
 | role | GlassDialogButtonRole | Action color treatment | GlassDialogButtonRole.Normal | No |
-| cornerRadius | Dp | Radius of the fill, clip and press feedback | GlassDialogButtonDefaults.CornerRadius | No |
+| cornerRadius | Dp | Button corner radius | GlassDialogButtonDefaults.CornerRadius | No |
 | minWidth | Dp | Minimum button width | GlassDialogButtonDefaults.MinWidth | No |
 | minHeight | Dp | Minimum button height | GlassDialogButtonDefaults.MinHeight | No |
 | colors | ButtonColors | Enabled and disabled fill/content colors | GlassDialogButtonDefaults.buttonColors(role) | No |
