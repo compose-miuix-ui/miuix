@@ -47,6 +47,7 @@ import androidx.compose.ui.node.invalidateMeasurement
 import androidx.compose.ui.node.invalidatePlacement
 import androidx.compose.ui.node.observeReads
 import androidx.compose.ui.node.requireGraphicsContext
+import androidx.compose.ui.node.traverseAncestors
 import androidx.compose.ui.node.updateLayerBlock
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.unit.Constraints
@@ -425,9 +426,35 @@ private class DrawBackdropNode(
     DrawModifierNode,
     GlobalPositionAwareModifierNode,
     ObserverModifierNode,
-    CompositionLocalConsumerModifierNode {
+    CompositionLocalConsumerModifierNode,
+    BackdropCaptureObserver {
 
     override val shouldAutoInvalidate: Boolean = false
+
+    private var backdropAncestorsDirty = true
+    private var backdropAncestors: MutableList<GraphicsLayer>? = null
+
+    override fun invalidateBackdropAncestors() {
+        backdropAncestorsDirty = true
+        if (isAttached) requestDraw()
+    }
+
+    private fun isCapturedByAncestor(source: LayerBackdrop): Boolean {
+        if (backdropAncestorsDirty) {
+            backdropAncestorsDirty = false
+            backdropAncestors?.clear()
+            traverseAncestors(LayerBackdropNode.Key) { ancestor ->
+                val captures = backdropAncestors ?: ArrayList<GraphicsLayer>().also { backdropAncestors = it }
+                captures.add((ancestor as LayerBackdropNode).graphicsLayer)
+                true
+            }
+        }
+        val captures = backdropAncestors ?: return false
+        for (index in captures.indices) {
+            if (captures[index] === source.graphicsLayer) return true
+        }
+        return false
+    }
 
     private val shapeProvider: ShapeProvider = ShapeProvider(shape)
 
@@ -462,6 +489,8 @@ private class DrawBackdropNode(
     private val effectScope = object : BackdropEffectScopeImpl() {
         override val shape: Shape
             get() = Snapshot.withoutReadObservation { pipelineRef }?.shape ?: shapeProvider.innerShape
+
+        override fun isCapturedByAncestor(backdrop: LayerBackdrop): Boolean = this@DrawBackdropNode.isCapturedByAncestor(backdrop)
     }
 
     /** The node's graphics context; the (necessarily `inner`) [LevelTarget] reaches it through here. */
@@ -1150,10 +1179,10 @@ private class DrawBackdropNode(
     }
 
     override fun ContentDrawScope.draw() {
-        // Snapshot read ensures enclosing GraphicsLayer re-records draw() when update() runs pre-layout.
+        // Force enclosing graphics layers to re-record after requestDraw().
         @Suppress("UNUSED_EXPRESSION")
         drawVersion
-        if (!enabled) {
+        if (!enabled || (backdrop as? LayerBackdrop)?.shouldSkipSampling(effectScope) == true) {
             drawContent()
             return
         }
@@ -1644,6 +1673,7 @@ private class DrawBackdropNode(
     }
 
     override fun onAttach() {
+        backdropAncestorsDirty = true
         if (enabled) observeEffects()
     }
 
@@ -1771,6 +1801,7 @@ private class DrawBackdropNode(
     }
 
     override fun onDetach() {
+        backdropAncestors?.clear()
         stopObservingLifecycle()
         releaseGraphicsLayers()
         layoutCoordinates = null

@@ -48,44 +48,35 @@ val blurSupported = isRuntimeShaderSupported()
 
 ## Basic Usage
 
-Applying a backdrop blur involves three steps:
-
-1. Create a `LayerBackdrop` to capture the background content
-2. Apply `Modifier.layerBackdrop()` on the content container
-3. Apply `Modifier.textureBlur()` on the blur surface
+Capture the background with `layerBackdrop()` and sample it with `textureBlur()` on a sibling.
 
 ```kotlin
-import top.yukonga.miuix.kmp.blur.BlurColors
-import top.yukonga.miuix.kmp.blur.BlurDefaults
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
 
-// Step 1: Create a LayerBackdrop
 val backdrop = rememberLayerBackdrop()
 
-// Step 2: Capture background content
-Box(
-    modifier = Modifier
-        .fillMaxSize()
-        .layerBackdrop(backdrop) // Captures this Box's content
-) {
-    // Background content (e.g., an image, gradient, or page content)
-    Image(
-        painter = painterResource(Res.drawable.background),
-        contentDescription = null,
-        modifier = Modifier.fillMaxSize(),
-        contentScale = ContentScale.Crop
-    )
+Box(Modifier.fillMaxSize()) {
+    Box(Modifier.matchParentSize().layerBackdrop(backdrop)) {
+        Image(
+            painter = painterResource(Res.drawable.background),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop,
+        )
+    }
+
+    Box(Modifier.size(200.dp).textureBlur(backdrop = backdrop, shape = RoundedCornerShape(16.dp))) {
+        Text(text = "Blurred Card", modifier = Modifier.padding(16.dp))
+    }
 }
 ```
 
-On Xiaomi devices with MediaTek chipsets, `rememberLayerBackdrop()` recreates its default capture layer on resume. It uses the Activity lifecycle when available and falls back to the host view tree's lifecycle for embedded Compose. Each recreation returns a new `LayerBackdrop`, so key anything derived from it on the backdrop instead of caching it in an unkeyed `remember`. If you supply a `graphicsLayer`, its lifetime is managed by the caller.
+On Xiaomi devices with MediaTek chipsets, resuming recreates the default layer and its `LayerBackdrop`. Use the returned backdrop as the `remember` key for derived objects. If you supply a `graphicsLayer`, you manage its lifetime.
 
 ::: tip Background Color
-`layerBackdrop` only captures the content drawn by the composable it is applied to — it does **not** include backgrounds from parent composables (e.g., Scaffold's Surface). If the captured content has transparent areas (such as text without a background), the blur will spread colors into transparency, producing visible color artifacts.
-
-To avoid this, pass `backgroundColor` to `rememberLayerBackdrop` so an opaque background is painted in the same single-pass recording:
+Only the content inside the capture goes into the layer. Use `backgroundColor` to fill transparent areas before recording the content.
 
 ```kotlin
 val backdrop = rememberLayerBackdrop(
@@ -93,26 +84,10 @@ val backdrop = rememberLayerBackdrop(
 )
 ```
 
-If you need to composite another backdrop behind the captured content for blur sampling only (without drawing it to the screen), use `onDrawUnderlay` — content is still recorded once and reused for both screen drawing and the backdrop layer.
+Use `onDrawUnderlay` to draw behind the captured content in the sampled layer only.
 :::
 
-```kotlin
-
-// Step 3: Apply blur on an overlay surface
-Box(
-    modifier = Modifier
-        .size(200.dp)
-        .textureBlur(
-            backdrop = backdrop,
-            shape = RoundedCornerShape(16.dp)
-        )
-) {
-    Text(
-        text = "Blurred Card",
-        modifier = Modifier.padding(16.dp)
-    )
-}
-```
+Miuix skips sampling an ancestor capture or a layer currently being recorded.
 
 ## Color Configuration
 

@@ -47,44 +47,35 @@ val blurSupported = isRuntimeShaderSupported()
 
 ## 基本用法
 
-应用背景模糊分为三步：
-
-1. 创建 `LayerBackdrop` 以捕获背景内容
-2. 在内容容器上应用 `Modifier.layerBackdrop()`
-3. 在模糊表面上应用 `Modifier.textureBlur()`
+用 `layerBackdrop()` 捕获背景，再在同级组件上用 `textureBlur()` 采样。
 
 ```kotlin
-import top.yukonga.miuix.kmp.blur.BlurColors
-import top.yukonga.miuix.kmp.blur.BlurDefaults
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
 
-// 第 1 步：创建 LayerBackdrop
 val backdrop = rememberLayerBackdrop()
 
-// 第 2 步：捕获背景内容
-Box(
-    modifier = Modifier
-        .fillMaxSize()
-        .layerBackdrop(backdrop) // 捕获此 Box 的内容
-) {
-    // 背景内容（如图片、渐变或页面内容）
-    Image(
-        painter = painterResource(Res.drawable.background),
-        contentDescription = null,
-        modifier = Modifier.fillMaxSize(),
-        contentScale = ContentScale.Crop
-    )
+Box(Modifier.fillMaxSize()) {
+    Box(Modifier.matchParentSize().layerBackdrop(backdrop)) {
+        Image(
+            painter = painterResource(Res.drawable.background),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop,
+        )
+    }
+
+    Box(Modifier.size(200.dp).textureBlur(backdrop = backdrop, shape = RoundedCornerShape(16.dp))) {
+        Text(text = "模糊卡片", modifier = Modifier.padding(16.dp))
+    }
 }
 ```
 
-在搭载联发科芯片的小米设备上，`rememberLayerBackdrop()` 会在恢复前台时重建默认捕获图层。它优先使用 Activity 的生命周期，嵌入式 Compose 无法取得该生命周期时则使用宿主 View 树的生命周期。每次重建都会返回新的 `LayerBackdrop`，因此由它派生的对象应以该 backdrop 作为 key，不要缓存在无 key 的 `remember` 中。如果传入自定义的 `graphicsLayer`，其生命周期由调用方管理。
+搭载联发科芯片的小米设备恢复前台时，会重建默认捕获图层及其 `LayerBackdrop`。用返回的 backdrop 作为派生对象的 `remember` key。传入自定义 `graphicsLayer` 时，由调用方管理图层的生命周期。
 
 ::: tip 背景色
-`layerBackdrop` 仅捕获其所在 composable 绘制的内容，**不包含**父级 composable 的背景（例如 Scaffold 的 Surface）。如果捕获的内容存在透明区域（如无背景的文字），模糊时颜色会扩散到透明像素中，产生明显的色块。
-
-为避免此问题，请直接向 `rememberLayerBackdrop` 传入 `backgroundColor`，这样不透明背景会在同一次单次录制中绘制，避免重复录制内容：
+采样层只录入捕获区域内的内容。可用 `backgroundColor` 在录制内容前填充透明区域。
 
 ```kotlin
 val backdrop = rememberLayerBackdrop(
@@ -92,26 +83,10 @@ val backdrop = rememberLayerBackdrop(
 )
 ```
 
-如果需要在捕获内容下方额外合成另一层背景仅供模糊采样（不直接绘制到屏幕上），可使用 `onDrawUnderlay`——内容仍只录制一次，并复用于屏幕显示与背景层合成。
+仅需在采样层中绘制底图时，使用 `onDrawUnderlay`。
 :::
 
-```kotlin
-
-// 第 3 步：在叠加层上应用模糊
-Box(
-    modifier = Modifier
-        .size(200.dp)
-        .textureBlur(
-            backdrop = backdrop,
-            shape = RoundedCornerShape(16.dp)
-        )
-) {
-    Text(
-        text = "模糊卡片",
-        modifier = Modifier.padding(16.dp)
-    )
-}
-```
+如果采样源由祖先捕获或正在录制，Miuix 会跳过该次采样。
 
 ## 颜色配置
 

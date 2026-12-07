@@ -14,11 +14,15 @@ import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.TraversableNode
+import androidx.compose.ui.node.TraversableNode.Companion.TraverseDescendantsAction
 import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.node.requireGraphicsContext
+import androidx.compose.ui.node.traverseDescendants
 import androidx.compose.ui.platform.InspectorInfo
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.blur.internal.activeBackdropRecordings
 import top.yukonga.miuix.kmp.blur.internal.recordContentLayer
 import top.yukonga.miuix.kmp.material.internal.InternalGraphicsResourceApi
 import top.yukonga.miuix.kmp.material.internal.awaitGraphicsResourceRefresh
@@ -57,13 +61,29 @@ private class LayerBackdropElement(
     override fun hashCode(): Int = backdrop.hashCode()
 }
 
+internal interface BackdropCaptureObserver : TraversableNode {
+    override val traverseKey: Any get() = Key
+
+    fun invalidateBackdropAncestors()
+
+    companion object {
+        val Key = Any()
+    }
+}
+
 @OptIn(InternalGraphicsResourceApi::class)
-private class LayerBackdropNode(
-    var backdrop: LayerBackdrop,
+internal class LayerBackdropNode(
+    backdrop: LayerBackdrop,
 ) : Modifier.Node(),
     DrawModifierNode,
     GlobalPositionAwareModifierNode,
-    CompositionLocalConsumerModifierNode {
+    CompositionLocalConsumerModifierNode,
+    TraversableNode {
+
+    override val traverseKey: Any get() = Key
+
+    private var backdrop: LayerBackdrop = backdrop
+    val graphicsLayer: GraphicsLayer get() = backdrop.graphicsLayer
 
     private var stopObservingResets: (() -> Unit)? = null
     private var resumeJob: Job? = null
@@ -71,9 +91,11 @@ private class LayerBackdropNode(
 
     fun updateBackdrop(backdrop: LayerBackdrop) {
         if (this.backdrop === backdrop) return
+        val layerChanged = graphicsLayer !== backdrop.graphicsLayer
         this.backdrop.layerCoordinates = null
         this.backdrop = backdrop
         backdrop.layerCoordinates = coordinates
+        if (layerChanged) invalidateBackdropDescendants()
         invalidateDraw()
     }
 
@@ -100,6 +122,7 @@ private class LayerBackdropNode(
     }
 
     override fun onAttach() {
+        sideEffect { invalidateBackdropDescendants() }
         val ownerLifecycle = graphicsResourceLifecycle() ?: return
         stopObservingResets = observeGraphicsResourceResets(ownerLifecycle) { generation ->
             resumeJob?.cancel()
@@ -110,30 +133,36 @@ private class LayerBackdropNode(
         }
     }
 
-    private val recordBlock: ContentDrawScope.() -> Unit = { backdrop.onDraw(this) }
-
     private fun recreateGraphicsResources() {
         releaseContentLayer()
         invalidateDraw()
     }
 
+    private fun ContentDrawScope.recordBackdropLayer(layer: GraphicsLayer, block: ContentDrawScope.() -> Unit) {
+        val recordings = activeBackdropRecordings
+        recordings.add(graphicsLayer)
+        try {
+            recordContentLayer(layer, block)
+        } finally {
+            recordings.removeAt(recordings.lastIndex)
+        }
+    }
+
     override fun ContentDrawScope.draw() {
-        if (backdrop.isDefaultOnDraw()) {
-            val underlay = backdrop.onDrawUnderlay()
-            if (underlay != null) {
-                val layer = contentLayer ?: requireGraphicsContext().createGraphicsLayer().also { contentLayer = it }
-                recordContentLayer(layer, contentOnlyRecordBlock)
-                drawLayer(layer)
-                activeUnderlay = underlay
-                recordContentLayer(backdrop.graphicsLayer, underlayCompositeRecordBlock)
-                activeUnderlay = null
-            } else {
-                recordContentLayer(backdrop.graphicsLayer, defaultRecordBlock)
-                drawLayer(backdrop.graphicsLayer)
-            }
+        val underlay = backdrop.onDrawUnderlay()
+        if (underlay == null) {
+            recordBackdropLayer(graphicsLayer, defaultRecordBlock)
+            drawLayer(graphicsLayer)
         } else {
-            drawContent()
-            recordContentLayer(backdrop.graphicsLayer, recordBlock)
+            val layer = contentLayer ?: requireGraphicsContext().createGraphicsLayer().also { contentLayer = it }
+            recordBackdropLayer(layer, contentOnlyRecordBlock)
+            drawLayer(layer)
+            activeUnderlay = underlay
+            try {
+                recordBackdropLayer(graphicsLayer, underlayCompositeRecordBlock)
+            } finally {
+                activeUnderlay = null
+            }
         }
     }
 
@@ -145,6 +174,7 @@ private class LayerBackdropNode(
     }
 
     override fun onDetach() {
+        invalidateBackdropDescendants()
         resumeJob?.cancel()
         resumeJob = null
         stopObservingResets?.invoke()
@@ -155,8 +185,19 @@ private class LayerBackdropNode(
         activeUnderlay = null
     }
 
+    private fun invalidateBackdropDescendants() {
+        traverseDescendants(BackdropCaptureObserver.Key) { descendant ->
+            (descendant as BackdropCaptureObserver).invalidateBackdropAncestors()
+            TraverseDescendantsAction.ContinueTraversal
+        }
+    }
+
     private fun releaseContentLayer() {
         contentLayer?.let { requireGraphicsContext().releaseGraphicsLayer(it) }
         contentLayer = null
+    }
+
+    companion object {
+        val Key = Any()
     }
 }

@@ -14,7 +14,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
-import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.layer.GraphicsLayer
@@ -24,27 +23,19 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.unit.Density
 import top.yukonga.miuix.kmp.blur.internal.InverseLayerScope
+import top.yukonga.miuix.kmp.blur.internal.activeBackdropRecordings
 import top.yukonga.miuix.kmp.material.internal.InternalGraphicsResourceApi
 import top.yukonga.miuix.kmp.material.internal.rememberGraphicsResourceGeneration
-
-private val DefaultOnDraw: ContentDrawScope.() -> Unit = { drawContent() }
 
 /**
  * Creates and remembers a [LayerBackdrop] over [graphicsLayer].
  *
- * Mark the content with [Modifier.layerBackdrop][layerBackdrop], then pass this backdrop to the blur
- * modifiers. Keyed only on [graphicsLayer]; [onDraw] is read via [rememberUpdatedState] (a fresh
- * lambda each frame does not reset the layer coordinates), so it may close over state.
+ * Attach [Modifier.layerBackdrop][layerBackdrop] to the content to capture.
  *
- * @param graphicsLayer The graphics layer to record content into. The default layer is recreated
- *   when the device requires a graphics resource reset after resuming, which also returns a new
- *   [LayerBackdrop]; key objects derived from it on the returned backdrop.
- * @param backgroundColor Optional opaque backdrop fill painted before content when using the
- *   default [onDraw], keeping recording single-pass.
- * @param onDrawUnderlay Optional underlay drawn behind the recorded content inside [graphicsLayer]
- *   only (not to the screen). Content is still recorded once into a reusable layer and composited
- *   both to screen and over the underlay. Ignored when a custom [onDraw] is supplied.
- * @param onDraw Custom draw logic for the layer content.
+ * @param graphicsLayer The capture layer. Graphics resource resets can replace the default layer
+ *   and its associated [LayerBackdrop].
+ * @param backgroundColor Optional opaque backdrop fill painted before the captured content.
+ * @param onDrawUnderlay Draws behind the captured content in [graphicsLayer]. The underlay is only sampled.
  */
 @Composable
 @OptIn(InternalGraphicsResourceApi::class)
@@ -52,18 +43,14 @@ fun rememberLayerBackdrop(
     graphicsLayer: GraphicsLayer = key(rememberGraphicsResourceGeneration()) { rememberGraphicsLayer() },
     backgroundColor: Color = Color.Unspecified,
     onDrawUnderlay: (DrawScope.() -> Unit)? = null,
-    onDraw: ContentDrawScope.() -> Unit = DefaultOnDraw,
 ): LayerBackdrop {
     val currentBackgroundColor by rememberUpdatedState(backgroundColor)
     val currentOnDrawUnderlay by rememberUpdatedState(onDrawUnderlay)
-    val currentOnDraw by rememberUpdatedState(onDraw)
     return remember(graphicsLayer) {
         LayerBackdrop(
             graphicsLayer = graphicsLayer,
-            onDraw = { currentOnDraw() },
             backgroundColor = { currentBackgroundColor },
             onDrawUnderlay = { currentOnDrawUnderlay },
-            isDefaultOnDraw = { currentOnDraw === DefaultOnDraw },
         )
     }
 }
@@ -76,10 +63,8 @@ fun rememberLayerBackdrop(
 @Stable
 class LayerBackdrop internal constructor(
     val graphicsLayer: GraphicsLayer,
-    internal val onDraw: ContentDrawScope.() -> Unit,
     internal val backgroundColor: () -> Color = { Color.Unspecified },
     internal val onDrawUnderlay: () -> (DrawScope.() -> Unit)? = { null },
-    internal val isDefaultOnDraw: () -> Boolean = { false },
 ) : Backdrop {
 
     override val isCoordinatesDependent: Boolean = true
@@ -95,6 +80,24 @@ class LayerBackdrop internal constructor(
         internal set
 
     private var inverseLayerScope: InverseLayerScope? = null
+    private var reportedSelfSampling = false
+
+    internal fun shouldSkipSampling(scope: BackdropEffectScopeImpl?): Boolean {
+        if (!isRecording() && scope?.isCapturedByAncestor(this) != true) return false
+        if (!reportedSelfSampling) {
+            reportedSelfSampling = true
+            println("Miuix: Skipping backdrop self-sampling. Place consumers outside the layerBackdrop capture.")
+        }
+        return true
+    }
+
+    private fun isRecording(): Boolean {
+        val recordings = activeBackdropRecordings
+        for (index in recordings.lastIndex downTo 0) {
+            if (recordings[index] === graphicsLayer) return true
+        }
+        return false
+    }
 
     override fun DrawScope.drawBackdrop(
         density: Density,
@@ -104,6 +107,7 @@ class LayerBackdrop internal constructor(
     ) {
         val coordinates = coordinates ?: return
         val layerCoordinates = layerCoordinates ?: return
+        if (shouldSkipSampling(density as? BackdropEffectScopeImpl)) return
 
         val offset = try {
             layerCoordinates.localPositionOf(coordinates)

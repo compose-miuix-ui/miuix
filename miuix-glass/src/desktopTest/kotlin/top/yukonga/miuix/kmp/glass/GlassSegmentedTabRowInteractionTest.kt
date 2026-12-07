@@ -47,7 +47,7 @@ class GlassSegmentedTabRowInteractionTest {
         val selected = mutableIntStateOf(0)
         setContent {
             DialogTestHost {
-                val backdrop = rememberLayerBackdrop { drawRect(Color.Black) }
+                val backdrop = rememberLayerBackdrop(backgroundColor = Color.Black)
                 Box(Modifier.size(320.dp, 80.dp), contentAlignment = Alignment.Center) {
                     GlassSegmentedTabRow(
                         tabs = listOf("Privacy", "Security"),
@@ -72,7 +72,7 @@ class GlassSegmentedTabRowInteractionTest {
         setContent {
             DialogTestHost {
                 CompositionLocalProvider(LocalLayoutDirection provides direction) {
-                    val backdrop = rememberLayerBackdrop { drawRect(Color.Black) }
+                    val backdrop = rememberLayerBackdrop(backgroundColor = Color.Black)
                     val pagerState = rememberPagerState(initialPage = 0, pageCount = { 3 })
                     pagerPage = pagerState.currentPage
                     HorizontalPager(
