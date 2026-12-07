@@ -276,6 +276,12 @@ fun GlassSearchOverlay(
         val blurActive = blurEnabled && isRuntimeShaderSupported()
         val contentBackdrop = if (blurActive) rememberLayerBackdrop() else null
         val currentScrollOffset by rememberUpdatedState(scrollOffset)
+        val contentScrolled by remember { computedStateOf { currentScrollOffset() > 0.5f } }
+        val bandProgress = animateFloatAsState(
+            targetValue = if (expanded && contentScrolled) 1f else 0f,
+            animationSpec = GlassMotion.headerBandFade(),
+            label = "glassSearchHeaderMask",
+        )
         val pillMaterialProgress = if (contentBackdrop != null && scrollMaterialThreshold.isSpecified) {
             val thresholdPx = with(LocalDensity.current) { scrollMaterialThreshold.toPx() }
             val hasOverlap by remember(thresholdPx) { computedStateOf { currentScrollOffset() > thresholdPx } }
@@ -311,51 +317,39 @@ fun GlassSearchOverlay(
             ) {
                 SearchOverlayContent(queryState, content)
             }
-            if (contentBackdrop != null) {
-                val blendColors = remember(colors.surface) {
-                    listOf(BlendColorEntry(colors.surface.copy(alpha = 0.3f)))
-                }
-                val blurColors = BlurDefaults.blurColors(blendColors = blendColors)
-                val rampDistancePx = with(LocalDensity.current) { GlassTopAppBarDefaults.ProgressiveBlurRampDistance.toPx() }
-                val bandActive by remember(rampDistancePx) {
-                    computedStateOf { (currentScrollOffset() / rampDistancePx).coerceIn(0f, 1f) > 0.001f }
-                }
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .then(bandLayoutModifier)
-                        .graphicsLayer {
-                            alpha = (scrollOffset() / GlassTopAppBarDefaults.ProgressiveBlurRampDistance.toPx()).coerceIn(0f, 1f)
-                        }
-                        .progressiveTextureBlur(
-                            backdrop = contentBackdrop,
-                            shape = RectangleShape,
-                            gradient = SearchOverlayProgressiveGradient,
-                            blurRadius = GlassTopAppBarDefaults.ProgressiveBlurRadius.value,
-                            colors = blurColors,
-                            enabled = bandActive,
-                        ),
-                )
-            } else {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .then(bandLayoutModifier)
-                        .graphicsLayer {
-                            alpha = (scrollOffset() / GlassTopAppBarDefaults.ProgressiveBlurRampDistance.toPx()).coerceIn(0f, 1f)
-                        }
-                        .drawWithCache {
-                            val insetFraction = (topInsets.getTop(this).toFloat() / size.height.coerceAtLeast(1f)).coerceIn(0f, 0.8f)
-                            val fadeBrush = Brush.verticalGradient(
-                                0f to colors.surface,
-                                insetFraction to colors.surface,
-                                0.82f to colors.surface.copy(alpha = 0.85f),
-                                1f to Color.Transparent,
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(bandLayoutModifier)
+                    .graphicsLayer { alpha = bandProgress.value }
+                    .then(
+                        if (contentBackdrop != null) {
+                            val blendColors = remember(colors.surface) {
+                                listOf(BlendColorEntry(colors.surface.copy(alpha = 0.3f)))
+                            }
+                            val bandActive by remember { computedStateOf { bandProgress.value > 0.001f } }
+                            Modifier.progressiveTextureBlur(
+                                backdrop = contentBackdrop,
+                                shape = RectangleShape,
+                                gradient = SearchOverlayProgressiveGradient,
+                                blurRadius = GlassTopAppBarDefaults.ProgressiveBlurRadius.value,
+                                colors = BlurDefaults.blurColors(blendColors = blendColors),
+                                enabled = bandActive,
                             )
-                            onDrawBehind { drawRect(fadeBrush) }
+                        } else {
+                            Modifier.drawWithCache {
+                                val insetFraction = (topInsets.getTop(this).toFloat() / size.height.coerceAtLeast(1f)).coerceIn(0f, 0.8f)
+                                val fadeBrush = Brush.verticalGradient(
+                                    0f to colors.surface,
+                                    insetFraction to colors.surface,
+                                    0.82f to colors.surface.copy(alpha = 0.85f),
+                                    1f to Color.Transparent,
+                                )
+                                onDrawBehind { drawRect(fadeBrush) }
+                            }
                         },
-                )
-            }
+                    ),
+            )
             val pillShape = remember { GlassShape(GlassSearchOverlayDefaults.BarHeight / 2) }
             val glassPillModifier = if (contentBackdrop != null) {
                 Modifier

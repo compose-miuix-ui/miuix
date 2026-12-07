@@ -76,7 +76,7 @@ Box(Modifier.fillMaxSize()) {
 | modifier | Modifier | Modifier | Modifier applied to the root overlay container |
 | horizontalInsetsModifier | Modifier | Modifier | Optional horizontal inset modifier applied to the search bar row |
 | label | String | "Search" | Placeholder text shown when the query is empty |
-| scrollOffset | () -> Float | `{ 0f }` | Vertical scroll offset of the result list in pixels, or zero if it is empty. Drives the progressive blur band and the optional material transition |
+| scrollOffset | () -> Float | `{ 0f }` | Result-list scroll offset in pixels, or `0` when the list is empty |
 | topInsets | WindowInsets | WindowInsets.statusBars | Top safe-area insets applied to the search bar |
 | searchTopPadding | () -> Dp | `{ 0.dp }` | Additional top offset for the search bar (e.g. below a collapsed navigation capsule) |
 | blurEnabled | Boolean | true | Whether blur and glass effects are enabled (automatically falls back when RuntimeShader is unsupported) |

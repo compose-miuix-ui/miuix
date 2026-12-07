@@ -2,7 +2,7 @@
 
 `GlassTopAppBar` 是支持折叠标题和操作插槽的玻璃顶栏。使用 [GlassIconButton](./glassiconbutton) 为导航和操作按钮提供一致的样式。
 
-颜色渐变背景带透明度直接随滚动状态（`isContentScrolled` 或负向 `overscrollOffset`）切换，不使用独立淡入动画或滚动距离渐变。`backgroundAlpha` 仍作为透明度乘数生效。
+启用 `expandable` 并传入 `scrollBehavior` 时，背景带透明度随折叠进度变化。其他情况下，内容滚动后背景带淡入，回到顶部时淡出。`backgroundAlpha` 可在两种情况下调节背景带的整体透明度。
 
 默认背景带跟随实测的标题、副标题与 `bottomContent` 高度。渐隐从底边内侧 12.dp 开始，平滑过渡到顶栏下方的 `bandOverhang` 处，保留副标题下方的遮挡，同时提供更长的渐隐尾部，不向外延伸实色段。半透明时完整渐变也位于背景层范围内，不会在滚动至完全不透明时突然多出一块。不增加前景布局高度；自定义画刷保留原有拉伸背景带行为。
 
@@ -67,8 +67,8 @@ Scaffold(
 
 ### 内容位于顶部或已滚动
 
-- `isContentScrolled` 控制按钮材质的悬浮过渡与背景带显示状态，建议传入 `listState.canScrollBackward`。省略时依次从滚动行为的 `contentOffset` 与 `overscrollOffset` 推导，无滚动行为时默认显示。
-- 弹性越界也可提高按钮材质进度并触发背景带。在 `.nestedScroll(...)` 前绑定 `overScrollVertical(onOffsetChanged = ...)`，见[越界回弹示例](/zh_CN/guide/utils#垂直越界回弹)。
+- 建议将 `listState.canScrollBackward` 传给 `isContentScrolled`。滚动状态控制按钮材质，也控制按滚动状态淡入淡出的背景带。省略 `isContentScrolled` 时，从 `scrollBehavior` 推导滚动状态，未传入滚动行为时视为已滚动。
+- 弹性越界也可触发按钮材质切换，以及按滚动状态淡入淡出的背景带。在 `.nestedScroll(...)` 前绑定 `overScrollVertical(onOffsetChanged = ...)`，见[越界回弹示例](/zh_CN/guide/utils#垂直越界回弹)。
 
 ## 属性
 

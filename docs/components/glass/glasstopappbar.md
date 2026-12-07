@@ -2,7 +2,7 @@
 
 `GlassTopAppBar` is a glass top bar with collapsing titles and action slots. Use [GlassIconButton](./glassiconbutton) for matching navigation and action buttons.
 
-Gradient-band opacity follows the scrolled state (`isContentScrolled` or negative `overscrollOffset`) without a separate fade delay or scroll-distance ramp. `backgroundAlpha` still multiplies the band opacity.
+When `expandable` is enabled and `scrollBehavior` is provided, the background band follows the collapse progress. Otherwise, it fades in when content is scrolled and fades out at the top. `backgroundAlpha` scales the band opacity in both cases.
 
 The default band follows the measured title, subtitle and `bottomContent` height. A smooth fade starts 12.dp inside the bottom edge and ends at `bandOverhang` below it. This keeps the lower subtitle area covered while providing a long fading tail without an opaque extension below the bar. The full fade fits inside the background layer even at partial opacity, so it does not suddenly appear when scrolling reaches full opacity. This does not increase foreground layout height. Custom brushes retain their existing stretched-band behavior.
 
@@ -67,8 +67,8 @@ Only the list is recorded into `backdrop`. The glass controls use the bar's back
 
 ### Content at the Top or Scrolled
 
-- `isContentScrolled` controls the button material's floating transition and band opacity; use `listState.canScrollBackward`. Without it, state is inferred from the behavior's `contentOffset` and `overscrollOffset`, or defaults to visible.
-- Elastic overscroll can also raise button material progress and band visibility. Bind `overScrollVertical(onOffsetChanged = ...)` before `.nestedScroll(...)`; see [Overscroll](/guide/utils#vertical-overscroll).
+- Use `listState.canScrollBackward` for `isContentScrolled`. The scrolled state controls the button material and the background band when the band is independent of collapse progress. The overload without `isContentScrolled` infers the state from `scrollBehavior` or treats content as scrolled when no behavior is provided.
+- Elastic overscroll can also trigger the button material and the scroll-driven band. Bind `overScrollVertical(onOffsetChanged = ...)` before `.nestedScroll(...)`. See [Overscroll](/guide/utils#vertical-overscroll).
 
 ## Properties
 
