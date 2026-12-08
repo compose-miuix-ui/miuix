@@ -70,6 +70,8 @@ import kotlinx.coroutines.sync.withLock
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Close1
 import top.yukonga.miuix.kmp.squircle.squircleBackground
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.then
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -436,18 +438,20 @@ fun Snackbar(
 
                 if (!visuals.actionLabel.isNullOrEmpty()) {
                     val onAction by rememberUpdatedState(data::performAction)
+                    val actionButtonStyle = remember(colors.actionContainerColor, colors.actionContentColor) {
+                        ButtonDefaults.PrimaryStyle then MiuixStyle {
+                            background(colors.actionContainerColor)
+                            contentColor(colors.actionContentColor)
+                            cornerRadius(SnackbarDefaults.ActionCornerRadius)
+                            minSize(width = 26.dp, height = 26.dp)
+                            contentPadding(SnackbarDefaults.ActionInsideMargin)
+                        }
+                    }
                     TextButton(
                         text = visuals.actionLabel,
                         onClick = { scope.launch { onAction() } },
                         modifier = Modifier.padding(start = 12.dp),
-                        cornerRadius = SnackbarDefaults.ActionCornerRadius,
-                        minWidth = 26.dp,
-                        minHeight = 26.dp,
-                        colors = ButtonDefaults.textButtonColorsPrimary(
-                            color = colors.actionContainerColor,
-                            textColor = colors.actionContentColor,
-                        ),
-                        insideMargin = SnackbarDefaults.ActionInsideMargin,
+                        style = actionButtonStyle,
                         textStyle = TextStyle(fontSize = 15.sp),
                     )
                 }

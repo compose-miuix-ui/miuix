@@ -19,13 +19,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.anim.folmeSpring
-import top.yukonga.miuix.kmp.interfaces.ExperimentalStyleApi
 import top.yukonga.miuix.kmp.squircle.SquircleDefaults
 
 /**
  * Default animation specs used by [MiuixStyleScope.animate] blocks.
  */
-@ExperimentalStyleApi
 object MiuixStyleMotion {
     val Default: SpringSpec<Float> = folmeSpring(damping = 0.99f, response = 0.25f)
     val PressEnter: SpringSpec<Float> = folmeSpring(damping = 0.99f, response = 0.15f)
@@ -41,7 +39,7 @@ object MiuixStyleMotion {
  * predefined style properties and lets Miuix render styles directly through `miuix-squircle`
  * and Miuix theme tokens without recomposition.
  */
-@ExperimentalStyleApi
+@ExperimentalFoundationStyleApi
 object MiuixStyleProperties {
     // Surface & shape
     val Background: ProvidableStyleProperty<Fill> = stylePropertyOf("miuix.background") { Fill.None }

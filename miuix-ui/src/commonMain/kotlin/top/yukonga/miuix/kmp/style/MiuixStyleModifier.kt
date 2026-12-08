@@ -37,7 +37,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.takeOrElse
-import top.yukonga.miuix.kmp.interfaces.ExperimentalStyleApi
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.LocalContentColor
@@ -65,7 +64,6 @@ internal class MiuixStyleModifierSet(
 /**
  * Remembers a [StyleResolver] bound to [style] and [styleState].
  */
-@ExperimentalStyleApi
 @Composable
 internal fun rememberMiuixStyleResolver(
     style: MiuixStyle,
@@ -79,7 +77,6 @@ internal fun rememberMiuixStyleResolver(
  * Remembers a [StyleResolver] extracting only the [partKey] sub-part from [style], sharing
  * [styleState] with the parent component.
  */
-@ExperimentalStyleApi
 @Composable
 internal fun rememberMiuixStylePartResolver(
     style: MiuixStyle,
@@ -93,7 +90,6 @@ internal fun rememberMiuixStylePartResolver(
 /**
  * Remembers cached [MiuixStyleModifierSet] segments for [resolver].
  */
-@ExperimentalStyleApi
 @Composable
 internal fun rememberMiuixStyleModifiers(resolver: StyleResolver): MiuixStyleModifierSet = remember(resolver) {
     val externalPadding = MiuixStylePaddingValues(
@@ -252,7 +248,6 @@ private data class StyleForegroundElement(
     }
 }
 
-@OptIn(ExperimentalStyleApi::class)
 private class StyleForegroundNode(
     private var resolver: StyleResolver,
 ) : Modifier.Node(),

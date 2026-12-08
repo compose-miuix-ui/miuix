@@ -10,12 +10,13 @@ import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -27,6 +28,7 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
@@ -38,12 +40,18 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.Checkbox
+import top.yukonga.miuix.kmp.basic.CheckboxDefaults
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.RadioButton
+import top.yukonga.miuix.kmp.basic.RadioButtonDefaults
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.SwitchDefaults
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.interfaces.ExperimentalStyleApi
+import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.darkColorScheme
@@ -52,7 +60,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-@OptIn(ExperimentalTestApi::class, ExperimentalStyleApi::class)
+@OptIn(ExperimentalTestApi::class)
 class MiuixStyleTest {
 
     @Test
@@ -141,14 +149,15 @@ class MiuixStyleTest {
 
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(1f)) {
-                MiuixTheme(colors = lightColorScheme()) {
-                    ProvideMiuixStyles(MiuixStyles(button = themeButtonStyle)) {
-                        Button(
-                            onClick = {},
-                            style = callSiteOverride,
-                            indication = null,
-                        ) {}
-                    }
+                MiuixTheme(
+                    colors = lightColorScheme(),
+                    styles = MiuixStyles(button = themeButtonStyle),
+                ) {
+                    Button(
+                        onClick = {},
+                        style = callSiteOverride,
+                        indication = null,
+                    ) {}
                 }
             }
         }
@@ -201,7 +210,6 @@ class MiuixStyleTest {
                 border(4.dp, Color.Blue)
             }
         }
-
         val cardContent = @Composable {
             contentCompositions++
             Box(Modifier.size(10.dp))
@@ -267,29 +275,160 @@ class MiuixStyleTest {
             }
         }
 
-        // Unchecked: thumb sits at left (x ≈ 4..24, center 14, y = 14), track open on right (x = 38, y = 14).
-        val switchBounds = onNodeWithTag("styled_switch").fetchSemanticsNode().boundsInRoot
         val uncheckedPixels = onRoot().captureToImage().toPixelMap()
-        assertEquals(
-            Color.Yellow,
-            uncheckedPixels[14, 14],
-            "Unchecked thumb should use ThumbPart Yellow (bounds=$switchBounds)",
-        )
-        assertEquals(
-            Color.DarkGray,
-            uncheckedPixels[38, 14],
-            "Unchecked track should use DarkGray (bounds=$switchBounds, p(2,14)=${uncheckedPixels[2, 14]}, p(26,14)=${uncheckedPixels[26, 14]})",
-        )
+        assertEquals(Color.Yellow, uncheckedPixels[14, 14], "Unchecked thumb should use ThumbPart Yellow")
+        assertEquals(Color.DarkGray, uncheckedPixels[38, 14], "Unchecked track should use DarkGray")
 
         onNodeWithTag("styled_switch").performClick()
         mainClock.advanceTimeBy(1000L)
         waitForIdle()
         assertTrue(checked.value, "Clicking Switch must toggle checked state")
 
-        // Checked: thumb moves right (x ≈ 25..45, center 35, y = 14), track open on left (x = 10, y = 14).
         val checkedPixels = onRoot().captureToImage().toPixelMap()
         assertEquals(Color.Red, checkedPixels[35, 14], "Checked thumb should use ThumbPart checked Red")
         assertEquals(Color.Green, checkedPixels[10, 14], "Checked track should use Green")
+    }
+
+    @Test
+    fun checkboxAndRadioButtonApplyStylesAcrossStates() = runComposeUiTest {
+        val checkboxState = mutableStateOf(ToggleableState.Off)
+        val radioSelected = mutableStateOf(false)
+        val checkboxStyle = MiuixStyle {
+            cornerRadius(0.dp)
+            background(Color.DarkGray)
+            triStateToggleOn {
+                background(Color.Blue)
+                contentColor(Color.Yellow)
+            }
+            triStateToggleIndeterminate {
+                background(Color.Magenta)
+                contentColor(Color.Cyan)
+            }
+        }
+        val radioStyle = MiuixStyle {
+            background(Color.Black)
+            cornerRadius(0.dp)
+            contentColor(Color.Green)
+            selected {
+                background(Color.Yellow)
+            }
+        }
+
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                MiuixTheme(colors = lightColorScheme()) {
+                    Row(Modifier.size(80.dp, 40.dp).background(Color.White)) {
+                        Checkbox(
+                            state = checkboxState.value,
+                            onClick = {
+                                checkboxState.value = when (checkboxState.value) {
+                                    ToggleableState.Off -> ToggleableState.On
+                                    ToggleableState.On -> ToggleableState.Indeterminate
+                                    ToggleableState.Indeterminate -> ToggleableState.Off
+                                }
+                            },
+                            style = checkboxStyle,
+                            modifier = Modifier.testTag("styled_checkbox"),
+                        )
+                        RadioButton(
+                            selected = radioSelected.value,
+                            onClick = { radioSelected.value = !radioSelected.value },
+                            style = radioStyle,
+                            modifier = Modifier.testTag("styled_radio"),
+                        )
+                    }
+                }
+            }
+        }
+
+        onNodeWithTag("styled_checkbox").performClick()
+        mainClock.advanceTimeBy(500L)
+        waitForIdle()
+        assertEquals(ToggleableState.On, checkboxState.value)
+
+        onNodeWithTag("styled_checkbox").performClick()
+        mainClock.advanceTimeBy(500L)
+        waitForIdle()
+        assertEquals(ToggleableState.Indeterminate, checkboxState.value)
+
+        assertEquals(Color.Black, onNodeWithTag("styled_radio").captureToImage().toPixelMap()[2, 2])
+        onNodeWithTag("styled_radio").performClick()
+        mainClock.advanceTimeBy(500L)
+        waitForIdle()
+        assertEquals(true, radioSelected.value)
+        assertEquals(Color.Yellow, onNodeWithTag("styled_radio").captureToImage().toPixelMap()[2, 2])
+    }
+
+    @Test
+    fun checkboxTriStateStyleUpdatesPixels() = runComposeUiTest {
+        val checkboxState = mutableStateOf(ToggleableState.Off)
+        val checkboxStyle = MiuixStyle {
+            cornerRadius(0.dp)
+            background(Color.DarkGray)
+            triStateToggleOn {
+                background(Color.Blue)
+                contentColor(Color.Yellow)
+            }
+            triStateToggleIndeterminate {
+                background(Color.Magenta)
+                contentColor(Color.Cyan)
+            }
+        }
+
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                MiuixTheme(colors = lightColorScheme()) {
+                    Checkbox(
+                        state = checkboxState.value,
+                        onClick = null,
+                        style = checkboxStyle,
+                    )
+                }
+            }
+        }
+
+        assertEquals(Color.DarkGray, onRoot().captureToImage().toPixelMap()[2, 2])
+
+        runOnIdle { checkboxState.value = ToggleableState.On }
+        mainClock.advanceTimeBy(500L)
+        waitForIdle()
+        assertEquals(Color.Blue, onRoot().captureToImage().toPixelMap()[2, 2])
+
+        runOnIdle { checkboxState.value = ToggleableState.Indeterminate }
+        mainClock.advanceTimeBy(500L)
+        waitForIdle()
+        assertEquals(Color.Magenta, onRoot().captureToImage().toPixelMap()[2, 2])
+    }
+
+    @Test
+    fun defaultOverloadsAndDeprecatedCompatibilityOverloadsCompileWithoutAmbiguity() = runComposeUiTest {
+        @Suppress("DEPRECATION")
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                MiuixTheme(colors = lightColorScheme()) {
+                    // Default zero-style calls resolve unambiguously to the new style-based primaries.
+                    Card {
+                        Button(onClick = {}) { Text("Default") }
+                        TextButton(text = "Default", onClick = {})
+                        Switch(checked = true, onCheckedChange = {})
+                        Checkbox(state = ToggleableState.On, onClick = {})
+                        RadioButton(selected = true, onClick = {})
+                    }
+                    // Deprecated compatibility overloads remain source-compatible for one version.
+                    Card(colors = CardDefaults.defaultColors(color = Color.LightGray)) {}
+                    Card(cornerRadius = 12.dp) {}
+                    Card(insideMargin = PaddingValues(8.dp)) {}
+                    Button(onClick = {}, colors = ButtonDefaults.buttonColorsPrimary()) {}
+                    Button(onClick = {}, cornerRadius = 8.dp) {}
+                    Button(onClick = {}, insideMargin = PaddingValues(8.dp)) {}
+                    TextButton(text = "Legacy", onClick = {}, colors = ButtonDefaults.textButtonColorsPrimary())
+                    Switch(checked = false, onCheckedChange = {}, colors = SwitchDefaults.switchColors())
+                    Checkbox(state = ToggleableState.Off, onClick = {}, colors = CheckboxDefaults.checkboxColors())
+                    RadioButton(selected = false, onClick = {}, colors = RadioButtonDefaults.radioButtonColors())
+                }
+            }
+        }
+        onRoot().captureToImage()
     }
 
     @Test
@@ -362,7 +501,6 @@ class MiuixStyleTest {
                 }
             }
         }
-        // Verifies styled Text renders cleanly without throwing unresolved-style exceptions.
         onRoot().captureToImage()
     }
 }

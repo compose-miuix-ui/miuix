@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.style.Breadth
 import androidx.compose.foundation.style.CommonStyle
 import androidx.compose.foundation.style.CommonStyleScope
-import androidx.compose.foundation.style.CustomStyle
-import androidx.compose.foundation.style.CustomStyleScope
 import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
 import androidx.compose.foundation.style.Fill
 import androidx.compose.foundation.style.ProvidableStyleProperty
@@ -23,6 +21,9 @@ import androidx.compose.foundation.style.hovered
 import androidx.compose.foundation.style.pressed
 import androidx.compose.foundation.style.selected
 import androidx.compose.foundation.style.state
+import androidx.compose.foundation.style.triStateToggleIndeterminate
+import androidx.compose.foundation.style.triStateToggleOff
+import androidx.compose.foundation.style.triStateToggleOn
 import androidx.compose.runtime.CompositionLocalAccessorScope
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Brush
@@ -33,7 +34,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.interfaces.ExperimentalStyleApi
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.Colors
 import top.yukonga.miuix.kmp.theme.LocalColorSchemeMode
@@ -48,10 +48,9 @@ import top.yukonga.miuix.kmp.theme.TextStyles
 annotation class MiuixStyleDsl
 
 /**
- * Identifies a named sub-part inside a compound Miuix component (such as a [Switch]'s thumb)
+ * Identifies a named sub-part inside a compound Miuix component (such as a `Switch`'s thumb)
  * so parent styles and theme overrides can customize individual sub-parts via [MiuixStyleScope.part].
  */
-@ExperimentalStyleApi
 @Immutable
 class MiuixStylePartKey(val label: String) {
     override fun toString(): String = "MiuixStylePartKey($label)"
@@ -62,12 +61,12 @@ class MiuixStylePartKey(val label: String) {
  *
  * [MiuixStyle] values are resolved outside composition via Compose Foundation's `StyleResolver`.
  * Reading [MiuixStyleScope.colors], [MiuixStyleScope.textStyles], or interactive states
- * (`pressed`, `hovered`, `focused`, `disabled`, `checked`, `selected`, `holdDown`, `dragging`)
- * inside a [MiuixStyle] updates layout and drawing without recomposing the component.
+ * (`pressed`, `hovered`, `focused`, `disabled`, `checked`, `selected`, `triStateToggle*`,
+ * `holdDown`, `dragging`) inside a [MiuixStyle] updates layout and drawing without recomposing
+ * the component.
  */
-@ExperimentalStyleApi
-fun interface MiuixStyle : CustomStyle<MiuixStyleScope> {
-    override fun MiuixStyleScope.applyStyle()
+fun interface MiuixStyle {
+    fun MiuixStyleScope.applyStyle()
 
     companion object : MiuixStyle {
         override fun MiuixStyleScope.applyStyle() = Unit
@@ -77,7 +76,6 @@ fun interface MiuixStyle : CustomStyle<MiuixStyleScope> {
 /**
  * Merges [this] style with [other], where properties set in [other] override properties set in [this].
  */
-@ExperimentalStyleApi
 infix fun MiuixStyle.then(other: MiuixStyle): MiuixStyle = when {
     this === MiuixStyle -> other
     other === MiuixStyle -> this
@@ -87,7 +85,6 @@ infix fun MiuixStyle.then(other: MiuixStyle): MiuixStyle = when {
 /**
  * Combines multiple [MiuixStyle] values from left to right; later styles override earlier ones.
  */
-@ExperimentalStyleApi
 fun MiuixStyle(vararg styles: MiuixStyle): MiuixStyle {
     var count = 0
     var single: MiuixStyle = MiuixStyle
@@ -107,7 +104,6 @@ fun MiuixStyle(vararg styles: MiuixStyle): MiuixStyle {
 /**
  * Converts a [MiuixStyle] into Foundation's [CommonStyle] for resolution by a `StyleResolver`.
  */
-@ExperimentalStyleApi
 @ExperimentalFoundationStyleApi
 fun MiuixStyle.toCommonStyle(): CommonStyle = if (this === MiuixStyle) {
     CommonStyle
@@ -115,17 +111,14 @@ fun MiuixStyle.toCommonStyle(): CommonStyle = if (this === MiuixStyle) {
     MiuixCommonStyleAdapter(this)
 }
 
-@ExperimentalStyleApi
 internal fun MiuixStyle.toInternalCommonStyle(): CommonStyle = toCommonStyle()
 
-@ExperimentalStyleApi
 internal fun MiuixStyle.toPartCommonStyle(partKey: MiuixStylePartKey): CommonStyle = if (this === MiuixStyle) {
     CommonStyle
 } else {
     MiuixPartCommonStyleAdapter(this, partKey)
 }
 
-@ExperimentalStyleApi
 private data class DualMiuixStyle(
     val first: MiuixStyle,
     val second: MiuixStyle,
@@ -136,7 +129,6 @@ private data class DualMiuixStyle(
     }
 }
 
-@ExperimentalStyleApi
 private data class CombinedMiuixStyle(
     val styles: List<MiuixStyle>,
 ) : MiuixStyle {
@@ -147,7 +139,6 @@ private data class CombinedMiuixStyle(
     }
 }
 
-@ExperimentalStyleApi
 private data class MiuixCommonStyleAdapter(
     val style: MiuixStyle,
 ) : CommonStyle {
@@ -157,7 +148,6 @@ private data class MiuixCommonStyleAdapter(
     }
 }
 
-@ExperimentalStyleApi
 private data class MiuixPartCommonStyleAdapter(
     val style: MiuixStyle,
     val partKey: MiuixStylePartKey,
@@ -171,9 +161,10 @@ private data class MiuixPartCommonStyleAdapter(
 /**
  * Receiver scope for defining [MiuixStyle] recipes.
  */
-@ExperimentalStyleApi
 @MiuixStyleDsl
-interface MiuixStyleScope : CustomStyleScope {
+interface MiuixStyleScope :
+    Density,
+    CompositionLocalAccessorScope {
     /** Current Miuix [Colors] resolved from `LocalColors` without causing composition reads. */
     val colors: Colors
         get() = LocalColors.currentValue
@@ -196,6 +187,10 @@ interface MiuixStyleScope : CustomStyleScope {
 
             else -> false
         }
+
+    /** Low-level escape hatch to provide custom Foundation style properties. */
+    @ExperimentalFoundationStyleApi
+    fun <T> ProvidableStyleProperty<T>.provide(value: T)
 
     // Surface & shape
     fun background(color: Color) {
@@ -442,6 +437,9 @@ interface MiuixStyleScope : CustomStyleScope {
     fun disabled(block: MiuixStyleScope.() -> Unit)
     fun selected(block: MiuixStyleScope.() -> Unit)
     fun checked(block: MiuixStyleScope.() -> Unit)
+    fun triStateToggleOn(block: MiuixStyleScope.() -> Unit)
+    fun triStateToggleOff(block: MiuixStyleScope.() -> Unit)
+    fun triStateToggleIndeterminate(block: MiuixStyleScope.() -> Unit)
     fun holdDown(block: MiuixStyleScope.() -> Unit)
     fun dragging(block: MiuixStyleScope.() -> Unit)
 
@@ -463,7 +461,6 @@ interface MiuixStyleScope : CustomStyleScope {
     fun part(key: MiuixStylePartKey, block: MiuixStyleScope.() -> Unit) = part(key, MiuixStyle(block))
 }
 
-@ExperimentalStyleApi
 private class MiuixStyleScopeImpl(
     private val delegate: CommonStyleScope,
     private var extractingPart: MiuixStylePartKey? = null,
@@ -499,6 +496,18 @@ private class MiuixStyleScopeImpl(
 
     override fun checked(block: MiuixStyleScope.() -> Unit) {
         delegate.checked { block() }
+    }
+
+    override fun triStateToggleOn(block: MiuixStyleScope.() -> Unit) {
+        delegate.triStateToggleOn { block() }
+    }
+
+    override fun triStateToggleOff(block: MiuixStyleScope.() -> Unit) {
+        delegate.triStateToggleOff { block() }
+    }
+
+    override fun triStateToggleIndeterminate(block: MiuixStyleScope.() -> Unit) {
+        delegate.triStateToggleIndeterminate { block() }
     }
 
     override fun holdDown(block: MiuixStyleScope.() -> Unit) {

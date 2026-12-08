@@ -86,6 +86,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeout
 import top.yukonga.miuix.kmp.squircle.squircleBackground
+import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.LocalWindowComponentFrame
@@ -778,20 +779,22 @@ fun RichTooltipBox(
                 },
                 action = actionText?.let {
                     {
+                        val actionStyle = remember(colors.actionContentColor) {
+                            MiuixStyle {
+                                background(Color.Transparent)
+                                contentColor(colors.actionContentColor)
+                                cornerRadius(TooltipDefaults.RichTooltipActionCornerRadius)
+                                minSize(width = 0.dp, height = 0.dp)
+                                contentPadding(TooltipDefaults.RichTooltipActionInsideMargin)
+                            }
+                        }
                         TextButton(
                             text = it,
                             onClick = {
                                 onActionClick?.invoke()
                                 state.dismiss()
                             },
-                            minWidth = 0.dp,
-                            minHeight = 0.dp,
-                            cornerRadius = TooltipDefaults.RichTooltipActionCornerRadius,
-                            colors = ButtonDefaults.textButtonColors(
-                                color = Color.Transparent,
-                                textColor = colors.actionContentColor,
-                            ),
-                            insideMargin = TooltipDefaults.RichTooltipActionInsideMargin,
+                            style = actionStyle,
                         )
                     }
                 },
