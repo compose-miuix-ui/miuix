@@ -24,8 +24,10 @@ import androidx.compose.foundation.style.state
 import androidx.compose.foundation.style.triStateToggleIndeterminate
 import androidx.compose.foundation.style.triStateToggleOff
 import androidx.compose.foundation.style.triStateToggleOn
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalAccessorScope
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.shadow.Shadow
@@ -64,6 +66,11 @@ class MiuixStylePartKey(val label: String) {
  * (`pressed`, `hovered`, `focused`, `disabled`, `checked`, `selected`, `triStateToggle*`,
  * `holdDown`, `dragging`) inside a [MiuixStyle] updates layout and drawing without recomposing
  * the component.
+ *
+ * Prefer declaring reusable styles as top-level `val`s when they only depend on `colors` /
+ * `textStyles` / interactive states. When a style must capture local Compose state or parameters,
+ * wrap it in [rememberMiuixStyle] so the underlying `StyleResolver` and in-flight animations are
+ * preserved across parent recompositions.
  */
 fun interface MiuixStyle {
     fun MiuixStyleScope.applyStyle()
@@ -74,31 +81,22 @@ fun interface MiuixStyle {
 }
 
 /**
+ * Remembers a [MiuixStyle] keyed on [keys] so styles capturing dynamic local values preserve
+ * `StyleResolver` identity and avoid interrupting running `animate { ... }` transitions.
+ */
+@Composable
+fun rememberMiuixStyle(
+    vararg keys: Any?,
+    block: MiuixStyleScope.() -> Unit,
+): MiuixStyle = remember(*keys) { MiuixStyle(block) }
+
+/**
  * Merges [this] style with [other], where properties set in [other] override properties set in [this].
  */
 infix fun MiuixStyle.then(other: MiuixStyle): MiuixStyle = when {
     this === MiuixStyle -> other
     other === MiuixStyle -> this
     else -> DualMiuixStyle(this, other)
-}
-
-/**
- * Combines multiple [MiuixStyle] values from left to right; later styles override earlier ones.
- */
-fun MiuixStyle(vararg styles: MiuixStyle): MiuixStyle {
-    var count = 0
-    var single: MiuixStyle = MiuixStyle
-    for (style in styles) {
-        if (style !== MiuixStyle) {
-            single = style
-            count++
-        }
-    }
-    return when (count) {
-        0 -> MiuixStyle
-        1 -> single
-        else -> CombinedMiuixStyle(styles.filter { it !== MiuixStyle })
-    }
 }
 
 /**
@@ -126,16 +124,6 @@ private data class DualMiuixStyle(
     override fun MiuixStyleScope.applyStyle() {
         with(first) { applyStyle() }
         with(second) { applyStyle() }
-    }
-}
-
-private data class CombinedMiuixStyle(
-    val styles: List<MiuixStyle>,
-) : MiuixStyle {
-    override fun MiuixStyleScope.applyStyle() {
-        for (i in styles.indices) {
-            with(styles[i]) { applyStyle() }
-        }
     }
 }
 
@@ -199,14 +187,6 @@ interface MiuixStyleScope :
 
     fun background(brush: Brush) {
         MiuixStyleProperties.Background.provide(Fill(brush))
-    }
-
-    fun foreground(color: Color) {
-        MiuixStyleProperties.Foreground.provide(Fill(color))
-    }
-
-    fun foreground(brush: Brush) {
-        MiuixStyleProperties.Foreground.provide(Fill(brush))
     }
 
     fun contentColor(color: Color) {
@@ -315,36 +295,6 @@ interface MiuixStyleScope :
         MiuixStyleProperties.ContentPaddingBottom.provide(paddingValues.calculateBottomPadding())
     }
 
-    fun externalPadding(all: Dp) {
-        MiuixStyleProperties.ExternalPaddingStart.provide(all)
-        MiuixStyleProperties.ExternalPaddingEnd.provide(all)
-        MiuixStyleProperties.ExternalPaddingTop.provide(all)
-        MiuixStyleProperties.ExternalPaddingBottom.provide(all)
-    }
-
-    fun externalPadding(horizontal: Dp = Dp.Unspecified, vertical: Dp = Dp.Unspecified) {
-        if (horizontal != Dp.Unspecified) {
-            MiuixStyleProperties.ExternalPaddingStart.provide(horizontal)
-            MiuixStyleProperties.ExternalPaddingEnd.provide(horizontal)
-        }
-        if (vertical != Dp.Unspecified) {
-            MiuixStyleProperties.ExternalPaddingTop.provide(vertical)
-            MiuixStyleProperties.ExternalPaddingBottom.provide(vertical)
-        }
-    }
-
-    fun externalPadding(
-        start: Dp = Dp.Unspecified,
-        top: Dp = Dp.Unspecified,
-        end: Dp = Dp.Unspecified,
-        bottom: Dp = Dp.Unspecified,
-    ) {
-        if (start != Dp.Unspecified) MiuixStyleProperties.ExternalPaddingStart.provide(start)
-        if (top != Dp.Unspecified) MiuixStyleProperties.ExternalPaddingTop.provide(top)
-        if (end != Dp.Unspecified) MiuixStyleProperties.ExternalPaddingEnd.provide(end)
-        if (bottom != Dp.Unspecified) MiuixStyleProperties.ExternalPaddingBottom.provide(bottom)
-    }
-
     // Sizing
     fun width(width: Dp) {
         MiuixStyleProperties.Width.provide(Breadth(width))
@@ -413,14 +363,6 @@ interface MiuixStyleScope :
         MiuixStyleProperties.TranslationY.provide(y)
     }
 
-    fun rotationX(degrees: Float) {
-        MiuixStyleProperties.RotationX.provide(degrees)
-    }
-
-    fun rotationY(degrees: Float) {
-        MiuixStyleProperties.RotationY.provide(degrees)
-    }
-
     fun rotationZ(degrees: Float) {
         MiuixStyleProperties.RotationZ.provide(degrees)
     }
@@ -455,12 +397,18 @@ interface MiuixStyleScope :
         block: MiuixStyleScope.() -> Unit,
     )
 
-    // Compound component sub-part styling
+    /**
+     * Targets a direct sub-part [key] of a compound component (single-level only; nested
+     * `part(...)` inside another `part(...)` is not supported).
+     */
     fun part(key: MiuixStylePartKey, style: MiuixStyle)
 
     fun part(key: MiuixStylePartKey, block: MiuixStyleScope.() -> Unit) = part(key, MiuixStyle(block))
 }
 
+// TODO(Compose 1.14+): Re-evaluate migrating `part(...)` to Foundation's `provideNestedStyle` once
+// upstream fixes the Compose 1.13.0 `StylePropertyCollector.provide()` bug where calling
+// `provideNestedStyle` permanently blocks subsequent root `provide()` calls on that resolver.
 private class MiuixStyleScopeImpl(
     private val delegate: CommonStyleScope,
     private var extractingPart: MiuixStylePartKey? = null,

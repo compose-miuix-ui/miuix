@@ -1,8 +1,6 @@
 // Copyright 2025, compose-miuix-ui contributors
 // SPDX-License-Identifier: Apache-2.0
 
-@file:Suppress("ktlint:compose:param-order-check")
-
 package top.yukonga.miuix.kmp.basic
 
 import androidx.compose.foundation.LocalIndication
@@ -15,7 +13,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
 import androidx.compose.foundation.style.rememberUpdatedStyleState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -24,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.interfaces.HoldDownObserver
 import top.yukonga.miuix.kmp.style.MiuixStyle
@@ -33,16 +29,11 @@ import top.yukonga.miuix.kmp.style.ProvideMiuixStyleContent
 import top.yukonga.miuix.kmp.style.rememberMiuixStyleModifiers
 import top.yukonga.miuix.kmp.style.rememberMiuixStyleResolver
 import top.yukonga.miuix.kmp.style.then
-import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 import top.yukonga.miuix.kmp.utils.SinkFeedback
 import top.yukonga.miuix.kmp.utils.TiltFeedback
 import top.yukonga.miuix.kmp.utils.pressable
-
-private const val CARD_DEPRECATION_MESSAGE =
-    "Use the style-based Card(modifier, style, ...) overload instead. " +
-        "This compatibility overload will be removed in a future release."
 
 /**
  * A [Card] component with Miuix style.
@@ -144,103 +135,6 @@ fun Card(
     }
 }
 
-@Suppress("DEPRECATION")
-@Deprecated(message = CARD_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
-@Composable
-fun Card(
-    modifier: Modifier = Modifier,
-    cornerRadius: Dp = CardDefaults.CornerRadius,
-    insideMargin: PaddingValues = CardDefaults.InsideMargin,
-    colors: CardColors,
-    pressFeedbackType: PressFeedbackType = PressFeedbackType.None,
-    showIndication: Boolean = false,
-    holdDownState: Boolean = false,
-    onClick: (() -> Unit)? = null,
-    onLongPress: (() -> Unit)? = null,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    val legacyStyle = remember(cornerRadius, insideMargin, colors) {
-        MiuixStyle {
-            background(colors.color)
-            contentColor(colors.contentColor)
-            cornerRadius(cornerRadius)
-            contentPadding(insideMargin)
-        }
-    }
-    CompositionLocalProvider(LocalContentColor provides colors.contentColor) {
-        Card(
-            modifier = modifier,
-            style = legacyStyle,
-            pressFeedbackType = pressFeedbackType,
-            showIndication = showIndication,
-            holdDownState = holdDownState,
-            onClick = onClick,
-            onLongPress = onLongPress,
-            content = content,
-        )
-    }
-}
-
-@Deprecated(message = CARD_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
-@Composable
-fun Card(
-    modifier: Modifier = Modifier,
-    cornerRadius: Dp,
-    insideMargin: PaddingValues = CardDefaults.InsideMargin,
-    pressFeedbackType: PressFeedbackType = PressFeedbackType.None,
-    showIndication: Boolean = false,
-    holdDownState: Boolean = false,
-    onClick: (() -> Unit)? = null,
-    onLongPress: (() -> Unit)? = null,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    val legacyStyle = remember(cornerRadius, insideMargin) {
-        MiuixStyle {
-            cornerRadius(cornerRadius)
-            contentPadding(insideMargin)
-        }
-    }
-    Card(
-        modifier = modifier,
-        style = legacyStyle,
-        pressFeedbackType = pressFeedbackType,
-        showIndication = showIndication,
-        holdDownState = holdDownState,
-        onClick = onClick,
-        onLongPress = onLongPress,
-        content = content,
-    )
-}
-
-@Deprecated(message = CARD_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
-@Composable
-fun Card(
-    modifier: Modifier = Modifier,
-    insideMargin: PaddingValues,
-    pressFeedbackType: PressFeedbackType = PressFeedbackType.None,
-    showIndication: Boolean = false,
-    holdDownState: Boolean = false,
-    onClick: (() -> Unit)? = null,
-    onLongPress: (() -> Unit)? = null,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    val legacyStyle = remember(insideMargin) {
-        MiuixStyle {
-            contentPadding(insideMargin)
-        }
-    }
-    Card(
-        modifier = modifier,
-        style = legacyStyle,
-        pressFeedbackType = pressFeedbackType,
-        showIndication = showIndication,
-        holdDownState = holdDownState,
-        onClick = onClick,
-        onLongPress = onLongPress,
-        content = content,
-    )
-}
-
 object CardDefaults {
 
     /**
@@ -260,6 +154,7 @@ object CardDefaults {
         background(colors.surfaceContainer)
         contentColor(colors.onSurfaceContainer)
         cornerRadius(CornerRadius)
+        clip(true)
         contentPadding(InsideMargin)
     }
 

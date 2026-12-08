@@ -80,7 +80,7 @@ import utils.rememberBlurBackdrop
 private val PresetTabs = listOf("Miuix", "Outlined", "Soft Pill")
 private val ContourDemoTabs = listOf("All", "Buttons", "Inputs", "Tabs", "Cards", "Surfaces")
 
-private val OutlinedDesignStyles = MiuixStyles(
+private val OutlinedDesignStyles = MiuixStyles {
     button = MiuixStyle {
         cornerRadius(8.dp)
         border(1.5.dp, colors.outline)
@@ -90,17 +90,17 @@ private val OutlinedDesignStyles = MiuixStyles(
                 borderColor(colors.primary)
             }
         }
-    },
+    }
     card = MiuixStyle {
         cornerRadius(10.dp)
         border(1.dp, colors.outline)
-    },
+    }
     switch = MiuixStyle {
         cornerRadius(6.dp)
         part(SwitchDefaults.ThumbPart) {
             cornerRadius(4.dp)
         }
-    },
+    }
     checkbox = MiuixStyle {
         cornerRadius(6.dp)
         border(1.5.dp, colors.outline)
@@ -119,7 +119,7 @@ private val OutlinedDesignStyles = MiuixStyles(
                 borderColor(colors.disabledPrimaryButton)
             }
         }
-    },
+    }
     radioButton = MiuixStyle {
         cornerRadius(6.dp)
         border(1.5.dp, colors.outline)
@@ -132,7 +132,7 @@ private val OutlinedDesignStyles = MiuixStyles(
                 borderColor(colors.disabledPrimaryButton)
             }
         }
-    },
+    }
     iconButton = MiuixStyle {
         cornerRadius(8.dp)
         border(1.dp, colors.outline)
@@ -143,7 +143,7 @@ private val OutlinedDesignStyles = MiuixStyles(
                 contentColor(colors.onTertiaryContainer)
             }
         }
-    },
+    }
     floatingActionButton = MiuixStyle {
         cornerRadius(14.dp)
         border(1.5.dp, colors.onPrimary.copy(alpha = 0.35f))
@@ -152,11 +152,11 @@ private val OutlinedDesignStyles = MiuixStyles(
                 scale(0.94f)
             }
         }
-    },
+    }
     surface = MiuixStyle {
         cornerRadius(10.dp)
         border(1.dp, colors.outline)
-    },
+    }
     tabRow = MiuixStyle {
         part(TabRowDefaults.IndicatorPart) {
             cornerRadius(6.dp)
@@ -165,7 +165,18 @@ private val OutlinedDesignStyles = MiuixStyles(
         part(TabRowDefaults.TabPart) {
             cornerRadius(6.dp)
         }
-    },
+    }
+    tabRowWithContour = MiuixStyle {
+        cornerRadius(10.dp)
+        border(1.dp, colors.outline)
+        part(TabRowDefaults.IndicatorPart) {
+            cornerRadius(6.dp)
+            border(1.dp, colors.primary)
+        }
+        part(TabRowDefaults.TabPart) {
+            cornerRadius(6.dp)
+        }
+    }
     textField = MiuixStyle {
         cornerRadius(8.dp)
         background(colors.surface)
@@ -182,10 +193,10 @@ private val OutlinedDesignStyles = MiuixStyles(
                 contentColor(colors.primary)
             }
         }
-    },
-)
+    }
+}
 
-private val SoftPillDesignStyles = MiuixStyles(
+private val SoftPillDesignStyles = MiuixStyles {
     button = MiuixStyle {
         cornerRadius(24.dp)
         pressed {
@@ -193,10 +204,10 @@ private val SoftPillDesignStyles = MiuixStyles(
                 scale(0.95f)
             }
         }
-    },
+    }
     card = MiuixStyle {
         cornerRadius(24.dp)
-    },
+    }
     switch = MiuixStyle {
         checked {
             background(colors.tertiaryContainer)
@@ -206,7 +217,7 @@ private val SoftPillDesignStyles = MiuixStyles(
                 background(colors.onTertiaryContainer)
             }
         }
-    },
+    }
     checkbox = MiuixStyle {
         triStateToggleOn {
             background(colors.tertiaryContainer)
@@ -216,13 +227,13 @@ private val SoftPillDesignStyles = MiuixStyles(
             background(colors.tertiaryContainer)
             contentColor(colors.onTertiaryContainer)
         }
-    },
+    }
     radioButton = MiuixStyle {
         contentColor(colors.onTertiaryContainer)
         selected {
             background(colors.tertiaryContainer)
         }
-    },
+    }
     iconButton = MiuixStyle {
         background(colors.tertiaryContainer)
         contentColor(colors.onTertiaryContainer)
@@ -232,7 +243,7 @@ private val SoftPillDesignStyles = MiuixStyles(
                 contentColor(colors.onPrimary)
             }
         }
-    },
+    }
     floatingActionButton = MiuixStyle {
         background(colors.tertiaryContainer)
         contentColor(colors.onTertiaryContainer)
@@ -241,12 +252,12 @@ private val SoftPillDesignStyles = MiuixStyles(
                 scale(0.93f)
             }
         }
-    },
+    }
     surface = MiuixStyle {
         cornerRadius(22.dp)
         background(colors.tertiaryContainer)
         contentColor(colors.onTertiaryContainer)
-    },
+    }
     tabRow = MiuixStyle {
         part(TabRowDefaults.IndicatorPart) {
             cornerRadius(20.dp)
@@ -258,7 +269,20 @@ private val SoftPillDesignStyles = MiuixStyles(
                 contentColor(colors.onTertiaryContainer)
             }
         }
-    },
+    }
+    tabRowWithContour = MiuixStyle {
+        cornerRadius(22.dp)
+        part(TabRowDefaults.IndicatorPart) {
+            cornerRadius(18.dp)
+            background(colors.tertiaryContainer)
+        }
+        part(TabRowDefaults.TabPart) {
+            cornerRadius(18.dp)
+            selected {
+                contentColor(colors.onTertiaryContainer)
+            }
+        }
+    }
     textField = MiuixStyle {
         cornerRadius(24.dp)
         background(colors.tertiaryContainer.copy(alpha = 0.65f))
@@ -272,8 +296,12 @@ private val SoftPillDesignStyles = MiuixStyles(
                 contentColor(colors.onTertiaryContainer)
             }
         }
-    },
-)
+    }
+}
+
+private val PaddedCardStyle = MiuixStyle {
+    contentPadding(16.dp)
+}
 
 private val StatefulPressButtonStyle = ButtonDefaults.PrimaryStyle then MiuixStyle {
     pressed {
@@ -361,7 +389,7 @@ fun StylesPage(
     val activeStyles = when (selectedPreset) {
         1 -> OutlinedDesignStyles
         2 -> SoftPillDesignStyles
-        else -> MiuixStyles()
+        else -> MiuixStyles.Default
     }
 
     Scaffold(
@@ -417,7 +445,7 @@ fun StylesPage(
                     item(key = "buttons") {
                         SmallTitle(text = "Styled Buttons & Inherited ContentColor")
                         Card(
-                            style = MiuixStyle { contentPadding(16.dp) },
+                            style = PaddedCardStyle,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 12.dp),
@@ -494,7 +522,7 @@ fun StylesPage(
                     item(key = "selection") {
                         SmallTitle(text = "Switch, Checkbox & RadioButton")
                         Card(
-                            style = MiuixStyle { contentPadding(16.dp) },
+                            style = PaddedCardStyle,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 12.dp),
@@ -565,7 +593,7 @@ fun StylesPage(
                     item(key = "actions_surface") {
                         SmallTitle(text = "IconButton, FAB & Surface")
                         Card(
-                            style = MiuixStyle { contentPadding(16.dp) },
+                            style = PaddedCardStyle,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 12.dp),
@@ -619,7 +647,7 @@ fun StylesPage(
                     item(key = "tabrow_contour") {
                         SmallTitle(text = "Scrollable TabRowWithContour")
                         Card(
-                            style = MiuixStyle { contentPadding(16.dp) },
+                            style = PaddedCardStyle,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 12.dp),
@@ -642,7 +670,7 @@ fun StylesPage(
                     item(key = "textfield") {
                         SmallTitle(text = "Styled TextField (Focus & LabelPart)")
                         Card(
-                            style = MiuixStyle { contentPadding(16.dp) },
+                            style = PaddedCardStyle,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 12.dp),

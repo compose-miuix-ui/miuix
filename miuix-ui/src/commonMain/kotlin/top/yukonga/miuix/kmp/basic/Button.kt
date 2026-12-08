@@ -1,8 +1,6 @@
 // Copyright 2025, compose-miuix-ui contributors
 // SPDX-License-Identifier: Apache-2.0
 
-@file:Suppress("ktlint:compose:param-order-check")
-
 package top.yukonga.miuix.kmp.basic
 
 import androidx.compose.foundation.Indication
@@ -17,7 +15,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
 import androidx.compose.foundation.style.rememberUpdatedStyleState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -27,23 +24,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.style.ProvideMiuixStyleContent
 import top.yukonga.miuix.kmp.style.rememberMiuixStyleModifiers
 import top.yukonga.miuix.kmp.style.rememberMiuixStyleResolver
 import top.yukonga.miuix.kmp.style.then
-import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-
-private const val BUTTON_DEPRECATION_MESSAGE =
-    "Use the style-based Button(onClick, modifier, enabled, style, ...) overload instead. " +
-        "This compatibility overload will be removed in a future release."
-
-private const val TEXT_BUTTON_DEPRECATION_MESSAGE =
-    "Use the style-based TextButton(text, onClick, modifier, enabled, style, ...) overload instead. " +
-        "This compatibility overload will be removed in a future release."
 
 /**
  * A [Button] component with Miuix style.
@@ -107,166 +94,6 @@ fun Button(
     }
 }
 
-@Suppress("DEPRECATION")
-@Deprecated(message = BUTTON_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
-@Composable
-fun Button(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    cornerRadius: Dp = ButtonDefaults.CornerRadius,
-    minWidth: Dp = ButtonDefaults.MinWidth,
-    minHeight: Dp = ButtonDefaults.MinHeight,
-    colors: ButtonColors,
-    insideMargin: PaddingValues = ButtonDefaults.InsideMargin,
-    interactionSource: MutableInteractionSource? = null,
-    indication: Indication? = LocalIndication.current,
-    content: @Composable RowScope.() -> Unit,
-) {
-    val legacyStyle = remember(cornerRadius, minWidth, minHeight, colors, insideMargin) {
-        MiuixStyle {
-            background(colors.color)
-            contentColor(colors.contentColor)
-            cornerRadius(cornerRadius)
-            minSize(width = minWidth, height = minHeight)
-            contentPadding(insideMargin)
-            disabled {
-                background(colors.disabledColor)
-                contentColor(colors.disabledContentColor)
-            }
-        }
-    }
-    val contentColor = if (enabled) colors.contentColor else colors.disabledContentColor
-    CompositionLocalProvider(LocalContentColor provides contentColor) {
-        Button(
-            onClick = onClick,
-            modifier = modifier,
-            enabled = enabled,
-            style = legacyStyle,
-            interactionSource = interactionSource,
-            indication = indication,
-            content = content,
-        )
-    }
-}
-
-@Deprecated(message = BUTTON_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
-@Composable
-fun Button(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    cornerRadius: Dp,
-    minWidth: Dp = ButtonDefaults.MinWidth,
-    minHeight: Dp = ButtonDefaults.MinHeight,
-    insideMargin: PaddingValues = ButtonDefaults.InsideMargin,
-    interactionSource: MutableInteractionSource? = null,
-    indication: Indication? = LocalIndication.current,
-    content: @Composable RowScope.() -> Unit,
-) {
-    val legacyStyle = remember(cornerRadius, minWidth, minHeight, insideMargin) {
-        MiuixStyle {
-            cornerRadius(cornerRadius)
-            minSize(width = minWidth, height = minHeight)
-            contentPadding(insideMargin)
-        }
-    }
-    Button(
-        onClick = onClick,
-        modifier = modifier,
-        enabled = enabled,
-        style = legacyStyle,
-        interactionSource = interactionSource,
-        indication = indication,
-        content = content,
-    )
-}
-
-@Deprecated(message = BUTTON_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
-@Composable
-fun Button(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    minWidth: Dp = ButtonDefaults.MinWidth,
-    minHeight: Dp = ButtonDefaults.MinHeight,
-    insideMargin: PaddingValues,
-    interactionSource: MutableInteractionSource? = null,
-    indication: Indication? = LocalIndication.current,
-    content: @Composable RowScope.() -> Unit,
-) {
-    val legacyStyle = remember(minWidth, minHeight, insideMargin) {
-        MiuixStyle {
-            minSize(width = minWidth, height = minHeight)
-            contentPadding(insideMargin)
-        }
-    }
-    Button(
-        onClick = onClick,
-        modifier = modifier,
-        enabled = enabled,
-        style = legacyStyle,
-        interactionSource = interactionSource,
-        indication = indication,
-        content = content,
-    )
-}
-
-@Deprecated(message = BUTTON_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
-@Composable
-fun Button(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    minWidth: Dp,
-    minHeight: Dp = ButtonDefaults.MinHeight,
-    interactionSource: MutableInteractionSource? = null,
-    indication: Indication? = LocalIndication.current,
-    content: @Composable RowScope.() -> Unit,
-) {
-    val legacyStyle = remember(minWidth, minHeight) {
-        MiuixStyle {
-            minSize(width = minWidth, height = minHeight)
-        }
-    }
-    Button(
-        onClick = onClick,
-        modifier = modifier,
-        enabled = enabled,
-        style = legacyStyle,
-        interactionSource = interactionSource,
-        indication = indication,
-        content = content,
-    )
-}
-
-@Deprecated(message = BUTTON_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
-@Composable
-fun Button(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    minHeight: Dp,
-    interactionSource: MutableInteractionSource? = null,
-    indication: Indication? = LocalIndication.current,
-    content: @Composable RowScope.() -> Unit,
-) {
-    val legacyStyle = remember(minHeight) {
-        MiuixStyle {
-            minHeight(minHeight)
-        }
-    }
-    Button(
-        onClick = onClick,
-        modifier = modifier,
-        enabled = enabled,
-        style = legacyStyle,
-        interactionSource = interactionSource,
-        indication = indication,
-        content = content,
-    )
-}
-
 /**
  * A [TextButton] component with Miuix style.
  *
@@ -305,175 +132,6 @@ fun TextButton(
     }
 }
 
-@Suppress("DEPRECATION")
-@Deprecated(message = TEXT_BUTTON_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
-@Composable
-fun TextButton(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    cornerRadius: Dp = ButtonDefaults.CornerRadius,
-    minWidth: Dp = ButtonDefaults.MinWidth,
-    minHeight: Dp = ButtonDefaults.MinHeight,
-    colors: TextButtonColors,
-    insideMargin: PaddingValues = ButtonDefaults.InsideMargin,
-    textStyle: TextStyle? = null,
-    interactionSource: MutableInteractionSource? = null,
-    indication: Indication? = LocalIndication.current,
-) {
-    val mappedColors = remember(colors) {
-        ButtonColors(
-            color = colors.color,
-            disabledColor = colors.disabledColor,
-            contentColor = colors.textColor,
-            disabledContentColor = colors.disabledTextColor,
-        )
-    }
-    Button(
-        onClick = onClick,
-        modifier = modifier,
-        enabled = enabled,
-        cornerRadius = cornerRadius,
-        minWidth = minWidth,
-        minHeight = minHeight,
-        colors = mappedColors,
-        insideMargin = insideMargin,
-        interactionSource = interactionSource,
-        indication = indication,
-    ) {
-        Text(
-            text = text,
-            style = textStyle ?: MiuixTheme.textStyles.button,
-        )
-    }
-}
-
-@Deprecated(message = TEXT_BUTTON_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
-@Composable
-fun TextButton(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    cornerRadius: Dp,
-    minWidth: Dp = ButtonDefaults.MinWidth,
-    minHeight: Dp = ButtonDefaults.MinHeight,
-    insideMargin: PaddingValues = ButtonDefaults.InsideMargin,
-    textStyle: TextStyle? = null,
-    interactionSource: MutableInteractionSource? = null,
-    indication: Indication? = LocalIndication.current,
-) {
-    val legacyStyle = remember(cornerRadius, minWidth, minHeight, insideMargin) {
-        MiuixStyle {
-            cornerRadius(cornerRadius)
-            minSize(width = minWidth, height = minHeight)
-            contentPadding(insideMargin)
-        }
-    }
-    TextButton(
-        text = text,
-        onClick = onClick,
-        modifier = modifier,
-        enabled = enabled,
-        style = legacyStyle,
-        textStyle = textStyle,
-        interactionSource = interactionSource,
-        indication = indication,
-    )
-}
-
-@Deprecated(message = TEXT_BUTTON_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
-@Composable
-fun TextButton(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    minWidth: Dp = ButtonDefaults.MinWidth,
-    minHeight: Dp = ButtonDefaults.MinHeight,
-    insideMargin: PaddingValues,
-    textStyle: TextStyle? = null,
-    interactionSource: MutableInteractionSource? = null,
-    indication: Indication? = LocalIndication.current,
-) {
-    val legacyStyle = remember(minWidth, minHeight, insideMargin) {
-        MiuixStyle {
-            minSize(width = minWidth, height = minHeight)
-            contentPadding(insideMargin)
-        }
-    }
-    TextButton(
-        text = text,
-        onClick = onClick,
-        modifier = modifier,
-        enabled = enabled,
-        style = legacyStyle,
-        textStyle = textStyle,
-        interactionSource = interactionSource,
-        indication = indication,
-    )
-}
-
-@Deprecated(message = TEXT_BUTTON_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
-@Composable
-fun TextButton(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    minWidth: Dp,
-    minHeight: Dp = ButtonDefaults.MinHeight,
-    textStyle: TextStyle? = null,
-    interactionSource: MutableInteractionSource? = null,
-    indication: Indication? = LocalIndication.current,
-) {
-    val legacyStyle = remember(minWidth, minHeight) {
-        MiuixStyle {
-            minSize(width = minWidth, height = minHeight)
-        }
-    }
-    TextButton(
-        text = text,
-        onClick = onClick,
-        modifier = modifier,
-        enabled = enabled,
-        style = legacyStyle,
-        textStyle = textStyle,
-        interactionSource = interactionSource,
-        indication = indication,
-    )
-}
-
-@Deprecated(message = TEXT_BUTTON_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
-@Composable
-fun TextButton(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    minHeight: Dp,
-    textStyle: TextStyle? = null,
-    interactionSource: MutableInteractionSource? = null,
-    indication: Indication? = LocalIndication.current,
-) {
-    val legacyStyle = remember(minHeight) {
-        MiuixStyle {
-            minHeight(minHeight)
-        }
-    }
-    TextButton(
-        text = text,
-        onClick = onClick,
-        modifier = modifier,
-        enabled = enabled,
-        style = legacyStyle,
-        textStyle = textStyle,
-        interactionSource = interactionSource,
-        indication = indication,
-    )
-}
-
 object ButtonDefaults {
 
     /**
@@ -505,6 +163,7 @@ object ButtonDefaults {
         background(colors.secondaryVariant)
         contentColor(colors.onSecondaryVariant)
         cornerRadius(CornerRadius)
+        clip(true)
         minSize(width = MinWidth, height = MinHeight)
         contentPadding(InsideMargin)
         disabled {
