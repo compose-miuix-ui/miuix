@@ -1,8 +1,6 @@
 // Copyright 2026, compose-miuix-ui contributors
 // SPDX-License-Identifier: Apache-2.0
 
-@file:OptIn(ExperimentalStyleApi::class)
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -28,13 +26,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import component.BackNavigationIcon
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.basic.RadioButton
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Switch
@@ -45,7 +46,6 @@ import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Ok
-import top.yukonga.miuix.kmp.interfaces.ExperimentalStyleApi
 import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.style.MiuixStyleMotion
 import top.yukonga.miuix.kmp.style.MiuixStyles
@@ -81,6 +81,23 @@ private val OutlinedDesignStyles = MiuixStyles(
             cornerRadius(4.dp)
         }
     },
+    checkbox = MiuixStyle {
+        cornerRadius(6.dp)
+        border(1.5.dp, colors.outline)
+        triStateToggleOn {
+            borderColor(colors.primary)
+        }
+        triStateToggleIndeterminate {
+            borderColor(colors.primary)
+        }
+    },
+    radioButton = MiuixStyle {
+        cornerRadius(6.dp)
+        border(1.5.dp, colors.outline)
+        selected {
+            borderColor(colors.primary)
+        }
+    },
 )
 
 private val SoftPillDesignStyles = MiuixStyles(
@@ -103,6 +120,22 @@ private val SoftPillDesignStyles = MiuixStyles(
             checked {
                 background(colors.onTertiaryContainer)
             }
+        }
+    },
+    checkbox = MiuixStyle {
+        triStateToggleOn {
+            background(colors.tertiaryContainer)
+            contentColor(colors.onTertiaryContainer)
+        }
+        triStateToggleIndeterminate {
+            background(colors.tertiaryContainer)
+            contentColor(colors.onTertiaryContainer)
+        }
+    },
+    radioButton = MiuixStyle {
+        contentColor(colors.onTertiaryContainer)
+        selected {
+            background(colors.tertiaryContainer)
         }
     },
 )
@@ -161,10 +194,18 @@ fun StylesPage(
     }
 
     var selectedPreset by rememberSaveable { mutableIntStateOf(0) }
-    var buttonsEnabled by rememberSaveable { mutableStateOf(true) }
+    var controlsEnabled by rememberSaveable { mutableStateOf(true) }
     var cardHoldDown by rememberSaveable { mutableStateOf(false) }
     var switchA by rememberSaveable { mutableStateOf(true) }
     var switchB by rememberSaveable { mutableStateOf(false) }
+    var checkboxStateIndex by rememberSaveable { mutableIntStateOf(1) }
+    var selectedRadio by rememberSaveable { mutableIntStateOf(0) }
+
+    val checkboxState = when (checkboxStateIndex) {
+        0 -> ToggleableState.Off
+        1 -> ToggleableState.On
+        else -> ToggleableState.Indeterminate
+    }
 
     val activeStyles = when (selectedPreset) {
         1 -> OutlinedDesignStyles
@@ -176,7 +217,7 @@ fun StylesPage(
         topBar = {
             BlurredBar(backdrop, blurActive) {
                 AdaptiveTopAppBar(
-                    title = "Styles API (Experimental)",
+                    title = "Styles API",
                     showTopAppBar = appState.showTopAppBar,
                     isWideScreen = isWideScreen,
                     scrollBehavior = topAppBarScrollBehavior,
@@ -227,14 +268,13 @@ fun StylesPage(
                             TextButton(
                                 text = "Default",
                                 onClick = {},
-                                style = MiuixStyle,
-                                enabled = buttonsEnabled,
+                                enabled = controlsEnabled,
                                 modifier = Modifier.weight(1f),
                             )
                             Button(
                                 onClick = {},
+                                enabled = controlsEnabled,
                                 style = StatefulPressButtonStyle,
-                                enabled = buttonsEnabled,
                                 modifier = Modifier.weight(1f),
                             ) {
                                 Icon(
@@ -255,11 +295,10 @@ fun StylesPage(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            Text(text = "Enable buttons")
+                            Text(text = "Enable controls")
                             Switch(
-                                checked = buttonsEnabled,
-                                onCheckedChange = { buttonsEnabled = it },
-                                style = MiuixStyle,
+                                checked = controlsEnabled,
+                                onCheckedChange = { controlsEnabled = it },
                             )
                         }
                     }
@@ -282,7 +321,7 @@ fun StylesPage(
                                 style = MiuixTheme.textStyles.headline2,
                             )
                             Text(
-                                text = "Border and surface animate in draw phase via MiuixStyleProperties.HoldDownStateKey.",
+                                text = "Border and surface animate in draw phase via holdDown state.",
                                 style = MiuixTheme.textStyles.body2,
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             )
@@ -291,8 +330,8 @@ fun StylesPage(
                     Spacer(Modifier.height(12.dp))
                 }
 
-                item(key = "switch") {
-                    SmallTitle(text = "Compound Sub-Part Styling (Switch)")
+                item(key = "selection") {
+                    SmallTitle(text = "Switch, Checkbox & RadioButton")
                     Card(
                         style = MiuixStyle { contentPadding(16.dp) },
                         modifier = Modifier
@@ -308,7 +347,7 @@ fun StylesPage(
                             Switch(
                                 checked = switchA,
                                 onCheckedChange = { switchA = it },
-                                style = MiuixStyle,
+                                enabled = controlsEnabled,
                             )
                         }
                         Spacer(Modifier.height(12.dp))
@@ -321,8 +360,42 @@ fun StylesPage(
                             Switch(
                                 checked = switchB,
                                 onCheckedChange = { switchB = it },
+                                enabled = controlsEnabled,
                                 style = CustomPartSwitchStyle,
                             )
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(text = "Tri-state Checkbox (${checkboxState.name})")
+                            Checkbox(
+                                state = checkboxState,
+                                onClick = { checkboxStateIndex = (checkboxStateIndex + 1) % 3 },
+                                enabled = controlsEnabled,
+                            )
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(text = "RadioButton Selection")
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                RadioButton(
+                                    selected = selectedRadio == 0,
+                                    onClick = { selectedRadio = 0 },
+                                    enabled = controlsEnabled,
+                                )
+                                RadioButton(
+                                    selected = selectedRadio == 1,
+                                    onClick = { selectedRadio = 1 },
+                                    enabled = controlsEnabled,
+                                )
+                            }
                         }
                     }
                     Spacer(Modifier.height(12.dp))
