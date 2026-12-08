@@ -76,7 +76,7 @@ fun LazyListScope.otherPageSection() {
             CardItem("stylesApiTest") {
                 val navigator = LocalNavigator.current
                 ArrowPreference(
-                    title = "Styles API (Experimental)",
+                    title = "Styles API",
                     summary = "Compose Styles v2 design system & stateful controls",
                     modifier = Modifier.navTransitionSource(
                         Route.Styles,

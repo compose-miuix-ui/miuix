@@ -90,12 +90,27 @@ private val OutlinedDesignStyles = MiuixStyles(
         triStateToggleIndeterminate {
             borderColor(colors.primary)
         }
+        disabled {
+            borderColor(colors.outline.copy(alpha = 0.45f))
+            triStateToggleOn {
+                borderColor(colors.disabledPrimaryButton)
+            }
+            triStateToggleIndeterminate {
+                borderColor(colors.disabledPrimaryButton)
+            }
+        }
     },
     radioButton = MiuixStyle {
         cornerRadius(6.dp)
         border(1.5.dp, colors.outline)
         selected {
             borderColor(colors.primary)
+        }
+        disabled {
+            borderColor(colors.outline.copy(alpha = 0.45f))
+            selected {
+                borderColor(colors.disabledPrimaryButton)
+            }
         }
     },
 )
