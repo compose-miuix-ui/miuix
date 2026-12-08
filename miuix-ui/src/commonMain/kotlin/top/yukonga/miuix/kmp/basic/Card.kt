@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
+import androidx.compose.foundation.style.rememberUpdatedStyleState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -24,8 +26,15 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.interfaces.ExperimentalStyleApi
 import top.yukonga.miuix.kmp.interfaces.HoldDownObserver
 import top.yukonga.miuix.kmp.squircle.squircleSurface
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.MiuixStyleProperties
+import top.yukonga.miuix.kmp.style.ProvideMiuixStyleContent
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleModifiers
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleResolver
+import top.yukonga.miuix.kmp.style.then
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
@@ -154,6 +163,107 @@ fun Card(
 }
 
 /**
+ * A style-driven [Card] component resolved via Compose's Styles engine.
+ *
+ * Styles are merged from [CardDefaults.DefaultStyle] -> [MiuixTheme.styles].card -> [style],
+ * and expose Miuix's custom `holdDown` state in addition to `pressed`, `hovered`, and `focused`.
+ *
+ * @param style The [MiuixStyle] overrides applied on top of default and theme card styles.
+ * @param modifier The modifier to be applied to the [Card].
+ * @param pressFeedbackType The press feedback type of the [Card].
+ * @param showIndication Whether to show indication of the [Card].
+ * @param holdDownState Whether the [Card] is in a hold-down state.
+ * @param onClick The callback to be invoked when the [Card] is clicked.
+ * @param onLongPress The callback to be invoked when the [Card] is long pressed.
+ * @param content The [Composable] content of the [Card].
+ */
+@OptIn(ExperimentalFoundationStyleApi::class)
+@ExperimentalStyleApi
+@Composable
+fun Card(
+    style: MiuixStyle,
+    modifier: Modifier = Modifier,
+    pressFeedbackType: PressFeedbackType = PressFeedbackType.None,
+    showIndication: Boolean = false,
+    holdDownState: Boolean = false,
+    onClick: (() -> Unit)? = null,
+    onLongPress: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val hasOnClick = onClick != null
+    val hasLongPress = onLongPress != null
+    val isClickable = hasOnClick || hasLongPress
+    val needsInteractionSource = isClickable || pressFeedbackType != PressFeedbackType.None || showIndication
+    val interactionSource = if (needsInteractionSource) remember { MutableInteractionSource() } else null
+    val currentOnClick by rememberUpdatedState(onClick)
+    val currentOnLongPress by rememberUpdatedState(onLongPress)
+
+    if (interactionSource != null) {
+        HoldDownObserver(holdDownState, interactionSource)
+    }
+    val pressFeedback = remember(pressFeedbackType) {
+        when (pressFeedbackType) {
+            PressFeedbackType.None -> null
+            PressFeedbackType.Sink -> SinkFeedback()
+            PressFeedbackType.Tilt -> TiltFeedback()
+        }
+    }
+
+    val usedInteractionSource = if (pressFeedback != null) interactionSource else null
+    val indicationToUse = if (showIndication) LocalIndication.current else null
+
+    val clickableModifier = remember(isClickable, hasLongPress, interactionSource, indicationToUse) {
+        if (isClickable && interactionSource != null) {
+            Modifier.combinedClickable(
+                interactionSource = interactionSource,
+                indication = indicationToUse,
+                onClick = { currentOnClick?.invoke() },
+                onLongClick = if (hasLongPress) {
+                    { currentOnLongPress?.invoke() }
+                } else {
+                    null
+                },
+            )
+        } else {
+            Modifier
+        }
+    }
+
+    val themeStyle = MiuixTheme.styles.card
+    val mergedStyle = remember(themeStyle, style) {
+        CardDefaults.DefaultStyle then themeStyle then style
+    }
+    val styleState = rememberUpdatedStyleState(interactionSource) { state ->
+        state[MiuixStyleProperties.HoldDownStateKey] = holdDownState
+    }
+    val resolver = rememberMiuixStyleResolver(mergedStyle, styleState)
+    val styleModifiers = rememberMiuixStyleModifiers(resolver)
+
+    ProvideMiuixStyleContent(resolver) {
+        Box(
+            modifier = modifier
+                .pressable(
+                    interactionSource = usedInteractionSource,
+                    indication = pressFeedback,
+                    delay = null,
+                )
+                .semantics(mergeDescendants = false) {
+                    isTraversalGroup = true
+                }
+                .then(styleModifiers.outer)
+                .then(clickableModifier)
+                .then(styleModifiers.overlay),
+            propagateMinConstraints = true,
+        ) {
+            Column(
+                modifier = styleModifiers.contentPadding,
+                content = content,
+            )
+        }
+    }
+}
+
+/**
  * A [BasicCard] component.
  *
  * @param modifier The modifier to be applied to the [BasicCard].
@@ -195,6 +305,17 @@ object CardDefaults {
      * The default margin inside the [Card].
      */
     val InsideMargin = PaddingValues(0.dp)
+
+    /**
+     * The default [MiuixStyle] matching standard Miuix cards.
+     */
+    @ExperimentalStyleApi
+    val DefaultStyle: MiuixStyle = MiuixStyle {
+        background(colors.surfaceContainer)
+        contentColor(colors.onSurfaceContainer)
+        cornerRadius(CornerRadius)
+        contentPadding(InsideMargin)
+    }
 
     /**
      * The default colors width of the [Card].

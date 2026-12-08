@@ -5,6 +5,7 @@ package top.yukonga.miuix.kmp.basic
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -15,9 +16,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.toolingGraphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -27,6 +30,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.interfaces.ExperimentalStyleApi
+import top.yukonga.miuix.kmp.style.LocalMiuixStyledContentScope
+import top.yukonga.miuix.kmp.style.MiuixStyleProperties
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 
 /**
@@ -127,6 +133,24 @@ fun Icon(
     modifier: Modifier = Modifier,
     tint: Color = LocalContentColor.current,
 ) {
+    val styledScope = LocalMiuixStyledContentScope.current
+    val localContentColor = LocalContentColor.current
+    if (styledScope != null && tint.isSpecified && tint == localContentColor && localContentColor == styledScope.baselineContentColor) {
+        @OptIn(ExperimentalStyleApi::class, ExperimentalFoundationStyleApi::class)
+        val tintProducer = remember(styledScope, localContentColor) {
+            ColorProducer {
+                styledScope.resolver.resolve { MiuixStyleProperties.ContentColor.value }
+                    .takeOrElse { localContentColor }
+            }
+        }
+        Icon(
+            painter = painter,
+            tint = tintProducer,
+            contentDescription = contentDescription,
+            modifier = modifier,
+        )
+        return
+    }
     val colorFilter =
         remember(tint) { if (tint == Color.Unspecified) null else ColorFilter.tint(tint) }
     val semantics =
