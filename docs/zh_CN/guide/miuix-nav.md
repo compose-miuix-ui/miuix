@@ -73,11 +73,11 @@ reconciler 把每次变化分类为 `Push` / `Pop` / `MultiPush(n)` / `MultiPop(
 | 预设 | 描述 |
 | :-- | :-- |
 | `MiuixDefault`（默认） | 全宽滑动 + 四分之一宽视差 + 被覆盖层轻微透明衰减 |
+| `Fade` | 原位交叉淡变，被覆盖下层保持静止（推荐配合共享元素与容器展开使用） |
 | `Modal` | 上滑、下层保留可见 |
-| `Expansion` | 将绑定目标 route 的组件展开为页面 |
 | `None` | 瞬时无动画 |
 
-滑动预设的圆角裁剪由正交的 `NavDisplayEffects` 层提供，`Expansion` 自行控制动画裁剪。全屏调暗 scrim 仍由 `NavDisplayEffects.dimAmount` 提供，转场通过 `scrimFraction` 塑造调暗曲线。
+滑动预设的圆角裁剪由正交的 `NavDisplayEffects` 层提供，`Fade` 跳过侧滑圆角裁剪。全屏调暗 scrim 仍由 `NavDisplayEffects.dimAmount` 提供，转场通过 `scrimFraction` 塑造调暗曲线。
 
 在 `NavDisplay(transition = ...)` 上设全局默认，并用 `entry(transition = ...)` 按路由覆盖：
 
@@ -88,41 +88,70 @@ NavDisplay(backStack, transition = NavTransitions.MiuixDefault) {
 }
 ```
 
-## 组件展开（Expansion）
+## 共享元素转场
 
-将 `NavTransitions.Expansion` 设为全局默认或指定 entry 的转场。来源组件绑定目标 route 后，沿用原来的导航调用。
+每个 `NavDisplay` 都会自动创建并通过 `LocalNavSharedTransitionScope` 提供 `NavSharedTransitionScope`。跨 entry 匹配的共享元素与共享容器边界直接由连续栈深度 `animatedTop` 驱动，因此程序化出入栈、1:1 预测返回手势、松手速度弹簧收敛以及中途反向抢占打断全程严格同步，且过渡帧零重组。
 
 <div style="position: relative; height: 420px; border-radius: 10px; overflow: hidden; border: 1px solid #777;">
-    <iframe id="demoIframe" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none;" src="../../compose/index.html?id=navExpand" title="Demo" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    <iframe id="demoIframe" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none;" src="../../compose/index.html?id=navShared" title="Demo" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin"></iframe>
 </div>
 
 ```kotlin
+import top.yukonga.miuix.kmp.nav.shared.LocalNavSharedTransitionScope
 import top.yukonga.miuix.kmp.nav.transition.NavTransitions
-import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
 
 NavDisplay(
-    backStack,
-    transition = NavTransitions.expansion(containerColor = MiuixTheme.colorScheme.surface),
+    backStack = backStack,
+    transition = NavTransitions.Fade,
 ) {
     entry<Route.Home> {
-        val destination = Route.Detail("1")
-        Card(
-            modifier = Modifier.navTransitionSource(destination, containerColor = MiuixTheme.colorScheme.surfaceContainer),
-            onClick = { if (destination !in backStack) backStack.add(destination) },
-        ) {
-            BasicComponent(title = "打开详情")
+        val sharedScope = LocalNavSharedTransitionScope.current
+        with(sharedScope) {
+            Row(modifier = Modifier.clickable { backStack.add(Route.Detail("1")) }) {
+                Image(
+                    painter = painter,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .sharedElement(rememberSharedContentState("image-1"))
+                        .size(72.dp)
+                        .clip(RoundedCornerShape(12.dp)),
+                )
+                Text(
+                    text = "Title",
+                    modifier = Modifier.sharedBounds(rememberSharedContentState("title-1")),
+                )
+            }
         }
     }
     entry<Route.Detail> { route ->
-        DetailScreen(route.id, onBack = { backStack.removeLastOrNull() })
+        val sharedScope = LocalNavSharedTransitionScope.current
+        with(sharedScope) {
+            Column {
+                Image(
+                    painter = painter,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .sharedElement(rememberSharedContentState("image-${route.id}"))
+                        .fillMaxWidth()
+                        .aspectRatio(16f / 9f),
+                )
+                Text(
+                    text = "Title",
+                    style = MiuixTheme.textStyles.title1,
+                    modifier = Modifier.sharedBounds(rememberSharedContentState("title-${route.id}")),
+                )
+            }
+        }
     }
 }
 ```
 
-- 将 `navTransitionSource` 放在 padding 之后、背景 / 裁剪之前。传入来源组件的 `containerColor` 和轮廓（`cornerRadius`、`corners` 或 `shape`）；自定义形状须为不含孔洞的单轮廓。
-- 目标页面应绘制与容器颜色一致的不透明背景。`Expansion` 依次使用 `expansion(containerColor = ...)`、`NavDisplayEffects.backdropColor`、来源 `containerColor` 中首个不透明颜色。`cornerClipRadius` 提供最后运动帧的圆角；稳定页面不保留转场裁剪。
-- 来源和目标须在同一窗口中。打开页面时，若无法捕获来源或没有不透明容器颜色，使用 `MiuixDefault`。同一 route 绑定多个来源时，以按下的组件为准。
-- 已使用 Expansion 打开的页面返回时，原入口仍有可见区域才会缩回入口。入口可能随页面一起重建时，传入稳定的 `sourceKey` 来恢复绑定。同一来源页面和目标路由下的各个入口应使用不同的键。原入口仍未挂载或被完全裁切时，页面会居中缩小并淡出。
+- **`sharedElement` 与 `sharedBounds` 分工**：`sharedElement` 用于两端视觉一致的同一内容（封面图、头像、图标等 Hero 转场）；`sharedBounds` 用于两端内容不同但共享同一过渡边界的场景——例如 Material 3 容器展开模式（列表 `Card` 配合 `NavSharedDefaults.FadeThroughEnter` / `FadeThroughExit` 与 `containerColor` 展开为详情容器）或字号、样式发生变化的文本。
+- **唯一键与作用域**：使用值稳定的 `key`（多字段列表项推荐使用 `data class`）配对。两个修饰符默认自动读取所在 entry 的 `LocalNavTransitionScope`，同时提供显式接收 `navTransitionScope: NavTransitionScope` 的重载，便于向下透传作用域或在嵌套 `NavDisplay` 中消除歧义。
+- **修饰符顺序**：两端配对组件的布局修饰符顺序应保持一致。将外层 `padding` / `offset` 放在 `sharedElement` / `sharedBounds` **之前**，将 `size` / `fillMaxWidth` / `clip` 放在其**之后**。
+- **顶层 Overlay、裁剪与跨形状变形**：转场进行期间，匹配项会提升至 `NavDisplay` 的顶层 Overlay 绘制，从而脱离父容器裁剪与页面自身的平移变换。传入 `clipInOverlayDuringTransition = OverlayClip(shape)` 可在 Overlay 中裁剪——当源和目标形状不同（例如从 `CircleShape` 过渡到圆角矩形或超椭圆）时，轮廓会自动平滑插值变形。嵌套在 `sharedBounds` 内的子共享元素默认使用 `NavSharedDefaults.ParentClip`，自动裁剪在正在展开的父容器边界之内。
+- **保持顶栏 / 底栏 / FAB 置顶**：对非共享的顶层控件添加 `Modifier.renderInSharedTransitionScopeOverlay(zIndexInOverlay = 1f)`，防止过渡期间被飞过的共享元素遮挡。
+- **尺寸适配、占位大小与运动轨迹**：`sharedBounds` 默认使用零重排的 `ResizeMode.scaleToBounds()`；也可切换为 `ResizeMode.RemeasureToBounds` 实现多行文本过渡期动态折行重排（对不希望折行的子组件搭配 `Modifier.skipToLookaheadSize()`），用 `PlaceholderSize.AnimatedSize` 让相邻兄弟组件跟随尺寸变化移动，或用 `NavBoundsTransform.arc(NavArcMode.ArcBelow)` 配置弧线轨迹。
 
 ## 滑动关闭方向
 
@@ -291,7 +320,7 @@ val platformLike = navDirectionalTransition(
 
 | 属性 | 默认值 | 描述 |
 | :-- | :-- | :-- |
-| `enableCornerClip` | `true` | 顶层 entry 运动期间以平滑圆角裁剪；转场自带动画裁剪（`Expansion`）时跳过 |
+| `enableCornerClip` | `true` | 顶层 entry 运动期间以平滑圆角裁剪；转场自行接管圆角裁剪（`Fade`）时跳过 |
 | `cornerClipRadius` | `0.dp` | 裁剪半径；传 `rememberNavSystemCornerRadius()` 可跟随设备屏幕圆角（平台报告为 0 时同样不裁圆角） |
 | `cornerClipMode` | `Leading` | 裁哪些角：`Leading` —— 与屏幕边缘相接的前缘角，适合滑动类转场；`All` —— 四角全裁，适合整页缩放的卡片类转场 |
 | `dimAmount` | `0.5f` | 最顶层之下全屏调暗遮罩的最大 alpha；随运动的曲线归转场所有（`scrimFraction`），此处只封顶暗度。`0f` 关闭 |

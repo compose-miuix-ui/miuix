@@ -73,11 +73,11 @@ A built-in preset library is available as `NavTransitions`:
 | Preset | Description |
 | :-- | :-- |
 | `MiuixDefault` (default) | Full-width slide + quarter-width parallax + light covered alpha falloff |
+| `Fade` | In-place cross-dissolve; keeps the covered page stationary (recommended for shared elements) |
 | `Modal` | Bottom-up slide; lower layer stays visible |
-| `Expansion` | Expands the component bound to the destination route into a page |
 | `None` | Instant, no animation |
 
-Sliding presets use the orthogonal `NavDisplayEffects` corner clip. `Expansion` owns its animated clip. The fullscreen dim scrim still comes from `NavDisplayEffects.dimAmount`; each transition shapes its curve via `scrimFraction`.
+Sliding presets use the orthogonal `NavDisplayEffects` corner clip; `Fade` skips the slide corner clip. The fullscreen dim scrim still comes from `NavDisplayEffects.dimAmount`; each transition shapes its curve via `scrimFraction`.
 
 Set a global default on `NavDisplay(transition = ...)` and override per route with `entry(transition = ...)`:
 
@@ -88,41 +88,70 @@ NavDisplay(backStack, transition = NavTransitions.MiuixDefault) {
 }
 ```
 
-## Component expansion
+## Shared element transitions
 
-Use `NavTransitions.Expansion` globally or per entry. Bind the source component to its destination route and navigate normally.
+Every `NavDisplay` provides a `NavSharedTransitionScope` through `LocalNavSharedTransitionScope`. Matched elements and container bounds across entries are driven directly by `animatedTop`, so programmatic pushes/pops, 1:1 predictive-back gestures, release velocity springs, and mid-flight interruptions stay synchronized with zero per-frame recompositions.
 
 <div style="position: relative; height: 420px; border-radius: 10px; overflow: hidden; border: 1px solid #777;">
-    <iframe id="demoIframe" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none;" src="../compose/index.html?id=navExpand" title="Demo" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    <iframe id="demoIframe" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none;" src="../compose/index.html?id=navShared" title="Demo" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin"></iframe>
 </div>
 
 ```kotlin
+import top.yukonga.miuix.kmp.nav.shared.LocalNavSharedTransitionScope
 import top.yukonga.miuix.kmp.nav.transition.NavTransitions
-import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
 
 NavDisplay(
-    backStack,
-    transition = NavTransitions.expansion(containerColor = MiuixTheme.colorScheme.surface),
+    backStack = backStack,
+    transition = NavTransitions.Fade,
 ) {
     entry<Route.Home> {
-        val destination = Route.Detail("1")
-        Card(
-            modifier = Modifier.navTransitionSource(destination, containerColor = MiuixTheme.colorScheme.surfaceContainer),
-            onClick = { if (destination !in backStack) backStack.add(destination) },
-        ) {
-            BasicComponent(title = "Open details")
+        val sharedScope = LocalNavSharedTransitionScope.current
+        with(sharedScope) {
+            Row(modifier = Modifier.clickable { backStack.add(Route.Detail("1")) }) {
+                Image(
+                    painter = painter,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .sharedElement(rememberSharedContentState("image-1"))
+                        .size(72.dp)
+                        .clip(RoundedCornerShape(12.dp)),
+                )
+                Text(
+                    text = "Title",
+                    modifier = Modifier.sharedBounds(rememberSharedContentState("title-1")),
+                )
+            }
         }
     }
     entry<Route.Detail> { route ->
-        DetailScreen(route.id, onBack = { backStack.removeLastOrNull() })
+        val sharedScope = LocalNavSharedTransitionScope.current
+        with(sharedScope) {
+            Column {
+                Image(
+                    painter = painter,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .sharedElement(rememberSharedContentState("image-${route.id}"))
+                        .fillMaxWidth()
+                        .aspectRatio(16f / 9f),
+                )
+                Text(
+                    text = "Title",
+                    style = MiuixTheme.textStyles.title1,
+                    modifier = Modifier.sharedBounds(rememberSharedContentState("title-${route.id}")),
+                )
+            }
+        }
     }
 }
 ```
 
-- Attach `navTransitionSource` after padding and before the background/clip. Match the source's `containerColor` and outline (`cornerRadius`, `corners`, or `shape`); custom shapes must have one contour without holes.
-- Use an opaque destination background matching the container color. `Expansion` uses the first opaque color from `expansion(containerColor = ...)`, `NavDisplayEffects.backdropColor`, or the source's `containerColor`. `cornerClipRadius` supplies the final moving-frame radius; settled pages are not clipped.
-- Source and destination must share a window. Opening a page without a capturable source or an opaque container color uses `MiuixDefault`. If multiple components bind the same route, the pressed source wins.
-- When an Expansion entry returns, the original source must have a visible area within the navigation container. If an entry can be recomposed after being covered, pass a stable `sourceKey` to reconnect the source. Use a distinct key for each source within the same origin and destination. A source that is still detached or fully clipped uses the centered shrink and fade.
+- **`sharedElement` vs `sharedBounds`**: Use `sharedElement` for visually identical content (hero images, avatars, icons). Use `sharedBounds` for visually distinct content sharing a moving boundary — such as the Material 3 container-transform pattern (a list `Card` expanding into a detail container with `NavSharedDefaults.FadeThroughEnter` / `FadeThroughExit` and `containerColor`) or text changing font size and style.
+- **Unique keys & explicit scopes**: Match pairs with value-stable keys (`data class` keys are recommended for multi-part list items). Both modifiers automatically read the enclosing entry's `LocalNavTransitionScope`, and also provide overloads accepting an explicit `navTransitionScope: NavTransitionScope` when passing scopes down or disambiguating nested displays.
+- **Modifier ordering**: Keep layout-affecting modifiers consistent across matched composables. Place outer `padding` / `offset` *before* `sharedElement` / `sharedBounds`, and place `size` / `fillMaxWidth` / `clip` *after* it.
+- **Overlays, clipping & shape morphing**: Matched items elevate into `NavDisplay`'s top-level overlay while transitioning so they escape page translations and parent bounds. Pass `clipInOverlayDuringTransition = OverlayClip(shape)` to clip in the overlay — when the lower and upper shapes differ (for example `CircleShape` to `RoundedCornerShape`), the outline morphs smoothly between them. Nested shared elements default to `NavSharedDefaults.ParentClip` so they stay clipped inside an expanding parent `sharedBounds`.
+- **Keeping app bars & FABs on top**: Apply `Modifier.renderInSharedTransitionScopeOverlay(zIndexInOverlay = 1f)` to non-shared chrome (such as a top bar, bottom bar, or FAB) so transitioning shared elements do not render over it.
+- **Resize modes, placeholder size & trajectories**: `sharedBounds` defaults to `ResizeMode.scaleToBounds()` (zero relayout); pass `ResizeMode.RemeasureToBounds` for live multi-line text reflow (and `Modifier.skipToLookaheadSize()` on children that should not wrap), `PlaceholderSize.AnimatedSize` to shift sibling layouts dynamically, or `NavBoundsTransform.arc(NavArcMode.ArcBelow)` for curved motion paths.
 
 ## Swipe-to-dismiss direction
 
@@ -291,7 +320,7 @@ One trade-off to know: a gesture may grab the stack mid-programmatic-settle, swi
 
 | Property | Default | Description |
 | :-- | :-- | :-- |
-| `enableCornerClip` | `true` | Clip the transitioning top entry with smooth rounded corners; skipped when its transition owns an animated clip (`Expansion`) |
+| `enableCornerClip` | `true` | Clip the transitioning top entry with smooth rounded corners; skipped when its transition handles corner clipping itself (`Fade`) |
 | `cornerClipRadius` | `0.dp` | Radius of that clip; pass `rememberNavSystemCornerRadius()` to follow the device screen corner (still no rounding where the platform reports 0) |
 | `cornerClipMode` | `Leading` | Which corners to round: `Leading` — the corners meeting the screen edge, for slide-style transitions; `All` — every corner, for card-style transitions that scale the whole page |
 | `dimAmount` | `0.5f` | Maximum alpha of the fullscreen dim scrim beneath the top-most layer; the curve along the motion belongs to the transition (`scrimFraction`), this only caps darkness. `0f` disables |

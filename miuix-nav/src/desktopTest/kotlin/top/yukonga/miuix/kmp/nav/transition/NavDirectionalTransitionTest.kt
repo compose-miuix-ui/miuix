@@ -30,12 +30,15 @@ private class Marker(
     override val dismissDirection: NavSwipeDirection = NavSwipeDirection.None,
     override val motion: NavMotion = NavMotion.Default,
     private val scrim: Float = 0f,
+    private val clipsCorners: Boolean = false,
 ) : NavTransition {
     var picked: Int = 0
         private set
 
     var contentPicked: Int = 0
         private set
+
+    override fun handlesCornerClip(scope: NavTransitionScope): Boolean = clipsCorners
 
     override fun Modifier.transformEntry(scope: NavTransitionScope): Modifier {
         picked++
@@ -55,9 +58,9 @@ class NavDirectionalTransitionTest {
     @Test
     fun cornerClipOwnershipFollowsTheSelectedBranch() {
         val combined = navDirectionalTransition(
-            push = NavTransitions.expandFrom(Color.Blue) { null },
+            push = Marker(clipsCorners = true),
             pop = NavTransitions.MiuixDefault,
-            predictivePop = NavTransitions.expandFrom(Color.Blue) { null },
+            predictivePop = Marker(clipsCorners = true),
         )
         assertEquals(true, combined.handlesCornerClip(FakeScope(NavChange.Push, null)))
         assertEquals(false, combined.handlesCornerClip(FakeScope(NavChange.Pop, null)))
