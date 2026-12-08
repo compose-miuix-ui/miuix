@@ -47,4 +47,7 @@ sealed interface Route : NavKey {
 
     @Serializable
     data object Glass : Route
+
+    @Serializable
+    data object Styles : Route
 }

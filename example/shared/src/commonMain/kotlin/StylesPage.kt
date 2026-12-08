@@ -1,0 +1,333 @@
+// Copyright 2026, compose-miuix-ui contributors
+// SPDX-License-Identifier: Apache-2.0
+
+@file:OptIn(ExperimentalStyleApi::class)
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.computedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.unit.dp
+import component.BackNavigationIcon
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.basic.Switch
+import top.yukonga.miuix.kmp.basic.SwitchDefaults
+import top.yukonga.miuix.kmp.basic.TabRow
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.interfaces.ExperimentalStyleApi
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.MiuixStyleMotion
+import top.yukonga.miuix.kmp.style.MiuixStyles
+import top.yukonga.miuix.kmp.style.ProvideMiuixStyles
+import top.yukonga.miuix.kmp.style.then
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import utils.AdaptiveTopAppBar
+import utils.BlurredBar
+import utils.pageContentPadding
+import utils.rememberBlurBackdrop
+
+private val PresetTabs = listOf("Miuix", "Outlined", "Soft Pill")
+
+private val OutlinedDesignStyles = MiuixStyles(
+    button = MiuixStyle {
+        cornerRadius(8.dp)
+        border(1.5.dp, colors.outline)
+        pressed {
+            animate(MiuixStyleMotion.PressEnter, MiuixStyleMotion.PressExit) {
+                scale(0.96f)
+                borderColor(colors.primary)
+            }
+        }
+    },
+    card = MiuixStyle {
+        cornerRadius(10.dp)
+        border(1.dp, colors.outline)
+    },
+    switch = MiuixStyle {
+        cornerRadius(6.dp)
+        part(SwitchDefaults.ThumbPart) {
+            cornerRadius(4.dp)
+        }
+    },
+)
+
+private val SoftPillDesignStyles = MiuixStyles(
+    button = MiuixStyle {
+        cornerRadius(24.dp)
+        pressed {
+            animate(MiuixStyleMotion.PressEnter, MiuixStyleMotion.PressExit) {
+                scale(0.95f)
+            }
+        }
+    },
+    card = MiuixStyle {
+        cornerRadius(24.dp)
+    },
+    switch = MiuixStyle {
+        checked {
+            background(colors.tertiaryContainer)
+        }
+        part(SwitchDefaults.ThumbPart) {
+            checked {
+                background(colors.onTertiaryContainer)
+            }
+        }
+    },
+)
+
+private val StatefulPressButtonStyle = ButtonDefaults.PrimaryStyle then MiuixStyle {
+    pressed {
+        animate(MiuixStyleMotion.PressEnter, MiuixStyleMotion.PressExit) {
+            scale(0.95f)
+            background(colors.primaryVariant)
+        }
+    }
+    hovered {
+        animate(MiuixStyleMotion.HoverEnter, MiuixStyleMotion.HoverExit) {
+            border(2.dp, colors.onPrimary.copy(alpha = 0.4f))
+        }
+    }
+}
+
+private val HoldDownCardStyle = MiuixStyle {
+    contentPadding(16.dp)
+    holdDown {
+        animate {
+            border(2.dp, colors.primary)
+            background(colors.surfaceContainerHigh)
+        }
+    }
+}
+
+private val CustomPartSwitchStyle = MiuixStyle {
+    border(1.dp, colors.outline)
+    checked {
+        borderColor(colors.primary)
+    }
+    part(SwitchDefaults.ThumbPart) {
+        size(18.dp)
+        cornerRadius(9.dp)
+    }
+}
+
+@Composable
+fun StylesPage(
+    padding: PaddingValues,
+) {
+    val navigator = LocalNavigator.current
+    val appState = LocalAppState.current
+    val isWideScreen = LocalIsWideScreen.current
+    val topAppBarScrollBehavior = MiuixScrollBehavior()
+
+    val backdrop = rememberBlurBackdrop()
+    val blurActive = backdrop != null
+    val barColor = if (blurActive) Color.Transparent else MiuixTheme.colorScheme.surface
+
+    val lazyListState = rememberLazyListState()
+    val contentUnderTopBar by remember(lazyListState) {
+        computedStateOf { lazyListState.canScrollBackward }
+    }
+
+    var selectedPreset by rememberSaveable { mutableIntStateOf(0) }
+    var buttonsEnabled by rememberSaveable { mutableStateOf(true) }
+    var cardHoldDown by rememberSaveable { mutableStateOf(false) }
+    var switchA by rememberSaveable { mutableStateOf(true) }
+    var switchB by rememberSaveable { mutableStateOf(false) }
+
+    val activeStyles = when (selectedPreset) {
+        1 -> OutlinedDesignStyles
+        2 -> SoftPillDesignStyles
+        else -> MiuixStyles()
+    }
+
+    Scaffold(
+        topBar = {
+            BlurredBar(backdrop, blurActive) {
+                AdaptiveTopAppBar(
+                    title = "Styles API (Experimental)",
+                    showTopAppBar = appState.showTopAppBar,
+                    isWideScreen = isWideScreen,
+                    scrollBehavior = topAppBarScrollBehavior,
+                    isContentScrolled = contentUnderTopBar,
+                    color = barColor,
+                    navigationIcon = {
+                        BackNavigationIcon(
+                            onClick = { navigator.pop() },
+                        )
+                    },
+                )
+            }
+        },
+        popupHost = {},
+    ) { innerPadding ->
+        ProvideMiuixStyles(activeStyles) {
+            LazyColumn(
+                state = lazyListState,
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .let { if (backdrop != null) it.layerBackdrop(backdrop) else it }
+                    .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection),
+                contentPadding = pageContentPadding(innerPadding, padding),
+            ) {
+                item(key = "preset") {
+                    SmallTitle(text = "Theme-Level Design System Preset")
+                    TabRow(
+                        tabs = PresetTabs,
+                        selectedTabIndex = selectedPreset,
+                        onTabSelected = { selectedPreset = it },
+                        modifier = Modifier.padding(horizontal = 12.dp),
+                    )
+                    Spacer(Modifier.height(12.dp))
+                }
+
+                item(key = "buttons") {
+                    SmallTitle(text = "Styled Buttons & Inherited ContentColor")
+                    Card(
+                        style = MiuixStyle { contentPadding(16.dp) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            TextButton(
+                                text = "Default",
+                                onClick = {},
+                                style = MiuixStyle,
+                                enabled = buttonsEnabled,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Button(
+                                onClick = {},
+                                style = StatefulPressButtonStyle,
+                                enabled = buttonsEnabled,
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Icon(
+                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Ok),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = "Stateful",
+                                    style = MiuixTheme.textStyles.button,
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(text = "Enable buttons")
+                            Switch(
+                                checked = buttonsEnabled,
+                                onCheckedChange = { buttonsEnabled = it },
+                                style = MiuixStyle,
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                }
+
+                item(key = "card") {
+                    SmallTitle(text = "Custom HoldDown State on Card")
+                    Card(
+                        style = HoldDownCardStyle,
+                        holdDownState = cardHoldDown,
+                        onClick = { cardHoldDown = !cardHoldDown },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp),
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = if (cardHoldDown) "HoldDown Active" else "Tap to Toggle HoldDown",
+                                style = MiuixTheme.textStyles.headline2,
+                            )
+                            Text(
+                                text = "Border and surface animate in draw phase via MiuixStyleProperties.HoldDownStateKey.",
+                                style = MiuixTheme.textStyles.body2,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                }
+
+                item(key = "switch") {
+                    SmallTitle(text = "Compound Sub-Part Styling (Switch)")
+                    Card(
+                        style = MiuixStyle { contentPadding(16.dp) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(text = "Theme-styled Switch")
+                            Switch(
+                                checked = switchA,
+                                onCheckedChange = { switchA = it },
+                                style = MiuixStyle,
+                            )
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(text = "Custom Track + ThumbPart")
+                            Switch(
+                                checked = switchB,
+                                onCheckedChange = { switchB = it },
+                                style = CustomPartSwitchStyle,
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                }
+            }
+        }
+    }
+}
