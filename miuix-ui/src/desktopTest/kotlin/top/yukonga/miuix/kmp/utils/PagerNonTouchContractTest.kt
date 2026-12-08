@@ -16,25 +16,71 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.ScrollWheel
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class PagerNonTouchContractTest {
+    @Test
+    fun accessibilityPagesInLtr() = assertAccessibilityPaging(LayoutDirection.Ltr, reverseLayout = false, leftPage = 0)
+
+    @Test
+    fun accessibilityPagesInRtl() = assertAccessibilityPaging(LayoutDirection.Rtl, reverseLayout = false, leftPage = 2)
+
+    @Test
+    fun accessibilityPagesInReversedLtr() = assertAccessibilityPaging(LayoutDirection.Ltr, reverseLayout = true, leftPage = 2)
+
+    @Test
+    fun accessibilityPagesInReversedRtl() = assertAccessibilityPaging(LayoutDirection.Rtl, reverseLayout = true, leftPage = 0)
+
+    private fun assertAccessibilityPaging(direction: LayoutDirection, reverseLayout: Boolean, leftPage: Int) = runComposeUiTest {
+        lateinit var pager: PagerState
+        setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                pager = rememberPagerState(initialPage = 1) { 3 }
+                val fling = PagerDefaults.flingBehavior(pager, snapAnimationSpec = PagerNavigationSpringSpec)
+                HorizontalPager(
+                    state = pager,
+                    modifier = Modifier.size(400.dp).testTag("pager").pagerGestureOverride(pager, fling),
+                    userScrollEnabled = false,
+                    reverseLayout = reverseLayout,
+                    flingBehavior = fling,
+                    pageNestedScrollConnection = PagerGestureNestedScrollConnection,
+                ) { Box(Modifier.fillMaxSize()) }
+            }
+        }
+
+        val node = onNodeWithTag("pager")
+        node.performSemanticsAction(SemanticsActions.PageLeft) { assertTrue(it()) }
+        runOnIdle { assertEquals(leftPage, pager.settledPage) }
+        node.performSemanticsAction(SemanticsActions.PageLeft) { assertFalse(it()) }
+        node.performSemanticsAction(SemanticsActions.PageRight) { assertTrue(it()) }
+        runOnIdle { assertEquals(1, pager.settledPage) }
+        node.performSemanticsAction(SemanticsActions.PageRight) { assertTrue(it()) }
+        runOnIdle { assertEquals(2 - leftPage, pager.settledPage) }
+        node.performSemanticsAction(SemanticsActions.PageRight) { assertFalse(it()) }
+    }
+
     @Test
     fun equalPriorityCancellationReleasesVerticalWheelAndAllowsAnotherPageScroll() = assertWheelOwnershipReleased(MutatePriority.UserInput)
 

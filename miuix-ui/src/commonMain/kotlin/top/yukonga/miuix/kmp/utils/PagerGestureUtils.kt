@@ -32,6 +32,7 @@ import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.DelegatingNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.PointerInputModifierNode
+import androidx.compose.ui.node.SemanticsModifierNode
 import androidx.compose.ui.node.TraversableNode.Companion.TraverseDescendantsAction
 import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.node.requireDensity
@@ -40,6 +41,9 @@ import androidx.compose.ui.node.traverseDescendants
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
+import androidx.compose.ui.semantics.pageLeft
+import androidx.compose.ui.semantics.pageRight
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Velocity
@@ -147,9 +151,9 @@ object PagerGestureNestedScrollConnection : NestedScrollConnection {
  * }
  * ```
  *
- * With `userScrollEnabled = false` the pager keeps no touch recognizer of its own. This modifier
- * then restores the input that is not touch: wheel, Shift+wheel and trackpad events, driven with
- * the pager's own [flingBehavior] so the snapping matches a native pager.
+ * With `userScrollEnabled = false`, this modifier handles touch, wheel, Shift+wheel and trackpad
+ * input and exposes left and right accessibility page actions. Wheel and trackpad input use the
+ * provided [flingBehavior].
  * Rebound takeover supports Miuix overscroll modifiers and [MiuixOverscrollFactory]; other
  * overscroll implementations use ordinary gesture arbitration after their fling completes.
  *
@@ -215,7 +219,8 @@ private class PagerPageGestureNode(
     private var onIntercepted: (() -> Unit)?,
 ) : DelegatingNode(),
     CompositionLocalConsumerModifierNode,
-    PointerInputModifierNode {
+    PointerInputModifierNode,
+    SemanticsModifierNode {
 
     private val motion = PagerPageMotion(pagerState, onIntercepted)
     private val childMotion = PagerChildMotionConnection()
@@ -246,14 +251,20 @@ private class PagerPageGestureNode(
         if (!isAttached) return
         motion.minimumVelocity = with(requireDensity()) { 400.dp.toPx() }
         motion.touchSlop = currentValueOf(LocalViewConfiguration).touchSlop
-        motion.directionSign = if (
-            (currentValueOf(LocalLayoutDirection) == LayoutDirection.Rtl) xor
-            pagerState.layoutInfo.reverseLayout
-        ) {
-            1f
-        } else {
-            -1f
-        }
+        motion.directionSign = pageDirectionSign()
+    }
+
+    private fun pageDirectionSign(): Float = if (
+        (currentValueOf(LocalLayoutDirection) == LayoutDirection.Rtl) xor pagerState.layoutInfo.reverseLayout
+    ) {
+        1f
+    } else {
+        -1f
+    }
+
+    override fun SemanticsPropertyReceiver.applySemantics() {
+        pageLeft { motion.navigateBy(pageDirectionSign().toInt()) }
+        pageRight { motion.navigateBy(-pageDirectionSign().toInt()) }
     }
 
     private fun childMotionAt(position: Offset): PagerChildMotion {
@@ -545,6 +556,16 @@ private class PagerPageMotion(
         takeoverJob = null
         dragJob?.cancel()
         dragJob = null
+    }
+
+    fun navigateBy(pages: Int): Boolean {
+        val scope = nodeScope ?: return false
+        val state = pagerState
+        val target = state.currentPage + pages
+        if (target !in 0 until state.pageCount) return false
+        cancel()
+        settleJob = scope.launch(start = CoroutineStart.UNDISPATCHED) { state.springAnimateToPage(target) }
+        return true
     }
 
     fun detach() {
