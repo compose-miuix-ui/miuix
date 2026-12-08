@@ -30,7 +30,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.interfaces.ExperimentalStyleApi
 import top.yukonga.miuix.kmp.style.LocalMiuixStyledContentScope
 import top.yukonga.miuix.kmp.style.MiuixStyleProperties
 import top.yukonga.miuix.kmp.theme.LocalContentColor
@@ -136,7 +135,7 @@ fun Icon(
     val styledScope = LocalMiuixStyledContentScope.current
     val localContentColor = LocalContentColor.current
     if (styledScope != null && tint.isSpecified && tint == localContentColor && localContentColor == styledScope.baselineContentColor) {
-        @OptIn(ExperimentalStyleApi::class, ExperimentalFoundationStyleApi::class)
+        @OptIn(ExperimentalFoundationStyleApi::class)
         val tintProducer = remember(styledScope, localContentColor) {
             ColorProducer {
                 styledScope.resolver.resolve { MiuixStyleProperties.ContentColor.value }

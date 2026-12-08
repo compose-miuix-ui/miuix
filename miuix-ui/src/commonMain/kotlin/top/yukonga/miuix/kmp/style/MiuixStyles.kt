@@ -7,33 +7,31 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
-import top.yukonga.miuix.kmp.interfaces.ExperimentalStyleApi
 
 /**
  * Theme-level component style overrides applied on top of each component's built-in default style
  * and beneath call-site `style` parameters.
  *
  * All slots default to [MiuixStyle] (no-op), so existing themes retain standard Miuix styling
- * until explicitly customized via [ProvideMiuixStyles] or [LocalMiuixStyles].
+ * until explicitly customized via `MiuixTheme(styles = ...)` or [ProvideMiuixStyles].
  */
-@ExperimentalStyleApi
 @Immutable
 data class MiuixStyles(
     val button: MiuixStyle = MiuixStyle,
     val card: MiuixStyle = MiuixStyle,
     val switch: MiuixStyle = MiuixStyle,
+    val checkbox: MiuixStyle = MiuixStyle,
+    val radioButton: MiuixStyle = MiuixStyle,
 )
 
 /**
  * CompositionLocal supplying theme-level [MiuixStyles] overrides to styleable Miuix components.
  */
-@ExperimentalStyleApi
 val LocalMiuixStyles = staticCompositionLocalOf { MiuixStyles() }
 
 /**
- * Provides theme-level [MiuixStyles] to [content] without altering the stable [MiuixTheme] API.
+ * Provides theme-level [MiuixStyles] to [content] for subtree-scoped design system overrides.
  */
-@ExperimentalStyleApi
 @Composable
 fun ProvideMiuixStyles(
     styles: MiuixStyles,

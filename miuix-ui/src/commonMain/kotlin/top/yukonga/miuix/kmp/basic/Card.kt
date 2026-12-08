@@ -1,6 +1,8 @@
 // Copyright 2025, compose-miuix-ui contributors
 // SPDX-License-Identifier: Apache-2.0
 
+@file:Suppress("ktlint:compose:param-order-check")
+
 package top.yukonga.miuix.kmp.basic
 
 import androidx.compose.foundation.LocalIndication
@@ -10,13 +12,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
 import androidx.compose.foundation.style.rememberUpdatedStyleState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -26,9 +26,7 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.interfaces.ExperimentalStyleApi
 import top.yukonga.miuix.kmp.interfaces.HoldDownObserver
-import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.style.MiuixStyleProperties
 import top.yukonga.miuix.kmp.style.ProvideMiuixStyleContent
@@ -42,134 +40,18 @@ import top.yukonga.miuix.kmp.utils.SinkFeedback
 import top.yukonga.miuix.kmp.utils.TiltFeedback
 import top.yukonga.miuix.kmp.utils.pressable
 
-/**
- * A [Card] component with Miuix style.
- * Card contain content and actions that relate information about a subject.
- *
- * This [Card] does not handle input events
- *
- * @param modifier The modifier to be applied to the [Card].
- * @param cornerRadius The corner radius of the [Card].
- * @param insideMargin The margin inside the [Card].
- * @param colors [CardColors] that will be used to resolve the color(s) used for the [Card].
- * @param content The [Composable] content of the [Card].
- */
-@Composable
-@NonRestartableComposable
-fun Card(
-    modifier: Modifier = Modifier,
-    cornerRadius: Dp = CardDefaults.CornerRadius,
-    insideMargin: PaddingValues = CardDefaults.InsideMargin,
-    colors: CardColors = CardDefaults.defaultColors(),
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    BasicCard(
-        modifier = modifier,
-        cornerRadius = cornerRadius,
-        colors = colors,
-    ) {
-        Column(
-            modifier = Modifier.padding(insideMargin),
-            content = content,
-        )
-    }
-}
+private const val CARD_DEPRECATION_MESSAGE =
+    "Use the style-based Card(modifier, style, ...) overload instead. " +
+        "This compatibility overload will be removed in a future release."
 
 /**
  * A [Card] component with Miuix style.
- * Card contain contain content and actions that relate information about a subject.
  *
- * This [Card] handles input events
- *
- * @param modifier The modifier to be applied to the [Card].
- * @param cornerRadius The corner radius of the [Card].
- * @param insideMargin The margin inside the [Card].
- * @param colors [CardColors] that will be used to resolve the color(s) used for the [Card].
- * @param pressFeedbackType The press feedback type of the [Card].
- * @param showIndication Whether to show indication of the [Card].
- * @param holdDownState Whether the [Card] is in a hold-down state.
- * @param onClick The callback to be invoked when the [Card] is clicked.
- * @param onLongPress The callback to be invoked when the [Card] is long pressed.
- * @param content The [Composable] content of the [Card].
- */
-@Composable
-fun Card(
-    modifier: Modifier = Modifier,
-    cornerRadius: Dp = CardDefaults.CornerRadius,
-    insideMargin: PaddingValues = CardDefaults.InsideMargin,
-    colors: CardColors = CardDefaults.defaultColors(),
-    pressFeedbackType: PressFeedbackType = PressFeedbackType.None,
-    showIndication: Boolean = false,
-    holdDownState: Boolean = false,
-    onClick: (() -> Unit)? = null,
-    onLongPress: (() -> Unit)? = null,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    val hasOnClick = onClick != null
-    val hasLongPress = onLongPress != null
-    val isClickable = hasOnClick || hasLongPress
-    val needsInteractionSource = isClickable || pressFeedbackType != PressFeedbackType.None || holdDownState
-    val interactionSource = if (needsInteractionSource) remember { MutableInteractionSource() } else null
-    val currentOnClick by rememberUpdatedState(onClick)
-    val currentOnLongPress by rememberUpdatedState(onLongPress)
-
-    if (interactionSource != null) {
-        HoldDownObserver(holdDownState, interactionSource)
-    }
-    val pressFeedback = remember(pressFeedbackType) {
-        when (pressFeedbackType) {
-            PressFeedbackType.None -> null
-            PressFeedbackType.Sink -> SinkFeedback()
-            PressFeedbackType.Tilt -> TiltFeedback()
-        }
-    }
-
-    val usedInteractionSource = if (pressFeedback != null) interactionSource else null
-    val indicationToUse = if (showIndication) LocalIndication.current else null
-
-    val clickableModifier = remember(isClickable, hasLongPress, interactionSource, indicationToUse) {
-        if (isClickable && interactionSource != null) {
-            Modifier.combinedClickable(
-                interactionSource = interactionSource,
-                indication = indicationToUse,
-                onClick = { currentOnClick?.invoke() },
-                onLongClick = if (hasLongPress) {
-                    { currentOnLongPress?.invoke() }
-                } else {
-                    null
-                },
-            )
-        } else {
-            Modifier
-        }
-    }
-
-    BasicCard(
-        modifier = modifier.pressable(
-            interactionSource = usedInteractionSource,
-            indication = pressFeedback,
-            delay = null,
-        ),
-        cornerRadius = cornerRadius,
-        colors = colors,
-    ) {
-        Column(
-            modifier = Modifier
-                .then(clickableModifier)
-                .padding(insideMargin),
-            content = content,
-        )
-    }
-}
-
-/**
- * A style-driven [Card] component resolved via Compose's Styles engine.
- *
- * Styles are merged from [CardDefaults.DefaultStyle] -> [MiuixTheme.styles].card -> [style],
+ * Styles are merged from [CardDefaults.DefaultStyle] -> `MiuixTheme.styles.card` -> [style],
  * and expose Miuix's custom `holdDown` state in addition to `pressed`, `hovered`, and `focused`.
  *
- * @param style The [MiuixStyle] overrides applied on top of default and theme card styles.
  * @param modifier The modifier to be applied to the [Card].
+ * @param style The [MiuixStyle] overrides applied on top of default and theme card styles.
  * @param pressFeedbackType The press feedback type of the [Card].
  * @param showIndication Whether to show indication of the [Card].
  * @param holdDownState Whether the [Card] is in a hold-down state.
@@ -178,11 +60,10 @@ fun Card(
  * @param content The [Composable] content of the [Card].
  */
 @OptIn(ExperimentalFoundationStyleApi::class)
-@ExperimentalStyleApi
 @Composable
 fun Card(
-    style: MiuixStyle,
     modifier: Modifier = Modifier,
+    style: MiuixStyle = MiuixStyle,
     pressFeedbackType: PressFeedbackType = PressFeedbackType.None,
     showIndication: Boolean = false,
     holdDownState: Boolean = false,
@@ -263,35 +144,101 @@ fun Card(
     }
 }
 
-/**
- * A [BasicCard] component.
- *
- * @param modifier The modifier to be applied to the [BasicCard].
- * @param colors [CardColors] that will be used to resolve the color(s) used for the [BasicCard].
- * @param cornerRadius The corner radius of the [BasicCard].
- * @param content The [Composable] content of the [BasicCard].
- */
+@Suppress("DEPRECATION")
+@Deprecated(message = CARD_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
 @Composable
-private fun BasicCard(
+fun Card(
     modifier: Modifier = Modifier,
-    colors: CardColors = CardDefaults.defaultColors(),
     cornerRadius: Dp = CardDefaults.CornerRadius,
-    content: @Composable () -> Unit,
+    insideMargin: PaddingValues = CardDefaults.InsideMargin,
+    colors: CardColors,
+    pressFeedbackType: PressFeedbackType = PressFeedbackType.None,
+    showIndication: Boolean = false,
+    holdDownState: Boolean = false,
+    onClick: (() -> Unit)? = null,
+    onLongPress: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
-    CompositionLocalProvider(
-        LocalContentColor provides colors.contentColor,
-    ) {
-        Box(
-            modifier = modifier
-                .semantics(mergeDescendants = false) {
-                    isTraversalGroup = true
-                }
-                .squircleSurface(color = colors.color, cornerRadius = cornerRadius),
-            propagateMinConstraints = true,
-        ) {
-            content()
+    val legacyStyle = remember(cornerRadius, insideMargin, colors) {
+        MiuixStyle {
+            background(colors.color)
+            contentColor(colors.contentColor)
+            cornerRadius(cornerRadius)
+            contentPadding(insideMargin)
         }
     }
+    CompositionLocalProvider(LocalContentColor provides colors.contentColor) {
+        Card(
+            modifier = modifier,
+            style = legacyStyle,
+            pressFeedbackType = pressFeedbackType,
+            showIndication = showIndication,
+            holdDownState = holdDownState,
+            onClick = onClick,
+            onLongPress = onLongPress,
+            content = content,
+        )
+    }
+}
+
+@Deprecated(message = CARD_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun Card(
+    modifier: Modifier = Modifier,
+    cornerRadius: Dp,
+    insideMargin: PaddingValues = CardDefaults.InsideMargin,
+    pressFeedbackType: PressFeedbackType = PressFeedbackType.None,
+    showIndication: Boolean = false,
+    holdDownState: Boolean = false,
+    onClick: (() -> Unit)? = null,
+    onLongPress: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val legacyStyle = remember(cornerRadius, insideMargin) {
+        MiuixStyle {
+            cornerRadius(cornerRadius)
+            contentPadding(insideMargin)
+        }
+    }
+    Card(
+        modifier = modifier,
+        style = legacyStyle,
+        pressFeedbackType = pressFeedbackType,
+        showIndication = showIndication,
+        holdDownState = holdDownState,
+        onClick = onClick,
+        onLongPress = onLongPress,
+        content = content,
+    )
+}
+
+@Deprecated(message = CARD_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun Card(
+    modifier: Modifier = Modifier,
+    insideMargin: PaddingValues,
+    pressFeedbackType: PressFeedbackType = PressFeedbackType.None,
+    showIndication: Boolean = false,
+    holdDownState: Boolean = false,
+    onClick: (() -> Unit)? = null,
+    onLongPress: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val legacyStyle = remember(insideMargin) {
+        MiuixStyle {
+            contentPadding(insideMargin)
+        }
+    }
+    Card(
+        modifier = modifier,
+        style = legacyStyle,
+        pressFeedbackType = pressFeedbackType,
+        showIndication = showIndication,
+        holdDownState = holdDownState,
+        onClick = onClick,
+        onLongPress = onLongPress,
+        content = content,
+    )
 }
 
 object CardDefaults {
@@ -309,7 +256,6 @@ object CardDefaults {
     /**
      * The default [MiuixStyle] matching standard Miuix cards.
      */
-    @ExperimentalStyleApi
     val DefaultStyle: MiuixStyle = MiuixStyle {
         background(colors.surfaceContainer)
         contentColor(colors.onSurfaceContainer)
@@ -318,8 +264,14 @@ object CardDefaults {
     }
 
     /**
-     * The default colors width of the [Card].
+     * The default colors of the [Card].
      */
+    @Suppress("DEPRECATION")
+    @Deprecated(
+        message = "Use CardDefaults.DefaultStyle with Card(style = ...) instead.",
+        replaceWith = ReplaceWith("CardDefaults.DefaultStyle"),
+        level = DeprecationLevel.WARNING,
+    )
     @Composable
     fun defaultColors(
         color: Color = MiuixTheme.colorScheme.surfaceContainer,
@@ -332,6 +284,10 @@ object CardDefaults {
     }
 }
 
+@Deprecated(
+    message = "Use MiuixStyle with Card(style = ...) instead.",
+    level = DeprecationLevel.WARNING,
+)
 @Immutable
 data class CardColors(
     val color: Color,
