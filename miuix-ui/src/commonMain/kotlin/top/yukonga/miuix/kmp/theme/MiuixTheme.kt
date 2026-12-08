@@ -9,6 +9,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
+import top.yukonga.miuix.kmp.interfaces.ExperimentalStyleApi
+import top.yukonga.miuix.kmp.style.LocalMiuixStyles
+import top.yukonga.miuix.kmp.style.MiuixStyles
 import top.yukonga.miuix.kmp.utils.MiuixOverscrollFactory
 import top.yukonga.miuix.kmp.utils.rememberMiuixIndication
 
@@ -94,4 +97,9 @@ object MiuixTheme {
 
             else -> false
         }
+
+    @ExperimentalStyleApi
+    val styles: MiuixStyles
+        @Composable @ReadOnlyComposable
+        get() = LocalMiuixStyles.current
 }

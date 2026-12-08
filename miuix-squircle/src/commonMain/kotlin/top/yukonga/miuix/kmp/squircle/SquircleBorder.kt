@@ -9,17 +9,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 
 /**
  * Squircle stroke around this layout, inset by half the stroke width so it lines up with a
@@ -79,6 +84,53 @@ fun Modifier.squircleBorder(
     cornerRadius = sanitizePositiveDp(cornerRadius),
     extension = sanitizeExtension(extension),
     squircleEnabled = isSquircleEnabled(),
+)
+
+private val DefaultBorderExtensionProvider: () -> Float = { SquircleDefaults.Extension }
+
+/**
+ * Fully deferred-read variant of [squircleBorder] supporting dynamic corner radii and optional
+ * [Brush] strokes, sampled entirely in the draw phase without recomposition.
+ */
+fun Modifier.squircleBorder(
+    width: () -> Dp,
+    color: () -> Color,
+    cornerRadius: () -> Dp,
+    extension: () -> Float = DefaultBorderExtensionProvider,
+    brush: (() -> Brush?)? = null,
+): Modifier = squircleBorder(
+    width = width,
+    color = color,
+    topStart = cornerRadius,
+    topEnd = cornerRadius,
+    bottomEnd = cornerRadius,
+    bottomStart = cornerRadius,
+    extension = extension,
+    brush = brush,
+)
+
+/**
+ * Per-corner fully deferred-read variant of [squircleBorder]. Corner ordering matches
+ * [RoundedCornerShape] and respects `LocalLayoutDirection`.
+ */
+fun Modifier.squircleBorder(
+    width: () -> Dp,
+    color: () -> Color,
+    topStart: () -> Dp,
+    topEnd: () -> Dp,
+    bottomEnd: () -> Dp,
+    bottomStart: () -> Dp,
+    extension: () -> Float = DefaultBorderExtensionProvider,
+    brush: (() -> Brush?)? = null,
+): Modifier = this then DynamicSquircleBorderElement(
+    width = width,
+    color = color,
+    brush = brush,
+    topStart = topStart,
+    topEnd = topEnd,
+    bottomEnd = bottomEnd,
+    bottomStart = bottomStart,
+    extension = extension,
 )
 
 private data class SquircleBorderElement(
@@ -235,12 +287,124 @@ private class DeferredSquircleBorderNode(
     }
 }
 
+private data class DynamicSquircleBorderElement(
+    val width: () -> Dp,
+    val color: () -> Color,
+    val brush: (() -> Brush?)?,
+    val topStart: () -> Dp,
+    val topEnd: () -> Dp,
+    val bottomEnd: () -> Dp,
+    val bottomStart: () -> Dp,
+    val extension: () -> Float,
+) : ModifierNodeElement<DynamicSquircleBorderNode>() {
+    override fun create(): DynamicSquircleBorderNode = DynamicSquircleBorderNode(
+        width = width,
+        color = color,
+        brush = brush,
+        topStart = topStart,
+        topEnd = topEnd,
+        bottomEnd = bottomEnd,
+        bottomStart = bottomStart,
+        extension = extension,
+    )
+
+    override fun update(node: DynamicSquircleBorderNode) {
+        node.updateParams(width, color, brush, topStart, topEnd, bottomEnd, bottomStart, extension)
+    }
+
+    override fun InspectorInfo.inspectableProperties() {
+        name = "squircleBorder"
+    }
+}
+
+private class DynamicSquircleBorderNode(
+    private var width: () -> Dp,
+    private var color: () -> Color,
+    private var brush: (() -> Brush?)?,
+    private var topStart: () -> Dp,
+    private var topEnd: () -> Dp,
+    private var bottomEnd: () -> Dp,
+    private var bottomStart: () -> Dp,
+    private var extension: () -> Float,
+) : Modifier.Node(),
+    CompositionLocalConsumerModifierNode,
+    DrawModifierNode {
+
+    private val strokeCache = SquircleStrokeCache()
+
+    fun updateParams(
+        width: () -> Dp,
+        color: () -> Color,
+        brush: (() -> Brush?)?,
+        topStart: () -> Dp,
+        topEnd: () -> Dp,
+        bottomEnd: () -> Dp,
+        bottomStart: () -> Dp,
+        extension: () -> Float,
+    ) {
+        if (this.width != width ||
+            this.color != color ||
+            this.brush != brush ||
+            this.topStart != topStart ||
+            this.topEnd != topEnd ||
+            this.bottomEnd != bottomEnd ||
+            this.bottomStart != bottomStart ||
+            this.extension != extension
+        ) {
+            this.width = width
+            this.color = color
+            this.brush = brush
+            this.topStart = topStart
+            this.topEnd = topEnd
+            this.bottomEnd = bottomEnd
+            this.bottomStart = bottomStart
+            this.extension = extension
+            invalidateDraw()
+        }
+    }
+
+    override fun ContentDrawScope.draw() {
+        val strokeBrush = brush?.invoke()
+        val strokeColor = if (strokeBrush == null) color() else Color.Unspecified
+        if (strokeBrush != null || (strokeColor.isSpecified && strokeColor.alpha > 0f)) {
+            val rawWidth = width()
+            if (rawWidth.value > 0f) {
+                val ts = sanitizePositiveDp(topStart()).toPx()
+                val te = sanitizePositiveDp(topEnd()).toPx()
+                val be = sanitizePositiveDp(bottomEnd()).toPx()
+                val bs = sanitizePositiveDp(bottomStart()).toPx()
+                val flip = layoutDirection == LayoutDirection.Rtl
+                strokeCache.drawStroke(
+                    scope = this,
+                    color = strokeColor,
+                    brush = strokeBrush,
+                    widthPx = rawWidth.toPx(),
+                    topLeftPx = if (flip) te else ts,
+                    topRightPx = if (flip) ts else te,
+                    bottomRightPx = if (flip) bs else be,
+                    bottomLeftPx = if (flip) be else bs,
+                    extension = sanitizeExtension(extension()),
+                    squircleEnabled = currentValueOf(LocalSquircleEnabled) && isRuntimeShaderSupported(),
+                )
+            }
+        }
+        drawContent()
+    }
+
+    override fun onDetach() {
+        strokeCache.clear()
+    }
+}
+
 private class SquircleStrokeCache {
     private var path: Path? = null
     private var cachedStroke: Stroke? = null
     private var lastSize: Size = Size.Unspecified
     private var lastWidthPx: Float = Float.NaN
-    private var lastCornerRadiusPx: Float = Float.NaN
+    private var lastTopLeftPx: Float = Float.NaN
+    private var lastTopRightPx: Float = Float.NaN
+    private var lastBottomRightPx: Float = Float.NaN
+    private var lastBottomLeftPx: Float = Float.NaN
     private var lastExtension: Float = Float.NaN
     private var lastSquircleEnabled: Boolean = true
 
@@ -249,6 +413,30 @@ private class SquircleStrokeCache {
         color: Color,
         widthPx: Float,
         cornerRadiusPx: Float,
+        extension: Float,
+        squircleEnabled: Boolean,
+    ) = drawStroke(
+        scope = scope,
+        color = color,
+        brush = null,
+        widthPx = widthPx,
+        topLeftPx = cornerRadiusPx,
+        topRightPx = cornerRadiusPx,
+        bottomRightPx = cornerRadiusPx,
+        bottomLeftPx = cornerRadiusPx,
+        extension = extension,
+        squircleEnabled = squircleEnabled,
+    )
+
+    fun drawStroke(
+        scope: ContentDrawScope,
+        color: Color,
+        brush: Brush?,
+        widthPx: Float,
+        topLeftPx: Float,
+        topRightPx: Float,
+        bottomRightPx: Float,
+        bottomLeftPx: Float,
         extension: Float,
         squircleEnabled: Boolean,
     ) {
@@ -265,7 +453,10 @@ private class SquircleStrokeCache {
             existingPath != null &&
             lastSize == size &&
             lastWidthPx == widthPx &&
-            lastCornerRadiusPx == cornerRadiusPx &&
+            lastTopLeftPx == topLeftPx &&
+            lastTopRightPx == topRightPx &&
+            lastBottomRightPx == bottomRightPx &&
+            lastBottomLeftPx == bottomLeftPx &&
             lastExtension == extension &&
             lastSquircleEnabled == squircleEnabled
         ) {
@@ -277,7 +468,10 @@ private class SquircleStrokeCache {
                 addSquircleRect(
                     width = innerW,
                     height = innerH,
-                    cornerRadius = (cornerRadiusPx - halfStroke).coerceAtLeast(0f),
+                    topLeft = if (topLeftPx > 0f) (topLeftPx - halfStroke).coerceAtLeast(0f) else 0f,
+                    topRight = if (topRightPx > 0f) (topRightPx - halfStroke).coerceAtLeast(0f) else 0f,
+                    bottomRight = if (bottomRightPx > 0f) (bottomRightPx - halfStroke).coerceAtLeast(0f) else 0f,
+                    bottomLeft = if (bottomLeftPx > 0f) (bottomLeftPx - halfStroke).coerceAtLeast(0f) else 0f,
                     extension = extension,
                     squircleEnabled = squircleEnabled,
                 )
@@ -287,12 +481,19 @@ private class SquircleStrokeCache {
             }
             lastSize = size
             lastWidthPx = widthPx
-            lastCornerRadiusPx = cornerRadiusPx
+            lastTopLeftPx = topLeftPx
+            lastTopRightPx = topRightPx
+            lastBottomRightPx = bottomRightPx
+            lastBottomLeftPx = bottomLeftPx
             lastExtension = extension
             lastSquircleEnabled = squircleEnabled
         }
         scope.translate(halfStroke, halfStroke) {
-            drawPath(path = targetPath, color = color, style = targetStroke)
+            if (brush != null) {
+                drawPath(path = targetPath, brush = brush, style = targetStroke)
+            } else {
+                drawPath(path = targetPath, color = color, style = targetStroke)
+            }
         }
     }
 
@@ -301,5 +502,9 @@ private class SquircleStrokeCache {
         cachedStroke = null
         lastSize = Size.Unspecified
         lastWidthPx = Float.NaN
+        lastTopLeftPx = Float.NaN
+        lastTopRightPx = Float.NaN
+        lastBottomRightPx = Float.NaN
+        lastBottomLeftPx = Float.NaN
     }
 }
