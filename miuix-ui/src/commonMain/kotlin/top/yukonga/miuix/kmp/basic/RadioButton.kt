@@ -1,8 +1,6 @@
 // Copyright 2025, compose-miuix-ui contributors
 // SPDX-License-Identifier: Apache-2.0
 
-@file:Suppress("ktlint:compose:param-order-check")
-
 package top.yukonga.miuix.kmp.basic
 
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -172,8 +170,11 @@ fun RadioButton(
                     miter = 10.0f,
                 )
 
+                var lastColor = Color.Unspecified
                 onDrawBehind {
-                    val color = resolver.resolve { MiuixStyleProperties.ContentColor.value }
+                    val color = resolver.resolve(lastColor) {
+                        MiuixStyleProperties.ContentColor.value
+                    }.also { lastColor = it }
                     drawTrimmedCheck(
                         color = color,
                         alpha = checkAlphaState.value,
@@ -187,37 +188,6 @@ fun RadioButton(
             .then(finalModifier)
             .then(styleModifiers.overlay),
     ) {}
-}
-
-@Suppress("DEPRECATION")
-@Deprecated(
-    message = "Use the style-based RadioButton(selected, onClick, modifier, enabled, style) overload instead. " +
-        "This compatibility overload will be removed in a future release.",
-    level = DeprecationLevel.WARNING,
-)
-@Composable
-fun RadioButton(
-    selected: Boolean,
-    onClick: (() -> Unit)?,
-    modifier: Modifier = Modifier,
-    colors: RadioButtonColors,
-    enabled: Boolean = true,
-) {
-    val legacyStyle = remember(colors) {
-        MiuixStyle {
-            contentColor(colors.color(enabled = true))
-            disabled {
-                contentColor(colors.color(enabled = false))
-            }
-        }
-    }
-    RadioButton(
-        selected = selected,
-        onClick = onClick,
-        modifier = modifier,
-        enabled = enabled,
-        style = legacyStyle,
-    )
 }
 
 private data class CheckCache(

@@ -13,6 +13,7 @@ import androidx.compose.foundation.style.Fill
 import androidx.compose.foundation.style.MutableStyleState
 import androidx.compose.foundation.style.StyleProperty
 import androidx.compose.foundation.style.StyleResolver
+import androidx.compose.foundation.style.StyleResolverScope
 import androidx.compose.foundation.style.StyleState
 import androidx.compose.foundation.style.appearance
 import androidx.compose.foundation.style.graphicsLayer
@@ -28,38 +29,54 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.drawscope.ContentDrawScope
-import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.takeOrElse
-import androidx.compose.ui.node.DrawModifierNode
-import androidx.compose.ui.node.ModifierNodeElement
-import androidx.compose.ui.node.invalidateDraw
-import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.takeOrElse
+import top.yukonga.miuix.kmp.squircle.SquircleDefaults
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 
+/**
+ * Wraps Foundation's [StyleResolver] with unified post-detach draw safety.
+ *
+ * Reads on a resolver that was never attached to `Modifier.styleResolver` still fail fast with
+ * [IllegalStateException] so wiring errors are never masked. Once a resolver has successfully
+ * resolved while attached, late draws after detach (e.g., disappearing `LazyColumn` items or
+ * exiting `NavDisplay` transitions) gracefully return the caller's cached fallback value.
+ */
+@Stable
+internal class MiuixStyleResolver(
+    val raw: StyleResolver,
+) {
+    private var hasResolved: Boolean = false
+
+    inline fun <T> resolve(fallback: T, block: StyleResolverScope.() -> T): T = try {
+        val value = raw.resolve(block)
+        hasResolved = true
+        value
+    } catch (e: IllegalStateException) {
+        if (hasResolved) fallback else throw e
+    }
+
+    override fun equals(other: Any?): Boolean = other is MiuixStyleResolver && raw == other.raw
+
+    override fun hashCode(): Int = raw.hashCode()
+}
+
 @Stable
 internal class MiuixStyledContentScope(
-    val resolver: StyleResolver,
+    val resolver: MiuixStyleResolver,
     val baselineContentColor: Color,
 ) {
     private var lastResolvedColor: Color = Color.Unspecified
-    private var hasResolved: Boolean = false
 
-    fun resolveContentColor(fallback: Color): Color = try {
-        val color = resolver.resolve { MiuixStyleProperties.ContentColor.value }
+    fun resolveContentColor(fallback: Color): Color {
+        val color = resolver.resolve(lastResolvedColor) { MiuixStyleProperties.ContentColor.value }
         lastResolvedColor = color
-        hasResolved = true
-        color.takeOrElse { fallback }
-    } catch (e: IllegalStateException) {
-        // Tolerate late draws after detach (e.g., disappearing LazyColumn items or exiting
-        // NavDisplay transitions), while failing loudly if the resolver was never bound.
-        if (hasResolved) lastResolvedColor.takeOrElse { fallback } else throw e
+        return color.takeOrElse { fallback }
     }
 
     override fun equals(other: Any?): Boolean = other is MiuixStyledContentScope &&
@@ -72,7 +89,7 @@ internal class MiuixStyledContentScope(
 internal val LocalMiuixStyledContentScope = compositionLocalOf<MiuixStyledContentScope?> { null }
 
 /**
- * Cached modifier segments bound to a single [StyleResolver], preserving [ModifierNodeElement]
+ * Cached modifier segments bound to a single [MiuixStyleResolver], preserving [Modifier] element
  * identity across unrelated parent recompositions so deferred layout/draw nodes avoid redundant
  * invalidations.
  */
@@ -84,19 +101,20 @@ internal class MiuixStyleModifierSet(
 )
 
 /**
- * Remembers a [StyleResolver] bound to [style] and [styleState].
+ * Remembers a [MiuixStyleResolver] bound to [style] and [styleState].
  */
 @Composable
 internal fun rememberMiuixStyleResolver(
     style: MiuixStyle,
     styleState: StyleState = remember { MutableStyleState(null) },
-): StyleResolver {
+): MiuixStyleResolver {
     val commonStyle = remember(style) { style.toInternalCommonStyle() }
-    return remember(commonStyle, styleState) { StyleResolver(commonStyle, styleState) }
+    val raw = remember(commonStyle, styleState) { StyleResolver(commonStyle, styleState) }
+    return remember(raw) { MiuixStyleResolver(raw) }
 }
 
 /**
- * Remembers a [StyleResolver] extracting only the [partKey] sub-part from [style], sharing
+ * Remembers a [MiuixStyleResolver] extracting only the [partKey] sub-part from [style], sharing
  * [styleState] with the parent component.
  */
 @Composable
@@ -104,23 +122,29 @@ internal fun rememberMiuixStylePartResolver(
     style: MiuixStyle,
     partKey: MiuixStylePartKey,
     styleState: StyleState = remember { MutableStyleState(null) },
-): StyleResolver {
+): MiuixStyleResolver {
     val commonStyle = remember(style, partKey) { style.toPartCommonStyle(partKey) }
-    return remember(commonStyle, styleState) { StyleResolver(commonStyle, styleState) }
+    val raw = remember(commonStyle, styleState) { StyleResolver(commonStyle, styleState) }
+    return remember(raw) { MiuixStyleResolver(raw) }
 }
 
 /**
- * Remembers cached [MiuixStyleModifierSet] segments for [resolver].
+ * Lightweight modifier binding [resolver] plus optional graphics-layer transforms for non-surface
+ * leaf sub-parts (such as `TextFieldDefaults.LabelPart`) without attaching surface, border,
+ * shadow, or padding nodes.
  */
 @Composable
-internal fun rememberMiuixStyleModifiers(resolver: StyleResolver): MiuixStyleModifierSet = remember(resolver) {
-    val externalPadding = MiuixStylePaddingValues(
-        resolver = resolver,
-        start = MiuixStyleProperties.ExternalPaddingStart,
-        top = MiuixStyleProperties.ExternalPaddingTop,
-        end = MiuixStyleProperties.ExternalPaddingEnd,
-        bottom = MiuixStyleProperties.ExternalPaddingBottom,
-    )
+internal fun rememberMiuixStyleNodeModifier(resolver: MiuixStyleResolver): Modifier = remember(resolver) {
+    Modifier
+        .styleResolver(resolver.raw)
+        .miuixGraphicsLayer(resolver)
+}
+
+/**
+ * Remembers cached [MiuixStyleModifierSet] segments for surface-bearing components.
+ */
+@Composable
+internal fun rememberMiuixStyleModifiers(resolver: MiuixStyleResolver): MiuixStyleModifierSet = remember(resolver) {
     val contentPaddingValues = MiuixStylePaddingValues(
         resolver = resolver,
         start = MiuixStyleProperties.ContentPaddingStart,
@@ -128,30 +152,24 @@ internal fun rememberMiuixStyleModifiers(resolver: StyleResolver): MiuixStyleMod
         end = MiuixStyleProperties.ContentPaddingEnd,
         bottom = MiuixStyleProperties.ContentPaddingBottom,
     )
+
+    var lastBgColor = Color.Transparent
+    var lastBgBrush: Brush? = null
+    var lastTopStart = 0.dp
+    var lastTopEnd = 0.dp
+    var lastBottomEnd = 0.dp
+    var lastBottomStart = 0.dp
+    var lastExtension = SquircleDefaults.Extension
+    var lastClip = false
+    var lastBorderWidth = 0.dp
+    var lastBorderColor = Color.Transparent
+    var lastBorderBrush: Brush? = null
+
     val outer = Modifier
-        .styleResolver(resolver)
-        .padding(externalPadding)
-        .graphicsLayer(
-            { resolver.resolve { anySet(MiuixStyleProperties.GraphicsLayerPropertySet) } },
-        ) {
-            resolver.resolve {
-                alpha = MiuixStyleProperties.Alpha.value
-                scaleX = MiuixStyleProperties.ScaleX.value
-                scaleY = MiuixStyleProperties.ScaleY.value
-                translationX = MiuixStyleProperties.TranslationX.value
-                translationY = MiuixStyleProperties.TranslationY.value
-                rotationX = MiuixStyleProperties.RotationX.value
-                rotationY = MiuixStyleProperties.RotationY.value
-                rotationZ = MiuixStyleProperties.RotationZ.value
-                val ox = MiuixStyleProperties.TransformOriginX.value
-                val oy = MiuixStyleProperties.TransformOriginY.value
-                if (ox != 0.5f || oy != 0.5f) {
-                    transformOrigin = TransformOrigin(ox, oy)
-                }
-            }
-        }
+        .styleResolver(resolver.raw)
+        .miuixGraphicsLayer(resolver)
         .placement {
-            resolver.resolve {
+            resolver.resolve(Unit) {
                 if (anySet(MiuixStyleProperties.PlacementPropertySet)) {
                     width = MiuixStyleProperties.Width.value
                     height = MiuixStyleProperties.Height.value
@@ -163,7 +181,7 @@ internal fun rememberMiuixStyleModifiers(resolver: StyleResolver): MiuixStyleMod
             }
         }
         .appearance {
-            resolver.resolve {
+            resolver.resolve(Unit) {
                 if (MiuixStyleProperties.DropShadow.isSet) {
                     dropShadow = MiuixStyleProperties.DropShadow.value
                     val ts = MiuixStyleProperties.CornerTopStart.value
@@ -182,28 +200,74 @@ internal fun rememberMiuixStyleModifiers(resolver: StyleResolver): MiuixStyleMod
             }
         }
         .squircleSurface(
-            color = { resolver.resolve { MiuixStyleProperties.Background.value.asColor() } },
-            topStart = { resolver.resolve { MiuixStyleProperties.CornerTopStart.value } },
-            topEnd = { resolver.resolve { MiuixStyleProperties.CornerTopEnd.value } },
-            bottomEnd = { resolver.resolve { MiuixStyleProperties.CornerBottomEnd.value } },
-            bottomStart = { resolver.resolve { MiuixStyleProperties.CornerBottomStart.value } },
-            extension = { resolver.resolve { MiuixStyleProperties.SquircleExtension.value } },
-            clip = { resolver.resolve { MiuixStyleProperties.Clip.value } },
-            brush = { resolver.resolve { MiuixStyleProperties.Background.value.brushOrNull() } },
+            color = {
+                resolver.resolve(lastBgColor) { MiuixStyleProperties.Background.value.asColor() }
+                    .also { lastBgColor = it }
+            },
+            topStart = {
+                resolver.resolve(lastTopStart) { MiuixStyleProperties.CornerTopStart.value }
+                    .also { lastTopStart = it }
+            },
+            topEnd = {
+                resolver.resolve(lastTopEnd) { MiuixStyleProperties.CornerTopEnd.value }
+                    .also { lastTopEnd = it }
+            },
+            bottomEnd = {
+                resolver.resolve(lastBottomEnd) { MiuixStyleProperties.CornerBottomEnd.value }
+                    .also { lastBottomEnd = it }
+            },
+            bottomStart = {
+                resolver.resolve(lastBottomStart) { MiuixStyleProperties.CornerBottomStart.value }
+                    .also { lastBottomStart = it }
+            },
+            extension = {
+                resolver.resolve(lastExtension) { MiuixStyleProperties.SquircleExtension.value }
+                    .also { lastExtension = it }
+            },
+            clip = {
+                resolver.resolve(lastClip) { MiuixStyleProperties.Clip.value }
+                    .also { lastClip = it }
+            },
+            brush = {
+                resolver.resolve(lastBgBrush) { MiuixStyleProperties.Background.value.brushOrNull() }
+                    .also { lastBgBrush = it }
+            },
         )
 
-    val overlay = Modifier
-        .squircleBorder(
-            width = { resolver.resolve { MiuixStyleProperties.BorderWidth.value } },
-            color = { resolver.resolve { MiuixStyleProperties.BorderFill.value.asColor() } },
-            topStart = { resolver.resolve { MiuixStyleProperties.CornerTopStart.value } },
-            topEnd = { resolver.resolve { MiuixStyleProperties.CornerTopEnd.value } },
-            bottomEnd = { resolver.resolve { MiuixStyleProperties.CornerBottomEnd.value } },
-            bottomStart = { resolver.resolve { MiuixStyleProperties.CornerBottomStart.value } },
-            extension = { resolver.resolve { MiuixStyleProperties.SquircleExtension.value } },
-            brush = { resolver.resolve { MiuixStyleProperties.BorderFill.value.brushOrNull() } },
-        )
-        .then(StyleForegroundElement(resolver))
+    val overlay = Modifier.squircleBorder(
+        width = {
+            resolver.resolve(lastBorderWidth) { MiuixStyleProperties.BorderWidth.value }
+                .also { lastBorderWidth = it }
+        },
+        color = {
+            resolver.resolve(lastBorderColor) { MiuixStyleProperties.BorderFill.value.asColor() }
+                .also { lastBorderColor = it }
+        },
+        topStart = {
+            resolver.resolve(lastTopStart) { MiuixStyleProperties.CornerTopStart.value }
+                .also { lastTopStart = it }
+        },
+        topEnd = {
+            resolver.resolve(lastTopEnd) { MiuixStyleProperties.CornerTopEnd.value }
+                .also { lastTopEnd = it }
+        },
+        bottomEnd = {
+            resolver.resolve(lastBottomEnd) { MiuixStyleProperties.CornerBottomEnd.value }
+                .also { lastBottomEnd = it }
+        },
+        bottomStart = {
+            resolver.resolve(lastBottomStart) { MiuixStyleProperties.CornerBottomStart.value }
+                .also { lastBottomStart = it }
+        },
+        extension = {
+            resolver.resolve(lastExtension) { MiuixStyleProperties.SquircleExtension.value }
+                .also { lastExtension = it }
+        },
+        brush = {
+            resolver.resolve(lastBorderBrush) { MiuixStyleProperties.BorderFill.value.brushOrNull() }
+                .also { lastBorderBrush = it }
+        },
+    )
 
     MiuixStyleModifierSet(
         outer = outer,
@@ -219,7 +283,7 @@ internal fun rememberMiuixStyleModifiers(resolver: StyleResolver): MiuixStyleMod
  */
 @Composable
 internal fun ProvideMiuixStyleContent(
-    resolver: StyleResolver,
+    resolver: MiuixStyleResolver,
     content: @Composable () -> Unit,
 ) {
     val baseline = LocalContentColor.current
@@ -230,70 +294,74 @@ internal fun ProvideMiuixStyleContent(
     )
 }
 
-private data class MiuixStylePaddingValues(
-    private val resolver: StyleResolver,
+private fun Modifier.miuixGraphicsLayer(resolver: MiuixStyleResolver): Modifier {
+    var lastNeeded = false
+    return graphicsLayer(
+        {
+            resolver.resolve(lastNeeded) { anySet(MiuixStyleProperties.GraphicsLayerPropertySet) }
+                .also { lastNeeded = it }
+        },
+    ) {
+        resolver.resolve(Unit) {
+            alpha = MiuixStyleProperties.Alpha.value
+            scaleX = MiuixStyleProperties.ScaleX.value
+            scaleY = MiuixStyleProperties.ScaleY.value
+            translationX = MiuixStyleProperties.TranslationX.value
+            translationY = MiuixStyleProperties.TranslationY.value
+            rotationZ = MiuixStyleProperties.RotationZ.value
+            val ox = MiuixStyleProperties.TransformOriginX.value
+            val oy = MiuixStyleProperties.TransformOriginY.value
+            if (ox != 0.5f || oy != 0.5f) {
+                transformOrigin = TransformOrigin(ox, oy)
+            }
+        }
+    }
+}
+
+private class MiuixStylePaddingValues(
+    private val resolver: MiuixStyleResolver,
     private val start: StyleProperty<Dp>,
     private val top: StyleProperty<Dp>,
     private val end: StyleProperty<Dp>,
     private val bottom: StyleProperty<Dp>,
 ) : PaddingValues {
-    override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp = resolver.resolve {
+    private var lastLeft = 0.dp
+    private var lastTop = 0.dp
+    private var lastRight = 0.dp
+    private var lastBottom = 0.dp
+
+    override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp = resolver.resolve(lastLeft) {
         val property = if (layoutDirection == LayoutDirection.Rtl) end else start
         property.value.takeOrElse { 0.dp }
-    }
+    }.also { lastLeft = it }
 
-    override fun calculateTopPadding(): Dp = resolver.resolve {
+    override fun calculateTopPadding(): Dp = resolver.resolve(lastTop) {
         top.value.takeOrElse { 0.dp }
-    }
+    }.also { lastTop = it }
 
-    override fun calculateRightPadding(layoutDirection: LayoutDirection): Dp = resolver.resolve {
+    override fun calculateRightPadding(layoutDirection: LayoutDirection): Dp = resolver.resolve(lastRight) {
         val property = if (layoutDirection == LayoutDirection.Rtl) start else end
         property.value.takeOrElse { 0.dp }
-    }
+    }.also { lastRight = it }
 
-    override fun calculateBottomPadding(): Dp = resolver.resolve {
+    override fun calculateBottomPadding(): Dp = resolver.resolve(lastBottom) {
         bottom.value.takeOrElse { 0.dp }
-    }
-}
+    }.also { lastBottom = it }
 
-private data class StyleForegroundElement(
-    val resolver: StyleResolver,
-) : ModifierNodeElement<StyleForegroundNode>() {
-    override fun create(): StyleForegroundNode = StyleForegroundNode(resolver)
+    override fun equals(other: Any?): Boolean = other is MiuixStylePaddingValues &&
+        resolver == other.resolver &&
+        start == other.start &&
+        top == other.top &&
+        end == other.end &&
+        bottom == other.bottom
 
-    override fun update(node: StyleForegroundNode) {
-        node.updateResolver(resolver)
-    }
-
-    override fun InspectorInfo.inspectableProperties() {
-        name = "miuixStyleForeground"
-    }
-}
-
-private class StyleForegroundNode(
-    private var resolver: StyleResolver,
-) : Modifier.Node(),
-    DrawModifierNode {
-
-    fun updateResolver(resolver: StyleResolver) {
-        if (this.resolver != resolver) {
-            this.resolver = resolver
-            invalidateDraw()
-        }
-    }
-
-    override fun ContentDrawScope.draw() {
-        drawContent()
-        val fill = resolver.resolve { MiuixStyleProperties.Foreground.value }
-        val brush = fill.brushOrNull()
-        if (brush != null) {
-            drawRect(brush = brush)
-        } else {
-            val color = fill.asColor()
-            if (color.isSpecified && color.alpha > 0f) {
-                drawRect(color = color)
-            }
-        }
+    override fun hashCode(): Int {
+        var result = resolver.hashCode()
+        result = 31 * result + start.hashCode()
+        result = 31 * result + top.hashCode()
+        result = 31 * result + end.hashCode()
+        result = 31 * result + bottom.hashCode()
+        return result
     }
 }
 

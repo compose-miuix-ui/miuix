@@ -1,8 +1,6 @@
 // Copyright 2025, compose-miuix-ui contributors
 // SPDX-License-Identifier: Apache-2.0
 
-@file:Suppress("ktlint:compose:param-order-check")
-
 package top.yukonga.miuix.kmp.basic
 
 import androidx.compose.animation.core.Animatable
@@ -25,7 +23,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
 import androidx.compose.foundation.style.MutableStyleState
-import androidx.compose.foundation.style.StyleResolver
 import androidx.compose.foundation.style.rememberUpdatedStyleState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -73,15 +70,7 @@ import top.yukonga.miuix.kmp.style.then
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollHorizontal
 
-private const val TAB_ROW_DEPRECATION_MESSAGE =
-    "Use the style-based TabRow(tabs, selectedTabIndex, onTabSelected, modifier, style, ...) overload instead. " +
-        "This compatibility overload will be removed in a future release."
-
-private const val TAB_ROW_CONTOUR_DEPRECATION_MESSAGE =
-    "Use the style-based TabRowWithContour(tabs, selectedTabIndex, onTabSelected, modifier, style, ...) overload instead. " +
-        "This compatibility overload will be removed in a future release."
-
-private val ContourPadding = 5.dp
+internal val ContourPadding = 5.dp
 
 /**
  * A [TabRow] with Miuix style.
@@ -213,150 +202,13 @@ fun TabRow(
     }
 }
 
-@Suppress("DEPRECATION")
-@Deprecated(message = TAB_ROW_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
-@Composable
-fun TabRow(
-    tabs: List<String>,
-    selectedTabIndex: Int,
-    onTabSelected: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-    colors: TabRowColors,
-    minWidth: Dp = TabRowDefaults.TabRowMinWidth,
-    maxWidth: Dp = TabRowDefaults.TabRowMaxWidth,
-    height: Dp = TabRowDefaults.TabRowHeight,
-    cornerRadius: Dp = TabRowDefaults.TabRowCornerRadius,
-    itemSpacing: Dp = 9.dp,
-    contentAlignment: Alignment = Alignment.Center,
-    listState: LazyListState? = null,
-    interactionSource: MutableInteractionSource? = null,
-    indication: Indication? = null,
-) {
-    val legacyStyle = remember(colors, height, cornerRadius) {
-        MiuixStyle {
-            height(height)
-            background(colors.backgroundColor(false))
-            part(TabRowDefaults.IndicatorPart) {
-                background(colors.backgroundColor(true))
-                cornerRadius(cornerRadius)
-            }
-            part(TabRowDefaults.TabPart) {
-                cornerRadius(cornerRadius)
-                contentColor(colors.contentColor(false))
-                selected {
-                    contentColor(colors.contentColor(true))
-                }
-            }
-        }
-    }
-    TabRow(
-        tabs = tabs,
-        selectedTabIndex = selectedTabIndex,
-        onTabSelected = onTabSelected,
-        modifier = modifier,
-        style = legacyStyle,
-        minWidth = minWidth,
-        maxWidth = maxWidth,
-        itemSpacing = itemSpacing,
-        contentAlignment = contentAlignment,
-        listState = listState,
-        interactionSource = interactionSource,
-        indication = indication,
-    )
-}
-
-@Deprecated(message = TAB_ROW_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
-@Composable
-fun TabRow(
-    tabs: List<String>,
-    selectedTabIndex: Int,
-    onTabSelected: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-    minWidth: Dp = TabRowDefaults.TabRowMinWidth,
-    maxWidth: Dp = TabRowDefaults.TabRowMaxWidth,
-    height: Dp,
-    cornerRadius: Dp = TabRowDefaults.TabRowCornerRadius,
-    itemSpacing: Dp = 9.dp,
-    contentAlignment: Alignment = Alignment.Center,
-    listState: LazyListState? = null,
-    interactionSource: MutableInteractionSource? = null,
-    indication: Indication? = null,
-) {
-    val legacyStyle = remember(height, cornerRadius) {
-        MiuixStyle {
-            height(height)
-            part(TabRowDefaults.IndicatorPart) {
-                cornerRadius(cornerRadius)
-            }
-            part(TabRowDefaults.TabPart) {
-                cornerRadius(cornerRadius)
-            }
-        }
-    }
-    TabRow(
-        tabs = tabs,
-        selectedTabIndex = selectedTabIndex,
-        onTabSelected = onTabSelected,
-        modifier = modifier,
-        style = legacyStyle,
-        minWidth = minWidth,
-        maxWidth = maxWidth,
-        itemSpacing = itemSpacing,
-        contentAlignment = contentAlignment,
-        listState = listState,
-        interactionSource = interactionSource,
-        indication = indication,
-    )
-}
-
-@Deprecated(message = TAB_ROW_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
-@Composable
-fun TabRow(
-    tabs: List<String>,
-    selectedTabIndex: Int,
-    onTabSelected: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-    minWidth: Dp = TabRowDefaults.TabRowMinWidth,
-    maxWidth: Dp = TabRowDefaults.TabRowMaxWidth,
-    cornerRadius: Dp,
-    itemSpacing: Dp = 9.dp,
-    contentAlignment: Alignment = Alignment.Center,
-    listState: LazyListState? = null,
-    interactionSource: MutableInteractionSource? = null,
-    indication: Indication? = null,
-) {
-    val legacyStyle = remember(cornerRadius) {
-        MiuixStyle {
-            part(TabRowDefaults.IndicatorPart) {
-                cornerRadius(cornerRadius)
-            }
-            part(TabRowDefaults.TabPart) {
-                cornerRadius(cornerRadius)
-            }
-        }
-    }
-    TabRow(
-        tabs = tabs,
-        selectedTabIndex = selectedTabIndex,
-        onTabSelected = onTabSelected,
-        modifier = modifier,
-        style = legacyStyle,
-        minWidth = minWidth,
-        maxWidth = maxWidth,
-        itemSpacing = itemSpacing,
-        contentAlignment = contentAlignment,
-        listState = listState,
-        interactionSource = interactionSource,
-        indication = indication,
-    )
-}
-
 /**
  * A [TabRowWithContour] with Miuix style.
  *
- * Styles are merged from [TabRowDefaults.ContourDefaultStyle] -> `MiuixTheme.styles.tabRow` ->
- * [style]. The root scope styles the outer contour container, [TabRowDefaults.IndicatorPart] styles
- * the animated sliding indicator, and [TabRowDefaults.TabPart] styles each tab item.
+ * Styles are merged from [TabRowDefaults.ContourDefaultStyle] ->
+ * `MiuixTheme.styles.tabRowWithContour` -> [style]. The root scope styles the outer contour
+ * container, [TabRowDefaults.IndicatorPart] styles the animated sliding indicator, and
+ * [TabRowDefaults.TabPart] styles each tab item.
  *
  * @param tabs The text to be displayed in the [TabRowWithContour].
  * @param selectedTabIndex The selected tab index of the [TabRowWithContour].
@@ -423,7 +275,7 @@ fun TabRowWithContour(
         TabRowNestedScrollConnection(config.listState, reverseDirection)
     }
 
-    val themeStyle = MiuixTheme.styles.tabRow
+    val themeStyle = MiuixTheme.styles.tabRowWithContour
     val mergedStyle = remember(themeStyle, style) {
         TabRowDefaults.ContourDefaultStyle then themeStyle then style
     }
@@ -490,147 +342,6 @@ fun TabRowWithContour(
     }
 }
 
-@Suppress("DEPRECATION")
-@Deprecated(message = TAB_ROW_CONTOUR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
-@Composable
-fun TabRowWithContour(
-    tabs: List<String>,
-    selectedTabIndex: Int,
-    onTabSelected: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-    colors: TabRowColors,
-    minWidth: Dp = TabRowDefaults.TabRowWithContourMinWidth,
-    maxWidth: Dp = TabRowDefaults.TabRowWithContourMaxWidth,
-    height: Dp = TabRowDefaults.TabRowWithContourHeight,
-    cornerRadius: Dp = TabRowDefaults.TabRowWithContourCornerRadius,
-    itemSpacing: Dp = 5.dp,
-    contentAlignment: Alignment = Alignment.Center,
-    listState: LazyListState? = null,
-    interactionSource: MutableInteractionSource? = null,
-    indication: Indication? = null,
-) {
-    val legacyStyle = remember(colors, height, cornerRadius) {
-        MiuixStyle {
-            height(height)
-            background(colors.backgroundColor(false))
-            cornerRadius(cornerRadius + ContourPadding)
-            part(TabRowDefaults.IndicatorPart) {
-                background(colors.backgroundColor(true))
-                cornerRadius(cornerRadius)
-            }
-            part(TabRowDefaults.TabPart) {
-                cornerRadius(cornerRadius)
-                contentColor(colors.contentColor(false))
-                selected {
-                    contentColor(colors.contentColor(true))
-                }
-            }
-        }
-    }
-    TabRowWithContour(
-        tabs = tabs,
-        selectedTabIndex = selectedTabIndex,
-        onTabSelected = onTabSelected,
-        modifier = modifier,
-        style = legacyStyle,
-        minWidth = minWidth,
-        maxWidth = maxWidth,
-        itemSpacing = itemSpacing,
-        contentAlignment = contentAlignment,
-        listState = listState,
-        interactionSource = interactionSource,
-        indication = indication,
-    )
-}
-
-@Deprecated(message = TAB_ROW_CONTOUR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
-@Composable
-fun TabRowWithContour(
-    tabs: List<String>,
-    selectedTabIndex: Int,
-    onTabSelected: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-    minWidth: Dp = TabRowDefaults.TabRowWithContourMinWidth,
-    maxWidth: Dp = TabRowDefaults.TabRowWithContourMaxWidth,
-    height: Dp,
-    cornerRadius: Dp = TabRowDefaults.TabRowWithContourCornerRadius,
-    itemSpacing: Dp = 5.dp,
-    contentAlignment: Alignment = Alignment.Center,
-    listState: LazyListState? = null,
-    interactionSource: MutableInteractionSource? = null,
-    indication: Indication? = null,
-) {
-    val legacyStyle = remember(height, cornerRadius) {
-        MiuixStyle {
-            height(height)
-            cornerRadius(cornerRadius + ContourPadding)
-            part(TabRowDefaults.IndicatorPart) {
-                cornerRadius(cornerRadius)
-            }
-            part(TabRowDefaults.TabPart) {
-                cornerRadius(cornerRadius)
-            }
-        }
-    }
-    TabRowWithContour(
-        tabs = tabs,
-        selectedTabIndex = selectedTabIndex,
-        onTabSelected = onTabSelected,
-        modifier = modifier,
-        style = legacyStyle,
-        minWidth = minWidth,
-        maxWidth = maxWidth,
-        itemSpacing = itemSpacing,
-        contentAlignment = contentAlignment,
-        listState = listState,
-        interactionSource = interactionSource,
-        indication = indication,
-    )
-}
-
-@Deprecated(message = TAB_ROW_CONTOUR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
-@Composable
-fun TabRowWithContour(
-    tabs: List<String>,
-    selectedTabIndex: Int,
-    onTabSelected: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-    minWidth: Dp = TabRowDefaults.TabRowWithContourMinWidth,
-    maxWidth: Dp = TabRowDefaults.TabRowWithContourMaxWidth,
-    cornerRadius: Dp,
-    itemSpacing: Dp = 5.dp,
-    contentAlignment: Alignment = Alignment.Center,
-    listState: LazyListState? = null,
-    interactionSource: MutableInteractionSource? = null,
-    indication: Indication? = null,
-) {
-    val legacyStyle = remember(cornerRadius) {
-        MiuixStyle {
-            cornerRadius(cornerRadius + ContourPadding)
-            part(TabRowDefaults.IndicatorPart) {
-                cornerRadius(cornerRadius)
-            }
-            part(TabRowDefaults.TabPart) {
-                cornerRadius(cornerRadius)
-            }
-        }
-    }
-    TabRowWithContour(
-        tabs = tabs,
-        selectedTabIndex = selectedTabIndex,
-        onTabSelected = onTabSelected,
-        modifier = modifier,
-        style = legacyStyle,
-        minWidth = minWidth,
-        maxWidth = maxWidth,
-        itemSpacing = itemSpacing,
-        contentAlignment = contentAlignment,
-        listState = listState,
-        interactionSource = interactionSource,
-        indication = indication,
-    )
-}
-
 private class TabRowNestedScrollConnection(
     private val listState: LazyListState,
     private val reverseDirection: Boolean,
@@ -684,7 +395,7 @@ private fun StyledTabItem(
     val itemStyleState = rememberUpdatedStyleState(interactionSource) { state ->
         state.isSelected = isSelected
     }
-    val tabResolver: StyleResolver = rememberMiuixStylePartResolver(effectiveStyle, TabRowDefaults.TabPart, itemStyleState)
+    val tabResolver = rememberMiuixStylePartResolver(effectiveStyle, TabRowDefaults.TabPart, itemStyleState)
     val tabModifiers = rememberMiuixStyleModifiers(tabResolver)
 
     ProvideMiuixStyleContent(tabResolver) {

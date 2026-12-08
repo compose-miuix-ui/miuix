@@ -1,8 +1,6 @@
 // Copyright 2025, compose-miuix-ui contributors
 // SPDX-License-Identifier: Apache-2.0
 
-@file:Suppress("ktlint:compose:param-order-check")
-
 package top.yukonga.miuix.kmp.basic
 
 import androidx.compose.foundation.Indication
@@ -10,17 +8,14 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
 import androidx.compose.foundation.style.rememberUpdatedStyleState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -33,11 +28,8 @@ import top.yukonga.miuix.kmp.style.ProvideMiuixStyleContent
 import top.yukonga.miuix.kmp.style.rememberMiuixStyleModifiers
 import top.yukonga.miuix.kmp.style.rememberMiuixStyleResolver
 import top.yukonga.miuix.kmp.style.then
+import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-
-private const val FAB_DEPRECATION_MESSAGE =
-    "Use the style-based FloatingActionButton(onClick, modifier, enabled, style, ...) overload instead. " +
-        "This compatibility overload will be removed in a future release."
 
 /**
  * A [FloatingActionButton] component with Miuix style.
@@ -67,7 +59,6 @@ fun FloatingActionButton(
 ) {
     @Suppress("NAME_SHADOWING")
     val interactionSource = interactionSource ?: remember { MutableInteractionSource() }
-    val currentOnClick by rememberUpdatedState(onClick)
     val themeStyle = MiuixTheme.styles.floatingActionButton
     val mergedStyle = remember(themeStyle, style) {
         FloatingActionButtonDefaults.DefaultStyle then themeStyle then style
@@ -78,159 +69,36 @@ fun FloatingActionButton(
     val resolver = rememberMiuixStyleResolver(mergedStyle, styleState)
     val styleModifiers = rememberMiuixStyleModifiers(resolver)
 
-    ProvideMiuixStyleContent(resolver) {
-        Box(
-            modifier = modifier
-                .semantics { role = Role.Button }
-                .then(styleModifiers.outer)
-                .clickable(
-                    interactionSource = interactionSource,
-                    indication = indication,
-                    enabled = enabled,
-                    onClick = { currentOnClick() },
-                )
-                .then(styleModifiers.overlay),
-            contentAlignment = Alignment.Center,
-            propagateMinConstraints = true,
-        ) {
+    // Preserve baseline LocalContentColor (onPrimary) for non-Miuix children while Miuix Text/Icon
+    // still override it in the draw phase via ProvideMiuixStyleContent.
+    CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onPrimary) {
+        ProvideMiuixStyleContent(resolver) {
             Box(
-                modifier = styleModifiers.contentPadding,
+                modifier = modifier
+                    .semantics { role = Role.Button }
+                    .then(styleModifiers.outer)
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = indication,
+                        enabled = enabled,
+                        onClick = onClick,
+                    )
+                    .then(styleModifiers.overlay),
                 contentAlignment = Alignment.Center,
+                propagateMinConstraints = true,
             ) {
-                content()
+                Box(
+                    modifier = styleModifiers.contentPadding,
+                    contentAlignment = Alignment.Center,
+                ) {
+                    content()
+                }
             }
         }
     }
 }
 
-@Suppress("DEPRECATION")
-@Deprecated(message = FAB_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
-@Composable
-fun FloatingActionButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    shape: Shape,
-    containerColor: Color = MiuixTheme.colorScheme.primary,
-    shadowElevation: Dp = FloatingActionButtonDefaults.ShadowElevation,
-    minWidth: Dp = FloatingActionButtonDefaults.MinWidth,
-    minHeight: Dp = FloatingActionButtonDefaults.MinHeight,
-    content: @Composable () -> Unit,
-) {
-    Surface(
-        onClick = onClick,
-        modifier = modifier
-            .semantics { role = Role.Button },
-        shape = shape,
-        color = containerColor,
-        contentColor = MiuixTheme.colorScheme.onPrimary,
-        shadowElevation = shadowElevation,
-    ) {
-        Box(
-            modifier = Modifier.defaultMinSize(
-                minWidth = minWidth,
-                minHeight = minHeight,
-            ),
-            contentAlignment = Alignment.Center,
-        ) {
-            content()
-        }
-    }
-}
-
-@Deprecated(message = FAB_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
-@Composable
-fun FloatingActionButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    containerColor: Color,
-    shadowElevation: Dp = FloatingActionButtonDefaults.ShadowElevation,
-    minWidth: Dp = FloatingActionButtonDefaults.MinWidth,
-    minHeight: Dp = FloatingActionButtonDefaults.MinHeight,
-    content: @Composable () -> Unit,
-) {
-    val legacyStyle = remember(containerColor, shadowElevation, minWidth, minHeight) {
-        MiuixStyle {
-            background(containerColor)
-            minSize(width = minWidth, height = minHeight)
-            dropShadow(fabShadow(shadowElevation))
-        }
-    }
-    FloatingActionButton(
-        onClick = onClick,
-        modifier = modifier,
-        style = legacyStyle,
-        content = content,
-    )
-}
-
-@Deprecated(message = FAB_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
-@Composable
-fun FloatingActionButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    shadowElevation: Dp,
-    minWidth: Dp = FloatingActionButtonDefaults.MinWidth,
-    minHeight: Dp = FloatingActionButtonDefaults.MinHeight,
-    content: @Composable () -> Unit,
-) {
-    val legacyStyle = remember(shadowElevation, minWidth, minHeight) {
-        MiuixStyle {
-            minSize(width = minWidth, height = minHeight)
-            dropShadow(fabShadow(shadowElevation))
-        }
-    }
-    FloatingActionButton(
-        onClick = onClick,
-        modifier = modifier,
-        style = legacyStyle,
-        content = content,
-    )
-}
-
-@Deprecated(message = FAB_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
-@Composable
-fun FloatingActionButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    minWidth: Dp,
-    minHeight: Dp = FloatingActionButtonDefaults.MinHeight,
-    content: @Composable () -> Unit,
-) {
-    val legacyStyle = remember(minWidth, minHeight) {
-        MiuixStyle {
-            minSize(width = minWidth, height = minHeight)
-        }
-    }
-    FloatingActionButton(
-        onClick = onClick,
-        modifier = modifier,
-        style = legacyStyle,
-        content = content,
-    )
-}
-
-@Deprecated(message = FAB_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
-@Composable
-fun FloatingActionButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    minHeight: Dp,
-    content: @Composable () -> Unit,
-) {
-    val legacyStyle = remember(minHeight) {
-        MiuixStyle {
-            minHeight(minHeight)
-        }
-    }
-    FloatingActionButton(
-        onClick = onClick,
-        modifier = modifier,
-        style = legacyStyle,
-        content = content,
-    )
-}
-
-private fun fabShadow(elevation: Dp): Shadow = if (elevation > 0.dp) {
+internal fun fabShadow(elevation: Dp): Shadow = if (elevation > 0.dp) {
     Shadow(
         radius = elevation * 2f,
         color = Color.Black.copy(alpha = 0.22f),

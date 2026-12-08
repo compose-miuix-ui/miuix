@@ -1,8 +1,6 @@
 // Copyright 2025, compose-miuix-ui contributors
 // SPDX-License-Identifier: Apache-2.0
 
-@file:Suppress("ktlint:compose:param-order-check")
-
 package top.yukonga.miuix.kmp.basic
 
 import androidx.compose.animation.core.Animatable
@@ -64,7 +62,7 @@ import kotlin.math.absoluteValue
 private val DefaultThumbTravel = 21.dp
 private val ThumbPositionSpring = folmeSpring(damping = 0.6f, response = 0.346f, visibilityThreshold = 0.001f)
 private val ThumbScaleSpring = spring<Float>(dampingRatio = 0.6f, stiffness = 987f)
-private val TrackColorStyleSpring = spring<Float>(dampingRatio = 0.99f, stiffness = 438.6f)
+internal val TrackColorStyleSpring = spring<Float>(dampingRatio = 0.99f, stiffness = 438.6f)
 
 /**
  * A [Switch] component with Miuix style.
@@ -233,63 +231,6 @@ fun Switch(
     }
 }
 
-@Suppress("DEPRECATION")
-@Deprecated(
-    message = "Use the style-based Switch(checked, onCheckedChange, modifier, enabled, style) overload instead. " +
-        "This compatibility overload will be removed in a future release.",
-    level = DeprecationLevel.WARNING,
-)
-@Composable
-fun Switch(
-    checked: Boolean,
-    onCheckedChange: ((Boolean) -> Unit)?,
-    modifier: Modifier = Modifier,
-    colors: SwitchColors,
-    enabled: Boolean = true,
-) {
-    val legacyStyle = remember(colors) {
-        MiuixStyle {
-            animate(TrackColorStyleSpring) {
-                background(colors.uncheckedTrackColor(enabled = true))
-            }
-            checked {
-                animate(TrackColorStyleSpring) {
-                    background(colors.checkedTrackColor(enabled = true))
-                }
-            }
-            disabled {
-                background(colors.uncheckedTrackColor(enabled = false))
-                checked {
-                    background(colors.checkedTrackColor(enabled = false))
-                }
-            }
-            part(SwitchDefaults.ThumbPart) {
-                animate {
-                    background(colors.uncheckedThumbColor(enabled = true))
-                }
-                checked {
-                    animate {
-                        background(colors.checkedThumbColor(enabled = true))
-                    }
-                }
-                disabled {
-                    background(colors.uncheckedThumbColor(enabled = false))
-                    checked {
-                        background(colors.checkedThumbColor(enabled = false))
-                    }
-                }
-            }
-        }
-    }
-    Switch(
-        checked = checked,
-        onCheckedChange = onCheckedChange,
-        modifier = modifier,
-        enabled = enabled,
-        style = legacyStyle,
-    )
-}
-
 // Draggable calls onDragStopped for both release and cancellation. Its interactions carry the outcome.
 private class SwitchDragInteractionSource(
     private val source: MutableInteractionSource,
@@ -329,6 +270,7 @@ object SwitchDefaults {
     val DefaultStyle: MiuixStyle = MiuixStyle {
         size(49.dp, 28.dp)
         cornerRadius(14.dp)
+        clip(true)
         animate(TrackColorStyleSpring) {
             background(colors.secondary)
         }

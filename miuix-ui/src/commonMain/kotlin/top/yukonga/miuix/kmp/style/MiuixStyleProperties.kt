@@ -43,14 +43,19 @@ object MiuixStyleMotion {
 object MiuixStyleProperties {
     // Surface & shape
     val Background: ProvidableStyleProperty<Fill> = stylePropertyOf("miuix.background") { Fill.None }
-    val Foreground: ProvidableStyleProperty<Fill> = stylePropertyOf("miuix.foreground") { Fill.None }
     val CornerTopStart: ProvidableStyleProperty<Dp> = stylePropertyOf("miuix.cornerTopStart") { 0.dp }
     val CornerTopEnd: ProvidableStyleProperty<Dp> = stylePropertyOf("miuix.cornerTopEnd") { 0.dp }
     val CornerBottomEnd: ProvidableStyleProperty<Dp> = stylePropertyOf("miuix.cornerBottomEnd") { 0.dp }
     val CornerBottomStart: ProvidableStyleProperty<Dp> = stylePropertyOf("miuix.cornerBottomStart") { 0.dp }
     val SquircleExtension: ProvidableStyleProperty<Float> =
         stylePropertyOf("miuix.squircleExtension") { SquircleDefaults.Extension }
-    val Clip: ProvidableStyleProperty<Boolean> = stylePropertyOf("miuix.clip") { true }
+
+    /**
+     * Defaults to `false` so leaf controls and sub-parts (`Switch.ThumbPart`, `Checkbox`,
+     * `RadioButton`, `TabItem`, `TextField`) avoid unnecessary offscreen compositing layers
+     * unless clipping is explicitly requested by the component or style.
+     */
+    val Clip: ProvidableStyleProperty<Boolean> = stylePropertyOf("miuix.clip") { false }
     val BorderWidth: ProvidableStyleProperty<Dp> = stylePropertyOf("miuix.borderWidth") { 0.dp }
     val BorderFill: ProvidableStyleProperty<Fill> = stylePropertyOf("miuix.borderFill") { Fill.None }
     val DropShadow: ProvidableStyleProperty<Shadows> = stylePropertyOf("miuix.dropShadow") { Shadows.None }
@@ -65,15 +70,6 @@ object MiuixStyleProperties {
     val ContentPaddingBottom: ProvidableStyleProperty<Dp> =
         stylePropertyOf("miuix.contentPaddingBottom") { Dp.Unspecified }
 
-    val ExternalPaddingStart: ProvidableStyleProperty<Dp> =
-        stylePropertyOf("miuix.externalPaddingStart") { Dp.Unspecified }
-    val ExternalPaddingEnd: ProvidableStyleProperty<Dp> =
-        stylePropertyOf("miuix.externalPaddingEnd") { Dp.Unspecified }
-    val ExternalPaddingTop: ProvidableStyleProperty<Dp> =
-        stylePropertyOf("miuix.externalPaddingTop") { Dp.Unspecified }
-    val ExternalPaddingBottom: ProvidableStyleProperty<Dp> =
-        stylePropertyOf("miuix.externalPaddingBottom") { Dp.Unspecified }
-
     val Width: ProvidableStyleProperty<Breadth> = stylePropertyOf("miuix.width") { Breadth.None }
     val Height: ProvidableStyleProperty<Breadth> = stylePropertyOf("miuix.height") { Breadth.None }
     val MinWidth: ProvidableStyleProperty<Dp> = stylePropertyOf("miuix.minWidth") { Dp.Unspecified }
@@ -87,8 +83,6 @@ object MiuixStyleProperties {
     val ScaleY: ProvidableStyleProperty<Float> = stylePropertyOf("miuix.scaleY") { 1f }
     val TranslationX: ProvidableStyleProperty<Float> = stylePropertyOf("miuix.translationX") { 0f }
     val TranslationY: ProvidableStyleProperty<Float> = stylePropertyOf("miuix.translationY") { 0f }
-    val RotationX: ProvidableStyleProperty<Float> = stylePropertyOf("miuix.rotationX") { 0f }
-    val RotationY: ProvidableStyleProperty<Float> = stylePropertyOf("miuix.rotationY") { 0f }
     val RotationZ: ProvidableStyleProperty<Float> = stylePropertyOf("miuix.rotationZ") { 0f }
     val TransformOriginX: ProvidableStyleProperty<Float> = stylePropertyOf("miuix.transformOriginX") { 0.5f }
     val TransformOriginY: ProvidableStyleProperty<Float> = stylePropertyOf("miuix.transformOriginY") { 0.5f }
@@ -106,8 +100,6 @@ object MiuixStyleProperties {
         ScaleY,
         TranslationX,
         TranslationY,
-        RotationX,
-        RotationY,
         RotationZ,
         TransformOriginX,
         TransformOriginY,

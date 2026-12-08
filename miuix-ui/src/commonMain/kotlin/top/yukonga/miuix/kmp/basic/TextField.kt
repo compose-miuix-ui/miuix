@@ -1,8 +1,6 @@
 // Copyright 2025, compose-miuix-ui contributors
 // SPDX-License-Identifier: Apache-2.0
 
-@file:Suppress("ktlint:compose:param-order-check")
-
 package top.yukonga.miuix.kmp.basic
 
 import androidx.compose.animation.core.animateFloatAsState
@@ -16,7 +14,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
-import androidx.compose.foundation.style.StyleResolver
 import androidx.compose.foundation.style.StyleState
 import androidx.compose.foundation.style.rememberUpdatedStyleState
 import androidx.compose.foundation.text.BasicTextField
@@ -60,18 +57,16 @@ import androidx.compose.ui.unit.takeOrElse
 import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.style.MiuixStylePartKey
 import top.yukonga.miuix.kmp.style.MiuixStyleProperties
+import top.yukonga.miuix.kmp.style.MiuixStyleResolver
 import top.yukonga.miuix.kmp.style.ProvideMiuixStyleContent
 import top.yukonga.miuix.kmp.style.rememberMiuixStyleModifiers
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleNodeModifier
 import top.yukonga.miuix.kmp.style.rememberMiuixStylePartResolver
 import top.yukonga.miuix.kmp.style.rememberMiuixStyleResolver
 import top.yukonga.miuix.kmp.style.then
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.roundToInt
-
-private const val TEXT_FIELD_STYLE_DEPRECATION_MESSAGE =
-    "Use the style-based TextField(state, modifier, style, ...) overload instead. " +
-        "This compatibility overload will be removed in a future release."
 
 /**
  * A [TextField] component with Miuix style.
@@ -80,6 +75,11 @@ private const val TEXT_FIELD_STYLE_DEPRECATION_MESSAGE =
  * [style]. Focus border transitions animate in the draw phase via `focused { animate { ... } }`
  * without recomposing the text field, and [TextFieldDefaults.LabelPart] targets the floating or
  * placeholder label.
+ *
+ * Because Foundation's [BasicTextField] does not yet accept draw-phase `ColorProducer` or deferred
+ * cursor brushes, typed text color follows [textStyle] / [LocalContentColor] and the caret uses
+ * [cursorBrush]; `contentColor` in [style] styles leading/trailing Miuix icons and
+ * [TextFieldDefaults.LabelPart] styles the label.
  *
  * @param state The [TextFieldState] to be shown in the text field.
  * @param modifier The modifier to be applied to the [TextField].
@@ -183,162 +183,6 @@ fun TextField(
                 innerTextField = innerTextField,
             )
         },
-    )
-}
-
-@Suppress("DEPRECATION")
-@Deprecated(message = TEXT_FIELD_STYLE_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
-@Composable
-fun TextField(
-    state: TextFieldState,
-    modifier: Modifier = Modifier,
-    insideMargin: DpSize = TextFieldDefaults.InsideMargin,
-    colors: TextFieldColors,
-    cornerRadius: Dp = TextFieldDefaults.CornerRadius,
-    label: String = "",
-    useLabelAsPlaceholder: Boolean = false,
-    enabled: Boolean = true,
-    readOnly: Boolean = false,
-    inputTransformation: InputTransformation? = null,
-    textStyle: TextStyle = MiuixTheme.textStyles.main,
-    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    onKeyboardAction: KeyboardActionHandler? = null,
-    lineLimits: TextFieldLineLimits = TextFieldLineLimits.Default,
-    leadingIcon: @Composable (() -> Unit)? = null,
-    trailingIcon: @Composable (() -> Unit)? = null,
-    onTextLayout: (Density.(getResult: () -> TextLayoutResult?) -> Unit)? = null,
-    interactionSource: MutableInteractionSource? = null,
-    cursorBrush: Brush = remember(colors.borderColor) { SolidColor(colors.borderColor) },
-    outputTransformation: OutputTransformation? = null,
-    scrollState: ScrollState = rememberScrollState(),
-) {
-    val legacyStyle = remember(colors, cornerRadius, insideMargin) {
-        legacyTextFieldStyle(colors, cornerRadius, insideMargin)
-    }
-    TextField(
-        state = state,
-        modifier = modifier,
-        style = legacyStyle,
-        label = label,
-        useLabelAsPlaceholder = useLabelAsPlaceholder,
-        enabled = enabled,
-        readOnly = readOnly,
-        inputTransformation = inputTransformation,
-        textStyle = textStyle,
-        keyboardOptions = keyboardOptions,
-        onKeyboardAction = onKeyboardAction,
-        lineLimits = lineLimits,
-        leadingIcon = leadingIcon,
-        trailingIcon = trailingIcon,
-        onTextLayout = onTextLayout,
-        interactionSource = interactionSource,
-        cursorBrush = cursorBrush,
-        outputTransformation = outputTransformation,
-        scrollState = scrollState,
-    )
-}
-
-@Deprecated(message = TEXT_FIELD_STYLE_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
-@Composable
-fun TextField(
-    state: TextFieldState,
-    modifier: Modifier = Modifier,
-    insideMargin: DpSize = TextFieldDefaults.InsideMargin,
-    cornerRadius: Dp,
-    label: String = "",
-    useLabelAsPlaceholder: Boolean = false,
-    enabled: Boolean = true,
-    readOnly: Boolean = false,
-    inputTransformation: InputTransformation? = null,
-    textStyle: TextStyle = MiuixTheme.textStyles.main,
-    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    onKeyboardAction: KeyboardActionHandler? = null,
-    lineLimits: TextFieldLineLimits = TextFieldLineLimits.Default,
-    leadingIcon: @Composable (() -> Unit)? = null,
-    trailingIcon: @Composable (() -> Unit)? = null,
-    onTextLayout: (Density.(getResult: () -> TextLayoutResult?) -> Unit)? = null,
-    interactionSource: MutableInteractionSource? = null,
-    cursorBrush: Brush? = null,
-    outputTransformation: OutputTransformation? = null,
-    scrollState: ScrollState = rememberScrollState(),
-) {
-    val legacyStyle = remember(cornerRadius, insideMargin) {
-        MiuixStyle {
-            cornerRadius(cornerRadius)
-            contentPadding(horizontal = insideMargin.width, vertical = insideMargin.height)
-        }
-    }
-    TextField(
-        state = state,
-        modifier = modifier,
-        style = legacyStyle,
-        label = label,
-        useLabelAsPlaceholder = useLabelAsPlaceholder,
-        enabled = enabled,
-        readOnly = readOnly,
-        inputTransformation = inputTransformation,
-        textStyle = textStyle,
-        keyboardOptions = keyboardOptions,
-        onKeyboardAction = onKeyboardAction,
-        lineLimits = lineLimits,
-        leadingIcon = leadingIcon,
-        trailingIcon = trailingIcon,
-        onTextLayout = onTextLayout,
-        interactionSource = interactionSource,
-        cursorBrush = cursorBrush,
-        outputTransformation = outputTransformation,
-        scrollState = scrollState,
-    )
-}
-
-@Deprecated(message = TEXT_FIELD_STYLE_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
-@Composable
-fun TextField(
-    state: TextFieldState,
-    modifier: Modifier = Modifier,
-    insideMargin: DpSize,
-    label: String = "",
-    useLabelAsPlaceholder: Boolean = false,
-    enabled: Boolean = true,
-    readOnly: Boolean = false,
-    inputTransformation: InputTransformation? = null,
-    textStyle: TextStyle = MiuixTheme.textStyles.main,
-    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    onKeyboardAction: KeyboardActionHandler? = null,
-    lineLimits: TextFieldLineLimits = TextFieldLineLimits.Default,
-    leadingIcon: @Composable (() -> Unit)? = null,
-    trailingIcon: @Composable (() -> Unit)? = null,
-    onTextLayout: (Density.(getResult: () -> TextLayoutResult?) -> Unit)? = null,
-    interactionSource: MutableInteractionSource? = null,
-    cursorBrush: Brush? = null,
-    outputTransformation: OutputTransformation? = null,
-    scrollState: ScrollState = rememberScrollState(),
-) {
-    val legacyStyle = remember(insideMargin) {
-        MiuixStyle {
-            contentPadding(horizontal = insideMargin.width, vertical = insideMargin.height)
-        }
-    }
-    TextField(
-        state = state,
-        modifier = modifier,
-        style = legacyStyle,
-        label = label,
-        useLabelAsPlaceholder = useLabelAsPlaceholder,
-        enabled = enabled,
-        readOnly = readOnly,
-        inputTransformation = inputTransformation,
-        textStyle = textStyle,
-        keyboardOptions = keyboardOptions,
-        onKeyboardAction = onKeyboardAction,
-        lineLimits = lineLimits,
-        leadingIcon = leadingIcon,
-        trailingIcon = trailingIcon,
-        onTextLayout = onTextLayout,
-        interactionSource = interactionSource,
-        cursorBrush = cursorBrush,
-        outputTransformation = outputTransformation,
-        scrollState = scrollState,
     )
 }
 
@@ -547,7 +391,7 @@ fun TextField(
 }
 
 @Suppress("DEPRECATION")
-private fun legacyTextFieldStyle(
+internal fun legacyTextFieldStyle(
     colors: TextFieldColors,
     cornerRadius: Dp,
     insideMargin: DpSize,
@@ -574,6 +418,9 @@ private enum class LabelAnimState { Hidden, Placeholder, Normal, Floating }
 object TextFieldDefaults {
     /**
      * Sub-part key targeting the floating / placeholder label in [TextField].
+     *
+     * Supports `contentColor` and graphics-layer transforms (`alpha`, `scale`, `translation`,
+     * `rotationZ`, `transformOrigin`).
      */
     val LabelPart = MiuixStylePartKey("TextField.Label")
 
@@ -659,7 +506,7 @@ data class TextFieldColors(
 
 /**
  * Builds the shared chrome (background, animated focus border, floating label, leading/trailing
- * icons, padding) around the inner text field using [StyleResolver].
+ * icons, padding) around the inner text field using [MiuixStyleResolver].
  */
 @OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
@@ -668,7 +515,7 @@ private fun TextFieldChrome(
     labelState: LabelAnimState,
     mergedStyle: MiuixStyle,
     styleState: StyleState,
-    resolver: StyleResolver,
+    resolver: MiuixStyleResolver,
     leadingIcon: @Composable (() -> Unit)?,
     trailingIcon: @Composable (() -> Unit)?,
     innerTextField: @Composable () -> Unit,
@@ -717,21 +564,21 @@ private fun TextFieldChrome(
                             partKey = TextFieldDefaults.LabelPart,
                             styleState = styleState,
                         )
-                        val labelModifiers = rememberMiuixStyleModifiers(labelResolver)
+                        val labelModifier = rememberMiuixStyleNodeModifier(labelResolver)
                         val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
+                        var lastLabelTopPad = TextFieldDefaults.InsideMargin.height
                         ProvideMiuixStyleContent(labelResolver) {
                             Text(
                                 text = label,
                                 fontSize = TextFieldDefaults.LabelFontSizeNormal.value.sp,
                                 fontWeight = FontWeight.Medium,
-                                modifier = Modifier
-                                    .then(labelModifiers.outer)
+                                modifier = labelModifier
                                     .offset {
-                                        val verticalPad = resolver.resolve {
+                                        val verticalPad = resolver.resolve(lastLabelTopPad) {
                                             MiuixStyleProperties.ContentPaddingTop.value.takeOrElse {
                                                 TextFieldDefaults.InsideMargin.height
                                             }
-                                        }
+                                        }.also { lastLabelTopPad = it }
                                         IntOffset(0, (-verticalPad.toPx() * 0.5f * floatingProgressState.value).roundToInt())
                                     }
                                     .graphicsLayer {
@@ -739,19 +586,19 @@ private fun TextFieldChrome(
                                         scaleX = scale
                                         scaleY = scale
                                         transformOrigin = TransformOrigin(if (isLtr) 0f else 1f, 0f)
-                                    }
-                                    .then(labelModifiers.overlay),
+                                    },
                                 textAlign = TextAlign.Start,
                             )
                         }
                     }
+                    var lastInputTopPad = TextFieldDefaults.InsideMargin.height
                     Box(
                         modifier = Modifier.offset {
-                            val verticalPad = resolver.resolve {
+                            val verticalPad = resolver.resolve(lastInputTopPad) {
                                 MiuixStyleProperties.ContentPaddingTop.value.takeOrElse {
                                     TextFieldDefaults.InsideMargin.height
                                 }
-                            }
+                            }.also { lastInputTopPad = it }
                             IntOffset(0, (verticalPad.toPx() * 0.5f * floatingProgressState.value).roundToInt())
                         },
                         contentAlignment = Alignment.CenterStart,
@@ -766,42 +613,59 @@ private fun TextFieldChrome(
 }
 
 @OptIn(ExperimentalFoundationStyleApi::class)
-private data class TextFieldContentPaddingValues(
-    private val resolver: StyleResolver,
+private class TextFieldContentPaddingValues(
+    private val resolver: MiuixStyleResolver,
     private val hasLeadingIcon: Boolean,
     private val hasTrailingIcon: Boolean,
 ) : PaddingValues {
+    private var lastLeft = TextFieldDefaults.InsideMargin.width
+    private var lastTop = TextFieldDefaults.InsideMargin.height
+    private var lastRight = TextFieldDefaults.InsideMargin.width
+    private var lastBottom = TextFieldDefaults.InsideMargin.height
+
     override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp {
         val omit = if (layoutDirection == LayoutDirection.Rtl) hasTrailingIcon else hasLeadingIcon
         if (omit) return 0.dp
-        return resolver.resolve {
+        return resolver.resolve(lastLeft) {
             val property = if (layoutDirection == LayoutDirection.Rtl) {
                 MiuixStyleProperties.ContentPaddingEnd
             } else {
                 MiuixStyleProperties.ContentPaddingStart
             }
             property.value.takeOrElse { TextFieldDefaults.InsideMargin.width }
-        }
+        }.also { lastLeft = it }
     }
 
-    override fun calculateTopPadding(): Dp = resolver.resolve {
+    override fun calculateTopPadding(): Dp = resolver.resolve(lastTop) {
         MiuixStyleProperties.ContentPaddingTop.value.takeOrElse { TextFieldDefaults.InsideMargin.height }
-    }
+    }.also { lastTop = it }
 
     override fun calculateRightPadding(layoutDirection: LayoutDirection): Dp {
         val omit = if (layoutDirection == LayoutDirection.Rtl) hasLeadingIcon else hasTrailingIcon
         if (omit) return 0.dp
-        return resolver.resolve {
+        return resolver.resolve(lastRight) {
             val property = if (layoutDirection == LayoutDirection.Rtl) {
                 MiuixStyleProperties.ContentPaddingStart
             } else {
                 MiuixStyleProperties.ContentPaddingEnd
             }
             property.value.takeOrElse { TextFieldDefaults.InsideMargin.width }
-        }
+        }.also { lastRight = it }
     }
 
-    override fun calculateBottomPadding(): Dp = resolver.resolve {
+    override fun calculateBottomPadding(): Dp = resolver.resolve(lastBottom) {
         MiuixStyleProperties.ContentPaddingBottom.value.takeOrElse { TextFieldDefaults.InsideMargin.height }
+    }.also { lastBottom = it }
+
+    override fun equals(other: Any?): Boolean = other is TextFieldContentPaddingValues &&
+        resolver == other.resolver &&
+        hasLeadingIcon == other.hasLeadingIcon &&
+        hasTrailingIcon == other.hasTrailingIcon
+
+    override fun hashCode(): Int {
+        var result = resolver.hashCode()
+        result = 31 * result + hasLeadingIcon.hashCode()
+        result = 31 * result + hasTrailingIcon.hashCode()
+        return result
     }
 }

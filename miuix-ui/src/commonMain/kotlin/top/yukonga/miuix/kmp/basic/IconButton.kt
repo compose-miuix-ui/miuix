@@ -1,8 +1,6 @@
 // Copyright 2025, compose-miuix-ui contributors
 // SPDX-License-Identifier: Apache-2.0
 
-@file:Suppress("ktlint:compose:param-order-check")
-
 package top.yukonga.miuix.kmp.basic
 
 import androidx.compose.foundation.Indication
@@ -19,9 +17,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.interfaces.HoldDownObserver
 import top.yukonga.miuix.kmp.style.MiuixStyle
@@ -31,10 +27,6 @@ import top.yukonga.miuix.kmp.style.rememberMiuixStyleModifiers
 import top.yukonga.miuix.kmp.style.rememberMiuixStyleResolver
 import top.yukonga.miuix.kmp.style.then
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-
-private const val ICON_BUTTON_DEPRECATION_MESSAGE =
-    "Use the style-based IconButton(onClick, modifier, enabled, holdDownState, style, ...) overload instead. " +
-        "This compatibility overload will be removed in a future release."
 
 /**
  * A [IconButton] component with Miuix style.
@@ -113,115 +105,6 @@ fun IconButton(
             }
         }
     }
-}
-
-@Deprecated(message = ICON_BUTTON_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
-@Composable
-fun IconButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    holdDownState: Boolean = false,
-    backgroundColor: Color,
-    cornerRadius: Dp = IconButtonDefaults.CornerRadius,
-    minHeight: Dp = IconButtonDefaults.MinHeight,
-    minWidth: Dp = IconButtonDefaults.MinWidth,
-    content: @Composable () -> Unit,
-) {
-    val legacyStyle = remember(backgroundColor, cornerRadius, minHeight, minWidth) {
-        MiuixStyle {
-            background(if (backgroundColor.isSpecified) backgroundColor else Color.Transparent)
-            cornerRadius(cornerRadius)
-            minSize(width = minWidth, height = minHeight)
-        }
-    }
-    IconButton(
-        onClick = onClick,
-        modifier = modifier,
-        enabled = enabled,
-        holdDownState = holdDownState,
-        style = legacyStyle,
-        content = content,
-    )
-}
-
-@Deprecated(message = ICON_BUTTON_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
-@Composable
-fun IconButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    holdDownState: Boolean = false,
-    cornerRadius: Dp,
-    minHeight: Dp = IconButtonDefaults.MinHeight,
-    minWidth: Dp = IconButtonDefaults.MinWidth,
-    content: @Composable () -> Unit,
-) {
-    val legacyStyle = remember(cornerRadius, minHeight, minWidth) {
-        MiuixStyle {
-            cornerRadius(cornerRadius)
-            minSize(width = minWidth, height = minHeight)
-        }
-    }
-    IconButton(
-        onClick = onClick,
-        modifier = modifier,
-        enabled = enabled,
-        holdDownState = holdDownState,
-        style = legacyStyle,
-        content = content,
-    )
-}
-
-@Deprecated(message = ICON_BUTTON_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
-@Composable
-fun IconButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    holdDownState: Boolean = false,
-    minHeight: Dp,
-    minWidth: Dp = IconButtonDefaults.MinWidth,
-    content: @Composable () -> Unit,
-) {
-    val legacyStyle = remember(minHeight, minWidth) {
-        MiuixStyle {
-            minSize(width = minWidth, height = minHeight)
-        }
-    }
-    IconButton(
-        onClick = onClick,
-        modifier = modifier,
-        enabled = enabled,
-        holdDownState = holdDownState,
-        style = legacyStyle,
-        content = content,
-    )
-}
-
-@Deprecated(message = ICON_BUTTON_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
-@Composable
-fun IconButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    holdDownState: Boolean = false,
-    minWidth: Dp,
-    content: @Composable () -> Unit,
-) {
-    val legacyStyle = remember(minWidth) {
-        MiuixStyle {
-            minWidth(minWidth)
-        }
-    }
-    IconButton(
-        onClick = onClick,
-        modifier = modifier,
-        enabled = enabled,
-        holdDownState = holdDownState,
-        style = legacyStyle,
-        content = content,
-    )
 }
 
 object IconButtonDefaults {

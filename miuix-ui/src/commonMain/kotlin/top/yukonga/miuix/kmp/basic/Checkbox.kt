@@ -1,8 +1,6 @@
 // Copyright 2025, compose-miuix-ui contributors
 // SPDX-License-Identifier: Apache-2.0
 
-@file:Suppress("ktlint:compose:param-order-check")
-
 package top.yukonga.miuix.kmp.basic
 
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -51,7 +49,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.SinkFeedback
 import top.yukonga.miuix.kmp.utils.pressable
 
-private val CheckboxColorAnimationSpec = tween<Float>(durationMillis = 300, easing = FastOutSlowInEasing)
+internal val CheckboxColorAnimationSpec = tween<Float>(durationMillis = 300, easing = FastOutSlowInEasing)
 
 /**
  * A [Checkbox] component with Miuix style, supporting three states: On, Off, and Indeterminate.
@@ -224,8 +222,11 @@ fun Checkbox(
                     miter = 10.0f,
                 )
 
+                var lastCheckmarkColor = Color.Unspecified
                 onDrawBehind {
-                    val checkmarkColor = resolver.resolve { MiuixStyleProperties.ContentColor.value }
+                    val checkmarkColor = resolver.resolve(lastCheckmarkColor) {
+                        MiuixStyleProperties.ContentColor.value
+                    }.also { lastCheckmarkColor = it }
                     drawTrimmedCheckmark(
                         color = checkmarkColor,
                         alpha = checkAlphaState.value,
@@ -241,61 +242,6 @@ fun Checkbox(
             .then(finalModifier)
             .then(styleModifiers.overlay),
     ) {}
-}
-
-@Suppress("DEPRECATION")
-@Deprecated(
-    message = "Use the style-based Checkbox(state, onClick, modifier, enabled, style) overload instead. " +
-        "This compatibility overload will be removed in a future release.",
-    level = DeprecationLevel.WARNING,
-)
-@Composable
-fun Checkbox(
-    state: ToggleableState,
-    onClick: (() -> Unit)?,
-    modifier: Modifier = Modifier,
-    colors: CheckboxColors,
-    enabled: Boolean = true,
-) {
-    val legacyStyle = remember(colors) {
-        MiuixStyle {
-            animate(CheckboxColorAnimationSpec) {
-                background(colors.uncheckedBackgroundColor(enabled = true))
-                contentColor(colors.uncheckedForegroundColor(enabled = true))
-            }
-            triStateToggleOn {
-                animate(CheckboxColorAnimationSpec) {
-                    background(colors.checkedBackgroundColor(enabled = true))
-                    contentColor(colors.checkedForegroundColor(enabled = true))
-                }
-            }
-            triStateToggleIndeterminate {
-                animate(CheckboxColorAnimationSpec) {
-                    background(colors.checkedBackgroundColor(enabled = true))
-                    contentColor(colors.checkedForegroundColor(enabled = true))
-                }
-            }
-            disabled {
-                background(colors.uncheckedBackgroundColor(enabled = false))
-                contentColor(colors.uncheckedForegroundColor(enabled = false))
-                triStateToggleOn {
-                    background(colors.checkedBackgroundColor(enabled = false))
-                    contentColor(colors.checkedForegroundColor(enabled = false))
-                }
-                triStateToggleIndeterminate {
-                    background(colors.checkedBackgroundColor(enabled = false))
-                    contentColor(colors.checkedForegroundColor(enabled = false))
-                }
-            }
-        }
-    }
-    Checkbox(
-        state = state,
-        onClick = onClick,
-        modifier = modifier,
-        enabled = enabled,
-        style = legacyStyle,
-    )
 }
 
 private data class CheckmarkCache(
