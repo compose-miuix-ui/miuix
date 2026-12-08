@@ -186,6 +186,8 @@ internal class LayerBackdropNode(
     }
 
     private fun invalidateBackdropDescendants() {
+        if (!isAttached) return
+
         traverseDescendants(BackdropCaptureObserver.Key) { descendant ->
             (descendant as BackdropCaptureObserver).invalidateBackdropAncestors()
             TraverseDescendantsAction.ContinueTraversal
