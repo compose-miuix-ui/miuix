@@ -22,6 +22,11 @@ data class MiuixStyles(
     val switch: MiuixStyle = MiuixStyle,
     val checkbox: MiuixStyle = MiuixStyle,
     val radioButton: MiuixStyle = MiuixStyle,
+    val iconButton: MiuixStyle = MiuixStyle,
+    val floatingActionButton: MiuixStyle = MiuixStyle,
+    val surface: MiuixStyle = MiuixStyle,
+    val tabRow: MiuixStyle = MiuixStyle,
+    val textField: MiuixStyle = MiuixStyle,
 )
 
 /**

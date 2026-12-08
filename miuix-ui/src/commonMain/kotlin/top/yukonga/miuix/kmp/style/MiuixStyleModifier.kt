@@ -21,6 +21,7 @@ import androidx.compose.foundation.style.styleResolver
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -29,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.invalidateDraw
@@ -41,11 +43,31 @@ import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 
-@Immutable
-internal data class MiuixStyledContentScope(
+@Stable
+internal class MiuixStyledContentScope(
     val resolver: StyleResolver,
     val baselineContentColor: Color,
-)
+) {
+    private var lastResolvedColor: Color = Color.Unspecified
+    private var hasResolved: Boolean = false
+
+    fun resolveContentColor(fallback: Color): Color = try {
+        val color = resolver.resolve { MiuixStyleProperties.ContentColor.value }
+        lastResolvedColor = color
+        hasResolved = true
+        color.takeOrElse { fallback }
+    } catch (e: IllegalStateException) {
+        // Tolerate late draws after detach (e.g., disappearing LazyColumn items or exiting
+        // NavDisplay transitions), while failing loudly if the resolver was never bound.
+        if (hasResolved) lastResolvedColor.takeOrElse { fallback } else throw e
+    }
+
+    override fun equals(other: Any?): Boolean = other is MiuixStyledContentScope &&
+        resolver == other.resolver &&
+        baselineContentColor == other.baselineContentColor
+
+    override fun hashCode(): Int = 31 * resolver.hashCode() + baselineContentColor.hashCode()
+}
 
 internal val LocalMiuixStyledContentScope = compositionLocalOf<MiuixStyledContentScope?> { null }
 

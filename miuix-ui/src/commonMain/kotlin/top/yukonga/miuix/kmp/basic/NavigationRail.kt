@@ -70,6 +70,7 @@ import top.yukonga.miuix.kmp.anim.folmeSpring
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Sidebar
 import top.yukonga.miuix.kmp.squircle.squircleBackground
+import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -284,6 +285,13 @@ private fun NavigationRailImpl(
  * item icons at every fraction. The progress read happens in the layout phase, so spring frames
  * re-place the button without recomposing it.
  */
+private val NavigationRailExpandToggleStyle = MiuixStyle {
+    minSize(
+        width = NavigationRailDefaults.IconSize + NavigationRailDefaults.ExpandedItemContentHorizontalPadding * 2,
+        height = NavigationRailDefaults.IconSize + NavigationRailDefaults.ExpandedItemContentVerticalPadding * 2,
+    )
+}
+
 @Composable
 private fun NavigationRailExpandToggle(
     state: NavigationRailState,
@@ -303,8 +311,7 @@ private fun NavigationRailExpandToggle(
                 placeable.placeRelative(x, 0)
             }
         },
-        minWidth = NavigationRailDefaults.IconSize + NavigationRailDefaults.ExpandedItemContentHorizontalPadding * 2,
-        minHeight = NavigationRailDefaults.IconSize + NavigationRailDefaults.ExpandedItemContentVerticalPadding * 2,
+        style = NavigationRailExpandToggleStyle,
     ) {
         Icon(
             modifier = Modifier.size(NavigationRailDefaults.IconSize),

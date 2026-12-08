@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
@@ -1149,8 +1150,15 @@ private class DeferredSquircleSurfaceNode(
 
         if (!hasRadius) {
             clearCachedPath()
-            drawFill(fillColor, fillBrush)
-            drawContent()
+            if (shouldClip) {
+                clipRect {
+                    drawFill(fillColor, fillBrush)
+                    this@draw.drawContent()
+                }
+            } else {
+                drawFill(fillColor, fillBrush)
+                drawContent()
+            }
             return
         }
 

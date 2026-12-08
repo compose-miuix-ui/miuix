@@ -5,7 +5,6 @@ package top.yukonga.miuix.kmp.basic
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -20,7 +19,6 @@ import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.toolingGraphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -31,7 +29,6 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.style.LocalMiuixStyledContentScope
-import top.yukonga.miuix.kmp.style.MiuixStyleProperties
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 
 /**
@@ -135,11 +132,9 @@ fun Icon(
     val styledScope = LocalMiuixStyledContentScope.current
     val localContentColor = LocalContentColor.current
     if (styledScope != null && tint.isSpecified && tint == localContentColor && localContentColor == styledScope.baselineContentColor) {
-        @OptIn(ExperimentalFoundationStyleApi::class)
         val tintProducer = remember(styledScope, localContentColor) {
             ColorProducer {
-                styledScope.resolver.resolve { MiuixStyleProperties.ContentColor.value }
-                    .takeOrElse { localContentColor }
+                styledScope.resolveContentColor(localContentColor)
             }
         }
         Icon(
