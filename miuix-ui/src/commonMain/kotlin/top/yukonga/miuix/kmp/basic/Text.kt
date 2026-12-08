@@ -3,7 +3,6 @@
 
 package top.yukonga.miuix.kmp.basic
 
-import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.TextAutoSize
@@ -30,7 +29,6 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import top.yukonga.miuix.kmp.style.LocalMiuixStyledContentScope
-import top.yukonga.miuix.kmp.style.MiuixStyleProperties
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.LocalTextStyles
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -116,11 +114,9 @@ fun Text(
     val localContentColor = LocalContentColor.current
     val useStyledColor = styledScope != null && localContentColor == styledScope.baselineContentColor
     if (useStyledColor) {
-        @OptIn(ExperimentalFoundationStyleApi::class)
         val colorProducer = remember(styledScope, localContentColor) {
             ColorProducer {
-                styledScope.resolver.resolve { MiuixStyleProperties.ContentColor.value }
-                    .takeOrElse { localContentColor }
+                styledScope.resolveContentColor(localContentColor)
             }
         }
         BasicText(
@@ -356,11 +352,9 @@ fun Text(
         remember(text, linkStyles) { createTextWithLinkStyles(text, linkStyles) }
 
     if (styledScope != null && localContentColor == styledScope.baselineContentColor) {
-        @OptIn(ExperimentalFoundationStyleApi::class)
         val colorProducer = remember(styledScope, localContentColor) {
             ColorProducer {
-                styledScope.resolver.resolve { MiuixStyleProperties.ContentColor.value }
-                    .takeOrElse { localContentColor }
+                styledScope.resolveContentColor(localContentColor)
             }
         }
         BasicText(
