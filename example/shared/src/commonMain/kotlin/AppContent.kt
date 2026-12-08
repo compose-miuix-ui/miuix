@@ -500,6 +500,9 @@ private fun AppNavHost(
         entry<Route.Glass>(swipeDismiss = swipeBackDirection) {
             GlassPage(padding = padding)
         }
+        entry<Route.Styles>(swipeDismiss = swipeBackDirection) {
+            StylesPage(padding = padding)
+        }
     }
 }
 
