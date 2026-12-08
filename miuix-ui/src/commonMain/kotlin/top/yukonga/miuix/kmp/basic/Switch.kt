@@ -15,7 +15,6 @@ import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.Interaction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
@@ -35,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -44,8 +44,9 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastRoundToInt
@@ -60,8 +61,7 @@ import top.yukonga.miuix.kmp.style.then
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.absoluteValue
 
-private val ThumbStart = 4.dp
-private val ThumbTravel = 21.dp
+private val DefaultThumbTravel = 21.dp
 private val ThumbPositionSpring = folmeSpring(damping = 0.6f, response = 0.346f, visibilityThreshold = 0.001f)
 private val ThumbScaleSpring = spring<Float>(dampingRatio = 0.6f, stiffness = 987f)
 private val TrackColorStyleSpring = spring<Float>(dampingRatio = 0.99f, stiffness = 438.6f)
@@ -103,7 +103,10 @@ fun Switch(
     var startPosition by remember { mutableFloatStateOf(0f) }
     var rawPosition by remember { mutableFloatStateOf(0f) }
     var lastHaptic by remember { mutableStateOf<Boolean?>(null) }
-    val travelPx = with(LocalDensity.current) { ThumbTravel.toPx() }
+    val density = LocalDensity.current
+    val defaultTravelPx = with(density) { DefaultThumbTravel.toPx() }
+    val oneDpPx = with(density) { 1.dp.toPx() }
+    val measuredTravelPx = remember { FloatBox(defaultTravelPx) }
 
     val thumbPosition = remember { Animatable(if (checked) 1f else 0f) }
     LaunchedEffect(checked, isDragging, canDrag, completedDrags) {
@@ -122,7 +125,7 @@ fun Switch(
             if (released && canDrag) {
                 val target = position >= 0.5f
                 if (target != currentChecked) currentOnCheckedChange?.invoke(target)
-                if (lastHaptic != target && (position - startPosition).absoluteValue >= 1f / ThumbTravel.value) {
+                if (lastHaptic != target && (position - startPosition).absoluteValue * measuredTravelPx.value >= oneDpPx) {
                     currentHapticFeedback.performHapticFeedback(if (target) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
                 }
             }
@@ -133,7 +136,7 @@ fun Switch(
     }
     val draggableState = rememberDraggableState { amount ->
         if (isDragging) {
-            rawPosition += amount / travelPx
+            rawPosition += amount / measuredTravelPx.value
             val previousPosition = dragPosition
             dragPosition = rawPosition.fastCoerceIn(0f, 1f)
             if (dragPosition != previousPosition && (dragPosition == 0f || dragPosition == 1f)) {
@@ -182,7 +185,28 @@ fun Switch(
         }
     }
 
-    Box(
+    Layout(
+        content = {
+            Box(
+                modifier = Modifier
+                    .draggable(
+                        state = draggableState,
+                        orientation = Orientation.Horizontal,
+                        enabled = canDrag,
+                        interactionSource = dragInteractionSource,
+                        reverseDirection = isRtl,
+                        onDragStarted = {
+                            startPosition = (if (dragPosition.isNaN()) thumbPosition.value else dragPosition).fastCoerceIn(0f, 1f)
+                            rawPosition = startPosition
+                            dragPosition = startPosition
+                            lastHaptic = null
+                            isDragging = true
+                        },
+                    )
+                    .then(thumbModifiers.outer)
+                    .then(thumbModifiers.overlay),
+            )
+        },
         modifier = modifier
             .wrapContentSize(Alignment.Center)
             .then(trackModifiers.outer)
@@ -192,32 +216,20 @@ fun Switch(
             )
             .then(toggleableModifier)
             .then(trackModifiers.overlay),
-    ) {
-        Box(
-            modifier = Modifier
-                .align(Alignment.CenterStart)
-                .offset {
-                    // Keep spring overshoot in the rendered position. Only finger tracking is clamped.
-                    val position = if (dragPosition.isNaN()) thumbPosition.value else dragPosition
-                    IntOffset((ThumbStart.toPx() + position * ThumbTravel.toPx()).fastRoundToInt(), 0)
-                }
-                .draggable(
-                    state = draggableState,
-                    orientation = Orientation.Horizontal,
-                    enabled = canDrag,
-                    interactionSource = dragInteractionSource,
-                    reverseDirection = isRtl,
-                    onDragStarted = {
-                        startPosition = (if (dragPosition.isNaN()) thumbPosition.value else dragPosition).fastCoerceIn(0f, 1f)
-                        rawPosition = startPosition
-                        dragPosition = startPosition
-                        lastHaptic = null
-                        isDragging = true
-                    },
-                )
-                .then(thumbModifiers.outer)
-                .then(thumbModifiers.overlay),
-        )
+    ) { measurables, constraints ->
+        val thumbPlaceable = measurables[0].measure(constraints.copy(minWidth = 0, minHeight = 0))
+        val trackWidth = constraints.constrainWidth(thumbPlaceable.width)
+        val trackHeight = constraints.constrainHeight(thumbPlaceable.height)
+        val insetPx = ((trackHeight - thumbPlaceable.height) / 2f).coerceAtLeast(0f)
+        val travel = (trackWidth - thumbPlaceable.width - 2f * insetPx).coerceAtLeast(1f)
+        measuredTravelPx.value = travel
+        layout(trackWidth, trackHeight) {
+            // Keep spring overshoot in the rendered position. Only finger tracking is clamped.
+            val position = if (dragPosition.isNaN()) thumbPosition.value else dragPosition
+            val x = (insetPx + position * travel).fastRoundToInt()
+            val y = ((trackHeight - thumbPlaceable.height) / 2f).fastRoundToInt()
+            thumbPlaceable.placeRelative(x, y)
+        }
     }
 }
 
@@ -436,3 +448,5 @@ data class SwitchColors(
     @Stable
     internal fun uncheckedTrackColor(enabled: Boolean): Color = if (enabled) uncheckedTrackColor else disabledUncheckedTrackColor
 }
+
+private class FloatBox(var value: Float)

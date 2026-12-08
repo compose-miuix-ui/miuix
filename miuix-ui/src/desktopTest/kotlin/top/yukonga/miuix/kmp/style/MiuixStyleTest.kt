@@ -290,6 +290,60 @@ class MiuixStyleTest {
     }
 
     @Test
+    fun switchCustomSizeMaintainsSymmetricThumbTravel() = runComposeUiTest {
+        val checked = mutableStateOf(false)
+        val customSizedStyle = MiuixStyle {
+            size(width = 64.dp, height = 30.dp)
+            cornerRadius(0.dp)
+            background(Color.DarkGray)
+            checked {
+                background(Color.Blue)
+            }
+            part(SwitchDefaults.ThumbPart) {
+                size(18.dp)
+                cornerRadius(0.dp)
+                background(Color.Yellow)
+                checked {
+                    background(Color.Yellow)
+                }
+            }
+        }
+
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                MiuixTheme(colors = lightColorScheme()) {
+                    CompositionLocalProvider(LocalIndication provides NoOpIndication) {
+                        Switch(
+                            checked = checked.value,
+                            onCheckedChange = { checked.value = it },
+                            style = customSizedStyle,
+                            modifier = Modifier.testTag("custom_sized_switch"),
+                        )
+                    }
+                }
+            }
+        }
+
+        // Track 64x30, thumb 18x18 -> inset = (30 - 18) / 2 = 6; unchecked thumb x in [6, 24).
+        val offPixels = onNodeWithTag("custom_sized_switch").captureToImage().toPixelMap()
+        assertEquals(Color.DarkGray, offPixels[4, 15], "Left inset before unchecked thumb should be track")
+        assertEquals(Color.Yellow, offPixels[7, 15], "Unchecked thumb left edge should start at symmetric inset 6")
+        assertEquals(Color.Yellow, offPixels[22, 15], "Unchecked thumb right edge should end at 24")
+        assertEquals(Color.DarkGray, offPixels[25, 15], "Pixel past unchecked thumb should be track")
+
+        runOnIdle { checked.value = true }
+        mainClock.advanceTimeBy(1000L)
+        waitForIdle()
+
+        // Checked thumb x in [64 - 6 - 18, 64 - 6) = [40, 58) with symmetric right inset 6.
+        val onPixels = onNodeWithTag("custom_sized_switch").captureToImage().toPixelMap()
+        assertEquals(Color.Blue, onPixels[38, 15], "Pixel left of checked thumb should be checked track")
+        assertEquals(Color.Yellow, onPixels[41, 15], "Checked thumb left edge should start at 40")
+        assertEquals(Color.Yellow, onPixels[56, 15], "Checked thumb right edge should reach 58")
+        assertEquals(Color.Blue, onPixels[59, 15], "Right inset after checked thumb should remain symmetric at 6")
+    }
+
+    @Test
     fun checkboxAndRadioButtonApplyStylesAcrossStates() = runComposeUiTest {
         val checkboxState = mutableStateOf(ToggleableState.Off)
         val radioSelected = mutableStateOf(false)
