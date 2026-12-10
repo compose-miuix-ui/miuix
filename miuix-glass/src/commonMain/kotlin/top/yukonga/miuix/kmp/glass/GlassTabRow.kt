@@ -68,11 +68,11 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastRoundToInt
 import kotlinx.coroutines.flow.collectLatest
@@ -540,29 +540,31 @@ fun GlassScrollableTabRow(
         computedStateOf { resolvedBackdrop != null && rampState.value > 0.001f }
     }
 
-    // Reserve vertical bleed inside horizontalScroll so its clipToBounds never cuts tab shadows.
+    val horizontalShadowPadding = if (shadow == null) {
+        0.dp
+    } else {
+        ((shadow.radius + abs(shadow.offsetX)) / GlassDefaults.SourceDensity).dp
+    }
+
+    // Expand the scroll clip around the reported bounds so shadow padding doesn't inset the tabs.
     Box(
         modifier = modifier.layout { measurable, constraints ->
-            val padPx = ScrollableGlassTabShadowPadding.roundToPx()
-            val looseConstraints = constraints.copy(
-                minHeight = 0,
-                maxHeight = if (constraints.maxHeight == Constraints.Infinity) {
-                    Constraints.Infinity
-                } else {
-                    constraints.maxHeight + padPx * 2
-                },
+            val horizontalPx = horizontalShadowPadding.roundToPx()
+            val verticalPx = ScrollableGlassTabShadowPadding.roundToPx()
+            val placeable = measurable.measure(
+                constraints.copy(minHeight = 0).offset(horizontal = horizontalPx * 2, vertical = verticalPx * 2),
             )
-            val placeable = measurable.measure(looseConstraints)
-            val layoutHeight = (placeable.height - padPx * 2).coerceAtLeast(0)
-            layout(placeable.width, layoutHeight) {
-                placeable.placeRelative(0, -padPx)
+            val layoutWidth = (placeable.width - horizontalPx * 2).coerceAtLeast(0)
+            val layoutHeight = (placeable.height - verticalPx * 2).coerceAtLeast(0)
+            layout(layoutWidth, layoutHeight) {
+                placeable.placeRelative(-horizontalPx, -verticalPx)
             }
         },
     ) {
         Row(
             modifier = Modifier
                 .horizontalScroll(rememberScrollState())
-                .padding(vertical = ScrollableGlassTabShadowPadding)
+                .padding(horizontal = horizontalShadowPadding, vertical = ScrollableGlassTabShadowPadding)
                 .padding(contentPadding)
                 .height(height)
                 .selectableGroup(),
