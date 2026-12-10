@@ -18,8 +18,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.captionBar
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -55,15 +53,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.constrainHeight
-import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
+import top.yukonga.miuix.kmp.internal.InternalNavigationBarApi
+import top.yukonga.miuix.kmp.internal.navigationBarBottomPadding
 import top.yukonga.miuix.kmp.squircle.squircleBackground
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.Platform
-import top.yukonga.miuix.kmp.utils.platform
 
 /**
  * A [NavigationBar] that with 2 to 5 items.
@@ -75,6 +71,7 @@ import top.yukonga.miuix.kmp.utils.platform
  * @param mode The mode for displaying items in the [NavigationBar]. It can show icons, text or both.
  * @param content The content of the [NavigationBar], usually [NavigationBarItem]s.
  */
+@OptIn(InternalNavigationBarApi::class)
 @Composable
 fun NavigationBar(
     modifier: Modifier = Modifier,
@@ -84,14 +81,6 @@ fun NavigationBar(
     mode: NavigationBarDisplayMode = NavigationBarDisplayMode.IconAndText,
     content: @Composable RowScope.() -> Unit,
 ) {
-    val captionBarPaddings = WindowInsets.captionBar.only(WindowInsetsSides.Bottom).asPaddingValues()
-    val captionBarBottomPaddingValue = captionBarPaddings.calculateBottomPadding()
-
-    val animatedCaptionBarHeight by animateDpAsState(
-        targetValue = if (captionBarBottomPaddingValue > 0.dp) captionBarBottomPaddingValue else 0.dp,
-        animationSpec = tween(durationMillis = 300),
-    )
-
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -122,23 +111,11 @@ fun NavigationBar(
             }
         }
         if (defaultWindowInsetsPadding) {
-            val navigationBarBottom = if (platform() != Platform.IOS) {
-                WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding()
-            } else {
-                10.dp
-            }
             Spacer(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .layout { measurable, constraints ->
-                        val totalHeight = (navigationBarBottom + animatedCaptionBarHeight).roundToPx()
-                        val fixedConstraints = constraints.copy(minHeight = totalHeight, maxHeight = totalHeight)
-                        val placeable = measurable.measure(fixedConstraints)
-                        layout(placeable.width, totalHeight) {
-                            placeable.placeRelative(0, 0)
-                        }
-                    }
-                    .pointerInput(Unit) { detectTapGestures { /* Do nothing to consume the click */ } },
+                    .pointerInput(Unit) { detectTapGestures { /* Do nothing to consume the click */ } }
+                    .then(navigationBarBottomPadding()),
             )
         }
     }
@@ -286,6 +263,7 @@ fun RowScope.NavigationBarItem(
  * @param defaultWindowInsetsPadding whether to apply default window insets padding to the [FloatingNavigationBar].
  * @param content The content of the [FloatingNavigationBar], usually [FloatingNavigationBarItem]s.
  */
+@OptIn(InternalNavigationBarApi::class)
 @Suppress("ktlint:compose:modifier-not-used-at-root")
 @Composable
 fun FloatingNavigationBar(
@@ -299,28 +277,6 @@ fun FloatingNavigationBar(
     defaultWindowInsetsPadding: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    val bottomPaddingProvider: (() -> Dp)? = if (defaultWindowInsetsPadding) {
-        val navigationBarBottom = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding()
-        val captionBarBottomPaddingValue = WindowInsets.captionBar.only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding()
-        val animatedCaptionBarHeight = animateDpAsState(
-            targetValue = if (captionBarBottomPaddingValue > 0.dp) captionBarBottomPaddingValue else 0.dp,
-            animationSpec = tween(durationMillis = 300),
-        )
-        remember(navigationBarBottom, animatedCaptionBarHeight) {
-            {
-                val systemBottom = maxOf(navigationBarBottom, animatedCaptionBarHeight.value)
-                when {
-                    platform() == Platform.IOS -> 28.dp
-                    systemBottom <= 16.dp -> 24.dp
-                    systemBottom >= 32.dp -> systemBottom
-                    else -> 12.dp + systemBottom
-                }
-            }
-        }
-    } else {
-        null
-    }
-
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -342,22 +298,7 @@ fun FloatingNavigationBar(
         Row(
             modifier = Modifier
                 .selectableGroup()
-                .then(
-                    if (bottomPaddingProvider != null) {
-                        Modifier.layout { measurable, constraints ->
-                            val bottomPx = bottomPaddingProvider().roundToPx().coerceAtLeast(0)
-                            val placeable = measurable.measure(constraints.offset(vertical = -bottomPx))
-                            layout(
-                                constraints.constrainWidth(placeable.width),
-                                constraints.constrainHeight(placeable.height + bottomPx),
-                            ) {
-                                placeable.placeRelative(0, 0)
-                            }
-                        }
-                    } else {
-                        Modifier
-                    },
-                )
+                .then(navigationBarBottomPadding(defaultWindowInsetsPadding))
                 .defaultMinSize(minHeight = 52.dp)
                 .then(
                     if (showDivider) {

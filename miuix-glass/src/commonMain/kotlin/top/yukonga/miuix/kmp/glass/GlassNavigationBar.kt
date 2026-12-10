@@ -1,16 +1,14 @@
 // Copyright 2026, compose-miuix-ui contributors
 // SPDX-License-Identifier: Apache-2.0
 
-@file:OptIn(InternalGraphicsResourceApi::class)
+@file:OptIn(InternalGraphicsResourceApi::class, InternalNavigationBarApi::class)
 
 package top.yukonga.miuix.kmp.glass
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.SpringSpec
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -20,7 +18,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.captionBar
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -80,10 +77,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.constrainHeight
-import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.offset
 import androidx.compose.ui.util.fastRoundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -92,6 +86,8 @@ import top.yukonga.miuix.kmp.basic.BadgedBox
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.internal.InternalNavigationBarApi
+import top.yukonga.miuix.kmp.internal.navigationBarBottomPadding
 import top.yukonga.miuix.kmp.material.EdgeStroke
 import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
@@ -105,8 +101,6 @@ import top.yukonga.miuix.kmp.material.internal.InternalGraphicsResourceApi
 import top.yukonga.miuix.kmp.material.internal.rememberGraphicsResourceGeneration
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.Platform
-import top.yukonga.miuix.kmp.utils.platform
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -323,28 +317,6 @@ fun GlassNavigationBar(
     val chipPressed by remember { computedStateOf { pressedIndexState.intValue >= 0 } }
 
     val onSelectState by rememberUpdatedState(onSelect)
-    val bottomPaddingProvider: (() -> Dp)? = if (defaultWindowInsetsPadding) {
-        val navigationBarBottom = with(density) { WindowInsets.navigationBars.getBottom(this).toDp() }
-        val captionBarBottom = with(density) { WindowInsets.captionBar.getBottom(this).toDp() }
-        val animatedCaptionBarHeight = animateDpAsState(
-            targetValue = captionBarBottom.coerceAtLeast(0.dp),
-            animationSpec = tween(durationMillis = 300),
-            label = "glassNavigationCaptionBarHeight",
-        )
-        remember(navigationBarBottom, animatedCaptionBarHeight) {
-            {
-                val systemBottom = maxOf(navigationBarBottom, animatedCaptionBarHeight.value)
-                when {
-                    platform() == Platform.IOS -> 24.dp
-                    systemBottom <= 16.dp -> 20.dp
-                    systemBottom >= 28.dp -> systemBottom
-                    else -> 12.dp + systemBottom
-                }
-            }
-        }
-    } else {
-        null
-    }
     val horizontalInsetsModifier = if (defaultWindowInsetsPadding) {
         val cutout = WindowInsets.displayCutout
         val navBars = WindowInsets.navigationBars
@@ -376,22 +348,7 @@ fun GlassNavigationBar(
             .then(horizontalInsetsModifier)
             .then(modifier)
             .fillMaxWidth()
-            .then(
-                if (bottomPaddingProvider != null) {
-                    Modifier.layout { measurable, constraints ->
-                        val bottomPx = bottomPaddingProvider().roundToPx().coerceAtLeast(0)
-                        val placeable = measurable.measure(constraints.offset(vertical = -bottomPx))
-                        layout(
-                            constraints.constrainWidth(placeable.width),
-                            constraints.constrainHeight(placeable.height + bottomPx),
-                        ) {
-                            placeable.placeRelative(0, 0)
-                        }
-                    }
-                } else {
-                    Modifier
-                },
-            )
+            .then(navigationBarBottomPadding(defaultWindowInsetsPadding))
             .graphicsLayer {
                 val show = showScale.value
                 val visibility = ((show - GlassMotion.NAV_HIDE_SCALE) / (1f - GlassMotion.NAV_HIDE_SCALE))
