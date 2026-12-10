@@ -167,11 +167,11 @@ NavigationBarDefaults 对象提供了 NavigationBar 和 NavigationBarItem 组件
 
 | 常量名                 | 类型     | 说明                       | 默认值 |
 | ---------------------- | -------- | -------------------------- | ------ |
-| ItemHeight             | Dp       | 项目高度                   | 64.dp  |
+| ItemHeight             | Dp       | 导航项的基准高度           | 56.dp  |
 | IconSize               | Dp       | 图标尺寸                   | 26.dp  |
 | LabelFontSize          | TextUnit | 标签字号                   | 12.sp  |
 | IconTopPadding         | Dp       | 图标顶部内边距             | 8.dp   |
-| BottomPadding          | Dp       | 标签底部内边距             | 8.dp   |
+| BottomPadding          | Dp       | 导航项高度最多可缩减的量   | 8.dp   |
 | SelectedPressedAlpha   | Float    | 选中项按压时的透明度       | 0.5f   |
 | UnselectedPressedAlpha | Float    | 未选中项按压时的透明度     | 0.6f   |
 | UnselectedAlpha        | Float    | 未选中项的透明度           | 0.4f   |

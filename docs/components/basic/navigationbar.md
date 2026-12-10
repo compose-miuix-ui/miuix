@@ -167,11 +167,11 @@ The NavigationBarDefaults object provides default values for NavigationBar and N
 
 | Constant Name          | Type     | Description                                  | Default Value |
 | ---------------------- | -------- | -------------------------------------------- | ------------- |
-| ItemHeight             | Dp       | Item height                                  | 64.dp         |
+| ItemHeight             | Dp       | Baseline item height                         | 56.dp         |
 | IconSize               | Dp       | Icon size                                    | 26.dp         |
 | LabelFontSize          | TextUnit | Label font size                              | 12.sp         |
 | IconTopPadding         | Dp       | Top padding for the icon                     | 8.dp          |
-| BottomPadding          | Dp       | Bottom padding for the label                 | 8.dp          |
+| BottomPadding          | Dp       | Maximum reduction in item height             | 8.dp          |
 | SelectedPressedAlpha   | Float    | Alpha value for selected item when pressed   | 0.5f          |
 | UnselectedPressedAlpha | Float    | Alpha value for unselected item when pressed | 0.6f          |
 | UnselectedAlpha        | Float    | Alpha value for unselected item              | 0.4f          |
