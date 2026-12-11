@@ -5,7 +5,6 @@
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -35,11 +34,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -73,6 +71,8 @@ import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.squircle.addSquircleRect
+import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -153,7 +153,7 @@ fun ThemeSettingsPage(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 12.dp)
+                            .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 12.dp)
                             .selectableGroup(),
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
@@ -504,6 +504,7 @@ private fun ThemeModeIllustration(
     wide: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val squircleEnabled = isSquircleEnabled()
     Spacer(
         modifier = modifier
             .fillMaxWidth()
@@ -513,35 +514,29 @@ private fun ThemeModeIllustration(
                 val bgBrush = Brush.verticalGradient(ThemeIllustrationGradientColors)
                 val panelColor = if (dark) Color.Black.copy(alpha = 0.2f) else Color.White.copy(alpha = 0.2f)
                 val lineColor = if (dark) Color.White.copy(alpha = 0.35f) else Color(0xFF285ABC).copy(alpha = 0.6f)
+                val illustrationWidth = size.width * if (wide) 0.7f else 1f
+                val start = (size.width - illustrationWidth) / 2f
+                val unitX = illustrationWidth / 680f
+                val unitY = size.height / 680f
+                val cornerUnit = minOf(unitX, unitY)
+                val panelPath = Path()
+                val linePath = Path()
+                val shapePath = Path()
+                shapePath.addSquircleRect(584f * unitX, 176f * unitY, 44f * cornerUnit, squircleEnabled = squircleEnabled)
+                for (top in ThemeIllustrationRowTops) {
+                    panelPath.addPath(shapePath, Offset(start + 48f * unitX, top * unitY))
+                }
+                for (j in ThemeIllustrationLineOffsets.indices) {
+                    shapePath.rewind()
+                    shapePath.addSquircleRect(ThemeIllustrationLineWidths[j] * unitX, 24f * unitY, 12f * cornerUnit, squircleEnabled = squircleEnabled)
+                    for (top in ThemeIllustrationRowTops) {
+                        linePath.addPath(shapePath, Offset(start + 112f * unitX, (top + ThemeIllustrationLineOffsets[j]) * unitY))
+                    }
+                }
                 onDrawBehind {
                     drawRect(brush = bgBrush)
-                    val illustrationWidth = size.width * if (wide) 0.7f else 1f
-                    val start = (size.width - illustrationWidth) / 2f
-                    val unitX = illustrationWidth / 680f
-                    val unitY = size.height / 680f
-                    val cornerUnit = minOf(unitX, unitY)
-                    val panelSize = Size(584f * unitX, 176f * unitY)
-                    val panelCorner = CornerRadius(44f * cornerUnit)
-                    val lineCorner = CornerRadius(12f * cornerUnit)
-                    val lineX = start + 112f * unitX
-                    val lineH = 24f * unitY
-                    for (i in ThemeIllustrationRowTops.indices) {
-                        val top = ThemeIllustrationRowTops[i]
-                        drawRoundRect(
-                            color = panelColor,
-                            topLeft = Offset(start + 48f * unitX, top * unitY),
-                            size = panelSize,
-                            cornerRadius = panelCorner,
-                        )
-                        for (j in ThemeIllustrationLineOffsets.indices) {
-                            drawRoundRect(
-                                color = lineColor,
-                                topLeft = Offset(lineX, (top + ThemeIllustrationLineOffsets[j]) * unitY),
-                                size = Size(ThemeIllustrationLineWidths[j] * unitX, lineH),
-                                cornerRadius = lineCorner,
-                            )
-                        }
-                    }
+                    drawPath(panelPath, panelColor)
+                    drawPath(linePath, lineColor)
                 }
             },
     )

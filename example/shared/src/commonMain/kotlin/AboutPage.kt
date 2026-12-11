@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.computedStateOf
@@ -39,6 +40,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -77,6 +79,8 @@ import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.shared.generated.resources.Res
 import top.yukonga.miuix.kmp.shared.generated.resources.ic_launcher
+import top.yukonga.miuix.kmp.squircle.addSquircleRect
+import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import ui.isInDarkTheme
@@ -197,6 +201,15 @@ private fun AboutContent(
     }
 
     val backdrop = rememberBlurBackdrop()
+    val squircleEnabled = isSquircleEnabled()
+    val projectNameCornerPx = with(LocalDensity.current) { 16.dp.toPx() }
+    val projectNameBlurShape = remember(squircleEnabled, projectNameCornerPx) {
+        if (squircleEnabled) {
+            GenericShape { size, _ -> addSquircleRect(size.width, size.height, projectNameCornerPx) }
+        } else {
+            RoundedCornerShape(16.dp)
+        }
+    }
     var isOs3Effect by remember { mutableStateOf(true) }
     var showTextureSet by remember { mutableStateOf(false) }
     var noiseCoefficient by remember { mutableFloatStateOf(BlurDefaults.NoiseCoefficient) }
@@ -271,7 +284,7 @@ private fun AboutContent(
                                     Modifier
                                         .textureBlur(
                                             backdrop = backdrop,
-                                            shape = RoundedCornerShape(16.dp),
+                                            shape = projectNameBlurShape,
                                             blurRadius = 100f,
                                             noiseCoefficient = noiseCoefficient,
                                             colors = BlurDefaults.blurColors(

@@ -27,7 +27,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.computedStateOf
@@ -93,7 +92,9 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Close1
 import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
+import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.symbol.Symbol
 import top.yukonga.miuix.kmp.symbol.SymbolWeights
@@ -129,7 +130,7 @@ private val SymbolPresetWeights = listOf(
     "Medium" to SymbolWeights.Medium,
     "Demibold" to SymbolWeights.Demibold,
 )
-private val IconCellShape = RoundedCornerShape(12.dp)
+private val IconCellCornerRadius = 12.dp
 
 private class SymbolIconCatalog(
     val symbols: List<VariableSymbol>,
@@ -195,6 +196,8 @@ fun IconsPage(
     val backdrop = rememberLayerBackdrop(backgroundColor = colorScheme.surface)
     val blurActive = appState.enableBlur && isRuntimeShaderSupported()
     val barColor = if (blurActive) Color.Transparent else colorScheme.surface
+    val smoothIconCells = isSquircleEnabled()
+    val iconCellShape = remember(smoothIconCells) { GlassShape(IconCellCornerRadius, smoothing = if (smoothIconCells) 1f else 0f) }
 
     var symbolWeight by remember { mutableFloatStateOf(SymbolWeights.Regular) }
     val listState = rememberLazyListState()
@@ -480,7 +483,7 @@ fun IconsPage(
                                             Column(
                                                 modifier = Modifier
                                                     .weight(1f)
-                                                    .clip(IconCellShape)
+                                                    .clip(iconCellShape)
                                                     .combinedClickable(
                                                         onClick = {
                                                             selectedIconIndex = iconIndex
@@ -584,7 +587,7 @@ fun IconsPage(
                                     Column(
                                         modifier = Modifier
                                             .weight(1f)
-                                            .clip(IconCellShape)
+                                            .clip(iconCellShape)
                                             .clickable { dialogWeight = preset }
                                             .padding(vertical = 4.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally,
