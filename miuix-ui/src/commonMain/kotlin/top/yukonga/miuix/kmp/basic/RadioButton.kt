@@ -8,11 +8,12 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
+import androidx.compose.foundation.style.rememberUpdatedStyleState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -20,7 +21,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -37,6 +37,11 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.MiuixStyleProperties
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleModifiers
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleResolver
+import top.yukonga.miuix.kmp.style.then
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.SinkFeedback
 import top.yukonga.miuix.kmp.utils.pressable
@@ -44,31 +49,32 @@ import top.yukonga.miuix.kmp.utils.pressable
 /**
  * A [RadioButton] component with Miuix style.
  *
- * Displays a checkmark indicator when selected, matching the miuix-classic SingleChoicePreference
- * visual style. When unselected, no indicator is shown.
+ * Displays a checkmark indicator when selected, matching the single-choice visual style.
+ * Styles are merged from [RadioButtonDefaults.DefaultStyle] -> `MiuixTheme.styles.radioButton` -> [style].
+ * The checkmark tint reads `contentColor` in the draw phase and reacts to `selected` and `disabled` states.
  *
  * @param selected Whether the [RadioButton] is currently selected.
  * @param onClick The callback to be called when the [RadioButton] is clicked. The caller is
  *   responsible for updating the state. If `null`, the [RadioButton] is not interactive.
  * @param modifier The modifier to be applied to the [RadioButton].
- * @param colors The [RadioButtonColors] of the [RadioButton].
  * @param enabled Whether the [RadioButton] is enabled.
+ * @param style The [MiuixStyle] overrides applied on top of default and theme radio button styles.
  */
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
 fun RadioButton(
     selected: Boolean,
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
-    colors: RadioButtonColors = RadioButtonDefaults.radioButtonColors(),
     enabled: Boolean = true,
+    style: MiuixStyle = MiuixStyle,
 ) {
     val currentOnClickState = rememberUpdatedState(onClick)
     val hapticFeedback = LocalHapticFeedback.current
     val currentHapticFeedback by rememberUpdatedState(hapticFeedback)
+    val interactionSource = if (onClick != null) remember { MutableInteractionSource() } else null
 
     val transition = updateTransition(selected, label = "RadioButtonTransition")
-
-    val color = colors.color(enabled)
 
     val checkAlphaState = transition.animateFloat(
         transitionSpec = {
@@ -88,9 +94,19 @@ fun RadioButton(
         label = "TrimEnd",
     ) { if (it) 1f else 0f }
 
-    val capsuleShape = CircleShape
     val checkPath = remember { Path() }
     val sinkFeedback = remember { SinkFeedback(sinkAmount = 0.85f, animationSpec = spring(0.99f, 986.96f)) }
+
+    val themeStyle = MiuixTheme.styles.radioButton
+    val mergedStyle = remember(themeStyle, style) {
+        RadioButtonDefaults.DefaultStyle then themeStyle then style
+    }
+    val styleState = rememberUpdatedStyleState(interactionSource) { s ->
+        s.isEnabled = enabled
+        s.isSelected = selected
+    }
+    val resolver = rememberMiuixStyleResolver(mergedStyle, styleState)
+    val styleModifiers = rememberMiuixStyleModifiers(resolver)
 
     val finalModifier = if (onClick != null) {
         Modifier.selectable(
@@ -103,7 +119,7 @@ fun RadioButton(
             },
             enabled = enabled,
             role = Role.RadioButton,
-            interactionSource = null,
+            interactionSource = interactionSource,
             indication = null,
         )
     } else {
@@ -117,16 +133,14 @@ fun RadioButton(
     Box(
         modifier = modifier
             .wrapContentSize(Alignment.Center)
-            .requiredSize(26.dp)
             .pressable(
-                interactionSource = null,
+                interactionSource = interactionSource,
                 indication = sinkFeedback,
                 enabled = enabled,
                 delay = null,
             )
-            .clip(capsuleShape)
+            .then(styleModifiers.outer)
             .drawWithCache {
-                // Path coordinates from miuix-classic SingleChoicePreference
                 // Original viewport: 56x56, path: M 10.9 29 L 23.1 40.8 L 44 16
                 val viewportSize = 56f
                 val strokeWidth = 7.0f / viewportSize * size.width
@@ -156,7 +170,11 @@ fun RadioButton(
                     miter = 10.0f,
                 )
 
+                var lastColor = Color.Unspecified
                 onDrawBehind {
+                    val color = resolver.resolve(lastColor) {
+                        MiuixStyleProperties.ContentColor.value
+                    }.also { lastColor = it }
                     drawTrimmedCheck(
                         color = color,
                         alpha = checkAlphaState.value,
@@ -167,7 +185,8 @@ fun RadioButton(
                     )
                 }
             }
-            .then(finalModifier),
+            .then(finalModifier)
+            .then(styleModifiers.overlay),
     ) {}
 }
 
@@ -220,6 +239,24 @@ private fun DrawScope.drawTrimmedCheck(
 }
 
 object RadioButtonDefaults {
+    /**
+     * The default [MiuixStyle] matching standard Miuix radio buttons.
+     */
+    val DefaultStyle: MiuixStyle = MiuixStyle {
+        size(26.dp)
+        cornerRadius(13.dp)
+        contentColor(colors.primary)
+        disabled {
+            contentColor(colors.disabledPrimary)
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    @Deprecated(
+        message = "Use RadioButtonDefaults.DefaultStyle with RadioButton(style = ...) instead.",
+        replaceWith = ReplaceWith("RadioButtonDefaults.DefaultStyle"),
+        level = DeprecationLevel.WARNING,
+    )
     @Composable
     fun radioButtonColors(
         selectedColor: Color = MiuixTheme.colorScheme.primary,
@@ -235,6 +272,10 @@ object RadioButtonDefaults {
     }
 }
 
+@Deprecated(
+    message = "Use MiuixStyle with RadioButton(style = ...) instead.",
+    level = DeprecationLevel.WARNING,
+)
 @Immutable
 data class RadioButtonColors(
     private val selectedColor: Color,

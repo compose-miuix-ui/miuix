@@ -3,18 +3,18 @@
 
 package top.yukonga.miuix.kmp.basic
 
-import androidx.compose.animation.animateColor
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.selection.triStateToggleable
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
+import androidx.compose.foundation.style.rememberUpdatedStyleState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -22,7 +22,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -41,47 +40,46 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.MiuixStyleProperties
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleModifiers
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleResolver
+import top.yukonga.miuix.kmp.style.then
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.SinkFeedback
 import top.yukonga.miuix.kmp.utils.pressable
 
+internal val CheckboxColorAnimationSpec = tween<Float>(durationMillis = 300, easing = FastOutSlowInEasing)
+
 /**
  * A [Checkbox] component with Miuix style, supporting three states: On, Off, and Indeterminate.
+ *
+ * Styles are merged from [CheckboxDefaults.DefaultStyle] -> `MiuixTheme.styles.checkbox` -> [style].
+ * Background, corner radius, border, and checkmark tint (`contentColor`) react to
+ * `triStateToggleOn`, `triStateToggleOff`, `triStateToggleIndeterminate`, and `disabled` states.
  *
  * @param state The current [ToggleableState] of the [Checkbox].
  * @param onClick The callback to be called when the [Checkbox] is clicked. The caller is
  *   responsible for updating the state. If `null`, the [Checkbox] is not interactive.
  * @param modifier The modifier to be applied to the [Checkbox].
- * @param colors The [CheckboxColors] of the [Checkbox].
  * @param enabled Whether the [Checkbox] is enabled.
+ * @param style The [MiuixStyle] overrides applied on top of default and theme checkbox styles.
  */
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
 fun Checkbox(
     state: ToggleableState,
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
-    colors: CheckboxColors = CheckboxDefaults.checkboxColors(),
     enabled: Boolean = true,
+    style: MiuixStyle = MiuixStyle,
 ) {
     val currentOnClickState = rememberUpdatedState(onClick)
     val hapticFeedback = LocalHapticFeedback.current
     val currentHapticFeedback by rememberUpdatedState(hapticFeedback)
+    val interactionSource = if (onClick != null) remember { MutableInteractionSource() } else null
 
     val transition = updateTransition(state, label = "CheckboxTransition")
-
-    val backgroundColorState = transition.animateColor(
-        transitionSpec = { tween(durationMillis = 300, easing = FastOutSlowInEasing) },
-        label = "BackgroundColor",
-    ) {
-        if (it != ToggleableState.Off) colors.checkedBackgroundColor(enabled) else colors.uncheckedBackgroundColor(enabled)
-    }
-
-    val foregroundColorState = transition.animateColor(
-        transitionSpec = { tween(durationMillis = 300, easing = FastOutSlowInEasing) },
-        label = "ForegroundColor",
-    ) {
-        if (it != ToggleableState.Off) colors.checkedForegroundColor(enabled) else colors.uncheckedForegroundColor(enabled)
-    }
 
     val checkAlphaState = transition.animateFloat(
         transitionSpec = {
@@ -137,9 +135,19 @@ fun Checkbox(
         label = "CrossCenterGravitation",
     ) { if (it == ToggleableState.Indeterminate) 1f else 0f }
 
-    val capsuleShape = CircleShape
     val checkPath = remember { Path() }
     val sinkFeedback = remember { SinkFeedback(sinkAmount = 0.85f, animationSpec = spring(0.99f, 986.96f)) }
+
+    val themeStyle = MiuixTheme.styles.checkbox
+    val mergedStyle = remember(themeStyle, style) {
+        CheckboxDefaults.DefaultStyle then themeStyle then style
+    }
+    val styleState = rememberUpdatedStyleState(interactionSource) { s ->
+        s.isEnabled = enabled
+        s.triStateToggle = state
+    }
+    val resolver = rememberMiuixStyleResolver(mergedStyle, styleState)
+    val styleModifiers = rememberMiuixStyleModifiers(resolver)
 
     val finalModifier = if (onClick != null) {
         Modifier.triStateToggleable(
@@ -156,7 +164,8 @@ fun Checkbox(
             },
             enabled = enabled,
             role = Role.Checkbox,
-            interactionSource = null,
+            interactionSource = interactionSource,
+            indication = null,
         )
     } else {
         Modifier.semantics {
@@ -169,14 +178,13 @@ fun Checkbox(
     Box(
         modifier = modifier
             .wrapContentSize(Alignment.Center)
-            .requiredSize(26.dp)
             .pressable(
-                interactionSource = null,
+                interactionSource = interactionSource,
                 indication = sinkFeedback,
                 enabled = enabled,
                 delay = null,
             )
-            .clip(capsuleShape)
+            .then(styleModifiers.outer)
             .drawWithCache {
                 val viewportSize = 23f
                 val strokeWidth = size.width * 0.09f
@@ -214,10 +222,13 @@ fun Checkbox(
                     miter = 10.0f,
                 )
 
+                var lastCheckmarkColor = Color.Unspecified
                 onDrawBehind {
-                    drawCircle(backgroundColorState.value)
+                    val checkmarkColor = resolver.resolve(lastCheckmarkColor) {
+                        MiuixStyleProperties.ContentColor.value
+                    }.also { lastCheckmarkColor = it }
                     drawTrimmedCheckmark(
-                        color = foregroundColorState.value,
+                        color = checkmarkColor,
                         alpha = checkAlphaState.value,
                         trimStart = checkStartTrimState.value,
                         trimEnd = checkEndTrimState.value,
@@ -228,7 +239,8 @@ fun Checkbox(
                     )
                 }
             }
-            .then(finalModifier),
+            .then(finalModifier)
+            .then(styleModifiers.overlay),
     ) {}
 }
 
@@ -312,6 +324,48 @@ private fun DrawScope.drawTrimmedCheckmark(
 }
 
 object CheckboxDefaults {
+    /**
+     * The default [MiuixStyle] matching standard Miuix checkboxes.
+     */
+    val DefaultStyle: MiuixStyle = MiuixStyle {
+        size(26.dp)
+        cornerRadius(13.dp)
+        animate(CheckboxColorAnimationSpec) {
+            background(colors.secondary)
+            contentColor(colors.secondary)
+        }
+        triStateToggleOn {
+            animate(CheckboxColorAnimationSpec) {
+                background(colors.primary)
+                contentColor(colors.onPrimary)
+            }
+        }
+        triStateToggleIndeterminate {
+            animate(CheckboxColorAnimationSpec) {
+                background(colors.primary)
+                contentColor(colors.onPrimary)
+            }
+        }
+        disabled {
+            background(colors.disabledSecondary)
+            contentColor(colors.disabledOnPrimary)
+            triStateToggleOn {
+                background(colors.disabledPrimary)
+                contentColor(colors.disabledOnPrimary)
+            }
+            triStateToggleIndeterminate {
+                background(colors.disabledPrimary)
+                contentColor(colors.disabledOnPrimary)
+            }
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    @Deprecated(
+        message = "Use CheckboxDefaults.DefaultStyle with Checkbox(style = ...) instead.",
+        replaceWith = ReplaceWith("CheckboxDefaults.DefaultStyle"),
+        level = DeprecationLevel.WARNING,
+    )
     @Composable
     fun checkboxColors(
         checkedForegroundColor: Color = MiuixTheme.colorScheme.onPrimary,
@@ -345,6 +399,10 @@ object CheckboxDefaults {
     }
 }
 
+@Deprecated(
+    message = "Use MiuixStyle with Checkbox(style = ...) instead.",
+    level = DeprecationLevel.WARNING,
+)
 @Immutable
 data class CheckboxColors(
     private val checkedForegroundColor: Color,

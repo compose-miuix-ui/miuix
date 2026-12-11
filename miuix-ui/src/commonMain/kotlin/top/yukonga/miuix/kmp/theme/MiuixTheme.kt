@@ -9,6 +9,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
+import top.yukonga.miuix.kmp.style.LocalMiuixStyles
+import top.yukonga.miuix.kmp.style.MiuixStyles
 import top.yukonga.miuix.kmp.utils.MiuixOverscrollFactory
 import top.yukonga.miuix.kmp.utils.rememberMiuixIndication
 
@@ -24,6 +26,7 @@ import top.yukonga.miuix.kmp.utils.rememberMiuixIndication
 fun MiuixTheme(
     controller: ThemeController,
     textStyles: TextStyles = MiuixTheme.textStyles,
+    styles: MiuixStyles = MiuixTheme.styles,
     content: @Composable () -> Unit,
 ) {
     ProvideDisplayCutoutFix()
@@ -34,6 +37,7 @@ fun MiuixTheme(
     CompositionLocalProvider(
         LocalColors provides miuixColors,
         LocalTextStyles provides miuixTextStyles,
+        LocalMiuixStyles provides styles,
         LocalIndication provides miuixIndication,
         LocalContentColor provides miuixColors.onBackground,
         LocalColorSchemeMode provides controller.colorSchemeMode,
@@ -49,12 +53,14 @@ fun MiuixTheme(
  *
  * @param colors The color scheme for the Miuix components.
  * @param textStyles The text styles for the Miuix components.
+ * @param styles Theme-level component style overrides.
  * @param content The content of the Miuix theme.
  */
 @Composable
 fun MiuixTheme(
     colors: Colors = MiuixTheme.colorScheme,
     textStyles: TextStyles = MiuixTheme.textStyles,
+    styles: MiuixStyles = MiuixTheme.styles,
     content: @Composable () -> Unit,
 ) {
     ProvideDisplayCutoutFix()
@@ -64,6 +70,7 @@ fun MiuixTheme(
     CompositionLocalProvider(
         LocalColors provides miuixColors,
         LocalTextStyles provides miuixTextStyles,
+        LocalMiuixStyles provides styles,
         LocalIndication provides miuixIndication,
         LocalOverscrollFactory provides MiuixOverscrollFactory,
     ) {
@@ -94,4 +101,8 @@ object MiuixTheme {
 
             else -> false
         }
+
+    val styles: MiuixStyles
+        @Composable @ReadOnlyComposable
+        get() = LocalMiuixStyles.current
 }

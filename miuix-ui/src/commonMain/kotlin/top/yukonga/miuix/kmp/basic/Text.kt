@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorProducer
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.AnnotatedString.Range
@@ -27,6 +28,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
+import top.yukonga.miuix.kmp.style.LocalMiuixStyledContentScope
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.LocalTextStyles
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -107,7 +109,40 @@ fun Text(
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
     style: TextStyle = LocalTextStyles.current.main,
 ) {
-    val textColor = color.takeOrElse { style.color.takeOrElse { LocalContentColor.current } }
+    val explicitColor = color.takeOrElse { style.color }
+    val styledScope = if (explicitColor.isSpecified) null else LocalMiuixStyledContentScope.current
+    val localContentColor = LocalContentColor.current
+    val useStyledColor = styledScope != null && localContentColor == styledScope.baselineContentColor
+    if (useStyledColor) {
+        val colorProducer = remember(styledScope, localContentColor) {
+            ColorProducer {
+                styledScope.resolveContentColor(localContentColor)
+            }
+        }
+        BasicText(
+            text = text,
+            modifier = modifier,
+            style = style.merge(
+                fontSize = fontSize,
+                fontWeight = fontWeight,
+                textAlign = textAlign ?: TextAlign.Unspecified,
+                lineHeight = lineHeight,
+                fontFamily = fontFamily,
+                textDecoration = textDecoration,
+                fontStyle = fontStyle,
+                letterSpacing = letterSpacing,
+            ),
+            onTextLayout = onTextLayout,
+            overflow = overflow,
+            softWrap = softWrap,
+            maxLines = maxLines,
+            minLines = minLines,
+            color = colorProducer,
+            autoSize = autoSize,
+        )
+        return
+    }
+    val textColor = explicitColor.takeOrElse { localContentColor }
 
     BasicText(
         text = text,
@@ -309,10 +344,44 @@ fun Text(
     onTextLayout: (TextLayoutResult) -> Unit = {},
     style: TextStyle = LocalTextStyles.current.main,
 ) {
-    val textColor = color.takeOrElse { style.color.takeOrElse { LocalContentColor.current } }
+    val explicitColor = color.takeOrElse { style.color }
+    val styledScope = if (explicitColor.isSpecified) null else LocalMiuixStyledContentScope.current
+    val localContentColor = LocalContentColor.current
     val linkStyles = rememberTextLinkStyles()
     val textWithMaterialLinkStyles =
         remember(text, linkStyles) { createTextWithLinkStyles(text, linkStyles) }
+
+    if (styledScope != null && localContentColor == styledScope.baselineContentColor) {
+        val colorProducer = remember(styledScope, localContentColor) {
+            ColorProducer {
+                styledScope.resolveContentColor(localContentColor)
+            }
+        }
+        BasicText(
+            text = textWithMaterialLinkStyles,
+            modifier = modifier,
+            style = style.merge(
+                fontSize = fontSize,
+                fontWeight = fontWeight,
+                textAlign = textAlign ?: TextAlign.Unspecified,
+                lineHeight = lineHeight,
+                fontFamily = fontFamily,
+                textDecoration = textDecoration,
+                fontStyle = fontStyle,
+                letterSpacing = letterSpacing,
+            ),
+            onTextLayout = onTextLayout,
+            overflow = overflow,
+            softWrap = softWrap,
+            maxLines = maxLines,
+            minLines = minLines,
+            inlineContent = inlineContent,
+            color = colorProducer,
+            autoSize = autoSize,
+        )
+        return
+    }
+    val textColor = explicitColor.takeOrElse { localContentColor }
 
     BasicText(
         text = textWithMaterialLinkStyles,

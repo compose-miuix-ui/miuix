@@ -1,0 +1,1026 @@
+// Copyright 2026, compose-miuix-ui contributors
+// SPDX-License-Identifier: Apache-2.0
+
+package top.yukonga.miuix.kmp.style
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.IndicationNodeFactory
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.FocusInteraction
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.node.DelegatableNode
+import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.Checkbox
+import top.yukonga.miuix.kmp.basic.CheckboxDefaults
+import top.yukonga.miuix.kmp.basic.FloatingActionButton
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.RadioButton
+import top.yukonga.miuix.kmp.basic.RadioButtonDefaults
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Switch
+import top.yukonga.miuix.kmp.basic.SwitchDefaults
+import top.yukonga.miuix.kmp.basic.TabRow
+import top.yukonga.miuix.kmp.basic.TabRowDefaults
+import top.yukonga.miuix.kmp.basic.TabRowWithContour
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.basic.TextFieldDefaults
+import top.yukonga.miuix.kmp.theme.LocalContentColor
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.theme.darkColorScheme
+import top.yukonga.miuix.kmp.theme.lightColorScheme
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotSame
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalTestApi::class)
+class MiuixStyleTest {
+
+    @Test
+    fun buttonPressedStateAndContentColorUpdateWithoutRecomposition() = runComposeUiTest {
+        val interactionSource = MutableInteractionSource()
+        lateinit var scope: CoroutineScope
+        var contentCompositions = 0
+        val solidPainter = object : Painter() {
+            override val intrinsicSize: Size = Size(20f, 20f)
+            override fun DrawScope.onDraw() {
+                drawRect(Color.White)
+            }
+        }
+        val pressStyle = MiuixStyle {
+            background(Color.Blue)
+            contentColor(Color.Yellow)
+            cornerRadius(0.dp)
+            size(80.dp, 40.dp)
+            contentPadding(0.dp)
+            pressed {
+                background(Color.Red)
+                contentColor(Color.Green)
+            }
+        }
+
+        setContent {
+            scope = rememberCoroutineScope()
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                MiuixTheme(colors = lightColorScheme()) {
+                    Button(
+                        onClick = {},
+                        style = pressStyle,
+                        interactionSource = interactionSource,
+                        indication = null,
+                    ) {
+                        contentCompositions++
+                        Icon(
+                            painter = solidPainter,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+            }
+        }
+
+        val initial = onRoot().captureToImage().toPixelMap()
+        assertEquals(Color.Blue, initial[5, 5], "Resting button background should be Blue")
+        assertEquals(Color.Yellow, initial[40, 20], "Resting Icon should inherit Yellow contentColor")
+        val initialCompositions = contentCompositions
+
+        val press = PressInteraction.Press(Offset(40f, 20f))
+        runOnIdle { scope.launch { interactionSource.emit(press) } }
+        waitForIdle()
+
+        val pressedPixels = onRoot().captureToImage().toPixelMap()
+        assertEquals(Color.Red, pressedPixels[5, 5], "Pressed button background should switch to Red")
+        assertEquals(Color.Green, pressedPixels[40, 20], "Pressed Icon should inherit Green contentColor")
+        assertEquals(
+            initialCompositions,
+            contentCompositions,
+            "Press state change must update background and contentColor without recomposing button content",
+        )
+
+        runOnIdle { scope.launch { interactionSource.emit(PressInteraction.Release(press)) } }
+        waitForIdle()
+
+        val releasedPixels = onRoot().captureToImage().toPixelMap()
+        assertEquals(Color.Blue, releasedPixels[5, 5], "Released button background should return to Blue")
+        assertEquals(Color.Yellow, releasedPixels[40, 20], "Released Icon should return to Yellow")
+        assertEquals(initialCompositions, contentCompositions)
+    }
+
+    @Test
+    fun themeStylesMergeBetweenDefaultAndCallSiteStyles() = runComposeUiTest {
+        val themeButtonStyle = MiuixStyle {
+            background(Color.Magenta)
+            border(4.dp, Color.Cyan)
+            cornerRadius(0.dp)
+            size(80.dp, 40.dp)
+            contentPadding(0.dp)
+        }
+        val callSiteOverride = MiuixStyle {
+            background(Color.Black)
+        }
+
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                MiuixTheme(
+                    colors = lightColorScheme(),
+                    styles = MiuixStyles { button = themeButtonStyle },
+                ) {
+                    Button(
+                        onClick = {},
+                        style = callSiteOverride,
+                        indication = null,
+                    ) {}
+                }
+            }
+        }
+
+        val pixels = onRoot().captureToImage().toPixelMap()
+        assertEquals(Color.Cyan, pixels[40, 1], "Border from theme MiuixStyles should be preserved")
+        assertEquals(Color.Black, pixels[40, 20], "Call-site style must override theme MiuixStyles background")
+    }
+
+    @Test
+    fun themeColorSwitchUpdatesDynamicStyleWithoutRewritingStyleObject() = runComposeUiTest {
+        val isDark = mutableStateOf(false)
+        val themeAwareStyle = MiuixStyle {
+            background(colors.primary)
+            cornerRadius(0.dp)
+            size(60.dp, 40.dp)
+            contentPadding(0.dp)
+        }
+        val lightPrimary = lightColorScheme().primary
+        val darkPrimary = darkColorScheme().primary
+
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                MiuixTheme(colors = if (isDark.value) darkColorScheme() else lightColorScheme()) {
+                    Button(
+                        onClick = {},
+                        style = themeAwareStyle,
+                        indication = null,
+                    ) {}
+                }
+            }
+        }
+
+        assertEquals(lightPrimary, onRoot().captureToImage().toPixelMap()[30, 20])
+        runOnIdle { isDark.value = true }
+        waitForIdle()
+        assertEquals(darkPrimary, onRoot().captureToImage().toPixelMap()[30, 20])
+    }
+
+    @Test
+    fun cardHoldDownCustomStateAppliesStyledBorderWithoutContentRecomposition() = runComposeUiTest {
+        val holdDown = mutableStateOf(false)
+        var contentCompositions = 0
+        val cardStyle = MiuixStyle {
+            background(Color.White)
+            cornerRadius(0.dp)
+            size(80.dp, 40.dp)
+            holdDown {
+                background(Color.LightGray)
+                border(4.dp, Color.Blue)
+            }
+        }
+        val cardContent = @Composable {
+            contentCompositions++
+            Box(Modifier.size(10.dp))
+        }
+
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                MiuixTheme(colors = lightColorScheme()) {
+                    Card(
+                        style = cardStyle,
+                        holdDownState = holdDown.value,
+                    ) {
+                        cardContent()
+                    }
+                }
+            }
+        }
+
+        val resting = onRoot().captureToImage().toPixelMap()
+        assertEquals(Color.White, resting[40, 1])
+        assertEquals(Color.White, resting[40, 20])
+        val initialCompositions = contentCompositions
+
+        runOnIdle { holdDown.value = true }
+        waitForIdle()
+
+        val held = onRoot().captureToImage().toPixelMap()
+        assertEquals(Color.Blue, held[40, 1], "holdDown state should draw Blue border")
+        assertEquals(Color.LightGray, held[40, 20], "holdDown state should switch fill to LightGray")
+        assertEquals(initialCompositions, contentCompositions)
+    }
+
+    @Test
+    fun switchSubPartStyleCustomizesTrackAndThumbAcrossCheckedStates() = runComposeUiTest {
+        val checked = mutableStateOf(false)
+        val switchStyle = MiuixStyle {
+            background(Color.DarkGray)
+            checked {
+                background(Color.Green)
+            }
+            part(SwitchDefaults.ThumbPart) {
+                background(Color.Yellow)
+                checked {
+                    background(Color.Red)
+                }
+            }
+        }
+
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                MiuixTheme(colors = lightColorScheme()) {
+                    CompositionLocalProvider(LocalIndication provides NoOpIndication) {
+                        Box(Modifier.size(80.dp, 40.dp).background(Color.White)) {
+                            Switch(
+                                checked = checked.value,
+                                onCheckedChange = { checked.value = it },
+                                style = switchStyle,
+                                modifier = Modifier.testTag("styled_switch"),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        val uncheckedPixels = onRoot().captureToImage().toPixelMap()
+        assertEquals(Color.Yellow, uncheckedPixels[14, 14], "Unchecked thumb should use ThumbPart Yellow")
+        assertEquals(Color.DarkGray, uncheckedPixels[38, 14], "Unchecked track should use DarkGray")
+
+        onNodeWithTag("styled_switch").performClick()
+        mainClock.advanceTimeBy(1000L)
+        waitForIdle()
+        assertTrue(checked.value, "Clicking Switch must toggle checked state")
+
+        val checkedPixels = onRoot().captureToImage().toPixelMap()
+        assertEquals(Color.Red, checkedPixels[35, 14], "Checked thumb should use ThumbPart checked Red")
+        assertEquals(Color.Green, checkedPixels[10, 14], "Checked track should use Green")
+    }
+
+    @Test
+    fun switchCustomSizeMaintainsSymmetricThumbTravel() = runComposeUiTest {
+        val checked = mutableStateOf(false)
+        val customSizedStyle = MiuixStyle {
+            size(width = 64.dp, height = 30.dp)
+            cornerRadius(0.dp)
+            background(Color.DarkGray)
+            checked {
+                background(Color.Blue)
+            }
+            part(SwitchDefaults.ThumbPart) {
+                size(18.dp)
+                cornerRadius(0.dp)
+                background(Color.Yellow)
+                checked {
+                    background(Color.Yellow)
+                }
+            }
+        }
+
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                MiuixTheme(colors = lightColorScheme()) {
+                    CompositionLocalProvider(LocalIndication provides NoOpIndication) {
+                        Switch(
+                            checked = checked.value,
+                            onCheckedChange = { checked.value = it },
+                            style = customSizedStyle,
+                            modifier = Modifier.testTag("custom_sized_switch"),
+                        )
+                    }
+                }
+            }
+        }
+
+        // Track 64x30, thumb 18x18 -> inset = (30 - 18) / 2 = 6; unchecked thumb x in [6, 24).
+        val offPixels = onNodeWithTag("custom_sized_switch").captureToImage().toPixelMap()
+        assertEquals(Color.DarkGray, offPixels[4, 15], "Left inset before unchecked thumb should be track")
+        assertEquals(Color.Yellow, offPixels[7, 15], "Unchecked thumb left edge should start at symmetric inset 6")
+        assertEquals(Color.Yellow, offPixels[22, 15], "Unchecked thumb right edge should end at 24")
+        assertEquals(Color.DarkGray, offPixels[25, 15], "Pixel past unchecked thumb should be track")
+
+        runOnIdle { checked.value = true }
+        mainClock.advanceTimeBy(1000L)
+        waitForIdle()
+
+        // Checked thumb x in [64 - 6 - 18, 64 - 6) = [40, 58) with symmetric right inset 6.
+        val onPixels = onNodeWithTag("custom_sized_switch").captureToImage().toPixelMap()
+        assertEquals(Color.Blue, onPixels[38, 15], "Pixel left of checked thumb should be checked track")
+        assertEquals(Color.Yellow, onPixels[41, 15], "Checked thumb left edge should start at 40")
+        assertEquals(Color.Yellow, onPixels[56, 15], "Checked thumb right edge should reach 58")
+        assertEquals(Color.Blue, onPixels[59, 15], "Right inset after checked thumb should remain symmetric at 6")
+    }
+
+    @Test
+    fun checkboxAndRadioButtonApplyStylesAcrossStates() = runComposeUiTest {
+        val checkboxState = mutableStateOf(ToggleableState.Off)
+        val radioSelected = mutableStateOf(false)
+        val checkboxStyle = MiuixStyle {
+            cornerRadius(0.dp)
+            background(Color.DarkGray)
+            triStateToggleOn {
+                background(Color.Blue)
+                contentColor(Color.Yellow)
+            }
+            triStateToggleIndeterminate {
+                background(Color.Magenta)
+                contentColor(Color.Cyan)
+            }
+        }
+        val radioStyle = MiuixStyle {
+            background(Color.Black)
+            cornerRadius(0.dp)
+            contentColor(Color.Green)
+            selected {
+                background(Color.Yellow)
+            }
+        }
+
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                MiuixTheme(colors = lightColorScheme()) {
+                    Row(Modifier.size(80.dp, 40.dp).background(Color.White)) {
+                        Checkbox(
+                            state = checkboxState.value,
+                            onClick = {
+                                checkboxState.value = when (checkboxState.value) {
+                                    ToggleableState.Off -> ToggleableState.On
+                                    ToggleableState.On -> ToggleableState.Indeterminate
+                                    ToggleableState.Indeterminate -> ToggleableState.Off
+                                }
+                            },
+                            style = checkboxStyle,
+                            modifier = Modifier.testTag("styled_checkbox"),
+                        )
+                        RadioButton(
+                            selected = radioSelected.value,
+                            onClick = { radioSelected.value = !radioSelected.value },
+                            style = radioStyle,
+                            modifier = Modifier.testTag("styled_radio"),
+                        )
+                    }
+                }
+            }
+        }
+
+        onNodeWithTag("styled_checkbox").performClick()
+        mainClock.advanceTimeBy(500L)
+        waitForIdle()
+        assertEquals(ToggleableState.On, checkboxState.value)
+
+        onNodeWithTag("styled_checkbox").performClick()
+        mainClock.advanceTimeBy(500L)
+        waitForIdle()
+        assertEquals(ToggleableState.Indeterminate, checkboxState.value)
+
+        assertEquals(Color.Black, onNodeWithTag("styled_radio").captureToImage().toPixelMap()[2, 2])
+        onNodeWithTag("styled_radio").performClick()
+        mainClock.advanceTimeBy(500L)
+        waitForIdle()
+        assertEquals(true, radioSelected.value)
+        assertEquals(Color.Yellow, onNodeWithTag("styled_radio").captureToImage().toPixelMap()[2, 2])
+    }
+
+    @Test
+    fun checkboxTriStateStyleUpdatesPixels() = runComposeUiTest {
+        val checkboxState = mutableStateOf(ToggleableState.Off)
+        val checkboxStyle = MiuixStyle {
+            cornerRadius(0.dp)
+            background(Color.DarkGray)
+            triStateToggleOn {
+                background(Color.Blue)
+                contentColor(Color.Yellow)
+            }
+            triStateToggleIndeterminate {
+                background(Color.Magenta)
+                contentColor(Color.Cyan)
+            }
+        }
+
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                MiuixTheme(colors = lightColorScheme()) {
+                    Checkbox(
+                        state = checkboxState.value,
+                        onClick = null,
+                        style = checkboxStyle,
+                    )
+                }
+            }
+        }
+
+        assertEquals(Color.DarkGray, onRoot().captureToImage().toPixelMap()[2, 2])
+
+        runOnIdle { checkboxState.value = ToggleableState.On }
+        mainClock.advanceTimeBy(500L)
+        waitForIdle()
+        assertEquals(Color.Blue, onRoot().captureToImage().toPixelMap()[2, 2])
+
+        runOnIdle { checkboxState.value = ToggleableState.Indeterminate }
+        mainClock.advanceTimeBy(500L)
+        waitForIdle()
+        assertEquals(Color.Magenta, onRoot().captureToImage().toPixelMap()[2, 2])
+    }
+
+    @Test
+    fun defaultOverloadsAndDeprecatedCompatibilityOverloadsCompileWithoutAmbiguity() = runComposeUiTest {
+        @Suppress("DEPRECATION")
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                MiuixTheme(colors = lightColorScheme()) {
+                    // Default zero-style calls resolve unambiguously to the new style-based primaries.
+                    Card {
+                        Button(onClick = {}) { Text("Default") }
+                        TextButton(text = "Default", onClick = {})
+                        Switch(checked = true, onCheckedChange = {})
+                        Checkbox(state = ToggleableState.On, onClick = {})
+                        RadioButton(selected = true, onClick = {})
+                    }
+                    // Deprecated compatibility overloads remain source-compatible for one version.
+                    Card(colors = CardDefaults.defaultColors(color = Color.LightGray)) {}
+                    Card(cornerRadius = 12.dp) {}
+                    Card(insideMargin = PaddingValues(8.dp)) {}
+                    Button(onClick = {}, colors = ButtonDefaults.buttonColorsPrimary()) {}
+                    Button(onClick = {}, cornerRadius = 8.dp) {}
+                    Button(onClick = {}, insideMargin = PaddingValues(8.dp)) {}
+                    TextButton(text = "Legacy", onClick = {}, colors = ButtonDefaults.textButtonColorsPrimary())
+                    Switch(checked = false, onCheckedChange = {}, colors = SwitchDefaults.switchColors())
+                    Checkbox(state = ToggleableState.Off, onClick = {}, colors = CheckboxDefaults.checkboxColors())
+                    RadioButton(selected = false, onClick = {}, colors = RadioButtonDefaults.radioButtonColors())
+                    // Batch 2 primary & deprecated compatibility overloads.
+                    val tfState = rememberTextFieldState()
+                    IconButton(onClick = {}) {}
+                    IconButton(onClick = {}, backgroundColor = Color.Gray) {}
+                    IconButton(onClick = {}, cornerRadius = 8.dp) {}
+                    FloatingActionButton(onClick = {}) {}
+                    FloatingActionButton(onClick = {}, shape = RoundedCornerShape(12.dp)) {}
+                    FloatingActionButton(onClick = {}, containerColor = Color.Blue) {}
+                    Surface {}
+                    Surface(onClick = {}) {}
+                    Surface(shape = RoundedCornerShape(8.dp), border = BorderStroke(1.dp, Color.Gray)) {}
+                    Surface(color = Color.White) {}
+                    Surface(onClick = {}, color = Color.White) {}
+                    TabRow(tabs = listOf("A", "B"), selectedTabIndex = 0, onTabSelected = {})
+                    TabRow(tabs = listOf("A", "B"), selectedTabIndex = 0, onTabSelected = {}, colors = TabRowDefaults.tabRowColors())
+                    TabRowWithContour(tabs = listOf("A", "B"), selectedTabIndex = 0, onTabSelected = {})
+                    TabRowWithContour(tabs = listOf("A", "B"), selectedTabIndex = 0, onTabSelected = {}, cornerRadius = 6.dp)
+                    TextField(state = tfState)
+                    TextField(state = tfState, colors = TextFieldDefaults.textFieldColors())
+                    TextField(state = tfState, cornerRadius = 8.dp)
+                    TextField(state = tfState, insideMargin = DpSize(12.dp, 10.dp))
+                }
+            }
+        }
+        onRoot().captureToImage()
+    }
+
+    @Test
+    fun iconButtonHoldDownAndSurfaceRectangularClipWorkInDrawPhase() = runComposeUiTest {
+        val solidPainter = object : Painter() {
+            override val intrinsicSize: Size = Size(20f, 20f)
+            override fun DrawScope.onDraw() {
+                drawRect(Color.White)
+            }
+        }
+        val holdDown = mutableStateOf(false)
+        var iconCompositions = 0
+        val iconStyle = MiuixStyle {
+            size(40.dp)
+            cornerRadius(0.dp)
+            background(Color.DarkGray)
+            contentColor(Color.Green)
+            holdDown {
+                background(Color.Blue)
+                contentColor(Color.Yellow)
+            }
+        }
+
+        val iconContent = @Composable {
+            iconCompositions++
+            Icon(
+                painter = solidPainter,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                MiuixTheme(colors = lightColorScheme()) {
+                    Row(Modifier.size(120.dp, 40.dp).background(Color.White)) {
+                        IconButton(
+                            onClick = {},
+                            holdDownState = holdDown.value,
+                            style = iconStyle,
+                            indication = null,
+                            modifier = Modifier.testTag("styled_icon_btn"),
+                        ) {
+                            iconContent()
+                        }
+                        Surface(
+                            style = MiuixStyle {
+                                size(40.dp)
+                                cornerRadius(0.dp)
+                                background(Color.Black)
+                                clip(true)
+                            },
+                            modifier = Modifier.testTag("clipped_surface"),
+                        ) {
+                            // Overflowing red box to the right must be clipped at Surface's 40px edge.
+                            Box(Modifier.offset(x = 30.dp).size(30.dp).background(Color.Red))
+                        }
+                    }
+                }
+            }
+        }
+
+        val initialCompositions = iconCompositions
+        val before = onRoot().captureToImage().toPixelMap()
+        assertEquals(Color.DarkGray, before[4, 4], "Idle IconButton background should be DarkGray")
+        assertEquals(Color.Green, before[20, 20], "Idle IconButton Icon should inherit Green")
+        assertEquals(Color.Red, before[75, 20], "Inside clipped Surface should show Red child")
+        assertEquals(Color.White, before[90, 20], "Overflow outside clipped 0.dp Surface must be clipped")
+
+        runOnIdle { holdDown.value = true }
+        waitForIdle()
+
+        val after = onRoot().captureToImage().toPixelMap()
+        assertEquals(Color.Blue, after[4, 4], "Held IconButton background should switch to Blue")
+        assertEquals(Color.Yellow, after[20, 20], "Held IconButton Icon should inherit Yellow")
+        assertEquals(initialCompositions, iconCompositions, "Toggling holdDownState should not recompose IconButton content")
+    }
+
+    @Test
+    fun tabRowAndContourUseSeparateThemeSlots() = runComposeUiTest {
+        val selected = mutableIntStateOf(0)
+        val tabThemeStyles = MiuixStyles {
+            tabRow = MiuixStyle {
+                background(Color.Magenta)
+                part(TabRowDefaults.IndicatorPart) {
+                    cornerRadius(0.dp)
+                    background(Color.Green)
+                }
+                part(TabRowDefaults.TabPart) {
+                    cornerRadius(0.dp)
+                    borderWidth(0.dp)
+                }
+            }
+            tabRowWithContour = MiuixStyle {
+                background(Color.Black)
+                part(TabRowDefaults.IndicatorPart) {
+                    cornerRadius(0.dp)
+                    background(Color.Blue)
+                }
+                part(TabRowDefaults.TabPart) {
+                    cornerRadius(0.dp)
+                    borderWidth(0.dp)
+                }
+            }
+        }
+
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                MiuixTheme(colors = lightColorScheme(), styles = tabThemeStyles) {
+                    Column(Modifier.size(200.dp, 100.dp).background(Color.White)) {
+                        TabRow(
+                            tabs = listOf("One", "Two"),
+                            selectedTabIndex = selected.intValue,
+                            onTabSelected = { selected.intValue = it },
+                            modifier = Modifier.testTag("styled_tabrow_flat"),
+                        )
+                        TabRowWithContour(
+                            tabs = listOf("One", "Two"),
+                            selectedTabIndex = selected.intValue,
+                            onTabSelected = { selected.intValue = it },
+                            modifier = Modifier.testTag("styled_tabrow_contour"),
+                        )
+                    }
+                }
+            }
+        }
+
+        val flatInitial = onNodeWithTag("styled_tabrow_flat").captureToImage().toPixelMap()
+        assertEquals(Color.Green, flatInitial[12, 10], "Flat TabRow should use tabRow slot IndicatorPart Green")
+        assertEquals(Color.Magenta, flatInitial[170, 10], "Flat TabRow should use tabRow slot container Magenta")
+
+        val contourInitial = onNodeWithTag("styled_tabrow_contour").captureToImage().toPixelMap()
+        assertEquals(Color.Blue, contourInitial[12, 10], "TabRowWithContour should use tabRowWithContour slot Blue")
+        assertEquals(Color.Black, contourInitial[170, 10], "TabRowWithContour should use tabRowWithContour slot Black")
+
+        runOnIdle { selected.intValue = 1 }
+        mainClock.advanceTimeBy(500L)
+        waitForIdle()
+
+        val contourSwitched = onNodeWithTag("styled_tabrow_contour").captureToImage().toPixelMap()
+        assertEquals(Color.Black, contourSwitched[12, 10], "Former tab 0 should return to container Black")
+        assertEquals(Color.Blue, contourSwitched[170, 10], "Newly selected tab 1 should show IndicatorPart Blue")
+    }
+
+    @Test
+    fun textFieldFocusBorderUpdatesWithoutRecomposingLeadingIcon() = runComposeUiTest {
+        val interactionSource = MutableInteractionSource()
+        lateinit var scope: CoroutineScope
+        var leadingCompositions = 0
+        val tfStyle = MiuixStyle {
+            cornerRadius(0.dp)
+            background(Color.LightGray)
+            border(0.dp, Color.LightGray)
+            focused {
+                border(3.dp, Color.Red)
+            }
+            part(TextFieldDefaults.LabelPart) {
+                contentColor(Color.DarkGray)
+                focused {
+                    contentColor(Color.Blue)
+                }
+            }
+        }
+
+        setContent {
+            scope = rememberCoroutineScope()
+            val state = rememberTextFieldState()
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                MiuixTheme(colors = lightColorScheme()) {
+                    TextField(
+                        state = state,
+                        label = "Username",
+                        style = tfStyle,
+                        interactionSource = interactionSource,
+                        leadingIcon = {
+                            leadingCompositions++
+                            Box(Modifier.size(16.dp))
+                        },
+                        modifier = Modifier.size(160.dp, 48.dp).testTag("styled_textfield"),
+                    )
+                }
+            }
+        }
+
+        val initialCompositions = leadingCompositions
+        val unfocused = onNodeWithTag("styled_textfield").captureToImage().toPixelMap()
+        assertEquals(Color.LightGray, unfocused[80, 1], "Unfocused TextField top border should match background")
+
+        val focus = FocusInteraction.Focus()
+        runOnIdle { scope.launch { interactionSource.emit(focus) } }
+        mainClock.advanceTimeBy(500L)
+        waitForIdle()
+
+        val focused = onNodeWithTag("styled_textfield").captureToImage().toPixelMap()
+        assertEquals(Color.Red, focused[80, 1], "Focused TextField top border should draw Red")
+        assertEquals(initialCompositions, leadingCompositions, "Focusing TextField should not recompose leadingIcon")
+
+        runOnIdle { scope.launch { interactionSource.emit(FocusInteraction.Unfocus(focus)) } }
+        mainClock.advanceTimeBy(500L)
+        waitForIdle()
+        assertEquals(initialCompositions, leadingCompositions)
+    }
+
+    @Test
+    fun scaffoldRootPageBoundaryIsIsolatedFromThemeSurfaceStyle() = runComposeUiTest {
+        val pageStyles = MiuixStyles {
+            surface = MiuixStyle {
+                cornerRadius(24.dp)
+                border(6.dp, Color.Red)
+                background(Color.Yellow)
+            }
+        }
+
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                MiuixTheme(colors = lightColorScheme(), styles = pageStyles) {
+                    Scaffold(
+                        modifier = Modifier.size(100.dp, 80.dp),
+                        containerColor = Color.Blue,
+                        popupHost = {},
+                    ) {}
+                }
+            }
+        }
+
+        val pixels = onRoot().captureToImage().toPixelMap()
+        assertEquals(Color.Blue, pixels[1, 1], "Scaffold top-left corner must stay full-bleed containerColor, not clipped by theme surface style")
+        assertEquals(Color.Blue, pixels[50, 2], "Scaffold edge must not inherit theme surface border")
+    }
+
+    @Test
+    fun innerLocalContentColorAndUnspecifiedIconTintStillTakePrecedence() = runComposeUiTest {
+        val solidPainter = object : Painter() {
+            override val intrinsicSize: Size = Size(20f, 20f)
+            override fun DrawScope.onDraw() {
+                drawRect(Color.White)
+            }
+        }
+        val buttonStyle = MiuixStyle {
+            background(Color.Black)
+            contentColor(Color.Red)
+            cornerRadius(0.dp)
+            size(80.dp, 40.dp)
+            contentPadding(0.dp)
+        }
+
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                MiuixTheme(colors = lightColorScheme()) {
+                    Button(
+                        onClick = {},
+                        style = buttonStyle,
+                        indication = null,
+                    ) {
+                        CompositionLocalProvider(LocalContentColor provides Color.Cyan) {
+                            Icon(
+                                painter = solidPainter,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                        Icon(
+                            painter = solidPainter,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                            tint = Color.Unspecified,
+                        )
+                    }
+                }
+            }
+        }
+
+        val pixels = onRoot().captureToImage().toPixelMap()
+        assertEquals(Color.Cyan, pixels[30, 20], "Explicit inner LocalContentColor must override style contentColor")
+        assertEquals(Color.White, pixels[50, 20], "Color.Unspecified Icon tint must remain untinted")
+    }
+
+    @Test
+    fun styledTextInheritsContentColorWithoutExplicitColor() = runComposeUiTest {
+        val buttonStyle = MiuixStyle {
+            background(Color.Black)
+            contentColor(Color.Green)
+            cornerRadius(0.dp)
+            size(100.dp, 40.dp)
+            contentPadding(4.dp)
+        }
+        setContent {
+            MiuixTheme(colors = lightColorScheme()) {
+                Button(
+                    onClick = {},
+                    style = buttonStyle,
+                    indication = null,
+                ) {
+                    Text(
+                        text = "OK",
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
+        onRoot().captureToImage()
+    }
+
+    @Test
+    fun customSlotKeyAndMiuixStylesThenMergeCleanly() = runComposeUiTest {
+        val customSlot = MiuixStyleSlotKey("Test.CustomWidget")
+        val baseStyles = MiuixStyles {
+            button = MiuixStyle {
+                background(Color.Blue)
+                border(4.dp, Color.Cyan)
+                cornerRadius(0.dp)
+                size(80.dp, 40.dp)
+                contentPadding(0.dp)
+            }
+            this[customSlot] = MiuixStyle { background(Color.Green) }
+        }
+        val overlayStyles = MiuixStyles {
+            button = MiuixStyle {
+                background(Color.Red)
+            }
+        }
+        val merged = baseStyles then overlayStyles
+
+        assertSame(baseStyles[customSlot], merged[customSlot], "Unrelated custom slots must be preserved by then")
+        assertSame(MiuixStyle, merged[MiuixStyleSlotKey("Test.Unset")], "Unset slot keys must resolve to MiuixStyle no-op")
+        assertSame(baseStyles, baseStyles then MiuixStyles.Default)
+        assertSame(overlayStyles, MiuixStyles.Default then overlayStyles)
+
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                MiuixTheme(colors = lightColorScheme(), styles = merged) {
+                    Button(onClick = {}, indication = null) {}
+                }
+            }
+        }
+
+        val pixels = onRoot().captureToImage().toPixelMap()
+        assertEquals(Color.Cyan, pixels[40, 1], "Merged MiuixStyles must keep base border")
+        assertEquals(Color.Red, pixels[40, 20], "Merged MiuixStyles must apply overlay background")
+    }
+
+    @Test
+    fun rememberMiuixStylePreservesIdentityAcrossUnrelatedRecompositions() = runComposeUiTest {
+        val unrelatedTick = mutableIntStateOf(0)
+        val styleKey = mutableStateOf(Color.Blue)
+        val observed = mutableListOf<MiuixStyle>()
+
+        setContent {
+            unrelatedTick.intValue
+            val remembered = rememberMiuixStyle(styleKey.value) {
+                background(styleKey.value)
+            }
+            observed += remembered
+        }
+
+        assertEquals(1, observed.size)
+        runOnIdle { unrelatedTick.intValue++ }
+        waitForIdle()
+        assertEquals(2, observed.size)
+        assertSame(observed[0], observed[1], "rememberMiuixStyle must keep identity when keys are unchanged")
+
+        runOnIdle { styleKey.value = Color.Red }
+        waitForIdle()
+        assertEquals(3, observed.size)
+        assertNotSame(observed[1], observed[2], "rememberMiuixStyle must recreate style when key changes")
+    }
+
+    @Test
+    fun buttonAndCardExplicitlyClipOverflowWhileSurfaceCanOptOut() = runComposeUiTest {
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                MiuixTheme(colors = lightColorScheme()) {
+                    Row(Modifier.size(180.dp, 40.dp).background(Color.White)) {
+                        Card(
+                            style = MiuixStyle {
+                                size(40.dp)
+                                cornerRadius(0.dp)
+                                background(Color.Black)
+                            },
+                        ) {
+                            Box(Modifier.offset(x = 30.dp).size(30.dp).background(Color.Red))
+                        }
+                        Box(Modifier.size(20.dp))
+                        Surface(
+                            style = MiuixStyle {
+                                size(40.dp)
+                                cornerRadius(0.dp)
+                                background(Color.Black)
+                                clip(false)
+                            },
+                        ) {
+                            Box(Modifier.offset(x = 30.dp).size(30.dp).background(Color.Green))
+                        }
+                    }
+                }
+            }
+        }
+
+        val pixels = onRoot().captureToImage().toPixelMap()
+        assertEquals(Color.Red, pixels[35, 20], "Card child inside bounds should be visible")
+        assertEquals(Color.White, pixels[48, 20], "Card DefaultStyle must explicitly clip overflowing children")
+        assertEquals(Color.Green, pixels[108, 20], "Surface with clip(false) must allow child overflow")
+    }
+
+    @Test
+    fun floatingActionButtonProvidesOnPrimaryLocalContentColorAndAllowsStyleOverride() = runComposeUiTest {
+        val solidPainter = object : Painter() {
+            override val intrinsicSize: Size = Size(20f, 20f)
+            override fun DrawScope.onDraw() {
+                drawRect(Color.White)
+            }
+        }
+        val scheme = lightColorScheme()
+        var nonMiuixLocalColor = Color.Unspecified
+
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                MiuixTheme(colors = scheme) {
+                    FloatingActionButton(
+                        onClick = {},
+                        style = MiuixStyle {
+                            cornerRadius(0.dp)
+                            background(Color.Black)
+                            contentColor(Color.Yellow)
+                        },
+                        indication = null,
+                    ) {
+                        nonMiuixLocalColor = LocalContentColor.current
+                        Icon(
+                            painter = solidPainter,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+            }
+        }
+
+        val pixels = onRoot().captureToImage().toPixelMap()
+        assertEquals(
+            scheme.onPrimary,
+            nonMiuixLocalColor,
+            "Non-Miuix children inside FloatingActionButton should still receive baseline onPrimary LocalContentColor",
+        )
+        assertEquals(
+            Color.Yellow,
+            pixels[30, 30],
+            "Miuix Icon inside FloatingActionButton must resolve style contentColor in draw phase",
+        )
+    }
+
+    @Test
+    fun switchClipsPressIndicationToTrackCorners() = runComposeUiTest {
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                MiuixTheme(colors = lightColorScheme()) {
+                    CompositionLocalProvider(LocalIndication provides AlwaysRedIndication) {
+                        Box(Modifier.size(49.dp, 28.dp).background(Color.White)) {
+                            Switch(
+                                checked = false,
+                                onCheckedChange = {},
+                                modifier = Modifier.testTag("clipped_indication_switch"),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        onNodeWithTag("clipped_indication_switch").performTouchInput { down(center) }
+        waitForIdle()
+
+        val pixels = onRoot().captureToImage().toPixelMap()
+        assertEquals(Color.White, pixels[1, 1], "Top-left corner outside Switch capsule must clip indication overlay")
+        assertEquals(Color.White, pixels[47, 1], "Top-right corner outside Switch capsule must clip indication overlay")
+        assertEquals(Color.White, pixels[1, 26], "Bottom-left corner outside Switch capsule must clip indication overlay")
+        assertEquals(Color.White, pixels[47, 26], "Bottom-right corner outside Switch capsule must clip indication overlay")
+        assertEquals(Color.Red, pixels[38, 14], "Track interior must still render press indication overlay")
+    }
+}
+
+private object AlwaysRedIndication : IndicationNodeFactory {
+    override fun create(interactionSource: InteractionSource): DelegatableNode = object : Modifier.Node(), DrawModifierNode {
+        override fun ContentDrawScope.draw() {
+            drawContent()
+            drawRect(Color.Red)
+        }
+    }
+
+    override fun hashCode(): Int = -2
+    override fun equals(other: Any?): Boolean = other === this
+}
+
+private object NoOpIndication : IndicationNodeFactory {
+    override fun create(interactionSource: InteractionSource): DelegatableNode = object : Modifier.Node() {}
+    override fun hashCode(): Int = -1
+    override fun equals(other: Any?): Boolean = other === this
+}

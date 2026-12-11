@@ -254,4 +254,68 @@ class SquircleModifierTest {
         val afterRestoredWidth = onRoot().captureToImage().toPixelMap()
         assertEquals(Color.Black, afterRestoredWidth[50, 41], "Restoring finite deferred width must draw Black border")
     }
+
+    @Test
+    fun deferredSquircleSurfaceAndPerCornerBorderUpdateWithoutRecomposition() = runComposeUiTest {
+        val fillColor = mutableStateOf(Color.Blue)
+        val cornerRadius = mutableStateOf(20.dp)
+        val borderColor = mutableStateOf(Color.Green)
+        val borderWidth = mutableStateOf(4.dp)
+        val clipEnabled = mutableStateOf(true)
+        var childCompositions = 0
+
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                Box(
+                    modifier = Modifier
+                        .size(width = 100.dp, height = 60.dp)
+                        .background(Color.White),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .squircleSurface(
+                                color = fillColor::value,
+                                topStart = cornerRadius::value,
+                                topEnd = { 0.dp },
+                                bottomEnd = { 0.dp },
+                                bottomStart = { 0.dp },
+                                clip = clipEnabled::value,
+                            )
+                            .squircleBorder(
+                                width = borderWidth::value,
+                                color = borderColor::value,
+                                topStart = cornerRadius::value,
+                                topEnd = { 0.dp },
+                                bottomEnd = { 0.dp },
+                                bottomStart = { 0.dp },
+                            ),
+                    ) {
+                        childCompositions++
+                        Box(Modifier.size(16.dp).background(Color.Red))
+                    }
+                }
+            }
+        }
+
+        val initial = onRoot().captureToImage().toPixelMap()
+        assertEquals(Color.White, initial[1, 1], "Top-start squircle corner must clip child overflow")
+        assertEquals(Color.Green, initial[98, 1], "Sharp top-end corner must show Green border")
+        assertEquals(Color.Blue, initial[50, 30], "Interior must render deferred Blue fill")
+        val baselineCompositions = childCompositions
+
+        runOnIdle {
+            fillColor.value = Color.Cyan
+            borderColor.value = Color.Black
+        }
+        val recolored = onRoot().captureToImage().toPixelMap()
+        assertEquals(Color.Cyan, recolored[50, 30], "Deferred fill update must redraw to Cyan")
+        assertEquals(Color.Black, recolored[98, 1], "Deferred border update must redraw to Black")
+        assertEquals(baselineCompositions, childCompositions, "Color updates must not recompose subtree")
+
+        runOnIdle { clipEnabled.value = false }
+        val unclipped = onRoot().captureToImage().toPixelMap()
+        assertEquals(Color.Red, unclipped[1, 1], "Disabling clip must let child draw into top-start corner")
+        assertEquals(baselineCompositions, childCompositions, "Clip toggle must not recompose subtree")
+    }
 }

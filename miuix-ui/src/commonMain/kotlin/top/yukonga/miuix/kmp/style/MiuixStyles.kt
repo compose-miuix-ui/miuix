@@ -1,0 +1,206 @@
+// Copyright 2026, compose-miuix-ui contributors
+// SPDX-License-Identifier: Apache-2.0
+
+package top.yukonga.miuix.kmp.style
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
+
+/**
+ * Identifies a theme-level component style slot inside [MiuixStyles].
+ *
+ * Components in `miuix-ui`, companion modules (`miuix-preference`, `miuix-glass`), or application
+ * design systems can define their own [MiuixStyleSlotKey] without modifying [MiuixStyles],
+ * preserving binary compatibility as component coverage grows.
+ */
+@Immutable
+class MiuixStyleSlotKey(val name: String) {
+    override fun toString(): String = "MiuixStyleSlotKey($name)"
+}
+
+/**
+ * Built-in [MiuixStyleSlotKey] registry for core `miuix-ui` components.
+ */
+object MiuixStyleSlots {
+    val Button = MiuixStyleSlotKey("Miuix.Button")
+    val Card = MiuixStyleSlotKey("Miuix.Card")
+    val Switch = MiuixStyleSlotKey("Miuix.Switch")
+    val Checkbox = MiuixStyleSlotKey("Miuix.Checkbox")
+    val RadioButton = MiuixStyleSlotKey("Miuix.RadioButton")
+    val IconButton = MiuixStyleSlotKey("Miuix.IconButton")
+    val FloatingActionButton = MiuixStyleSlotKey("Miuix.FloatingActionButton")
+    val Surface = MiuixStyleSlotKey("Miuix.Surface")
+    val TabRow = MiuixStyleSlotKey("Miuix.TabRow")
+    val TabRowWithContour = MiuixStyleSlotKey("Miuix.TabRowWithContour")
+    val TextField = MiuixStyleSlotKey("Miuix.TextField")
+}
+
+/**
+ * Theme-level component style overrides applied on top of each component's built-in default style
+ * and beneath call-site `style` parameters.
+ *
+ * All slots default to [MiuixStyle] (no-op), so existing themes retain standard Miuix styling
+ * until explicitly customized via `MiuixTheme(styles = ...)` or [ProvideMiuixStyles].
+ */
+@Immutable
+class MiuixStyles private constructor(
+    private val overrides: Map<MiuixStyleSlotKey, MiuixStyle>,
+) {
+    /** Returns the theme-level style registered for [key], or [MiuixStyle] (no-op) if unset. */
+    operator fun get(key: MiuixStyleSlotKey): MiuixStyle = overrides[key] ?: MiuixStyle
+
+    val button: MiuixStyle get() = this[MiuixStyleSlots.Button]
+    val card: MiuixStyle get() = this[MiuixStyleSlots.Card]
+    val switch: MiuixStyle get() = this[MiuixStyleSlots.Switch]
+    val checkbox: MiuixStyle get() = this[MiuixStyleSlots.Checkbox]
+    val radioButton: MiuixStyle get() = this[MiuixStyleSlots.RadioButton]
+    val iconButton: MiuixStyle get() = this[MiuixStyleSlots.IconButton]
+    val floatingActionButton: MiuixStyle get() = this[MiuixStyleSlots.FloatingActionButton]
+    val surface: MiuixStyle get() = this[MiuixStyleSlots.Surface]
+    val tabRow: MiuixStyle get() = this[MiuixStyleSlots.TabRow]
+    val tabRowWithContour: MiuixStyle get() = this[MiuixStyleSlots.TabRowWithContour]
+    val textField: MiuixStyle get() = this[MiuixStyleSlots.TextField]
+
+    /**
+     * Merges [other] on top of [this]. Slots present in both are combined via [MiuixStyle.then].
+     */
+    infix fun then(other: MiuixStyles): MiuixStyles {
+        if (overrides.isEmpty()) return other
+        if (other.overrides.isEmpty()) return this
+        val merged = overrides.toMutableMap()
+        for ((key, style) in other.overrides) {
+            val existing = merged[key]
+            merged[key] = if (existing != null) existing then style else style
+        }
+        return MiuixStyles(merged)
+    }
+
+    override fun equals(other: Any?): Boolean = other is MiuixStyles && overrides == other.overrides
+
+    override fun hashCode(): Int = overrides.hashCode()
+
+    override fun toString(): String = "MiuixStyles(slots=${overrides.keys})"
+
+    /**
+     * Mutable builder used by [MiuixStyles] DSL construction for both core and custom module slots.
+     *
+     * Companion modules (such as `miuix-preference` or `miuix-glass`) can define extension
+     * properties on both [MiuixStyles] and [MiuixStyles.Builder] backed by their own
+     * [MiuixStyleSlotKey] without breaking binary compatibility.
+     */
+    @MiuixStyleDsl
+    class Builder internal constructor(
+        initial: Map<MiuixStyleSlotKey, MiuixStyle> = emptyMap(),
+    ) {
+        private val map = initial.toMutableMap()
+
+        operator fun get(key: MiuixStyleSlotKey): MiuixStyle = map[key] ?: MiuixStyle
+
+        operator fun set(key: MiuixStyleSlotKey, style: MiuixStyle) {
+            if (style === MiuixStyle) {
+                map.remove(key)
+            } else {
+                map[key] = style
+            }
+        }
+
+        var button: MiuixStyle
+            get() = this[MiuixStyleSlots.Button]
+            set(value) {
+                this[MiuixStyleSlots.Button] = value
+            }
+
+        var card: MiuixStyle
+            get() = this[MiuixStyleSlots.Card]
+            set(value) {
+                this[MiuixStyleSlots.Card] = value
+            }
+
+        var switch: MiuixStyle
+            get() = this[MiuixStyleSlots.Switch]
+            set(value) {
+                this[MiuixStyleSlots.Switch] = value
+            }
+
+        var checkbox: MiuixStyle
+            get() = this[MiuixStyleSlots.Checkbox]
+            set(value) {
+                this[MiuixStyleSlots.Checkbox] = value
+            }
+
+        var radioButton: MiuixStyle
+            get() = this[MiuixStyleSlots.RadioButton]
+            set(value) {
+                this[MiuixStyleSlots.RadioButton] = value
+            }
+
+        var iconButton: MiuixStyle
+            get() = this[MiuixStyleSlots.IconButton]
+            set(value) {
+                this[MiuixStyleSlots.IconButton] = value
+            }
+
+        var floatingActionButton: MiuixStyle
+            get() = this[MiuixStyleSlots.FloatingActionButton]
+            set(value) {
+                this[MiuixStyleSlots.FloatingActionButton] = value
+            }
+
+        var surface: MiuixStyle
+            get() = this[MiuixStyleSlots.Surface]
+            set(value) {
+                this[MiuixStyleSlots.Surface] = value
+            }
+
+        var tabRow: MiuixStyle
+            get() = this[MiuixStyleSlots.TabRow]
+            set(value) {
+                this[MiuixStyleSlots.TabRow] = value
+            }
+
+        var tabRowWithContour: MiuixStyle
+            get() = this[MiuixStyleSlots.TabRowWithContour]
+            set(value) {
+                this[MiuixStyleSlots.TabRowWithContour] = value
+            }
+
+        var textField: MiuixStyle
+            get() = this[MiuixStyleSlots.TextField]
+            set(value) {
+                this[MiuixStyleSlots.TextField] = value
+            }
+
+        fun build(): MiuixStyles = if (map.isEmpty()) Default else MiuixStyles(map.toMap())
+    }
+
+    companion object {
+        /** Empty [MiuixStyles] leaving all components at their built-in Miuix default styles. */
+        val Default: MiuixStyles = MiuixStyles(emptyMap())
+    }
+}
+
+/**
+ * Builds a [MiuixStyles] instance using slot properties or custom [MiuixStyleSlotKey] entries.
+ */
+fun MiuixStyles(block: MiuixStyles.Builder.() -> Unit): MiuixStyles = MiuixStyles.Builder().apply(block).build()
+
+/**
+ * CompositionLocal supplying theme-level [MiuixStyles] overrides to styleable Miuix components.
+ */
+val LocalMiuixStyles = staticCompositionLocalOf { MiuixStyles.Default }
+
+/**
+ * Provides theme-level [MiuixStyles] to [content] for subtree-scoped design system overrides.
+ */
+@Composable
+fun ProvideMiuixStyles(
+    styles: MiuixStyles,
+    content: @Composable () -> Unit,
+) {
+    CompositionLocalProvider(
+        LocalMiuixStyles provides styles,
+        content = content,
+    )
+}

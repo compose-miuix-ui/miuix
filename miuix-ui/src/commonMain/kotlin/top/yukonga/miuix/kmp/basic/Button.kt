@@ -12,10 +12,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
+import androidx.compose.foundation.style.rememberUpdatedStyleState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -25,65 +24,68 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.theme.LocalContentColor
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.ProvideMiuixStyleContent
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleModifiers
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleResolver
+import top.yukonga.miuix.kmp.style.then
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * A [Button] component with Miuix style.
  *
+ * Styles are merged from [ButtonDefaults.DefaultStyle] -> `MiuixTheme.styles.button` -> [style].
+ * Visual changes triggered by interactive states (`pressed`, `hovered`, `focused`, `disabled`) or
+ * theme switches update layout and drawing without recomposing the button or its content.
+ *
  * @param onClick The callback when the [Button] is clicked.
  * @param modifier The modifier to be applied to the [Button].
  * @param enabled Whether the [Button] is enabled.
- * @param cornerRadius The corner radius of the [Button].
- * @param minWidth The minimum width of the [Button].
- * @param minHeight The minimum height of the [Button].
- * @param colors The [ButtonColors] of the [Button].
- * @param insideMargin The margin inside the [Button].
+ * @param style The [MiuixStyle] overrides applied on top of default and theme button styles.
  * @param interactionSource The [MutableInteractionSource] to be used for the [Button].
  * @param indication The [Indication] to be used for the [Button].
  * @param content The [Composable] content of the [Button].
  */
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
 fun Button(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    cornerRadius: Dp = ButtonDefaults.CornerRadius,
-    minWidth: Dp = ButtonDefaults.MinWidth,
-    minHeight: Dp = ButtonDefaults.MinHeight,
-    colors: ButtonColors = ButtonDefaults.buttonColors(),
-    insideMargin: PaddingValues = ButtonDefaults.InsideMargin,
+    style: MiuixStyle = MiuixStyle,
     interactionSource: MutableInteractionSource? = null,
     indication: Indication? = LocalIndication.current,
     content: @Composable RowScope.() -> Unit,
 ) {
     @Suppress("NAME_SHADOWING")
     val interactionSource = interactionSource ?: remember { MutableInteractionSource() }
-    val rowModifier = remember(minWidth, minHeight, insideMargin) {
-        Modifier
-            .defaultMinSize(minWidth = minWidth, minHeight = minHeight)
-            .padding(insideMargin)
+    val themeStyle = MiuixTheme.styles.button
+    val mergedStyle = remember(themeStyle, style) {
+        ButtonDefaults.DefaultStyle then themeStyle then style
     }
-    val containerColor = if (enabled) colors.color else colors.disabledColor
-    val contentColor = if (enabled) colors.contentColor else colors.disabledContentColor
-    CompositionLocalProvider(LocalContentColor provides contentColor) {
+    val styleState = rememberUpdatedStyleState(interactionSource) { state ->
+        state.isEnabled = enabled
+    }
+    val resolver = rememberMiuixStyleResolver(mergedStyle, styleState)
+    val styleModifiers = rememberMiuixStyleModifiers(resolver)
+
+    ProvideMiuixStyleContent(resolver) {
         Box(
             modifier = modifier
                 .semantics { role = Role.Button }
-                .squircleSurface(color = containerColor, cornerRadius = cornerRadius)
+                .then(styleModifiers.outer)
                 .clickable(
                     interactionSource = interactionSource,
                     indication = indication,
                     enabled = enabled,
                     onClick = onClick,
-                ),
+                )
+                .then(styleModifiers.overlay),
             propagateMinConstraints = true,
         ) {
             Row(
-                modifier = rowModifier,
+                modifier = styleModifiers.contentPadding,
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
                 content = content,
@@ -99,11 +101,8 @@ fun Button(
  * @param onClick The callback when the [TextButton] is clicked.
  * @param modifier The modifier to be applied to the [TextButton].
  * @param enabled Whether the [TextButton] is enabled.
- * @param cornerRadius The corner radius of the [TextButton].
- * @param minWidth The minimum width of the [TextButton].
- * @param minHeight The minimum height of the [TextButton].
- * @param colors The [TextButtonColors] of the [TextButton].
- * @param insideMargin The margin inside the [TextButton].
+ * @param style The [MiuixStyle] overrides applied on top of default and theme button styles.
+ * @param textStyle Optional override [TextStyle]; defaults to `MiuixTheme.textStyles.button`.
  * @param interactionSource The [MutableInteractionSource] to be used for the [TextButton].
  * @param indication The [Indication] to be used for the [TextButton].
  */
@@ -113,32 +112,16 @@ fun TextButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    cornerRadius: Dp = ButtonDefaults.CornerRadius,
-    minWidth: Dp = ButtonDefaults.MinWidth,
-    minHeight: Dp = ButtonDefaults.MinHeight,
-    colors: TextButtonColors = ButtonDefaults.textButtonColors(),
-    insideMargin: PaddingValues = ButtonDefaults.InsideMargin,
+    style: MiuixStyle = MiuixStyle,
     textStyle: TextStyle? = null,
     interactionSource: MutableInteractionSource? = null,
     indication: Indication? = LocalIndication.current,
 ) {
-    val mappedColors = remember(colors) {
-        ButtonColors(
-            color = colors.color,
-            disabledColor = colors.disabledColor,
-            contentColor = colors.textColor,
-            disabledContentColor = colors.disabledTextColor,
-        )
-    }
     Button(
         onClick = onClick,
         modifier = modifier,
         enabled = enabled,
-        cornerRadius = cornerRadius,
-        minWidth = minWidth,
-        minHeight = minHeight,
-        colors = mappedColors,
-        insideMargin = insideMargin,
+        style = style,
         interactionSource = interactionSource,
         indication = indication,
     ) {
@@ -174,8 +157,42 @@ object ButtonDefaults {
     val InsideMargin = PaddingValues(horizontal = 16.dp, vertical = 13.dp)
 
     /**
+     * The default [MiuixStyle] matching standard Miuix buttons.
+     */
+    val DefaultStyle: MiuixStyle = MiuixStyle {
+        background(colors.secondaryVariant)
+        contentColor(colors.onSecondaryVariant)
+        cornerRadius(CornerRadius)
+        clip(true)
+        minSize(width = MinWidth, height = MinHeight)
+        contentPadding(InsideMargin)
+        disabled {
+            background(colors.disabledSecondaryVariant)
+            contentColor(colors.disabledOnSecondaryVariant)
+        }
+    }
+
+    /**
+     * Primary-accent [MiuixStyle] matching Miuix primary buttons.
+     */
+    val PrimaryStyle: MiuixStyle = MiuixStyle {
+        background(colors.primary)
+        contentColor(colors.onPrimary)
+        disabled {
+            background(colors.disabledPrimaryButton)
+            contentColor(colors.disabledOnPrimaryButton)
+        }
+    }
+
+    /**
      * The default [ButtonColors] for all buttons.
      */
+    @Suppress("DEPRECATION")
+    @Deprecated(
+        message = "Use ButtonDefaults.DefaultStyle with Button(style = ...) instead.",
+        replaceWith = ReplaceWith("ButtonDefaults.DefaultStyle"),
+        level = DeprecationLevel.WARNING,
+    )
     @Composable
     fun buttonColors(
         color: Color = MiuixTheme.colorScheme.secondaryVariant,
@@ -194,6 +211,12 @@ object ButtonDefaults {
     /**
      * The [ButtonColors] for primary buttons.
      */
+    @Suppress("DEPRECATION")
+    @Deprecated(
+        message = "Use ButtonDefaults.PrimaryStyle with Button(style = ...) instead.",
+        replaceWith = ReplaceWith("ButtonDefaults.PrimaryStyle"),
+        level = DeprecationLevel.WARNING,
+    )
     @Composable
     fun buttonColorsPrimary(
         color: Color = MiuixTheme.colorScheme.primary,
@@ -212,6 +235,12 @@ object ButtonDefaults {
     /**
      * The default [TextButtonColors] for all text buttons.
      */
+    @Suppress("DEPRECATION")
+    @Deprecated(
+        message = "Use ButtonDefaults.DefaultStyle with TextButton(style = ...) instead.",
+        replaceWith = ReplaceWith("ButtonDefaults.DefaultStyle"),
+        level = DeprecationLevel.WARNING,
+    )
     @Composable
     fun textButtonColors(
         color: Color = MiuixTheme.colorScheme.secondaryVariant,
@@ -230,6 +259,12 @@ object ButtonDefaults {
     /**
      * The [TextButtonColors] for primary text buttons.
      */
+    @Suppress("DEPRECATION")
+    @Deprecated(
+        message = "Use ButtonDefaults.PrimaryStyle with TextButton(style = ...) instead.",
+        replaceWith = ReplaceWith("ButtonDefaults.PrimaryStyle"),
+        level = DeprecationLevel.WARNING,
+    )
     @Composable
     fun textButtonColorsPrimary(
         color: Color = MiuixTheme.colorScheme.primary,
@@ -246,6 +281,10 @@ object ButtonDefaults {
     }
 }
 
+@Deprecated(
+    message = "Use MiuixStyle with Button(style = ...) instead.",
+    level = DeprecationLevel.WARNING,
+)
 @Immutable
 data class ButtonColors(
     val color: Color,
@@ -254,6 +293,10 @@ data class ButtonColors(
     val disabledContentColor: Color,
 )
 
+@Deprecated(
+    message = "Use MiuixStyle with TextButton(style = ...) instead.",
+    level = DeprecationLevel.WARNING,
+)
 @Immutable
 data class TextButtonColors(
     val color: Color,

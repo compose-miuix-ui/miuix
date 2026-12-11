@@ -17,6 +17,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.GraphicsLayerScope
@@ -24,7 +25,9 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
@@ -54,6 +57,7 @@ import top.yukonga.miuix.kmp.material.internal.graphicsResourceGeneration
 import top.yukonga.miuix.kmp.material.internal.graphicsResourceLifecycle
 import top.yukonga.miuix.kmp.material.internal.observeGraphicsResourceResets
 import top.yukonga.miuix.kmp.material.isRuntimeShaderBrushImmutable
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.squircle.internal.BakedSquircleSdf
 import top.yukonga.miuix.kmp.squircle.internal.makeLinearAlphaShaderFactory
 import kotlin.math.ceil
@@ -376,6 +380,90 @@ fun Modifier.absoluteSquircleSurface(
         layoutDirectionAware = false,
     )
 }
+
+private val DefaultExtensionProvider: () -> Float = { SquircleDefaults.Extension }
+private val AlwaysClipProvider: () -> Boolean = { true }
+
+/**
+ * Deferred-read variant of [squircleSurface]. All visual parameters are sampled during placement
+ * and draw phases, so animating colors, brushes, or corner radii (for example via Styles) updates
+ * rendering without recomposing the composable or its subtree.
+ *
+ * When [clip] returns `false`, only the background fill is drawn with the squircle silhouette and
+ * descendants are not clipped. When [brush] returns a non-null [Brush], it takes precedence over
+ * [color]. Falls back to rounded rectangles whenever [LocalSquircleEnabled] is `false` or runtime
+ * shaders are unavailable.
+ *
+ * @param color Lambda returning the solid fill [Color], read during the draw phase.
+ * @param cornerRadius Lambda returning the uniform corner radius, read during placement/draw.
+ * @param extension Lambda returning the corner-tile extension multiplier, clamped to
+ *   [SquircleDefaults.ExtensionMin]..[SquircleDefaults.ExtensionMax].
+ * @param clip Lambda returning whether descendants should be clipped to the squircle outline.
+ * @param brush Optional lambda returning a fill [Brush]; when non-null, overrides [color].
+ */
+fun Modifier.squircleSurface(
+    color: () -> Color,
+    cornerRadius: () -> Dp,
+    extension: () -> Float = DefaultExtensionProvider,
+    clip: () -> Boolean = AlwaysClipProvider,
+    brush: (() -> Brush?)? = null,
+): Modifier = squircleSurface(
+    color = color,
+    topStart = cornerRadius,
+    topEnd = cornerRadius,
+    bottomEnd = cornerRadius,
+    bottomStart = cornerRadius,
+    extension = extension,
+    clip = clip,
+    brush = brush,
+)
+
+/**
+ * Per-corner deferred-read variant of [squircleSurface]. Corner ordering matches
+ * [RoundedCornerShape] and respects `LocalLayoutDirection`.
+ *
+ * @param color Lambda returning the solid fill [Color], read during the draw phase.
+ * @param topStart Lambda returning the top-start corner radius.
+ * @param topEnd Lambda returning the top-end corner radius.
+ * @param bottomEnd Lambda returning the bottom-end corner radius.
+ * @param bottomStart Lambda returning the bottom-start corner radius.
+ * @param extension Lambda returning the corner-tile extension multiplier, clamped to
+ *   [SquircleDefaults.ExtensionMin]..[SquircleDefaults.ExtensionMax].
+ * @param clip Lambda returning whether descendants should be clipped to the squircle outline.
+ * @param brush Optional lambda returning a fill [Brush]; when non-null, overrides [color].
+ */
+fun Modifier.squircleSurface(
+    color: () -> Color,
+    topStart: () -> Dp,
+    topEnd: () -> Dp,
+    bottomEnd: () -> Dp,
+    bottomStart: () -> Dp,
+    extension: () -> Float = DefaultExtensionProvider,
+    clip: () -> Boolean = AlwaysClipProvider,
+    brush: (() -> Brush?)? = null,
+): Modifier = this
+    .then(
+        DeferredSquircleLayerElement(
+            topStart = topStart,
+            topEnd = topEnd,
+            bottomEnd = bottomEnd,
+            bottomStart = bottomStart,
+            extension = extension,
+            clip = clip,
+        ),
+    )
+    .then(
+        DeferredSquircleSurfaceElement(
+            color = color,
+            brush = brush,
+            topStart = topStart,
+            topEnd = topEnd,
+            bottomEnd = bottomEnd,
+            bottomStart = bottomStart,
+            extension = extension,
+            clip = clip,
+        ),
+    )
 
 private val OffscreenLayerBlock: GraphicsLayerScope.() -> Unit = {
     compositingStrategy = CompositingStrategy.Offscreen
@@ -844,6 +932,366 @@ private class SquircleShaderMaskNode(
         super.onDetach()
         clipPath = null
         cachedPathSize = Size.Unspecified
+        shaderHolder.releaseCache()
+    }
+
+    override fun resetGraphicsResources() {
+        shaderHolder.invalidateCache()
+        invalidateDraw()
+    }
+}
+
+private data class DeferredSquircleLayerElement(
+    val topStart: () -> Dp,
+    val topEnd: () -> Dp,
+    val bottomEnd: () -> Dp,
+    val bottomStart: () -> Dp,
+    val extension: () -> Float,
+    val clip: () -> Boolean,
+) : ModifierNodeElement<DeferredSquircleLayerNode>() {
+    override fun create(): DeferredSquircleLayerNode = DeferredSquircleLayerNode(
+        topStart = topStart,
+        topEnd = topEnd,
+        bottomEnd = bottomEnd,
+        bottomStart = bottomStart,
+        extension = extension,
+        clip = clip,
+    )
+
+    override fun update(node: DeferredSquircleLayerNode) {
+        node.updateParams(topStart, topEnd, bottomEnd, bottomStart, extension, clip)
+    }
+
+    override fun InspectorInfo.inspectableProperties() {
+        name = "deferredSquircleLayer"
+    }
+}
+
+private class DeferredSquircleLayerNode(
+    private var topStart: () -> Dp,
+    private var topEnd: () -> Dp,
+    private var bottomEnd: () -> Dp,
+    private var bottomStart: () -> Dp,
+    private var extension: () -> Float,
+    private var clip: () -> Boolean,
+) : SquircleGraphicsNode(),
+    LayoutModifierNode {
+
+    override fun resetGraphicsResources() {
+        updateLayerBlock(null)
+        invalidatePlacement()
+    }
+
+    fun updateParams(
+        topStart: () -> Dp,
+        topEnd: () -> Dp,
+        bottomEnd: () -> Dp,
+        bottomStart: () -> Dp,
+        extension: () -> Float,
+        clip: () -> Boolean,
+    ) {
+        if (this.topStart != topStart ||
+            this.topEnd != topEnd ||
+            this.bottomEnd != bottomEnd ||
+            this.bottomStart != bottomStart ||
+            this.extension != extension ||
+            this.clip != clip
+        ) {
+            this.topStart = topStart
+            this.topEnd = topEnd
+            this.bottomEnd = bottomEnd
+            this.bottomStart = bottomStart
+            this.extension = extension
+            this.clip = clip
+            invalidatePlacement()
+        }
+    }
+
+    override fun MeasureScope.measure(
+        measurable: Measurable,
+        constraints: Constraints,
+    ): MeasureResult {
+        val placeable = measurable.measure(constraints)
+        val w = placeable.width
+        val h = placeable.height
+        val wf = w.toFloat()
+        val hf = h.toFloat()
+        val densityPx = density
+        return layout(w, h) {
+            val block = if (clip() && currentValueOf(LocalSquircleEnabled) && isRuntimeShaderSupported()) {
+                resolveLayerBlock(
+                    width = wf,
+                    height = hf,
+                    density = densityPx,
+                    topStart = sanitizePositiveDp(topStart()),
+                    topEnd = sanitizePositiveDp(topEnd()),
+                    bottomEnd = sanitizePositiveDp(bottomEnd()),
+                    bottomStart = sanitizePositiveDp(bottomStart()),
+                    extension = sanitizeExtension(extension()),
+                )
+            } else {
+                null
+            }
+            if (block == null) {
+                placeable.place(0, 0)
+            } else {
+                placeable.placeWithLayer(0, 0, layerBlock = block)
+            }
+        }
+    }
+}
+
+private data class DeferredSquircleSurfaceElement(
+    val color: () -> Color,
+    val brush: (() -> Brush?)?,
+    val topStart: () -> Dp,
+    val topEnd: () -> Dp,
+    val bottomEnd: () -> Dp,
+    val bottomStart: () -> Dp,
+    val extension: () -> Float,
+    val clip: () -> Boolean,
+) : ModifierNodeElement<DeferredSquircleSurfaceNode>() {
+    override fun create(): DeferredSquircleSurfaceNode = DeferredSquircleSurfaceNode(
+        color = color,
+        brush = brush,
+        topStart = topStart,
+        topEnd = topEnd,
+        bottomEnd = bottomEnd,
+        bottomStart = bottomStart,
+        extension = extension,
+        clip = clip,
+    )
+
+    override fun update(node: DeferredSquircleSurfaceNode) {
+        node.updateParams(color, brush, topStart, topEnd, bottomEnd, bottomStart, extension, clip)
+    }
+
+    override fun InspectorInfo.inspectableProperties() {
+        name = "deferredSquircleSurface"
+    }
+}
+
+private class DeferredSquircleSurfaceNode(
+    private var color: () -> Color,
+    private var brush: (() -> Brush?)?,
+    private var topStart: () -> Dp,
+    private var topEnd: () -> Dp,
+    private var bottomEnd: () -> Dp,
+    private var bottomStart: () -> Dp,
+    private var extension: () -> Float,
+    private var clip: () -> Boolean,
+) : SquircleGraphicsNode(),
+    DrawModifierNode {
+
+    private val shaderHolder = SquircleShaderHolder()
+    private var clipPath: Path? = null
+    private var cachedPathSize: Size = Size.Unspecified
+    private var cachedPathTl: Float = Float.NaN
+    private var cachedPathTr: Float = Float.NaN
+    private var cachedPathBr: Float = Float.NaN
+    private var cachedPathBl: Float = Float.NaN
+    private var cachedPathSquircle: Boolean = true
+
+    fun updateParams(
+        color: () -> Color,
+        brush: (() -> Brush?)?,
+        topStart: () -> Dp,
+        topEnd: () -> Dp,
+        bottomEnd: () -> Dp,
+        bottomStart: () -> Dp,
+        extension: () -> Float,
+        clip: () -> Boolean,
+    ) {
+        if (this.color != color ||
+            this.brush != brush ||
+            this.topStart != topStart ||
+            this.topEnd != topEnd ||
+            this.bottomEnd != bottomEnd ||
+            this.bottomStart != bottomStart ||
+            this.extension != extension ||
+            this.clip != clip
+        ) {
+            this.color = color
+            this.brush = brush
+            this.topStart = topStart
+            this.topEnd = topEnd
+            this.bottomEnd = bottomEnd
+            this.bottomStart = bottomStart
+            this.extension = extension
+            this.clip = clip
+            invalidateDraw()
+        }
+    }
+
+    override fun ContentDrawScope.draw() {
+        val w = size.width
+        val h = size.height
+        if (w <= 0f || h <= 0f) {
+            drawContent()
+            return
+        }
+        val fillBrush = brush?.invoke()
+        val fillColor = if (fillBrush == null) color().takeIf { it.isSpecified && it.alpha > 0f } else null
+        val shouldClip = clip()
+        val squircleActive = currentValueOf(LocalSquircleEnabled) && isRuntimeShaderSupported()
+        val ext = sanitizeExtension(extension())
+        val tsDp = sanitizePositiveDp(topStart())
+        val teDp = sanitizePositiveDp(topEnd())
+        val beDp = sanitizePositiveDp(bottomEnd())
+        val bsDp = sanitizePositiveDp(bottomStart())
+        val flip = layoutDirection == LayoutDirection.Rtl
+        val tlDp = if (flip) teDp else tsDp
+        val trDp = if (flip) tsDp else teDp
+        val brDp = if (flip) bsDp else beDp
+        val blDp = if (flip) beDp else bsDp
+
+        val halfMin = minOf(w, h) * 0.5f
+        val hasRadius = tlDp.value > 0f || trDp.value > 0f || brDp.value > 0f || blDp.value > 0f
+
+        if (!hasRadius) {
+            clearCachedPath()
+            if (shouldClip) {
+                clipRect {
+                    drawFill(fillColor, fillBrush)
+                    this@draw.drawContent()
+                }
+            } else {
+                drawFill(fillColor, fillBrush)
+                drawContent()
+            }
+            return
+        }
+
+        if (!shouldClip) {
+            if (fillBrush != null) {
+                val path = obtainClipPath(size, tlDp, trDp, brDp, blDp, ext, squircleActive)
+                clipPath(path) {
+                    drawRect(brush = fillBrush)
+                }
+            } else if (fillColor != null) {
+                if (squircleActive) {
+                    clearCachedPath()
+                    val scale = cornerScale(density, ext)
+                    val tl = cornerTilePx(tlDp, scale, halfMin)
+                    val tr = cornerTilePx(trDp, scale, halfMin)
+                    val br = cornerTilePx(brDp, scale, halfMin)
+                    val bl = cornerTilePx(blDp, scale, halfMin)
+                    if (tl >= halfMin && tr >= halfMin && br >= halfMin && bl >= halfMin) {
+                        drawRoundRect(color = fillColor, cornerRadius = CornerRadius(halfMin, halfMin))
+                    } else {
+                        val cache = currentValueOf(LocalRuntimeShaderCache)
+                        drawRect(brush = shaderHolder.obtainBrush(size, fillColor, tl, tr, br, bl, cache))
+                    }
+                } else {
+                    val path = obtainClipPath(size, tlDp, trDp, brDp, blDp, ext, squircleEnabled = false)
+                    drawPath(path = path, color = fillColor)
+                }
+            }
+            drawContent()
+            return
+        }
+
+        if (squircleActive && fitsInOffscreenLayer(w, h)) {
+            clearCachedPath()
+            val scale = cornerScale(density, ext)
+            val tl = cornerTilePx(tlDp, scale, halfMin)
+            val tr = cornerTilePx(trDp, scale, halfMin)
+            val br = cornerTilePx(brDp, scale, halfMin)
+            val bl = cornerTilePx(blDp, scale, halfMin)
+            drawFill(fillColor, fillBrush)
+            drawContent()
+            if (!(tl >= halfMin && tr >= halfMin && br >= halfMin && bl >= halfMin)) {
+                val cache = currentValueOf(LocalRuntimeShaderCache)
+                maskSquircleCorners(shaderHolder, cache, tl, tr, br, bl)
+            }
+        } else {
+            val path = obtainClipPath(size, tlDp, trDp, brDp, blDp, ext, squircleActive)
+            clipPath(path) {
+                drawFill(fillColor, fillBrush)
+                this@draw.drawContent()
+            }
+        }
+    }
+
+    private fun DrawScope.drawFill(color: Color?, brush: Brush?) {
+        if (brush != null) {
+            drawRect(brush = brush)
+        } else if (color != null) {
+            drawRect(color = color)
+        }
+    }
+
+    private fun clearCachedPath() {
+        clipPath = null
+        cachedPathSize = Size.Unspecified
+    }
+
+    private fun ContentDrawScope.obtainClipPath(
+        size: Size,
+        tlDp: Dp,
+        trDp: Dp,
+        brDp: Dp,
+        blDp: Dp,
+        extension: Float,
+        squircleEnabled: Boolean,
+    ): Path {
+        val halfMin = minOf(size.width, size.height) * 0.5f
+        val tl: Float
+        val tr: Float
+        val br: Float
+        val bl: Float
+        if (squircleEnabled) {
+            val scale = cornerScale(density, extension)
+            tl = cornerTilePx(tlDp, scale, halfMin)
+            tr = cornerTilePx(trDp, scale, halfMin)
+            br = cornerTilePx(brDp, scale, halfMin)
+            bl = cornerTilePx(blDp, scale, halfMin)
+        } else {
+            tl = cornerTilePx(tlDp, density, halfMin)
+            tr = cornerTilePx(trDp, density, halfMin)
+            br = cornerTilePx(brDp, density, halfMin)
+            bl = cornerTilePx(blDp, density, halfMin)
+        }
+        val existing = clipPath
+        if (existing != null &&
+            cachedPathSize == size &&
+            cachedPathTl == tl &&
+            cachedPathTr == tr &&
+            cachedPathBr == br &&
+            cachedPathBl == bl &&
+            cachedPathSquircle == squircleEnabled
+        ) {
+            return existing
+        }
+        val path = (existing ?: Path().also { clipPath = it }).apply {
+            rewind()
+            if (squircleEnabled) {
+                addSquircleTilesRect(size.width, size.height, tl, tr, br, bl)
+            } else {
+                addSquircleRect(
+                    width = size.width,
+                    height = size.height,
+                    topLeft = tl,
+                    topRight = tr,
+                    bottomRight = br,
+                    bottomLeft = bl,
+                    extension = extension,
+                    squircleEnabled = false,
+                )
+            }
+        }
+        cachedPathSize = size
+        cachedPathTl = tl
+        cachedPathTr = tr
+        cachedPathBr = br
+        cachedPathBl = bl
+        cachedPathSquircle = squircleEnabled
+        return path
+    }
+
+    override fun onDetach() {
+        super.onDetach()
+        clearCachedPath()
         shaderHolder.releaseCache()
     }
 
