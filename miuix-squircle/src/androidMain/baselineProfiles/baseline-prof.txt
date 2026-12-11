@@ -7,7 +7,11 @@ SPLtop/yukonga/miuix/kmp/squircle/SquircleBackgroundNode;->**(**)**
 SPLtop/yukonga/miuix/kmp/squircle/SquircleBorderElement;->**(**)**
 SPLtop/yukonga/miuix/kmp/squircle/SquircleBorderKt**->**(**)**
 SPLtop/yukonga/miuix/kmp/squircle/SquircleBorderNode;->**(**)**
+SPLtop/yukonga/miuix/kmp/squircle/SquircleCorner;->**(**)**
+SPLtop/yukonga/miuix/kmp/squircle/SquircleCorners;->**(**)**
 SPLtop/yukonga/miuix/kmp/squircle/SquircleDefaults;->**(**)**
+SPLtop/yukonga/miuix/kmp/squircle/SquircleGeometry;->**(**)**
+SPLtop/yukonga/miuix/kmp/squircle/SquircleGeometryCache;->**(**)**
 SPLtop/yukonga/miuix/kmp/squircle/SquircleLayerElement;->**(**)**
 SPLtop/yukonga/miuix/kmp/squircle/SquircleLayerNode;->**(**)**
 SPLtop/yukonga/miuix/kmp/squircle/SquirclePathKt**->**(**)**
@@ -15,5 +19,3 @@ SPLtop/yukonga/miuix/kmp/squircle/SquircleShaderHolder;->**(**)**
 SPLtop/yukonga/miuix/kmp/squircle/SquircleShaderMaskElement;->**(**)**
 SPLtop/yukonga/miuix/kmp/squircle/SquircleShaderMaskNode;->**(**)**
 SPLtop/yukonga/miuix/kmp/squircle/SquircleStrokeCache;->**(**)**
-SPLtop/yukonga/miuix/kmp/squircle/internal/AlphaImageBitmap_androidKt**->**(**)**
-SPLtop/yukonga/miuix/kmp/squircle/internal/BakedSquircleSdf;->**(**)**

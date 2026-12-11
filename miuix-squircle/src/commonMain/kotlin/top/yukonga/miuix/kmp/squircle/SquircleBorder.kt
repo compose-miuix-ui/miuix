@@ -8,13 +8,19 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.graphics.withSaveLayer
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.invalidateDraw
@@ -22,10 +28,8 @@ import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.unit.Dp
 
 /**
- * Squircle stroke around this layout, inset by half the stroke width so it lines up with a
- * same-radius [squircleBackground] / [squircleSurface]. Path-based; no shader required, rebuilt
- * only when geometry changes. Falls back to `Modifier.border(...)` with `RoundedCornerShape`
- * whenever [isSquircleEnabled] is `false`, keeping borders aligned with the fill APIs' fallback.
+ * Draws a border inside the same outline as [squircleBackground] and [squircleSurface].
+ * Falls back to `Modifier.border(...)` with [RoundedCornerShape] when squircle rendering is disabled.
  *
  * @param width The stroke width of the border.
  * @param color The stroke [Color] of the border.
@@ -235,11 +239,18 @@ private class DeferredSquircleBorderNode(
     }
 }
 
+internal expect fun createSquircleInnerStroke(): (Path, Float) -> Path?
+
 private class SquircleStrokeCache {
     private var path: Path? = null
     private var cachedStroke: Stroke? = null
+    private var outside: Path? = null
+    private val innerStroke by lazy { createSquircleInnerStroke() }
+    private var filledStroke: Path? = null
+    private var lastWidthPx = Float.NaN
+    private var bounds = Rect.Zero
+    private val layerPaint by lazy { Paint() }
     private var lastSize: Size = Size.Unspecified
-    private var lastWidthPx: Float = Float.NaN
     private var lastCornerRadiusPx: Float = Float.NaN
     private var lastExtension: Float = Float.NaN
     private var lastSquircleEnabled: Boolean = true
@@ -256,50 +267,71 @@ private class SquircleStrokeCache {
         val innerW = size.width - widthPx
         val innerH = size.height - widthPx
         if (!(widthPx > 0f && innerW > 0f && innerH > 0f)) return
-        val halfStroke = widthPx * 0.5f
-        val existingStroke = cachedStroke
+        val maskStroke = squircleEnabled && cornerRadiusPx > 0f && sanitizeExtension(extension) > 1f
+        val strokeWidth = if (maskStroke) 2f * widthPx else widthPx
+        val widthChanged = lastWidthPx != widthPx
         val existingPath = path
-        val targetPath: Path
-        val targetStroke: Stroke
-        if (existingStroke != null &&
-            existingPath != null &&
-            lastSize == size &&
-            lastWidthPx == widthPx &&
-            lastCornerRadiusPx == cornerRadiusPx &&
-            lastExtension == extension &&
-            lastSquircleEnabled == squircleEnabled
-        ) {
-            targetPath = existingPath
-            targetStroke = existingStroke
-        } else {
-            targetPath = (existingPath ?: Path().also { path = it }).apply {
-                rewind()
-                addSquircleRect(
-                    width = innerW,
-                    height = innerH,
-                    cornerRadius = (cornerRadiusPx - halfStroke).coerceAtLeast(0f),
-                    extension = extension,
-                    squircleEnabled = squircleEnabled,
-                )
-            }
-            targetStroke = (existingStroke?.takeIf { it.width == widthPx } ?: Stroke(width = widthPx)).also {
-                cachedStroke = it
+        val targetPath = existingPath ?: Path().also { path = it }
+        val geometryChanged = existingPath == null ||
+            (!maskStroke && widthChanged) ||
+            lastSize != size ||
+            lastCornerRadiusPx != cornerRadiusPx ||
+            lastExtension != extension ||
+            lastSquircleEnabled != squircleEnabled
+        if (geometryChanged) {
+            targetPath.rewind()
+            if (maskStroke) {
+                targetPath.addSquircleRect(size.width, size.height, cornerRadiusPx, extension)
+                bounds = Rect(0f, 0f, size.width, size.height)
+            } else {
+                outside = null
+                targetPath.addSquircleRect(innerW, innerH, cornerRadiusPx - widthPx * 0.5f, extension, squircleEnabled)
             }
             lastSize = size
-            lastWidthPx = widthPx
             lastCornerRadiusPx = cornerRadiusPx
             lastExtension = extension
             lastSquircleEnabled = squircleEnabled
         }
-        scope.translate(halfStroke, halfStroke) {
-            drawPath(path = targetPath, color = color, style = targetStroke)
+        if (geometryChanged || widthChanged) {
+            filledStroke = if (maskStroke) innerStroke(targetPath, strokeWidth) else null
+            lastWidthPx = widthPx
+        }
+        val fill = filledStroke
+        if (fill != null) {
+            outside = null
+            scope.drawPath(path = fill, color = color)
+            return
+        }
+
+        val previousStroke = cachedStroke
+        val stroke = previousStroke?.takeIf { it.width == strokeWidth } ?: Stroke(width = strokeWidth).also { cachedStroke = it }
+        if (!maskStroke) {
+            scope.translate(widthPx * 0.5f, widthPx * 0.5f) {
+                drawPath(path = targetPath, color = color, style = stroke)
+            }
+        } else {
+            val previousMask = outside
+            val mask = previousMask ?: Path().also { outside = it }
+            if (geometryChanged || previousMask == null) {
+                mask.rewind()
+                mask.fillType = PathFillType.EvenOdd
+                mask.addRect(bounds)
+                mask.addPath(targetPath)
+            }
+            // Erase the outer half of the stroke without affecting the surface beneath it.
+            scope.clipRect {
+                drawContext.canvas.withSaveLayer(bounds, layerPaint) {
+                    drawPath(path = targetPath, color = color, style = stroke)
+                    drawPath(path = mask, color = Color.Black, blendMode = BlendMode.DstOut)
+                }
+            }
         }
     }
 
     fun clear() {
         path = null
         cachedStroke = null
-        lastSize = Size.Unspecified
-        lastWidthPx = Float.NaN
+        outside = null
+        filledStroke = null
     }
 }
