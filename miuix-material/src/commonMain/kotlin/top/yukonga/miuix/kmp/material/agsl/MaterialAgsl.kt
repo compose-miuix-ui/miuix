@@ -3,39 +3,43 @@
 
 package top.yukonga.miuix.kmp.material.agsl
 
-/**
- * AGSL fragments shared by the material shaders. Both are written against the same uniforms —
- * `in_size`, `in_radii` (top-left, top-right, bottom-right, bottom-left) and `in_smoothing` — so one
- * shader can include either or both.
- */
-object MaterialAgsl {
-    /** Continuous-corner tile size as a multiple of the corner radius. */
-    private const val TILE_SCALE = 1.5286649465560913f
+import top.yukonga.miuix.kmp.material.internal.InternalGraphicsResourceApi
 
+/** AGSL fragments shared by the material shaders. */
+object MaterialAgsl {
+    private const val TILE_SCALE = 1.5286649465560913f
     private const val FIT_4 = -0.7391197269f
     private const val FIT_3 = 2.4034927648f
     private const val FIT_2 = -2.4907319173f
     private const val FIT_1 = 0.4768708960f
     private const val FIT_0 = 0.4747847594f
-
-    /** Minimum continuous-corner radius; smaller radii use circular corners. */
     private const val MIN_SUPERCIRCLE_RADIUS = 0.5f
 
+    private const val SILHOUETTE_UNIFORMS = """uniform float2 in_size;         // component size
+uniform float4 in_radii;        // topLeft, topRight, bottomRight, bottomLeft
+uniform float in_smoothing;     // 0 = circular corner, 1 = continuous corner"""
+
+    private const val ROUNDED_BOX_SDF = """float roundedBoxSdf(float2 p, float2 b, float r) {
+    float2 d = p - b + r;
+    return min(max(d.x, d.y), 0.0) + length(max(d, float2(0.0))) - r;
+}"""
+
+    private const val PICK_RADIUS = """float pickRadius(float2 local, float2 b) {
+    float top = (local.x < b.x) ? in_radii.x : in_radii.y;
+    float bottom = (local.x < b.x) ? in_radii.w : in_radii.z;
+    return min((local.y < b.y) ? top : bottom, min(b.x, b.y));
+}"""
+
     /**
-     * Silhouette distance field: a rounded box whose corners can turn continuous.
+     * Silhouette distance field for the original rounded box and continuous corner blend.
      *
      * Provides `roundedBoxSdf`, `supercircleSdf`, `pickRadius`, `sdfShape` and `silhouetteSdf`
      * (negative inside the shape).
      */
     val SilhouetteSdf: String = """
-uniform float2 in_size;         // component size
-uniform float4 in_radii;        // topLeft, topRight, bottomRight, bottomLeft
-uniform float in_smoothing;     // 0 = circular corner, 1 = continuous corner
+$SILHOUETTE_UNIFORMS
 
-float roundedBoxSdf(float2 p, float2 b, float r) {
-    float2 d = p - b + r;
-    return min(max(d.x, d.y), 0.0) + length(max(d, float2(0.0))) - r;
-}
+$ROUNDED_BOX_SDF
 
 float supercircleSdf(float2 off, float tile) {
     float2 q = max(float2(0.0), (float2(tile) + off) / tile);
@@ -47,11 +51,7 @@ float supercircleSdf(float2 off, float tile) {
     return min(max(tile + off.x, tile + off.y), 0.0) + tile * (distBase - 1.0);
 }
 
-float pickRadius(float2 local, float2 b) {
-    float top = (local.x < b.x) ? in_radii.x : in_radii.y;
-    float bottom = (local.x < b.x) ? in_radii.w : in_radii.z;
-    return min((local.y < b.y) ? top : bottom, min(b.x, b.y));
-}
+$PICK_RADIUS
 
 float sdfShape(float2 p, float2 b, float r) {
     float box = roundedBoxSdf(p, b, r);
@@ -67,6 +67,45 @@ float sdfShape(float2 p, float2 b, float r) {
 float silhouetteSdf(float2 local) {
     float2 b = in_size * 0.5;
     return sdfShape(abs(local - b), b, pickRadius(local, b));
+}
+"""
+
+    /** Signed distance to the same corner profile used by `GlassShape`'s outline. */
+    @InternalGraphicsResourceApi
+    val GlassSilhouetteSdf: String = """
+$SILHOUETTE_UNIFORMS
+uniform float4 in_topLeft;
+uniform float4 in_topRight;
+uniform float4 in_bottomRight;
+uniform float4 in_bottomLeft;
+
+$ROUNDED_BOX_SDF
+
+$PICK_RADIUS
+
+float glassCornerDistance(float2 edgeDistance, float4 corner) {
+    float2 inside = max(edgeDistance, float2(0.0));
+    float2 q = 1.0 - inside / corner.xy;
+    float2 excess = corner.zw;
+    float2 power = pow(max(q, float2(1e-10)), excess);
+    float2 gradient = ((2.0 + excess) * q * power) / max(corner.xy, float2(0.000001));
+    float field = dot(q * q, power) - 1.0;
+    // Continue the field linearly past each box edge to meet the straight-edge distance
+    // at the tangent, even when sampling well outside the box for a shadow.
+    field += dot(inside - edgeDistance, gradient);
+    return field / max(length(gradient), 0.000001);
+}
+
+float silhouetteSdf(float2 local) {
+    float2 b = in_size * 0.5;
+    if (in_smoothing == 0.0) return roundedBoxSdf(abs(local - b), b, pickRadius(local, b));
+    bool left = local.x < b.x;
+    bool top = local.y < b.y;
+    float4 corner = top ? (left ? in_topLeft : in_topRight) : (left ? in_bottomLeft : in_bottomRight);
+    float2 edgeDistance = min(local, in_size - local);
+    if (corner.x <= 0.0) return roundedBoxSdf(abs(local - b), b, 0.0);
+    if (edgeDistance.x >= corner.x || edgeDistance.y >= corner.y) return -min(edgeDistance.x, edgeDistance.y);
+    return glassCornerDistance(edgeDistance, corner);
 }
 """
 

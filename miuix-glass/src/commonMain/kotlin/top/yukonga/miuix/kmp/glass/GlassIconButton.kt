@@ -36,7 +36,6 @@ import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.GlassStyle
 import top.yukonga.miuix.kmp.material.drawEdgeStroke
-import top.yukonga.miuix.kmp.material.drawGlassMask
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.material.withUnderlayBlur
 import top.yukonga.miuix.kmp.utils.MiuixIndication
@@ -164,7 +163,8 @@ internal fun GlassButtonSurface(
         computedStateOf { floating || progress.value > 0f }
     }.value
     val opacity = surfaceAlpha.coerceIn(0f, 1f)
-    val effectiveBackdrop = backdrop?.takeIf { isRuntimeShaderSupported() }
+    val runtimeShaderSupported = isRuntimeShaderSupported()
+    val effectiveBackdrop = backdrop?.takeIf { runtimeShaderSupported }
     val anchorSurface = if (popupAnchor != null) {
         remember(effectiveBackdrop, style, material, underlayMaterial, stroke, fill, shadow) {
             GlassAnchorSurface(effectiveBackdrop, style, material, underlayMaterial, stroke, fill, shadow)
@@ -190,7 +190,14 @@ internal fun GlassButtonSurface(
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .graphicsLayer { alpha = progress.value }
+                .graphicsLayer {
+                    alpha = progress.value
+                    if (effectiveBackdrop == null) {
+                        this.shape = shape
+                        clip = true
+                        if (runtimeShaderSupported) compositingStrategy = CompositingStrategy.Offscreen
+                    }
+                }
                 .then(
                     if (effectiveBackdrop != null) {
                         if (underlayMaterial != null) {
@@ -218,20 +225,12 @@ internal fun GlassButtonSurface(
                         }
                     } else {
                         Modifier
-                            .then(
-                                if (isRuntimeShaderSupported()) {
-                                    Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                                } else {
-                                    Modifier.clip(shape)
-                                },
-                            )
                             .background(fill.copy(alpha = fill.alpha * opacity))
                             .drawWithContent {
                                 drawContent()
                                 if (stroke != null && keepMaterial) {
                                     drawEdgeStroke(shape, stroke, opacity)
                                 }
-                                drawGlassMask(shape)
                             }
                     },
                 ),

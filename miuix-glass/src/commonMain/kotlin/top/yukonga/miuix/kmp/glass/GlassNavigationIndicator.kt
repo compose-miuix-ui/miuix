@@ -6,15 +6,16 @@ package top.yukonga.miuix.kmp.glass
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import top.yukonga.miuix.kmp.squircle.addSquircleRect
+import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
 
 /**
  * The selected destination's own surface, shared by the glass navigation bar and
@@ -56,6 +57,7 @@ internal fun GlassNavigationIndicator(
         animationSpec = if (pressed) GlassMotion.navPressEnter() else GlassMotion.navPressExit(),
         label = "glassNavigationIndicatorFill",
     )
+    val squircleEnabled = isSquircleEnabled()
     Box(
         modifier = modifier
             .graphicsLayer {
@@ -63,7 +65,11 @@ internal fun GlassNavigationIndicator(
                 scaleX = s
                 scaleY = s
             }
-            .clip(CircleShape)
-            .drawBehind { drawRect(fill.value) },
+            .drawWithCache {
+                val path = Path().apply {
+                    addSquircleRect(size.width, size.height, size.minDimension / 2f, squircleEnabled = squircleEnabled)
+                }
+                onDrawBehind { drawPath(path, fill.value) }
+            },
     )
 }

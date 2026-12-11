@@ -26,6 +26,8 @@ import top.yukonga.miuix.kmp.blur.drawBackdrop
 import top.yukonga.miuix.kmp.blur.progressiveTextureBlur
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
+import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
+import top.yukonga.miuix.kmp.material.GlassShape
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -36,6 +38,50 @@ class BackdropCompositingTest {
 
     @Test
     fun progressiveTextureBlurIsolatesChildClear() = assertTextureBlurIsolatesChildClear(progressive = true)
+
+    @Test
+    fun smoothGlassIsolatesChildClear() = runComposeUiTest {
+        setContent {
+            val backdrop = rememberLayerBackdrop()
+            Box(Modifier.size(80.dp).background(Color.Green)) {
+                Box(
+                    Modifier
+                        .size(80.dp)
+                        .glass(backdrop, GlassShape(16.dp), noiseCoefficient = 0f, shading = false),
+                ) {
+                    Box(
+                        Modifier.size(80.dp).drawWithContent {
+                            drawRect(Color.Red)
+                            clearStrip()
+                        },
+                    )
+                }
+            }
+        }
+
+        val pixels = onRoot().captureToImage().toPixelMap()
+        assertEquals(Color.Green, pixels[5, 20])
+        assertEquals(Color.Red, pixels[25, 20])
+    }
+
+    @Test
+    fun glassButtonWithoutBackdropIsolatesItsStroke() = runComposeUiTest {
+        setContent {
+            Box(Modifier.size(80.dp).background(Color.Green)) {
+                GlassIconButton(
+                    onClick = {},
+                    size = 80.dp,
+                    shape = GlassShape(16.dp),
+                    fill = Color.Red,
+                    stroke = GlassEdgeStrokes.SmallLight.copy(blendMode = BlendMode.Clear),
+                    shadow = null,
+                ) {}
+            }
+        }
+
+        val pixels = onRoot().captureToImage().toPixelMap()
+        assertEquals(Color.Green, pixels[40, 40])
+    }
 
     private fun assertTextureBlurIsolatesChildClear(progressive: Boolean) = runComposeUiTest {
         setContent {

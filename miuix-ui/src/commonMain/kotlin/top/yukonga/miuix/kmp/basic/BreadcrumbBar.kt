@@ -28,6 +28,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -58,6 +59,8 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Next
+import top.yukonga.miuix.kmp.material.GlassShape
+import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollHorizontal
@@ -279,7 +282,7 @@ private fun BreadcrumbSegment(
         modifier = Modifier
             .height(BreadcrumbBarDefaults.ItemHeight)
             .widthIn(max = itemMaxWidth)
-            .clip(CircleShape)
+            .clip(if (isSquircleEnabled()) BreadcrumbSegmentShape else CircleShape)
             .background(backgroundColor)
             .clickable(
                 interactionSource = interactionSource,
@@ -324,6 +327,7 @@ private fun BreadcrumbSeparator(
 }
 
 private val RtlFlipModifier = Modifier.graphicsLayer { scaleX = -1f }
+private val BreadcrumbSegmentShape = GlassShape(CornerSize(50), CornerSize(50), CornerSize(50), CornerSize(50))
 
 object BreadcrumbBarDefaults {
 

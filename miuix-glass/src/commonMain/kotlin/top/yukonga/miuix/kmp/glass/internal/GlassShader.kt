@@ -4,6 +4,7 @@
 package top.yukonga.miuix.kmp.glass.internal
 
 import top.yukonga.miuix.kmp.material.agsl.MaterialAgsl
+import top.yukonga.miuix.kmp.material.internal.InternalGraphicsResourceApi
 
 /** Cache key of the compiled refraction shader. */
 internal const val GLASS_SHADER_KEY = "MiuixGlass"
@@ -12,6 +13,7 @@ internal const val GLASS_SHADER_KEY = "MiuixGlass"
 internal const val GLASS_COLOR_BLEND_SHADER_KEY = "MiuixGlassColorBlend"
 
 /** Glass material shader applied to the blurred backdrop. */
+@OptIn(InternalGraphicsResourceApi::class)
 internal val GLASS_SHADER: String = """
 uniform shader child;
 
@@ -32,7 +34,7 @@ const float3 kCurveWeights = float3(0.2125, 0.7153, 0.0721);
 const float3 kShadowTint = float3(0.07874, 0.02848, 0.09278);
 
 // ------------------------------------------------- silhouette and edge profile
-${MaterialAgsl.SilhouetteSdf}
+${MaterialAgsl.GlassSilhouetteSdf}
 ${MaterialAgsl.RimLighting}
 // ------------------------------------------------------------------ sampling
 

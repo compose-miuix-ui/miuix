@@ -29,7 +29,10 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -62,6 +65,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
+import top.yukonga.miuix.kmp.squircle.addSquircleRect
+import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.abs
 
@@ -114,6 +119,7 @@ data class ScrollBarColors(
 
 /**
  * Adds a vertical interactive scrollbar overlay to a scrollable container.
+ * The track and thumb use smooth corners when supported and enabled.
  *
  * For containers using `Modifier.verticalScroll`, apply this modifier before `verticalScroll`
  * so the scrollbar does not scroll with the content.
@@ -191,6 +197,7 @@ fun Modifier.verticalScrollBar(
 
 /**
  * Adds a horizontal interactive scrollbar overlay to a scrollable container.
+ * The track and thumb use smooth corners when supported and enabled.
  *
  * For containers using `Modifier.horizontalScroll`, apply this modifier before `horizontalScroll`
  * so the scrollbar does not scroll with the content.
@@ -251,6 +258,7 @@ fun Modifier.horizontalScrollBar(
 
 /**
  * A vertical scrollbar.
+ * The track and thumb use smooth corners when supported and enabled.
  *
  * @param adapter [ScrollBarAdapter] that communicates with the scrollable component.
  * @param modifier The modifier to apply to this layout.
@@ -308,6 +316,7 @@ fun VerticalScrollBar(
 
 /**
  * A horizontal scrollbar.
+ * The track and thumb use smooth corners when supported and enabled.
  *
  * @param adapter [ScrollBarAdapter] that communicates with the scrollable component.
  * @param modifier The modifier to apply to this layout.
@@ -414,6 +423,7 @@ private fun Modifier.scrollBar(
             trackColor = colors.trackColor,
             thumbWidth = thumbWidth,
             cornerRadius = cornerRadius,
+            smoothCorners = isSquircleEnabled(),
             thumbMinLength = thumbMinLength,
             endPadding = endPadding,
             isFadeEnabled = isFadeEnabled,
@@ -434,6 +444,7 @@ private class ScrollBarElement(
     private val trackColor: Color,
     private val thumbWidth: Dp,
     private val cornerRadius: Dp,
+    private val smoothCorners: Boolean,
     private val thumbMinLength: Dp,
     private val endPadding: Dp,
     private val isFadeEnabled: Boolean,
@@ -451,6 +462,7 @@ private class ScrollBarElement(
         trackColor = trackColor,
         thumbWidth = thumbWidth,
         cornerRadius = cornerRadius,
+        smoothCorners = smoothCorners,
         thumbMinLength = thumbMinLength,
         endPadding = endPadding,
         isFadeEnabled = isFadeEnabled,
@@ -469,6 +481,7 @@ private class ScrollBarElement(
             trackColor = trackColor,
             thumbWidth = thumbWidth,
             cornerRadius = cornerRadius,
+            smoothCorners = smoothCorners,
             thumbMinLength = thumbMinLength,
             endPadding = endPadding,
             isFadeEnabled = isFadeEnabled,
@@ -489,6 +502,7 @@ private class ScrollBarElement(
         if (trackColor != other.trackColor) return false
         if (thumbWidth != other.thumbWidth) return false
         if (cornerRadius != other.cornerRadius) return false
+        if (smoothCorners != other.smoothCorners) return false
         if (thumbMinLength != other.thumbMinLength) return false
         if (endPadding != other.endPadding) return false
         if (isFadeEnabled != other.isFadeEnabled) return false
@@ -507,6 +521,7 @@ private class ScrollBarElement(
         result = 31 * result + trackColor.hashCode()
         result = 31 * result + thumbWidth.hashCode()
         result = 31 * result + cornerRadius.hashCode()
+        result = 31 * result + smoothCorners.hashCode()
         result = 31 * result + thumbMinLength.hashCode()
         result = 31 * result + endPadding.hashCode()
         result = 31 * result + isFadeEnabled.hashCode()
@@ -543,6 +558,7 @@ private class ScrollBarNode(
     private var trackColor: Color,
     private var thumbWidth: Dp,
     private var cornerRadius: Dp,
+    private var smoothCorners: Boolean,
     private var thumbMinLength: Dp,
     private var endPadding: Dp,
     private var isFadeEnabled: Boolean,
@@ -554,6 +570,10 @@ private class ScrollBarNode(
 
     private val alpha = Animatable(if (isFadeEnabled) 0f else 1f)
     private val highlightProgress = Animatable(0f)
+
+    // Scrolling and fading can redraw both shapes without changing their dimensions.
+    private val trackPath = ScrollBarPath()
+    private val thumbPath = ScrollBarPath()
 
     private var fadeJob: Job? = null
     private var scrollEvents: Channel<Unit>? = null
@@ -605,6 +625,7 @@ private class ScrollBarNode(
         trackColor: Color,
         thumbWidth: Dp,
         cornerRadius: Dp,
+        smoothCorners: Boolean,
         thumbMinLength: Dp,
         endPadding: Dp,
         isFadeEnabled: Boolean,
@@ -623,6 +644,7 @@ private class ScrollBarNode(
         this.trackColor = trackColor
         this.thumbWidth = thumbWidth
         this.cornerRadius = cornerRadius
+        this.smoothCorners = smoothCorners
         this.thumbMinLength = thumbMinLength
         this.endPadding = endPadding
         this.isFadeEnabled = isFadeEnabled
@@ -1182,36 +1204,25 @@ private class ScrollBarNode(
         cachedEndPaddingPx = endPaddingPx
 
         val cornerRadiusPx = if (cornerRadius == Dp.Unspecified) thumbWidthPx / 2f else cornerRadius.toPx()
-        val cr = CornerRadius(cornerRadiusPx)
+        val crossAxisOffset = if (!isVertical) {
+            size.height - thumbWidthPx - endPaddingPx
+        } else if (layoutDirection == LayoutDirection.Rtl) {
+            endPaddingPx
+        } else {
+            size.width - thumbWidthPx - endPaddingPx
+        }
 
         if (trackColor != Color.Unspecified) {
-            val resolvedTrackColor = trackColor.copy(alpha = trackColor.alpha * currentOpacity)
-            if (isVertical) {
-                val trackX = if (layoutDirection == LayoutDirection.Rtl) {
-                    endPaddingPx
-                } else {
-                    size.width - thumbWidthPx - endPaddingPx
-                }
-                drawRoundRect(
-                    color = resolvedTrackColor,
-                    topLeft = Offset(trackX, beforeTrackPaddingPx),
-                    size = Size(thumbWidthPx, trackLengthPx),
-                    cornerRadius = cr,
-                )
-            } else {
-                val trackY = size.height - thumbWidthPx - endPaddingPx
-                val trackX = if (layoutDirection == LayoutDirection.Rtl) {
-                    afterTrackPaddingPx
-                } else {
-                    beforeTrackPaddingPx
-                }
-                drawRoundRect(
-                    color = resolvedTrackColor,
-                    topLeft = Offset(trackX, trackY),
-                    size = Size(trackLengthPx, thumbWidthPx),
-                    cornerRadius = cr,
-                )
-            }
+            val trackStart = if (isVertical || layoutDirection == LayoutDirection.Ltr) beforeTrackPaddingPx else afterTrackPaddingPx
+            drawScrollBarPart(
+                color = trackColor.copy(alpha = trackColor.alpha * currentOpacity),
+                mainAxisOffset = trackStart,
+                crossAxisOffset = crossAxisOffset,
+                length = trackLengthPx,
+                thickness = thumbWidthPx,
+                radius = cornerRadiusPx,
+                path = trackPath,
+            )
         }
 
         val thumbAlpha = lerp(defaultThumbAlpha, highlightThumbAlpha, highlight) * currentOpacity
@@ -1224,33 +1235,59 @@ private class ScrollBarNode(
             0f
         }
 
-        if (isVertical) {
-            val thumbX = if (layoutDirection == LayoutDirection.Rtl) {
-                endPaddingPx
-            } else {
-                size.width - thumbWidthPx - endPaddingPx
-            }
-            val thumbY = beforeTrackPaddingPx + thumbOffset
-            drawRoundRect(
-                color = resolvedThumbColor,
-                topLeft = Offset(thumbX, thumbY),
-                size = Size(thumbWidthPx, thumbLength),
-                cornerRadius = cr,
-            )
+        val thumbStart = if (!isVertical && layoutDirection == LayoutDirection.Rtl) {
+            size.width - beforeTrackPaddingPx - thumbLength - thumbOffset
         } else {
-            val thumbY = size.height - thumbWidthPx - endPaddingPx
-            val thumbX = if (layoutDirection == LayoutDirection.Rtl) {
-                size.width - beforeTrackPaddingPx - thumbLength - thumbOffset
-            } else {
-                beforeTrackPaddingPx + thumbOffset
-            }
-            drawRoundRect(
-                color = resolvedThumbColor,
-                topLeft = Offset(thumbX, thumbY),
-                size = Size(thumbLength, thumbWidthPx),
-                cornerRadius = cr,
-            )
+            beforeTrackPaddingPx + thumbOffset
         }
+        drawScrollBarPart(
+            color = resolvedThumbColor,
+            mainAxisOffset = thumbStart,
+            crossAxisOffset = crossAxisOffset,
+            length = thumbLength,
+            thickness = thumbWidthPx,
+            radius = cornerRadiusPx,
+            path = thumbPath,
+        )
+    }
+
+    private fun DrawScope.drawScrollBarPart(
+        color: Color,
+        mainAxisOffset: Float,
+        crossAxisOffset: Float,
+        length: Float,
+        thickness: Float,
+        radius: Float,
+        path: ScrollBarPath,
+    ) {
+        val bounds = if (isVertical) Size(thickness, length) else Size(length, thickness)
+        val topLeft = if (isVertical) Offset(crossAxisOffset, mainAxisOffset) else Offset(mainAxisOffset, crossAxisOffset)
+        val isShortAndFullyRounded = length <= thickness && radius >= length / 2f
+        if (smoothCorners && radius > 0f && bounds.minDimension > 0f && !isShortAndFullyRounded) {
+            val outline = path.resolve(bounds, radius)
+            translate(left = topLeft.x, top = topLeft.y) {
+                drawPath(outline, color)
+            }
+        } else {
+            drawRoundRect(color, topLeft = topLeft, size = bounds, cornerRadius = CornerRadius(radius))
+        }
+    }
+}
+
+private class ScrollBarPath {
+    private var path: Path? = null
+    private var size = Size.Unspecified
+    private var radius = Float.NaN
+
+    fun resolve(size: Size, radius: Float): Path {
+        val outline = path ?: Path().also { path = it }
+        if (this.size != size || this.radius != radius) {
+            outline.rewind()
+            outline.addSquircleRect(size.width, size.height, radius)
+            this.size = size
+            this.radius = radius
+        }
+        return outline
     }
 }
 

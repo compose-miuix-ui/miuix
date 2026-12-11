@@ -1,6 +1,8 @@
 // Copyright 2026, compose-miuix-ui contributors
 // SPDX-License-Identifier: Apache-2.0
 
+@file:OptIn(InternalGraphicsResourceApi::class)
+
 package top.yukonga.miuix.kmp.material.internal
 
 import top.yukonga.miuix.kmp.material.EdgePeak
@@ -10,7 +12,7 @@ internal const val GLASS_RIM_SHADER_KEY = "MiuixGlassRim"
 
 /** Rim lighting along the silhouette, at full resolution. */
 internal val GLASS_RIM_SHADER: String = """
-${MaterialAgsl.SilhouetteSdf}
+${MaterialAgsl.GlassSilhouetteSdf}
 ${MaterialAgsl.RimLighting}
 uniform float4 in_rimEdge;      // edge width, edge pow, surface opacity, unused
 uniform float4 in_lightDir;     // direction xyz, angle range * pi
@@ -75,7 +77,7 @@ uniform float2 axis2;
         ""
     }
     return """
-${MaterialAgsl.SilhouetteSdf}
+${MaterialAgsl.GlassSilhouetteSdf}
 ${MaterialAgsl.RimLighting}
 uniform float2 in_halfViewFloor; // half size, floored, so the fold lands on a pixel boundary
 uniform float2 in_strokeBand;    // stroke width, bevel
@@ -119,7 +121,7 @@ half4 main(float2 coord) {
         float band = smoothstep(-width, -width + 1.0, d);
         float3 base = in_strokeColor.rgb * (in_strokeColor.a * band * band);
         float3 normal = rimNormal(coord, half2d, d, radius, inner);
-        // One cov: the mask supplies the other, as the standalone stroke pass did.
+        if (in_smoothing > 0.0) normal = alignRimNormal(coord, normal);
         float3 light = (base + edgeStrokeLights(normal)) * (in_strokeAlpha * cov);
         rgb += light;
         alpha += clamp(max(max(light.r, light.g), light.b), 0.0, 1.0);
@@ -149,7 +151,7 @@ internal const val GLASS_MASK_SHADER_KEY = "MiuixGlassMask"
 
 /** Trims the surface to the silhouette, at full resolution. */
 internal val GLASS_MASK_SHADER: String = """
-${MaterialAgsl.SilhouetteSdf}
+${MaterialAgsl.GlassSilhouetteSdf}
 half4 main(float2 coord) {
     // One pixel of coverage either side of the boundary is all the anti-aliasing an edge needs.
     return half4(half(clamp(0.5 - silhouetteSdf(coord), 0.0, 1.0)));
@@ -160,7 +162,7 @@ internal const val GLASS_SHADOW_SHADER_KEY = "MiuixGlassShadow"
 
 /** Surface shadow cast beyond the silhouette. */
 internal val GLASS_SHADOW_SHADER: String = """
-${MaterialAgsl.SilhouetteSdf}
+${MaterialAgsl.GlassSilhouetteSdf}
 uniform float2 in_shadowOffset;  // displacement in pixels
 uniform float2 in_shadowShape;   // reach, dispersion
 uniform float4 in_shadowColor;   // rgb, strength

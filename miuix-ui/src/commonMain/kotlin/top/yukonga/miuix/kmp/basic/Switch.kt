@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -55,6 +56,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastRoundToInt
 import top.yukonga.miuix.kmp.anim.folmeSpring
+import top.yukonga.miuix.kmp.material.GlassShape
+import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.absoluteValue
 
@@ -98,8 +101,6 @@ fun Switch(
     var rawPosition by remember { mutableFloatStateOf(0f) }
     var lastHaptic by remember { mutableStateOf<Boolean?>(null) }
     val travelPx = with(LocalDensity.current) { ThumbTravel.toPx() }
-
-    val capsuleShape = CircleShape
 
     val thumbPosition = remember { Animatable(if (checked) 1f else 0f) }
     LaunchedEffect(checked, isDragging, canDrag, completedDrags) {
@@ -187,7 +188,7 @@ fun Switch(
         modifier = modifier
             .wrapContentSize(Alignment.Center)
             .size(49.dp, 28.dp)
-            .clip(capsuleShape)
+            .clip(if (isSquircleEnabled()) SwitchTrackShape else CircleShape)
             .drawBehind {
                 drawRect(backgroundColorState.value)
             }
@@ -315,3 +316,5 @@ data class SwitchColors(
     @Stable
     internal fun uncheckedTrackColor(enabled: Boolean): Color = if (enabled) uncheckedTrackColor else disabledUncheckedTrackColor
 }
+
+private val SwitchTrackShape = GlassShape(CornerSize(50), CornerSize(50), CornerSize(50), CornerSize(50))

@@ -19,7 +19,7 @@ import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.GlassStyle
 import top.yukonga.miuix.kmp.material.RuntimeShader
 import top.yukonga.miuix.kmp.material.internal.InternalGraphicsResourceApi
-import top.yukonga.miuix.kmp.material.setSilhouetteUniforms
+import top.yukonga.miuix.kmp.material.setGlassSilhouetteUniforms
 import kotlin.math.PI
 import kotlin.math.max
 import kotlin.math.min
@@ -59,7 +59,7 @@ internal fun BackdropEffectScope.glassEffect(
         .coerceIn(0f, 1f)
 
     runtimeShaderEffect(GLASS_SHADER_KEY, GLASS_SHADER, "child") {
-        setSilhouetteUniforms(shape, layoutDirection, size, this@glassEffect, scale)
+        setGlassSilhouetteUniforms(shape, layoutDirection, size, this@glassEffect, scale)
         setFloatUniform("in_pad", textureOrigin.x, textureOrigin.y)
         setFloatUniform("in_maxCoord", textureWidth - 0.5f, textureHeight - 0.5f)
         setFloatUniform(

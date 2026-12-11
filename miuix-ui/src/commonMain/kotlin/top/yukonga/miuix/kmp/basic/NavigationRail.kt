@@ -32,7 +32,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -47,7 +46,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -70,6 +68,7 @@ import top.yukonga.miuix.kmp.anim.folmeSpring
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Sidebar
 import top.yukonga.miuix.kmp.squircle.squircleBackground
+import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -464,16 +463,9 @@ private fun NavigationRailItemExpandable(
                 Box(
                     modifier = Modifier
                         .layoutId("indicator")
-                        .clip(ExpandedItemShape)
-                        .then(
-                            if (selected) {
-                                Modifier.squircleBackground(
-                                    color = indicatorColor,
-                                    cornerRadius = NavigationRailDefaults.ExpandedItemCornerRadius,
-                                )
-                            } else {
-                                Modifier
-                            },
+                        .squircleSurface(
+                            color = if (selected) indicatorColor else Color.Transparent,
+                            cornerRadius = NavigationRailDefaults.ExpandedItemCornerRadius,
                         )
                         .indication(interactionSource, indication),
                 )
@@ -627,9 +619,6 @@ private fun NavigationRailItemLabel(
 /** Spring for the expand/collapse progress; the threshold trims the invisible settle tail. */
 private val RailExpandSpring: SpringSpec<Float> =
     folmeSpring(damping = 1f, response = 0.35f, visibilityThreshold = 0.001f)
-
-/** Shared clip shape of the expanded item pill and its selection indicator. */
-private val ExpandedItemShape = RoundedCornerShape(NavigationRailDefaults.ExpandedItemCornerRadius)
 
 /** Contains default values used by [NavigationRail] and [NavigationRailItem]. */
 object NavigationRailDefaults {

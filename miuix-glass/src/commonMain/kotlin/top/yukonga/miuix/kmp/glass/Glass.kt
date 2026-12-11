@@ -67,7 +67,6 @@ import top.yukonga.miuix.kmp.material.ShaderBrushCache
 import top.yukonga.miuix.kmp.material.createGlassShadowShader
 import top.yukonga.miuix.kmp.material.drawEdgeStroke
 import top.yukonga.miuix.kmp.material.drawGlassEdge
-import top.yukonga.miuix.kmp.material.drawGlassMask
 import top.yukonga.miuix.kmp.material.drawGlassRim
 import top.yukonga.miuix.kmp.material.drawGlassShadowForSize
 import top.yukonga.miuix.kmp.material.internal.InternalGraphicsResourceApi
@@ -239,7 +238,6 @@ private class GlassPipeline(
     private var cachedBlendShaderCache: RuntimeShaderCache? = null
     private val edgeBrushCache = ShaderBrushCache()
     private val rimBrushCache = ShaderBrushCache()
-    private val maskBrushCache = ShaderBrushCache()
 
     override val shape: Shape get() = glassShape
 
@@ -282,13 +280,11 @@ private class GlassPipeline(
         }
     }
 
+    // Isolate destination blends independently of the outline used to clip the layer.
     override fun requiresOffscreenCompositing(size: Size, density: Density): Boolean = glassShape.requiresContinuousMask(size, density)
 
     override fun drawFront(scope: DrawScope) {
         with(scope) {
-            // Stroke and rim share one silhouette pass; the mask only runs when continuous
-            // corners diverge from the hardware-clipped rounded rectangle.
-            val needsMask = glassShape.requiresContinuousMask(size, this)
             val current = strokeProvider?.invoke() ?: stroke
             val fuse = current != null && shading &&
                 current.width.value > 0f &&
@@ -302,10 +298,8 @@ private class GlassPipeline(
                     alpha = alpha,
                     brushCache = edgeBrushCache,
                 )
-                if (needsMask) drawGlassMask(glassShape, brushCache = maskBrushCache)
             } else {
                 if (current != null) drawEdgeStroke(glassShape, current, alpha, brushCache = edgeBrushCache)
-                if (needsMask) drawGlassMask(glassShape, brushCache = maskBrushCache)
                 if (shading) {
                     drawGlassRim(glassShape, style, if (tint.isSpecified) tint else style.inner.tint, alpha, brushCache = rimBrushCache)
                 }

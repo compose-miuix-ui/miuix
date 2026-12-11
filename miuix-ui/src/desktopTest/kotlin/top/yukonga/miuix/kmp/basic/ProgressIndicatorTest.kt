@@ -5,6 +5,7 @@ package top.yukonga.miuix.kmp.basic
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.Modifier
@@ -20,6 +21,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -102,10 +104,12 @@ class ProgressIndicatorTest {
         setContent {
             SideEffect { compositionCount++ }
             Column {
-                LinearProgressIndicator(
-                    modifier = Modifier.width(100.dp).testTag("indeterminate_linear"),
-                    colors = colors,
-                )
+                CompositionLocalProvider(LocalSquircleEnabled provides true) {
+                    LinearProgressIndicator(
+                        modifier = Modifier.width(100.dp).testTag("indeterminate_linear"),
+                        colors = colors,
+                    )
+                }
                 CircularProgressIndicator(
                     modifier = Modifier.testTag("indeterminate_circular"),
                     colors = colors,
@@ -122,6 +126,8 @@ class ProgressIndicatorTest {
         mainClock.advanceTimeBy(300)
         val laterSnapshot = onNodeWithTag("indeterminate_linear").captureToImage().toPixelMap()
 
+        mainClock.advanceTimeBy(400)
+        val wrappedSnapshot = onNodeWithTag("indeterminate_linear").captureToImage().toPixelMap()
         assertEquals(1, compositionCount, "Indeterminate indicators must animate in draw phase without recomposition")
         var differs = false
         val midY = initialSnapshot.height / 2
@@ -132,5 +138,11 @@ class ProgressIndicatorTest {
             }
         }
         assertTrue(differs, "Indeterminate linear indicator must redraw across animation frames")
+
+        val width = wrappedSnapshot.width
+        assertTrue(laterSnapshot[width / 2, midY].red > 0.9f, "The full segment should move across the midpoint")
+        assertTrue(wrappedSnapshot[width / 50, midY].red > 0.9f, "The wrapped tail should appear at the left edge")
+        assertTrue(wrappedSnapshot[width / 2, midY].blue > 0.9f, "The wrapped pieces should leave the midpoint clear")
+        assertTrue(wrappedSnapshot[width * 4 / 5, midY].red > 0.9f, "The main piece should remain near the right edge")
     }
 }

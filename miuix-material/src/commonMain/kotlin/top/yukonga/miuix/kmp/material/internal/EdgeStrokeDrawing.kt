@@ -13,12 +13,13 @@ import top.yukonga.miuix.kmp.material.DefaultRuntimeShaderCache
 import top.yukonga.miuix.kmp.material.EdgeLightSource
 import top.yukonga.miuix.kmp.material.EdgePeak
 import top.yukonga.miuix.kmp.material.EdgeStroke
+import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.RuntimeShader
 import top.yukonga.miuix.kmp.material.ShaderBrushCache
 import top.yukonga.miuix.kmp.material.asBrush
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.material.setGlassSilhouetteRadiiUniforms
 import top.yukonga.miuix.kmp.material.setSilhouetteRadiiUniforms
-import top.yukonga.miuix.kmp.material.setSilhouetteUniforms
 import kotlin.math.floor
 import kotlin.math.sqrt
 
@@ -33,7 +34,7 @@ internal const val LIGHT_REF_X = 0.5f
 internal const val LIGHT_REF_Y = 0.7f
 
 /**
- * Paints [stroke] along [shape]'s silhouette, sharing [setSilhouetteUniforms] with the mask.
+ * Paints [stroke] along [shape]'s silhouette, sharing the glass distance field with the mask.
  */
 internal fun DrawScope.drawEdgeStrokeShape(
     shape: CornerBasedShape,
@@ -50,10 +51,11 @@ internal fun DrawScope.drawEdgeStrokeShape(
 
     val brush = if (brushCache != null) {
         brushCache.obtain(this, shape, smoothing, alpha, stroke = stroke) { ts, te, be, bs ->
-            buildEdgeStrokeBrush(ts, te, be, bs, smoothing, widthPx, heightPx, stroke, alpha)
+            buildEdgeStrokeBrush(shape, ts, te, be, bs, smoothing, widthPx, heightPx, stroke, alpha)
         }
     } else {
         buildEdgeStrokeBrush(
+            shape,
             shape.topStart.toPx(size, this),
             shape.topEnd.toPx(size, this),
             shape.bottomEnd.toPx(size, this),
@@ -70,6 +72,7 @@ internal fun DrawScope.drawEdgeStrokeShape(
 }
 
 private fun DrawScope.buildEdgeStrokeBrush(
+    shape: CornerBasedShape,
     topStart: Float,
     topEnd: Float,
     bottomEnd: Float,
@@ -82,7 +85,11 @@ private fun DrawScope.buildEdgeStrokeBrush(
 ): ShaderBrush {
     val source = edgeStrokeShader(stroke.peak)
     val shader = sharedShaderCache.obtainRuntimeShader(source.key, source.source)
-    shader.setSilhouetteRadiiUniforms(layoutDirection, size, topStart, topEnd, bottomEnd, bottomStart, smoothing)
+    if (shape is GlassShape) {
+        shader.setGlassSilhouetteRadiiUniforms(layoutDirection, size, topStart, topEnd, bottomEnd, bottomStart, smoothing)
+    } else {
+        shader.setSilhouetteRadiiUniforms(layoutDirection, size, topStart, topEnd, bottomEnd, bottomStart, smoothing)
+    }
     shader.setEdgeStrokeUniforms(
         widthPx = widthPx,
         heightPx = heightPx,
@@ -94,8 +101,7 @@ private fun DrawScope.buildEdgeStrokeBrush(
 }
 
 /**
- * Sets the stroke's own uniforms — band, colour, the two lights. The silhouette comes from
- * `setSilhouetteUniforms`, which must run first.
+ * Sets the stroke's band, colour and lights. Set the silhouette uniforms first.
  */
 internal fun RuntimeShader.setEdgeStrokeUniforms(
     widthPx: Float,

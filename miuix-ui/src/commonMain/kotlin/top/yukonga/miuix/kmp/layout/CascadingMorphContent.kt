@@ -14,8 +14,8 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -43,6 +43,8 @@ import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.ListPopupColumn
 import top.yukonga.miuix.kmp.basic.PopupLayoutPosition
 import top.yukonga.miuix.kmp.basic.popupClipReveal
+import top.yukonga.miuix.kmp.internal.squircleDropShadow
+import top.yukonga.miuix.kmp.squircle.addSquircleRect
 import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
 
 private var deeperChildrenWarned = false
@@ -95,7 +97,7 @@ internal fun CascadingPrimaryContent(
             .popupClipReveal(enterFraction, popupLayoutPosition, CascadingPopupCornerRadius, isSquircleEnabled())
             .then(
                 surface?.invoke(shape)
-                    ?: Modifier.dropShadow(shape = shape, shadow = CascadeShadow).background(color = surfaceColor),
+                    ?: Modifier.squircleDropShadow(CascadingPopupCornerRadius, CascadeShadow).background(color = surfaceColor),
             ),
     ) {
         Box {
@@ -241,6 +243,7 @@ internal fun CascadingSecondaryContent(
     surfaceColor: Color,
 ) {
     val cornerPx = with(LocalDensity.current) { CascadingPopupCornerRadius.toPx() }
+    val squircleEnabled = isSquircleEnabled()
     val anchorTopLeft = anchorLocalInUnion.topLeft
     val secondaryTopLeft = secondaryLocalInUnion.topLeft
     val secondaryWidth = secondaryLocalInUnion.width
@@ -254,7 +257,7 @@ internal fun CascadingSecondaryContent(
                 alpha = enterAlpha()
                 this.transformOrigin = transformOrigin()
             }
-            .popupClipReveal(enterFraction, popupLayoutPosition, CascadingPopupCornerRadius, isSquircleEnabled())
+            .popupClipReveal(enterFraction, popupLayoutPosition, CascadingPopupCornerRadius, squircleEnabled)
             .drawWithCache {
                 val innerPath = Path()
                 onDrawWithContent {
@@ -264,41 +267,25 @@ internal fun CascadingSecondaryContent(
                     // full. Mid-list anchors shrink uniformly into a flat internal row.
                     val rTop = if (isAnchorPopupFirst) cornerPx else rAnim
                     val rBottom = if (isAnchorPopupLast) cornerPx else rAnim
-                    val topRadius = CornerRadius(rTop, rTop)
-                    val bottomRadius = CornerRadius(rBottom, rBottom)
+                    val left = lerp(anchorLocalInUnion.left.toFloat(), secondaryLocalInUnion.left.toFloat(), frac)
+                    val top = lerp(anchorLocalInUnion.top.toFloat(), secondaryLocalInUnion.top.toFloat(), frac)
+                    val right = lerp(anchorLocalInUnion.right.toFloat(), secondaryLocalInUnion.right.toFloat(), frac)
+                    val bottom = lerp(anchorLocalInUnion.bottom.toFloat(), secondaryLocalInUnion.bottom.toFloat(), frac)
                     innerPath.rewind()
-                    innerPath.addRoundRect(
-                        RoundRect(
-                            left = lerp(
-                                anchorLocalInUnion.left.toFloat(),
-                                secondaryLocalInUnion.left.toFloat(),
-                                frac,
-                            ),
-                            top = lerp(
-                                anchorLocalInUnion.top.toFloat(),
-                                secondaryLocalInUnion.top.toFloat(),
-                                frac,
-                            ),
-                            right = lerp(
-                                anchorLocalInUnion.right.toFloat(),
-                                secondaryLocalInUnion.right.toFloat(),
-                                frac,
-                            ),
-                            bottom = lerp(
-                                anchorLocalInUnion.bottom.toFloat(),
-                                secondaryLocalInUnion.bottom.toFloat(),
-                                frac,
-                            ),
-                            topLeftCornerRadius = topRadius,
-                            topRightCornerRadius = topRadius,
-                            bottomRightCornerRadius = bottomRadius,
-                            bottomLeftCornerRadius = bottomRadius,
-                        ),
-                    )
+                    if (squircleEnabled) {
+                        innerPath.addSquircleRect(right - left, bottom - top, rTop, rTop, rBottom, rBottom)
+                        innerPath.translate(Offset(left, top))
+                    } else {
+                        val topRadius = CornerRadius(rTop)
+                        val bottomRadius = CornerRadius(rBottom)
+                        innerPath.addRoundRect(
+                            RoundRect(left, top, right, bottom, topRadius, topRadius, bottomRadius, bottomRadius),
+                        )
+                    }
                     clipPath(innerPath) {
                         drawRect(
                             color = surfaceColor,
-                            topLeft = androidx.compose.ui.geometry.Offset.Zero,
+                            topLeft = Offset.Zero,
                             size = this.size,
                         )
                         this@onDrawWithContent.drawContent()

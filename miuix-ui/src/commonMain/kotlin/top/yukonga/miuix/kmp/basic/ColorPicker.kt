@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
@@ -60,8 +61,13 @@ import top.yukonga.miuix.kmp.color.space.Hsv
 import top.yukonga.miuix.kmp.color.space.OkHsv
 import top.yukonga.miuix.kmp.color.space.OkLab
 import top.yukonga.miuix.kmp.color.space.OkLch
+import top.yukonga.miuix.kmp.material.GlassShape
+import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
+import top.yukonga.miuix.kmp.squircle.squircleClip
 import kotlin.math.ceil
 import kotlin.math.min
+
+private val ColorPickerSliderShape = GlassShape(CornerSize(50), CornerSize(50), CornerSize(50), CornerSize(50))
 
 /**
  * A [ColorPicker] component with Miuix style that supports multiple color spaces.
@@ -145,7 +151,6 @@ fun HsvColorPicker(
 ) {
     val currentOnColorChanged by rememberUpdatedState(onColorChanged)
     val currentExternalColor by rememberUpdatedState(color)
-    val capsuleShape = CircleShape
 
     // Initialize basic values, execute only once.
     val hsv = remember { color.toHsv() }
@@ -231,7 +236,7 @@ fun HsvColorPicker(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(26.dp)
-                    .clip(capsuleShape)
+                    .squircleClip(Dp.Infinity)
                     .drawBehind { drawRect(selectedColorState.value) },
             )
         }
@@ -484,7 +489,6 @@ fun OkHsvColorPicker(
 ) {
     val currentOnColorChanged by rememberUpdatedState(onColorChanged)
     val currentExternalColor by rememberUpdatedState(color)
-    val capsuleShape = CircleShape
 
     // Initialize basic values, execute only once.
     val okhsv = remember { Transforms.colorToOkhsv(color) }
@@ -570,7 +574,7 @@ fun OkHsvColorPicker(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(26.dp)
-                    .clip(capsuleShape)
+                    .squircleClip(Dp.Infinity)
                     .drawBehind { drawRect(selectedColorState.value) },
             )
         }
@@ -827,7 +831,6 @@ fun OkLabColorPicker(
 ) {
     val currentOnColorChanged by rememberUpdatedState(onColorChanged)
     val currentExternalColor by rememberUpdatedState(color)
-    val capsuleShape = CircleShape
 
     // Initialize basic values, execute only once.
     val ok = remember { color.toOkLab() }
@@ -913,7 +916,7 @@ fun OkLabColorPicker(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(26.dp)
-                    .clip(capsuleShape)
+                    .squircleClip(Dp.Infinity)
                     .drawBehind { drawRect(selectedColorState.value) },
             )
         }
@@ -976,7 +979,6 @@ fun OkLchColorPicker(
 ) {
     val currentOnColorChanged by rememberUpdatedState(onColorChanged)
     val currentExternalColor by rememberUpdatedState(color)
-    val capsuleShape = CircleShape
 
     // Initialize basic values, execute only once.
     val oklch = remember { color.toOkLch() }
@@ -1062,7 +1064,7 @@ fun OkLchColorPicker(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(26.dp)
-                    .clip(capsuleShape)
+                    .squircleClip(Dp.Infinity)
                     .drawBehind { drawRect(selectedColorState.value) },
             )
         }
@@ -1592,7 +1594,6 @@ private fun ColorSlider(
 ) {
     val onValueChangedState = rememberUpdatedState(onValueChanged)
     val currentValueProvider by rememberUpdatedState(valueProvider)
-    val capsuleShape = CircleShape
     val density = LocalDensity.current
     val indicatorSizeDp = 20.dp
     val sliderHeightDp = 26.dp
@@ -1607,7 +1608,7 @@ private fun ColorSlider(
 
     Box(
         modifier = Modifier
-            .clip(capsuleShape)
+            .clip(if (isSquircleEnabled()) ColorPickerSliderShape else CircleShape)
             .then(modifier)
             .height(sliderHeightDp)
             .drawWithCache {

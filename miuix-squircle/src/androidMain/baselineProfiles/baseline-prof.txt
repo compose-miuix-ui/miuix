@@ -7,10 +7,11 @@ SPLtop/yukonga/miuix/kmp/squircle/SquircleBackgroundNode;->**(**)**
 SPLtop/yukonga/miuix/kmp/squircle/SquircleBorderElement;->**(**)**
 SPLtop/yukonga/miuix/kmp/squircle/SquircleBorderKt**->**(**)**
 SPLtop/yukonga/miuix/kmp/squircle/SquircleBorderNode;->**(**)**
-SPLtop/yukonga/miuix/kmp/squircle/SquircleCorner;->**(**)**
+SPLtop/yukonga/miuix/kmp/material/internal/SquircleCorner;->**(**)**
 SPLtop/yukonga/miuix/kmp/squircle/SquircleCorners;->**(**)**
 SPLtop/yukonga/miuix/kmp/squircle/SquircleDefaults;->**(**)**
-SPLtop/yukonga/miuix/kmp/squircle/SquircleGeometry;->**(**)**
+SPLtop/yukonga/miuix/kmp/material/internal/SquircleGeometry;->**(**)**
+SPLtop/yukonga/miuix/kmp/material/internal/SquircleGeometryKt**->**(**)**
 SPLtop/yukonga/miuix/kmp/squircle/SquircleGeometryCache;->**(**)**
 SPLtop/yukonga/miuix/kmp/squircle/SquircleLayerElement;->**(**)**
 SPLtop/yukonga/miuix/kmp/squircle/SquircleLayerNode;->**(**)**

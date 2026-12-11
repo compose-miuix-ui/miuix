@@ -48,6 +48,9 @@ import top.yukonga.miuix.kmp.material.RuntimeShaderCache
 import top.yukonga.miuix.kmp.material.asBrush
 import top.yukonga.miuix.kmp.material.forGraphicsResources
 import top.yukonga.miuix.kmp.material.internal.InternalGraphicsResourceApi
+import top.yukonga.miuix.kmp.material.internal.SQUIRCLE_CORNER_DISTANCE
+import top.yukonga.miuix.kmp.material.internal.SquircleCorner
+import top.yukonga.miuix.kmp.material.internal.SquircleGeometry
 import top.yukonga.miuix.kmp.material.internal.awaitGraphicsResourceRefresh
 import top.yukonga.miuix.kmp.material.internal.graphicsResourceGeneration
 import top.yukonga.miuix.kmp.material.internal.graphicsResourceLifecycle
@@ -768,29 +771,31 @@ private const val SQUIRCLE_SHADER_KEY = "SquircleBackground"
 private const val MAX_OFFSCREEN_PX = 4096f
 private const val MAX_OFFSCREEN_AREA_PX = 4096f * 2160f
 
-private const val SQUIRCLE_SHADER = """
+private const val SQUIRCLE_DISTANCE = """
 uniform float2 size;
 uniform float4 topLeft;
 uniform float4 topRight;
 uniform float4 bottomRight;
 uniform float4 bottomLeft;
-layout(color) uniform half4 color;
-
-half4 main(float2 coord) {
+$SQUIRCLE_CORNER_DISTANCE
+float squircleDistance(float2 coord) {
     float2 opposite = size - coord;
     bool left = coord.x < opposite.x;
     bool top = coord.y < opposite.y;
     float2 edgeDistance = min(coord, opposite);
     float4 corner = top ? (left ? topLeft : topRight) : (left ? bottomLeft : bottomRight);
     if (edgeDistance.x >= corner.x || edgeDistance.y >= corner.y) {
-        return color;
+        return -0.5;
     }
-    float2 q = 1.0 - edgeDistance / corner.xy;
-    float2 excess = corner.zw;
-    float2 power = pow(max(q, float2(1e-10)), excess);
-    float field = dot(q * q, power) - 1.0;
-    float2 gradient = ((2.0 + excess) * q * power) / max(corner.xy, float2(0.000001));
-    float distance = field / max(length(gradient), 0.000001);
-    return color * half(clamp(0.5 - distance, 0.0, 1.0));
+    return squircleCornerDistance(edgeDistance, corner);
+}
+"""
+
+private const val SQUIRCLE_SHADER = """
+$SQUIRCLE_DISTANCE
+layout(color) uniform half4 color;
+
+half4 main(float2 coord) {
+    return color * half(clamp(0.5 - squircleDistance(coord), 0.0, 1.0));
 }
 """
