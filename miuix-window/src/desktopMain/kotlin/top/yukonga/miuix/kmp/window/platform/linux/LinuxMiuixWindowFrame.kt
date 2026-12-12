@@ -5,7 +5,6 @@ package top.yukonga.miuix.kmp.window.platform.linux
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,6 +26,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.FrameWindowScope
 import androidx.compose.ui.window.WindowDecoration
@@ -39,8 +39,6 @@ import top.yukonga.miuix.kmp.window.LocalWindowState
 import top.yukonga.miuix.kmp.window.MiuixWindowInfo
 import top.yukonga.miuix.kmp.window.MiuixWindowProperties
 import top.yukonga.miuix.kmp.window.WindowResizeEdge
-import top.yukonga.miuix.kmp.window.internal.LocalMiuixWindowContentDecoration
-import top.yukonga.miuix.kmp.window.internal.MiuixWindowContentDecoration
 import top.yukonga.miuix.kmp.window.internal.ProvideWindowComponentFrame
 import top.yukonga.miuix.kmp.window.platform.linux.input.LinuxWindowGestures
 import top.yukonga.miuix.kmp.window.platform.linux.input.LinuxWindowInputEffect
@@ -51,8 +49,7 @@ import top.yukonga.miuix.kmp.window.platform.linux.window.LocalLinuxCaptionBarHi
 import top.yukonga.miuix.kmp.window.platform.linux.window.UndecoratedWindowResizer
 import java.awt.event.WindowEvent
 
-@Suppress("ktlint:compose:content-slot-reused")
-@OptIn(ExperimentalComposeUiApi::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun FrameWindowScope.LinuxMiuixWindowFrame(
     resizable: Boolean,
@@ -117,12 +114,6 @@ internal fun FrameWindowScope.LinuxMiuixWindowFrame(
                 captionButtonsFullWidth = effectiveButtonsWidth,
             )
         },
-        LocalMiuixWindowContentDecoration provides remember(shadowMargin) {
-            MiuixWindowContentDecoration(
-                inset = shadowMargin,
-                cornerRadius = if (shadowMargin > 0.dp) LinuxClientShadow.cornerRadius else 0.dp,
-            )
-        },
         LocalLinuxCaptionBarHitTest provides captionBarHitTest,
         LocalLinuxWindowGestures provides windowGestures,
         LocalIsHitTestInCaptionBarState provides isHitTestInCaptionBar,
@@ -171,12 +162,7 @@ internal fun FrameWindowScope.LinuxMiuixWindowFrame(
                         clipToBounds().background(backgroundColor)
                     },
             ) {
-                val decoration = LocalMiuixWindowContentDecoration.current
-                val clientInsets = remember(decoration.inset) {
-                    val inset = decoration.inset
-                    WindowInsets(inset, inset, inset, inset)
-                }
-                ProvideWindowComponentFrame(clientInsets, decoration.cornerRadius) { content() }
+                ProvideLinuxWindowFrame(this@LinuxMiuixWindowFrame, shadowMargin, content)
 
                 if (properties.captionButtonsVisible && !isFullscreen) {
                     DisposableEffect(captionBarHitTest) {
@@ -244,4 +230,15 @@ internal fun FrameWindowScope.LinuxMiuixWindowFrame(
     }
 }
 
-private inline fun Modifier.thenIf(condition: Boolean, crossinline other: Modifier.() -> Modifier): Modifier = if (condition) other() else this
+@Composable
+internal fun <S> ProvideLinuxWindowFrame(
+    scope: S,
+    shadowMargin: Dp,
+    content: @Composable S.() -> Unit,
+) {
+    val insets = remember(shadowMargin) { WindowInsets(shadowMargin, shadowMargin, shadowMargin, shadowMargin) }
+    val radius = if (shadowMargin > 0.dp) LinuxClientShadow.cornerRadius else 0.dp
+    ProvideWindowComponentFrame(insets, radius) { content(scope) }
+}
+
+internal inline fun Modifier.thenIf(condition: Boolean, crossinline other: Modifier.() -> Modifier): Modifier = if (condition) other() else this

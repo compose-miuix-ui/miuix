@@ -1,0 +1,10 @@
+root = true
+
+[*.kt]
+ktlint_code_style = intellij_idea
+ktlint_function_naming_ignore_when_annotated_with = Composable
+ktlint_compose_modifier-missing-check = disabled
+ktlint_compose_compositionlocal-allowlist = disabled
+ktlint_compose_mutable-state-param-check = disabled
+ktlint_compose_parameter-naming = disabled
+ktlint_compose_modifier-naming = disabled

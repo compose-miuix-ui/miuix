@@ -28,7 +28,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.runtime.State
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -91,7 +90,6 @@ import top.yukonga.miuix.kmp.window.WindowDialog
  * @param onDismissFinished Invoked when the hide animation completes; not invoked if the hide
  *   is cancelled mid-flight (e.g., by [show] toggling back to true).
  * @param defaultWindowInsetsPadding Whether to apply default window insets padding.
- * @param topInset Optional top inset override. If null, calculated from window insets.
  * @param maxWidth The maximum width of the dialog.
  * @param largeScreen Optional override for the large-screen presentation (centered scale/fade
  *   instead of bottom slide-in). If null, detected from the window size.
@@ -103,7 +101,6 @@ import top.yukonga.miuix.kmp.window.WindowDialog
  * @param surface Optional replacement for the default surface.
  * @param content The content of the dialog.
  */
-@Suppress("ktlint:compose:modifier-not-used-at-root")
 @Composable
 internal fun DialogContentLayout(
     show: Boolean,
@@ -120,7 +117,6 @@ internal fun DialogContentLayout(
     onDismissRequest: (() -> Unit)? = null,
     onDismissFinished: (() -> Unit)? = null,
     defaultWindowInsetsPadding: Boolean = true,
-    topInset: Dp? = null,
     maxWidth: Dp = DialogDefaults.MaxWidth,
     largeScreen: Boolean? = null,
     cornerRadius: Dp? = null,
@@ -247,20 +243,15 @@ internal fun DialogContentLayout(
             }
         }
     }
-    // Scale of the centered panel's opening/closing animation, excluding predictive back.
-    val enterScale = remember(isLargeScreen, animationProgress) {
+    val surfaceScale = remember(isLargeScreen, animationProgress, backProgress) {
         computedStateOf {
             if (isLargeScreen) {
                 val start = centeredDialogStartScale(dialogWidthPx.intValue, dialogHeightPx.intValue)
-                start + (1f - start) * animationProgress.value
+                val enterScale = start + (1f - start) * animationProgress.value
+                enterScale * (1f - 0.2f * backProgress.value)
             } else {
                 1f
             }
-        }
-    }
-    val surfaceScale = remember(isLargeScreen, enterScale, backProgress) {
-        computedStateOf {
-            if (isLargeScreen) enterScale.value * (1f - 0.2f * backProgress.value) else 1f
         }
     }
     val currentOnDismissRequest by rememberUpdatedState(onDismissRequest)
@@ -315,6 +306,14 @@ internal fun DialogContentLayout(
             )
         }
 
+        val resolvedCornerRadius = cornerRadius ?: if (isLargeScreen) {
+            DialogDefaults.CornerRadius
+        } else {
+            (getRoundedCorner() - outsideMargin.width).coerceIn(32.dp, 48.dp)
+        }
+        val surfaceScope = remember(resolvedCornerRadius, scrimColor, surfaceScale) {
+            DialogSurfaceScope(resolvedCornerRadius, scrimColor, surfaceScale)
+        }
         DialogContent(
             title = title,
             titleColor = titleColor,
@@ -327,17 +326,13 @@ internal fun DialogContentLayout(
             backProgress = backProgress,
             animationProgress = animationProgress,
             alphaProgress = alphaProgress,
-            enterScale = enterScale,
             dialogHeightPx = dialogHeightPx,
             dialogWidthPx = dialogWidthPx,
             onDismissRequest = requestDismiss,
             isLargeScreen = isLargeScreen,
             modifier = modifier,
-            topInset = topInset,
             maxWidth = maxWidth,
-            cornerRadius = cornerRadius,
-            scrimColor = scrimColor,
-            surfaceScale = surfaceScale,
+            surfaceScope = surfaceScope,
             surface = surface,
             content = {
                 CompositionLocalProvider(LocalDismissState provides requestDismiss) {
@@ -348,10 +343,10 @@ internal fun DialogContentLayout(
     }
 }
 
-// These State parameters are deliberately read by the surface during drawing, not composition.
-@Suppress("ktlint:compose:modifier-not-used-at-root", "ktlint:compose:state-param-check")
+// The caller modifier belongs to the panel inside the full-screen dismiss target.
+@Suppress("ktlint:compose:modifier-not-used-at-root")
 @Composable
-internal fun DialogContent(
+private fun DialogContent(
     title: String?,
     titleColor: Color,
     summary: String?,
@@ -363,44 +358,24 @@ internal fun DialogContent(
     backProgress: Animatable<Float, *>,
     animationProgress: Animatable<Float, *>,
     alphaProgress: Animatable<Float, *>,
-    enterScale: State<Float>,
     dialogHeightPx: MutableIntState,
     dialogWidthPx: MutableIntState,
-    onDismissRequest: (() -> Unit)?,
+    onDismissRequest: () -> Unit,
     isLargeScreen: Boolean,
-    scrimColor: State<Color>,
-    surfaceScale: State<Float>,
+    surfaceScope: DialogSurfaceScope,
     modifier: Modifier = Modifier,
-    topInset: Dp? = null,
     maxWidth: Dp = DialogDefaults.MaxWidth,
-    cornerRadius: Dp? = null,
     surface: (@Composable DialogSurfaceScope.() -> Modifier)? = null,
     content: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current
     val windowInfo = LocalWindowInfo.current
     val windowHeight = windowInfo.containerDpSize.height
-    val contentAlignment = remember(isLargeScreen) {
-        if (isLargeScreen) Alignment.Center else Alignment.BottomCenter
-    }
-    val roundedCorner = getRoundedCorner()
-    val resolvedCornerRadius = cornerRadius ?: remember(roundedCorner, outsideMargin.width, isLargeScreen) {
-        if (isLargeScreen) {
-            // A centered dialog does not hug the screen corners, so the concentric
-            // screen-radius derivation below does not apply.
-            DialogDefaults.CornerRadius
-        } else {
-            (roundedCorner - outsideMargin.width).coerceIn(32.dp, 48.dp)
-        }
-    }
-    val currentOnDismiss by rememberUpdatedState(onDismissRequest)
-    val surfaceScope = remember(resolvedCornerRadius, scrimColor, surfaceScale) {
-        DialogSurfaceScope(resolvedCornerRadius, scrimColor, surfaceScale)
-    }
+    val contentAlignment = if (isLargeScreen) Alignment.Center else Alignment.BottomCenter
     val surfaceModifier = surface?.invoke(surfaceScope)
-        ?: Modifier.squircleSurface(color = backgroundColor, cornerRadius = resolvedCornerRadius)
+        ?: Modifier.squircleSurface(color = backgroundColor, cornerRadius = surfaceScope.cornerRadius)
 
-    val calculatedTopInset = topInset ?: with(density) {
+    val calculatedTopInset = with(density) {
         maxOf(
             WindowInsets.statusBars.getTop(this),
             WindowInsets.captionBar.getTop(this),
@@ -421,7 +396,7 @@ internal fun DialogContent(
         .then(
             if (isLargeScreen) {
                 Modifier.graphicsLayer {
-                    val scale = enterScale.value * (1f - backProgress.value * 0.2f)
+                    val scale = surfaceScope.scale.value
                     scaleX = scale
                     scaleY = scale
                     alpha = alphaProgress.value.coerceIn(0f, 1f)
@@ -480,14 +455,12 @@ internal fun DialogContent(
                 },
             )
             .fillMaxSize()
-            .pointerInput(Unit) {
-                detectTapGestures(
-                    onTap = { currentOnDismiss?.invoke() },
-                )
+            .pointerInput(onDismissRequest) {
+                detectTapGestures(onTap = { onDismissRequest() })
             }
             .semantics {
                 onClick(label = "Dismiss") {
-                    currentOnDismiss?.invoke()
+                    onDismissRequest()
                     true
                 }
             }
