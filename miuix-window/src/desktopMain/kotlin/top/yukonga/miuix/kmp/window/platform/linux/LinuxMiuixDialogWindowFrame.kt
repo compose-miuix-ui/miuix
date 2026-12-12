@@ -5,9 +5,7 @@ package top.yukonga.miuix.kmp.window.platform.linux
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -38,9 +36,6 @@ import top.yukonga.miuix.kmp.window.MiuixWindowInfo
 import top.yukonga.miuix.kmp.window.MiuixWindowProperties
 import top.yukonga.miuix.kmp.window.WindowResizeEdge
 import top.yukonga.miuix.kmp.window.basic.MiuixCaptionButtonWidth
-import top.yukonga.miuix.kmp.window.internal.LocalMiuixWindowContentDecoration
-import top.yukonga.miuix.kmp.window.internal.MiuixWindowContentDecoration
-import top.yukonga.miuix.kmp.window.internal.ProvideWindowComponentFrame
 import top.yukonga.miuix.kmp.window.platform.linux.input.LinuxWindowGestures
 import top.yukonga.miuix.kmp.window.platform.linux.input.LinuxWindowInputEffect
 import top.yukonga.miuix.kmp.window.platform.linux.input.LocalLinuxWindowGestures
@@ -50,8 +45,7 @@ import top.yukonga.miuix.kmp.window.platform.linux.window.LocalLinuxCaptionBarHi
 import top.yukonga.miuix.kmp.window.platform.linux.window.UndecoratedWindowResizer
 import java.awt.event.WindowEvent
 
-@Suppress("ktlint:compose:content-slot-reused")
-@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun DialogWindowScope.LinuxMiuixDialogWindowFrame(
     resizable: Boolean,
@@ -102,12 +96,6 @@ internal fun DialogWindowScope.LinuxMiuixDialogWindowFrame(
                 captionButtonsFullWidth = if (properties.captionButtonsVisible) MiuixCaptionButtonWidth else 0.dp,
             )
         },
-        LocalMiuixWindowContentDecoration provides remember(shadowMargin, clientShadow) {
-            MiuixWindowContentDecoration(
-                inset = shadowMargin,
-                cornerRadius = if (clientShadow) LinuxClientShadow.cornerRadius else 0.dp,
-            )
-        },
         LocalLinuxCaptionBarHitTest provides captionBarHitTest,
         LocalLinuxWindowGestures provides windowGestures,
         LocalIsHitTestInCaptionBarState provides isHitTestInCaptionBar,
@@ -153,12 +141,7 @@ internal fun DialogWindowScope.LinuxMiuixDialogWindowFrame(
                             .background(backgroundColor)
                     },
             ) {
-                val decoration = LocalMiuixWindowContentDecoration.current
-                val clientInsets = remember(decoration.inset) {
-                    val inset = decoration.inset
-                    WindowInsets(inset, inset, inset, inset)
-                }
-                ProvideWindowComponentFrame(clientInsets, decoration.cornerRadius) { content() }
+                ProvideLinuxWindowFrame(this@LinuxMiuixDialogWindowFrame, shadowMargin, content)
 
                 if (properties.captionButtonsVisible) {
                     DisposableEffect(captionBarHitTest) {
@@ -204,5 +187,3 @@ internal fun DialogWindowScope.LinuxMiuixDialogWindowFrame(
         }
     }
 }
-
-private inline fun Modifier.thenIf(condition: Boolean, crossinline other: Modifier.() -> Modifier): Modifier = if (condition) other() else this

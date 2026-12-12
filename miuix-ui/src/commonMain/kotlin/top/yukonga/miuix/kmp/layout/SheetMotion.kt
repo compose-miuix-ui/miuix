@@ -59,8 +59,7 @@ internal const val SHEET_PROGRESS_THRESHOLD = 0.00005f
  * Spring that slides the sheet in, and out again when it is closed without a drag. Both presets
  * use the same spring; they differ in travel and settling.
  */
-@Suppress("UnusedReceiverParameter")
-internal fun SheetMotion.slideSpec(): AnimationSpec<Float> = folmeSpring(damping = 0.9f, response = 0.38f, visibilityThreshold = SHEET_PROGRESS_THRESHOLD)
+internal val SheetSlideSpec: AnimationSpec<Float> = folmeSpring(damping = 0.9f, response = 0.38f, visibilityThreshold = SHEET_PROGRESS_THRESHOLD)
 
 /** Spring that returns a dragged sheet to rest. */
 internal fun SheetMotion.settleSpec(): AnimationSpec<Float> = if (isGlass) {
@@ -79,7 +78,7 @@ internal fun SheetMotion.dragDismissSpec(): AnimationSpec<Float> = if (isGlass) 
     folmeSpring(damping = 0.85f, response = 0.4f)
 }
 
-internal fun SheetMotion.dimEnterSpec(): AnimationSpec<Float> = tween(durationMillis = 300, easing = SheetDecelerate)
+internal val SheetDimEnterSpec: AnimationSpec<Float> = tween(durationMillis = 300, easing = SheetDecelerate)
 
 /**
  * Spec of the scrim fade out. The launcher runs its decelerate curve backwards along the barrier

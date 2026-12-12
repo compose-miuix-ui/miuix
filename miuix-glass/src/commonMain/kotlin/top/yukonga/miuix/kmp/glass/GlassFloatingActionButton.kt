@@ -97,12 +97,9 @@ fun GlassFloatingActionButton(
         animationSpec = GlassMotion.springOf(damping = 1f, response = if (pressed) 0.15f else 0.3f),
         label = "glassFabPressScale",
     )
-    val shadowAlpha = remember(surfaceAlpha) { { surfaceAlpha } }
     GlassButtonSurface(
         backdrop = backdrop,
-        floating = true,
         surfaceAlpha = surfaceAlpha,
-        shadowAlpha = shadowAlpha,
         style = style,
         material = material,
         underlayMaterial = null,
