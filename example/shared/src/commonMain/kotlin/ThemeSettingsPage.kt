@@ -75,10 +75,14 @@ import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.squircle.squircleClip
+import top.yukonga.miuix.kmp.theme.ColorSchemeMode
+import top.yukonga.miuix.kmp.theme.Colors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeColorSpec
+import top.yukonga.miuix.kmp.theme.ThemeController
 import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
 import ui.isInDarkTheme
+import ui.keyColorFor
 import utils.AdaptiveTopAppBar
 import utils.BlurredBar
 import utils.pageContentPadding
@@ -150,6 +154,8 @@ fun ThemeSettingsPage(
                 contentPadding = pageContentPadding(innerPadding, padding),
             ) {
                 item(key = "themePreview") {
+                    val lightPreviewColors = if (isMonet) rememberMonetPreviewColors(appState, dark = false) else null
+                    val darkPreviewColors = if (isMonet) rememberMonetPreviewColors(appState, dark = true) else null
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -161,6 +167,7 @@ fun ThemeSettingsPage(
                             title = "Light Mode",
                             dark = false,
                             wide = isWideScreen,
+                            monetColors = lightPreviewColors,
                             isSelected = !isDark,
                             onClick = {
                                 updateAppState { state ->
@@ -173,6 +180,7 @@ fun ThemeSettingsPage(
                             title = "Dark Mode",
                             dark = true,
                             wide = isWideScreen,
+                            monetColors = darkPreviewColors,
                             isSelected = isDark,
                             onClick = {
                                 updateAppState { state ->
@@ -461,6 +469,7 @@ private fun ThemeModePreview(
     title: String,
     dark: Boolean,
     wide: Boolean,
+    monetColors: Colors?,
     isSelected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -485,7 +494,7 @@ private fun ThemeModePreview(
                 )
                 .padding(6.dp),
         ) {
-            ThemeModeIllustration(dark = dark, wide = wide)
+            ThemeModeIllustration(dark = dark, wide = wide, monetColors = monetColors)
         }
         Text(
             text = title,
@@ -502,6 +511,7 @@ private fun ThemeModePreview(
 private fun ThemeModeIllustration(
     dark: Boolean,
     wide: Boolean,
+    monetColors: Colors?,
     modifier: Modifier = Modifier,
 ) {
     Spacer(
@@ -511,10 +521,23 @@ private fun ThemeModeIllustration(
             .squircleClip(20.dp)
             .drawWithCache {
                 val bgBrush = Brush.verticalGradient(ThemeIllustrationGradientColors)
-                val panelColor = if (dark) Color.Black.copy(alpha = 0.2f) else Color.White.copy(alpha = 0.2f)
-                val lineColor = if (dark) Color.White.copy(alpha = 0.35f) else Color(0xFF285ABC).copy(alpha = 0.6f)
+                val monetBackground = monetColors?.background
+                val panelColors = if (monetColors == null) {
+                    List(ThemeIllustrationRowTops.size) {
+                        if (dark) Color.Black.copy(alpha = 0.2f) else Color.White.copy(alpha = 0.2f)
+                    }
+                } else {
+                    listOf(monetColors.secondaryContainerVariant, monetColors.surfaceContainer)
+                }
+                val lineColors = if (monetColors == null) {
+                    List(ThemeIllustrationRowTops.size) {
+                        if (dark) Color.White.copy(alpha = 0.35f) else ThemeIllustrationLightLineColor
+                    }
+                } else {
+                    listOf(monetColors.onSecondaryContainerVariant, monetColors.onSurfaceContainer)
+                }
                 onDrawBehind {
-                    drawRect(brush = bgBrush)
+                    if (monetBackground != null) drawRect(color = monetBackground) else drawRect(brush = bgBrush)
                     val illustrationWidth = size.width * if (wide) 0.7f else 1f
                     val start = (size.width - illustrationWidth) / 2f
                     val unitX = illustrationWidth / 680f
@@ -528,14 +551,14 @@ private fun ThemeModeIllustration(
                     for (i in ThemeIllustrationRowTops.indices) {
                         val top = ThemeIllustrationRowTops[i]
                         drawRoundRect(
-                            color = panelColor,
+                            color = panelColors[i],
                             topLeft = Offset(start + 48f * unitX, top * unitY),
                             size = panelSize,
                             cornerRadius = panelCorner,
                         )
                         for (j in ThemeIllustrationLineOffsets.indices) {
                             drawRoundRect(
-                                color = lineColor,
+                                color = lineColors[i],
                                 topLeft = Offset(lineX, (top + ThemeIllustrationLineOffsets[j]) * unitY),
                                 size = Size(ThemeIllustrationLineWidths[j] * unitX, lineH),
                                 cornerRadius = lineCorner,
@@ -547,7 +570,29 @@ private fun ThemeModeIllustration(
     )
 }
 
+/**
+ * The colors used by the light/dark preview illustrations when Monet dynamic color is enabled.
+ * Mirrors [ThemeController] resolution so the previews match the real theme, including the
+ * `keyColor == null` (system wallpaper palette) path.
+ */
+@Composable
+private fun rememberMonetPreviewColors(appState: AppState, dark: Boolean): Colors {
+    val keyColor = keyColorFor(appState.seedIndex)
+    val colorSpec = ThemeColorSpec.entries.getOrNull(appState.colorSpec) ?: ThemeColorSpec.Spec2021
+    val paletteStyle = ThemePaletteStyle.entries.getOrNull(appState.paletteStyle) ?: ThemePaletteStyle.TonalSpot
+    val controller = remember(keyColor, colorSpec, paletteStyle, dark) {
+        ThemeController(
+            colorSchemeMode = if (dark) ColorSchemeMode.MonetDark else ColorSchemeMode.MonetLight,
+            keyColor = keyColor,
+            colorSpec = colorSpec,
+            paletteStyle = paletteStyle,
+        )
+    }
+    return controller.currentColors()
+}
+
 private val ThemeIllustrationGradientColors = listOf(Color(0xFF406EFF), Color(0xFF55B9FA))
+private val ThemeIllustrationLightLineColor = Color(0xFF285ABC).copy(alpha = 0.6f)
 private val ThemeIllustrationRowTops = floatArrayOf(148f, 356f)
 private val ThemeIllustrationLineOffsets = floatArrayOf(52f, 100f)
 private val ThemeIllustrationLineWidths = floatArrayOf(460f, 312f)
