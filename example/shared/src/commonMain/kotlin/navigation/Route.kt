@@ -40,7 +40,7 @@ sealed interface Route : NavKey {
     data object NestedNav : Route
 
     @Serializable
-    data class ExpansionDetail(val origin: String, val id: Int) : Route
+    data class SharedElementDetail(val origin: String, val id: Int) : Route
 
     @Serializable
     data object OverscrollLoadMore : Route

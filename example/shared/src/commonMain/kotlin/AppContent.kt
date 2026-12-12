@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import component.SharedElementDetailPage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -329,7 +330,7 @@ fun AppContent(
         }
         val navTransition = when {
             suppressNavTransition -> InstantNavTransition
-            appState.navTransitionStyle == 2 -> NavTransitions.Expansion
+            appState.navTransitionStyle == 2 -> NavTransitions.Fade
             isCrossActivityStyle -> CrossActivityTransition
             else -> NavTransitions.MiuixDefault
         }
@@ -474,7 +475,7 @@ private fun AppNavHost(
         }
         entry<Route.Navigation>(swipeDismiss = swipeBackDirection) { route ->
             val index = remember(route) {
-                backStack.filter { it is Route.Navigation || it is Route.ExpansionDetail }.indexOf(route) + 1
+                backStack.filterIsInstance<Route.Navigation>().indexOf(route) + 1
             }
             NavTestPage(
                 index = index,
@@ -488,11 +489,8 @@ private fun AppNavHost(
         entry<Route.NestedNav>(swipeDismiss = swipeBackDirection) {
             NestedNavTestPage(padding = padding)
         }
-        entry<Route.ExpansionDetail>(transition = NavTransitions.Expansion, swipeDismiss = swipeBackDirection) { route ->
-            val index = remember(route) {
-                backStack.filter { it is Route.Navigation || it is Route.ExpansionDetail }.indexOf(route) + 1
-            }
-            NavTestPage(index = index, padding = padding, route = route)
+        entry<Route.SharedElementDetail>(transition = NavTransitions.Fade, swipeDismiss = swipeBackDirection) { route ->
+            SharedElementDetailPage(route = route, padding = padding)
         }
         entry<Route.OverscrollLoadMore>(swipeDismiss = swipeBackDirection) {
             OverscrollLoadMorePage(padding = padding)
