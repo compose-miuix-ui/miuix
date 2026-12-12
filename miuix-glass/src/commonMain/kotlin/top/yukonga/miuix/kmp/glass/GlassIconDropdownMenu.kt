@@ -92,13 +92,14 @@ fun BoxScope.GlassIconDropdownMenu(
         label = "glassCascadeVisibility",
     )
 
-    val primaryBackdrop = rememberLayerBackdrop()
-    val layeredBackdrop = remember(secondaryBackdrop, primaryBackdrop) {
-        secondaryBackdrop?.let { scene ->
+    val secondaryActive = submenuShown || submenuPresent
+    val primaryBackdrop = if (secondaryActive && secondaryBackdrop != null) rememberLayerBackdrop() else null
+    val layeredBackdrop = if (primaryBackdrop != null && secondaryBackdrop != null) {
+        remember(secondaryBackdrop, primaryBackdrop) {
             object : Backdrop {
                 override val isCoordinatesDependent = true
-                override val offsetResidualX: Float get() = scene.offsetResidualX
-                override val offsetResidualY: Float get() = scene.offsetResidualY
+                override val offsetResidualX: Float get() = secondaryBackdrop.offsetResidualX
+                override val offsetResidualY: Float get() = secondaryBackdrop.offsetResidualY
 
                 override fun DrawScope.drawBackdrop(
                     density: Density,
@@ -106,16 +107,17 @@ fun BoxScope.GlassIconDropdownMenu(
                     layerBlock: (GraphicsLayerScope.() -> Unit)?,
                     downscaleFactor: Float,
                 ) {
-                    with(scene) { drawBackdrop(density, coordinates, layerBlock, downscaleFactor) }
+                    with(secondaryBackdrop) { drawBackdrop(density, coordinates, layerBlock, downscaleFactor) }
                     with(primaryBackdrop) { drawBackdrop(density, coordinates, layerBlock, downscaleFactor) }
                 }
             }
         }
+    } else {
+        null
     }
-    val secondaryActive = submenuShown || submenuPresent
-    // Only record the primary while a submenu is active; recording the secondary here would make it sample itself.
+    // Keep the secondary outside the recording so it cannot sample itself.
     Box(
-        if (secondaryActive) {
+        if (primaryBackdrop != null) {
             Modifier.matchParentSize().layerBackdrop(primaryBackdrop)
         } else {
             Modifier.matchParentSize()
