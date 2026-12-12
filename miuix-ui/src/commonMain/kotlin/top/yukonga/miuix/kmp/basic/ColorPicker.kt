@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
@@ -26,7 +24,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Rect
@@ -61,13 +58,20 @@ import top.yukonga.miuix.kmp.color.space.Hsv
 import top.yukonga.miuix.kmp.color.space.OkHsv
 import top.yukonga.miuix.kmp.color.space.OkLab
 import top.yukonga.miuix.kmp.color.space.OkLch
-import top.yukonga.miuix.kmp.material.GlassShape
-import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
-import top.yukonga.miuix.kmp.squircle.squircleClip
+import top.yukonga.miuix.kmp.internal.clipCapsule
 import kotlin.math.ceil
 import kotlin.math.min
 
-private val ColorPickerSliderShape = GlassShape(CornerSize(50), CornerSize(50), CornerSize(50), CornerSize(50))
+@Composable
+private fun ColorPreview(color: () -> Color) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(26.dp)
+            .clipCapsule()
+            .drawBehind { drawRect(color()) },
+    )
+}
 
 /**
  * A [ColorPicker] component with Miuix style that supports multiple color spaces.
@@ -230,16 +234,7 @@ fun HsvColorPicker(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // Color preview
-        if (showPreview) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(26.dp)
-                    .squircleClip(Dp.Infinity)
-                    .drawBehind { drawRect(selectedColorState.value) },
-            )
-        }
+        if (showPreview) ColorPreview { selectedColorState.value }
 
         // Hue selection
         HsvHueSliderImpl(
@@ -568,16 +563,7 @@ fun OkHsvColorPicker(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // Color preview
-        if (showPreview) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(26.dp)
-                    .squircleClip(Dp.Infinity)
-                    .drawBehind { drawRect(selectedColorState.value) },
-            )
-        }
+        if (showPreview) ColorPreview { selectedColorState.value }
 
         // Hue selection (OkHSV)
         OkHsvHueSliderImpl(
@@ -910,16 +896,7 @@ fun OkLabColorPicker(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // Color preview
-        if (showPreview) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(26.dp)
-                    .squircleClip(Dp.Infinity)
-                    .drawBehind { drawRect(selectedColorState.value) },
-            )
-        }
+        if (showPreview) ColorPreview { selectedColorState.value }
 
         // Lightness selection
         OkLabLightnessSliderImpl(
@@ -1058,16 +1035,7 @@ fun OkLchColorPicker(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // Color preview
-        if (showPreview) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(26.dp)
-                    .squircleClip(Dp.Infinity)
-                    .drawBehind { drawRect(selectedColorState.value) },
-            )
-        }
+        if (showPreview) ColorPreview { selectedColorState.value }
 
         // Hue selection
         OkLchHueSliderImpl(
@@ -1608,7 +1576,7 @@ private fun ColorSlider(
 
     Box(
         modifier = Modifier
-            .clip(if (isSquircleEnabled()) ColorPickerSliderShape else CircleShape)
+            .clipCapsule()
             .then(modifier)
             .height(sliderHeightDp)
             .drawWithCache {

@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -67,11 +68,12 @@ fun LinearProgressIndicator(
             }
             .fillMaxWidth()
             .height(height)
-            .drawLinearProgress(currentBackgroundColor, isSquircleEnabled()) { segmentPath, _, cornerRadius ->
-                val progressValue = progress().coerceIn(0f, 1f)
-                val progressWidth = size.height + (size.width - size.height) * progressValue
-                drawLinearProgressSegment(currentForegroundColor, progressWidth, cornerRadius, segmentPath)
-            },
+            .drawLinearProgress(
+                backgroundColor = currentBackgroundColor,
+                foregroundColor = currentForegroundColor,
+                smoothCorners = isSquircleEnabled(),
+                progressProvider = progress,
+            ),
     )
 }
 
@@ -110,14 +112,11 @@ fun LinearProgressIndicator(
                 .height(height)
                 .drawLinearProgress(
                     backgroundColor = currentBackgroundColor,
+                    foregroundColor = currentForegroundColor,
                     smoothCorners = isSquircleEnabled(),
                     indeterminate = true,
-                ) { segmentPath, fixedSegmentPath, cornerRadius ->
-                    val value = animatedValue.value
-                    for (i in 0 until 3) {
-                        drawIndeterminateSegment(value, i, currentForegroundColor, cornerRadius, segmentPath, fixedSegmentPath)
-                    }
-                },
+                    progressProvider = { animatedValue.value },
+                ),
         )
     } else {
         val currentProgress = rememberUpdatedState(progress)
@@ -338,9 +337,10 @@ fun InfiniteProgressIndicator(
 
 private fun Modifier.drawLinearProgress(
     backgroundColor: Color,
+    foregroundColor: Color,
     smoothCorners: Boolean,
     indeterminate: Boolean = false,
-    drawSegments: DrawScope.(Path?, Path?, CornerRadius) -> Unit,
+    progressProvider: () -> Float,
 ): Modifier = drawWithCache {
     val cornerRadius = CornerRadius(size.height / 2f)
     val trackPath = if (smoothCorners && size.width > size.height && size.height > 0f) {
@@ -348,20 +348,39 @@ private fun Modifier.drawLinearProgress(
     } else {
         null
     }
-    val segmentPath = trackPath?.let { Path() }
+    var segmentPath: Path? = null
     val fixedSegmentWidth = size.width * INDETERMINATE_SEGMENT_FRACTION
     val fixedSegmentPath = if (indeterminate && trackPath != null && fixedSegmentWidth > size.height) {
         Path().apply { addSquircleRect(fixedSegmentWidth, size.height, cornerRadius.x) }
     } else {
         null
     }
+
+    fun DrawScope.drawSegments(position: Float) {
+        val path = if (trackPath == null) null else segmentPath ?: Path().also { segmentPath = it }
+        if (indeterminate) {
+            drawIndeterminateSegment(position, foregroundColor, cornerRadius, path, fixedSegmentPath)
+        } else {
+            val progressWidth = size.height + (size.width - size.height) * position
+            drawLinearProgressSegment(foregroundColor, progressWidth, cornerRadius, path)
+        }
+    }
+
     onDrawBehind {
+        val progress = progressProvider()
+        val position = if (indeterminate) progress else progress.coerceIn(0f, 1f)
         if (trackPath == null) {
             drawRoundRect(color = backgroundColor, cornerRadius = cornerRadius)
+            drawSegments(position)
         } else {
             drawPath(trackPath, backgroundColor)
+            if (!indeterminate && position == 1f) {
+                drawPath(trackPath, foregroundColor)
+            } else {
+                // Short segments and the empty-state dot have round caps that can cross the track.
+                clipPath(trackPath) { drawSegments(position) }
+            }
         }
-        drawSegments(segmentPath, fixedSegmentPath, cornerRadius)
     }
 }
 
@@ -371,53 +390,50 @@ private fun DrawScope.drawLinearProgressSegment(
     cornerRadius: CornerRadius,
     path: Path?,
     left: Float = 0f,
+    passes: Int = 1,
 ) {
     val height = size.height
-    // Keep the native circle at 0% and native rounded ends on short wrapped segments.
-    if (path == null || !(width > height)) {
-        drawRoundRect(color, topLeft = Offset(left, 0f), size = Size(width, height), cornerRadius = cornerRadius)
+    if (path == null || width <= height) {
+        val bounds = Size(width, height)
+        val origin = Offset(left, 0f)
+        repeat(passes) { drawRoundRect(color, origin, bounds, cornerRadius) }
+        return
+    }
+    path.rewind()
+    path.addSquircleRect(width, height, cornerRadius.x)
+    if (left == 0f) {
+        repeat(passes) { drawPath(path, color) }
     } else {
-        path.rewind()
-        path.addSquircleRect(width, height, cornerRadius.x)
-        if (left == 0f) {
-            drawPath(path, color)
-        } else {
-            translate(left = left) { drawPath(path, color) }
-        }
+        translate(left = left) { repeat(passes) { drawPath(path, color) } }
     }
 }
 
-/**
- * Draws a single animated segment for the indeterminate linear progress indicator.
- */
 private fun DrawScope.drawIndeterminateSegment(
-    animatedValue: Float,
-    segmentIndex: Int,
+    position: Float,
     color: Color,
     cornerRadius: CornerRadius,
     path: Path?,
     fixedSegmentPath: Path?,
 ) {
-    val position = animatedValue - segmentIndex * (0.45f + 0.55f)
-    val adjustedPos = (position % 1f + 1f) % 1f
-
-    if (adjustedPos < 1f - INDETERMINATE_SEGMENT_FRACTION) {
-        val left = size.width * adjustedPos
-        if (fixedSegmentPath != null) {
-            translate(left = left) { drawPath(fixedSegmentPath, color) }
-        } else {
-            drawLinearProgressSegment(color, size.width * INDETERMINATE_SEGMENT_FRACTION, cornerRadius, path, left = left)
-        }
-    } else {
-        drawLinearProgressSegment(color, size.width * (1f - adjustedPos), cornerRadius, path, left = size.width * adjustedPos)
-        val remainingWidth = adjustedPos + INDETERMINATE_SEGMENT_FRACTION - 1f
-        if (remainingWidth > 0f) {
-            drawLinearProgressSegment(color, size.width * remainingWidth, cornerRadius, path)
-        }
+    val left = size.width * position
+    val width = size.width * INDETERMINATE_SEGMENT_FRACTION
+    val remaining = size.width - left
+    if (width <= remaining && fixedSegmentPath != null) {
+        translate(left = left) { repeat(INDETERMINATE_PASSES) { drawPath(fixedSegmentPath, color) } }
+        return
+    }
+    if (remaining > 0f) {
+        drawLinearProgressSegment(color, minOf(width, remaining), cornerRadius, path, left, INDETERMINATE_PASSES)
+    }
+    if (width > remaining) {
+        drawLinearProgressSegment(color, width - remaining, cornerRadius, path, passes = INDETERMINATE_PASSES)
     }
 }
 
 private const val INDETERMINATE_SEGMENT_FRACTION = 0.45f
+
+// Preserve the opacity and edge coverage of the three coincident animation segments.
+private const val INDETERMINATE_PASSES = 3
 
 object ProgressIndicatorDefaults {
     /** The default height of [LinearProgressIndicator]. */

@@ -1,8 +1,6 @@
 // Copyright 2026, compose-miuix-ui contributors
 // SPDX-License-Identifier: Apache-2.0
 
-@file:OptIn(InternalGraphicsResourceApi::class)
-
 package top.yukonga.miuix.kmp.material.internal
 
 import top.yukonga.miuix.kmp.material.EdgePeak
@@ -38,9 +36,6 @@ half4 main(float2 coord) {
 
     float coverage = clamp(0.5 - d, 0.0, 1.0);
     float3 light = added * (in_rimEdge.z * coverage);
-    // Carry an alpha equal to the light, not zero. A shader returns a *premultiplied* colour, and
-    // one whose channels sit above its own alpha is clamped away — which is what silently drew
-    // nothing for this pass and for the bloom stroke.
     return half4(half3(light), half(clamp(max(max(light.r, light.g), light.b), 0.0, 1.0)));
 }
 """
@@ -58,15 +53,6 @@ private val glassEdgeShaders: Map<EdgePeak, Lazy<GlassEdgeShader>> = EdgePeak.en
 /** Cached key and source for [peak]. */
 internal fun glassEdgeShader(peak: EdgePeak): GlassEdgeShader = glassEdgeShaders.getValue(peak).value
 
-/**
- * Rim light and edge stroke in one pass, as AGSL source.
- *
- * Both are additive light along the silhouette read from the same distance field, so one pass does
- * the work of two. [BlendMode.Plus] on both.
- *
- * The mask still runs after this pass, so the rim picks up its coverage here instead of after: a
- * sub-pixel difference confined to the anti-aliased ring.
- */
 private fun buildGlassEdgeShader(peak: EdgePeak): String {
     val axisUniforms = if (peak == EdgePeak.Axial) {
         """

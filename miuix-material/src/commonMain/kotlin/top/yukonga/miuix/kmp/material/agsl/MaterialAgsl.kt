@@ -3,7 +3,8 @@
 
 package top.yukonga.miuix.kmp.material.agsl
 
-import top.yukonga.miuix.kmp.material.internal.InternalGraphicsResourceApi
+import top.yukonga.miuix.kmp.material.GlassShape
+import top.yukonga.miuix.kmp.material.setGlassSilhouetteUniforms
 
 /** AGSL fragments shared by the material shaders. */
 object MaterialAgsl {
@@ -70,8 +71,14 @@ float silhouetteSdf(float2 local) {
 }
 """
 
-    /** Signed distance to the same corner profile used by `GlassShape`'s outline. */
-    @InternalGraphicsResourceApi
+    /**
+     * Provides `silhouetteSdf(float2 local)` for the corner profile underlying [GlassShape].
+     * Coordinates are relative to the component's top-left. The field is negative inside, zero
+     * on the contour, and positive outside. Distances for smoothed corners are approximate.
+     *
+     * Bind the uniforms with [setGlassSilhouetteUniforms]. Use this fragment instead of
+     * [SilhouetteSdf], not alongside it: both define `silhouetteSdf`.
+     */
     val GlassSilhouetteSdf: String = """
 $SILHOUETTE_UNIFORMS
 uniform float4 in_topLeft;
@@ -83,19 +90,6 @@ $ROUNDED_BOX_SDF
 
 $PICK_RADIUS
 
-float glassCornerDistance(float2 edgeDistance, float4 corner) {
-    float2 inside = max(edgeDistance, float2(0.0));
-    float2 q = 1.0 - inside / corner.xy;
-    float2 excess = corner.zw;
-    float2 power = pow(max(q, float2(1e-10)), excess);
-    float2 gradient = ((2.0 + excess) * q * power) / max(corner.xy, float2(0.000001));
-    float field = dot(q * q, power) - 1.0;
-    // Continue the field linearly past each box edge to meet the straight-edge distance
-    // at the tangent, even when sampling well outside the box for a shadow.
-    field += dot(inside - edgeDistance, gradient);
-    return field / max(length(gradient), 0.000001);
-}
-
 float silhouetteSdf(float2 local) {
     float2 b = in_size * 0.5;
     if (in_smoothing == 0.0) return roundedBoxSdf(abs(local - b), b, pickRadius(local, b));
@@ -103,9 +97,24 @@ float silhouetteSdf(float2 local) {
     bool top = local.y < b.y;
     float4 corner = top ? (left ? in_topLeft : in_topRight) : (left ? in_bottomLeft : in_bottomRight);
     float2 edgeDistance = min(local, in_size - local);
-    if (corner.x <= 0.0) return roundedBoxSdf(abs(local - b), b, 0.0);
-    if (edgeDistance.x >= corner.x || edgeDistance.y >= corner.y) return -min(edgeDistance.x, edgeDistance.y);
-    return glassCornerDistance(edgeDistance, corner);
+    float box = -min(edgeDistance.x, edgeDistance.y);
+    if (edgeDistance.x >= corner.x || edgeDistance.y >= corner.y) return box;
+    if (max(edgeDistance.x, edgeDistance.y) < 0.0) box = length(edgeDistance);
+    if (corner.x <= 0.0) return box;
+    // Take the square root of the implicit field before subtracting one. The contour is
+    // unchanged, and for circular corners the gradient normalization is then exact.
+    float2 q = 1.0 - max(edgeDistance, float2(0.0)) / corner.xy;
+    float2 halfExcess = corner.zw * 0.5;
+    float2 power = pow(max(q, float2(1e-10)), halfExcess);
+    float2 slope = ((1.0 + halfExcess) * power) / corner.xy;
+    // Extend each term linearly past its side, before taking the length. This preserves the
+    // value and slope at the side and still recovers the circle beyond both sides at zero excess.
+    float2 terms = q * power + max(-edgeDistance, float2(0.0)) * slope;
+    float radial = length(terms);
+    if (radial == 0.0) return box;
+    float d = (radial - 1.0) / length((terms / radial) * slope);
+    // The enclosing box bounds both interior depth at the tangent and exterior shadow reach.
+    return max(d, box);
 }
 """
 

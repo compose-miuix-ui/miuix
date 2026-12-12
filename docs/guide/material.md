@@ -57,14 +57,14 @@ val shader = LocalRuntimeShaderCache.current.obtainRuntimeShader("MyShader", sou
 
 ### MaterialAgsl
 
-`MaterialAgsl` exposes the two AGSL fragments every material shader shares, written against a common uniform contract — `in_size`, `in_radii` (top-left, top-right, bottom-right, bottom-left) and `in_smoothing`:
+Choose a silhouette fragment and set its uniforms with the matching function:
 
-| Fragment        | Provides                                                                                                                     |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `SilhouetteSdf` | `roundedBoxSdf`, `supercircleSdf`, `pickRadius`, `sdfShape`, `silhouetteSdf` (negative inside the shape)                     |
-| `RimLighting`   | `luma`, `smooth5Map`, `edgeCurve`, `edgeCurveSlope`, `sdfGradient`, `liftToward`, `dynamicAdd`, `lightFalloff`, `rimLighten` |
+| Fragment | Uniform setter | Use |
+| --- | --- | --- |
+| `GlassSilhouetteSdf` | `RuntimeShader.setGlassSilhouetteUniforms` | Match the current `GlassShape` outline used by built-in glass materials. |
+| `SilhouetteSdf` | `RuntimeShader.setSilhouetteUniforms` | Keep the original rounded-box and supercircle blend in an existing shader. |
 
-Include them in your own shader source to stay geometrically consistent with the built-in materials.
+Include only one silhouette fragment in a shader: both define `silhouetteSdf(local)`. Its coordinates are relative to the top-left corner, and it returns a negative distance inside the shape. Pass the original size in pixels and use `scale` when one shader unit spans multiple source pixels (for example, `2f` for a half-resolution layer). `RimLighting` uses the distance function to compute a gradient for bevel shading and directional lighting.
 
 ## Material Definitions
 
@@ -117,9 +117,9 @@ val shape = GlassShape(
 )
 ```
 
-Start/end corners follow layout direction. The primary constructor also accepts `CornerSize` values, including percentage corners for capsules.
+Start/end corners follow layout direction. The primary constructor also accepts `CornerSize` values. Use `GlassCapsule` for a reusable shape with a radius of half the shorter side.
 
-`smoothing` controls shader corners (`1f`: continuous; `0f`: circular). Compose outlines and clipping use rounded rectangles.
+`smoothing` controls the Compose outline and the built-in shaders. `0f` uses circular corners. `1f` uses the default continuous corner profile where there is room to extend the curve; intermediate values adjust the extension.
 
 ### GlassShadow
 

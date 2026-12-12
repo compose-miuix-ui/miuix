@@ -11,8 +11,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.toPixelMap
@@ -34,6 +37,39 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class SquircleShadowTest {
+    @Test
+    fun shortRevealShadowApproachesTheDirectShadowAtTheSameHeight() = runComposeUiTest {
+        val height = mutableIntStateOf(4)
+        val smooth = mutableStateOf(true)
+        val shadow = Shadow(radius = 24.dp, color = Color.Black)
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f), LocalSquircleEnabled provides smooth.value) {
+                val reveal = remember(smooth.value) { PopupRevealShadow(16.dp, smooth.value, shadow) }
+                Column {
+                    Box(Modifier.size(176.dp, 144.dp).testTag("reveal").background(Color.White).padding(24.dp)) {
+                        Box(Modifier.size(128.dp, 96.dp).drawBehind { reveal.draw(this, height.intValue.toFloat()) })
+                    }
+                    Box(Modifier.size(176.dp, 144.dp).testTag("direct").background(Color.White).padding(24.dp)) {
+                        Box(Modifier.size(128.dp, height.intValue.dp).squircleDropShadow(16.dp, shadow))
+                    }
+                }
+            }
+        }
+        for (smoothCorners in listOf(true, false)) {
+            for (visibleHeight in listOf(4, 8, 16, 48, 96)) {
+                runOnIdle {
+                    smooth.value = smoothCorners
+                    height.intValue = visibleHeight
+                }
+                val row = 24 + visibleHeight + 2
+                val actual = 1f - onNodeWithTag("reveal").captureToImage().toPixelMap()[88, row].red
+                val expected = 1f - onNodeWithTag("direct").captureToImage().toPixelMap()[88, row].red
+                assertTrue(expected > 0.02f, "The reference shadow must be visible")
+                assertEquals(expected, actual, 0.06f, "Shadow opacity at height $visibleHeight, smooth=$smoothCorners")
+            }
+        }
+    }
+
     @Test
     fun shadowRemainsVisibleWhenSurfaceExceedsSmoothShadowLimit() = runComposeUiTest {
         val surfaceHeight = mutableStateOf(96.dp)

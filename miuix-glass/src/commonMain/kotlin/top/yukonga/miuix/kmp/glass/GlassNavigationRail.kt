@@ -119,6 +119,7 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.SidebarExpand
 import top.yukonga.miuix.kmp.icon.symbol.TopNavigation
 import top.yukonga.miuix.kmp.material.EdgeStroke
+import top.yukonga.miuix.kmp.material.GlassCapsule
 import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
 import top.yukonga.miuix.kmp.material.GlassMaterial
@@ -922,7 +923,7 @@ private fun NavigationRailRow(
                 val placeable = measurable.measure(Constraints.fixed(width, height))
                 layout(constraints.maxWidth, constraints.maxHeight) { placeable.placeRelative(x, y) }
             }
-            .clip(if (isSquircleEnabled()) RailItemShape else CircleShape)
+            .clip(if (isSquircleEnabled()) GlassCapsule else CircleShape)
             .indication(interactionSource, LocalIndication.current)
             .hoverable(interactionSource, enabled = expanded)
             .semantics(mergeDescendants = true) {
@@ -1099,7 +1100,7 @@ private fun SecondaryNavigationRailRow(
                 val fraction = rowProgress().coerceIn(0f, 1f)
                 this.alpha = ((fraction - 0.35f) / 0.65f).coerceIn(0f, 1f)
             }
-            .clip(if (isSquircleEnabled()) RailItemShape else CircleShape)
+            .clip(if (isSquircleEnabled()) GlassCapsule else CircleShape)
             .clickable(
                 enabled = expanded,
                 role = Role.Tab,
@@ -1266,7 +1267,6 @@ private val RailReboundMotion = spring<Dp>(stiffness = 200f, dampingRatio = 0.8f
 private val RailIconEnterMotion = tween<Float>(durationMillis = 200, easing = RailMorphEasing)
 private val RailIconExitMotion = tween<Float>(durationMillis = 120, easing = RailMorphEasing)
 
-private val RailItemShape = GlassShape(CornerSize(50), CornerSize(50), CornerSize(50), CornerSize(50))
 private val RailIconSize = 24.dp
 private val RailSideIconSize = RailIconSize + 4.dp
 private val RailIconColumnWidth = RailIconSize + 12.dp

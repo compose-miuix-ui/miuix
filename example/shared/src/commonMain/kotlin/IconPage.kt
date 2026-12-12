@@ -92,9 +92,7 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Close1
 import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
-import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
-import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.symbol.Symbol
 import top.yukonga.miuix.kmp.symbol.SymbolWeights
@@ -102,6 +100,7 @@ import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
+import ui.rememberSurfaceShape
 import utils.AdaptiveTopAppBar
 import utils.AllVariableSymbols
 import utils.BlurredBar
@@ -196,8 +195,7 @@ fun IconsPage(
     val backdrop = rememberLayerBackdrop(backgroundColor = colorScheme.surface)
     val blurActive = appState.enableBlur && isRuntimeShaderSupported()
     val barColor = if (blurActive) Color.Transparent else colorScheme.surface
-    val smoothIconCells = isSquircleEnabled()
-    val iconCellShape = remember(smoothIconCells) { GlassShape(IconCellCornerRadius, smoothing = if (smoothIconCells) 1f else 0f) }
+    val iconCellShape = rememberSurfaceShape(IconCellCornerRadius)
 
     var symbolWeight by remember { mutableFloatStateOf(SymbolWeights.Regular) }
     val listState = rememberLazyListState()

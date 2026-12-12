@@ -15,13 +15,13 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.util.fastCoerceAtLeast
 import androidx.compose.ui.util.fastCoerceAtMost
 import androidx.compose.ui.util.fastCoerceIn
+import top.yukonga.miuix.kmp.material.agsl.MaterialAgsl
 import top.yukonga.miuix.kmp.material.internal.GLASS_MASK_SHADER
 import top.yukonga.miuix.kmp.material.internal.GLASS_MASK_SHADER_KEY
 import top.yukonga.miuix.kmp.material.internal.GLASS_RIM_SHADER
 import top.yukonga.miuix.kmp.material.internal.GLASS_RIM_SHADER_KEY
 import top.yukonga.miuix.kmp.material.internal.GLASS_SHADOW_SHADER
 import top.yukonga.miuix.kmp.material.internal.GLASS_SHADOW_SHADER_KEY
-import top.yukonga.miuix.kmp.material.internal.InternalGraphicsResourceApi
 import top.yukonga.miuix.kmp.material.internal.glassEdgeShader
 import top.yukonga.miuix.kmp.material.internal.setEdgeStrokeUniforms
 import top.yukonga.miuix.kmp.material.internal.sharedShaderCache
@@ -51,6 +51,7 @@ class ShaderBrushCache {
     private var style: GlassStyle? = null
     private var shadow: GlassShadow? = null
     private var fused = false
+    private var glassShape = false
     private var brush: ShaderBrush? = null
 
     internal inline fun obtain(
@@ -74,12 +75,14 @@ class ShaderBrushCache {
         if (!isRuntimeShaderBrushImmutable()) {
             return build(topStart, topEnd, bottomEnd, bottomStart)
         }
+        val useGlassRadii = shape is GlassShape
         val cached = brush
         if (cached != null &&
             width == size.width &&
             height == size.height &&
             density == scope.density &&
             layoutDirection == scope.layoutDirection &&
+            glassShape == useGlassRadii &&
             r0 == topStart &&
             r1 == topEnd &&
             r2 == bottomEnd &&
@@ -99,6 +102,7 @@ class ShaderBrushCache {
             height = size.height
             density = scope.density
             layoutDirection = scope.layoutDirection
+            glassShape = useGlassRadii
             r0 = topStart
             r1 = topEnd
             r2 = bottomEnd
@@ -180,7 +184,7 @@ private fun DrawScope.buildGlassRimBrush(
 
 /**
  * Draws the rim light and the edge stroke in one pass, replacing [drawEdgeStroke] + [drawGlassRim]:
- * both are additive light along the silhouette. [drawGlassMask] still runs after it.
+ * both are additive light along the silhouette.
  */
 fun DrawScope.drawGlassEdge(
     shape: GlassShape,
@@ -431,7 +435,7 @@ private fun DrawScope.buildGlassShadowBrush(
     return targetShader.asBrush()
 }
 
-/** Sets the uniforms for [top.yukonga.miuix.kmp.material.agsl.MaterialAgsl.SilhouetteSdf] at [scale]. */
+/** Sets the uniforms for [MaterialAgsl.SilhouetteSdf] at [scale]. */
 fun RuntimeShader.setSilhouetteUniforms(
     shape: GlassShape,
     layoutDirection: LayoutDirection,
@@ -449,8 +453,11 @@ fun RuntimeShader.setSilhouetteUniforms(
     scale,
 )
 
-/** Sets the uniforms for the glass outline's distance field at [scale]. */
-@InternalGraphicsResourceApi
+/**
+ * Sets the uniforms for [MaterialAgsl.GlassSilhouetteSdf] using the resolved corners of [shape].
+ * Pass the component's unscaled pixel [size]. A positive [scale] specifies the number of source
+ * pixels per shader unit, so coordinates and distances use the same units as `size / scale`.
+ */
 fun RuntimeShader.setGlassSilhouetteUniforms(
     shape: GlassShape,
     layoutDirection: LayoutDirection,
@@ -507,10 +514,11 @@ internal fun RuntimeShader.setGlassSilhouetteRadiiUniforms(
     val bottomRight = if (isLtr) be else bs
     val bottomLeft = if (isLtr) bs else be
     setFloatUniform("in_size", size.width / scale, size.height / scale)
+    // Stroke culling and bevel normals read these radii even for smooth corners.
+    setFloatUniform("in_radii", topLeft / scale, topRight / scale, bottomRight / scale, bottomLeft / scale)
     val extension = glassCornerExtension(smoothing)
     if (extension <= 1f || !hasExtendedGlassCorners(size, ts, te, be, bs)) {
         setFloatUniform("in_smoothing", 0f)
-        setFloatUniform("in_radii", topLeft / scale, topRight / scale, bottomRight / scale, bottomLeft / scale)
     } else {
         setFloatUniform("in_smoothing", 1f)
         val halfWidth = size.width * 0.5f

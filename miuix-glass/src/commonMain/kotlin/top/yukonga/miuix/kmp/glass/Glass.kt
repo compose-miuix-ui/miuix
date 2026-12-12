@@ -280,16 +280,13 @@ private class GlassPipeline(
         }
     }
 
-    // Isolate destination blends independently of the outline used to clip the layer.
+    // Keep child destination blends isolated even when clipping uses the layer outline.
     override fun requiresOffscreenCompositing(size: Size, density: Density): Boolean = glassShape.requiresContinuousMask(size, density)
 
     override fun drawFront(scope: DrawScope) {
         with(scope) {
             val current = strokeProvider?.invoke() ?: stroke
-            val fuse = current != null && shading &&
-                current.width.value > 0f &&
-                current.blendMode == BlendMode.Plus
-            if (current != null && fuse) {
+            if (current != null && shading && current.width.value > 0f && current.blendMode == BlendMode.Plus) {
                 drawGlassEdge(
                     shape = glassShape,
                     stroke = current,

@@ -46,16 +46,15 @@ import top.yukonga.miuix.kmp.blur.progressiveTextureBlur
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
 import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
-import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.edgeStroke
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.preference.SliderPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.shared.generated.resources.Res
 import top.yukonga.miuix.kmp.shared.generated.resources.blur_test
-import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import ui.isInDarkTheme
+import ui.rememberSurfaceShape
 import androidx.compose.ui.graphics.BlendMode as ComposeBlendMode
 
 fun LazyListScope.textureBlurSection() {
@@ -248,9 +247,7 @@ private fun BlurDemo() {
     val containerItems = remember { containers.map { it.displayName } }
     var containerIndex by remember { mutableIntStateOf(EdgeStrokeConfig.Container.Small.ordinal) }
     val currentContainer = containers[containerIndex]
-    val squircleEnabled = isSquircleEnabled()
-    val cornerRadius = 24.dp
-    val shape = remember(squircleEnabled) { GlassShape(cornerRadius, smoothing = if (squircleEnabled) 1f else 0f) }
+    val shape = rememberSurfaceShape(24.dp)
     val containerStrokeState = rememberContainerEdgeStrokeState(
         container = currentContainer,
         isDark = isInDark,

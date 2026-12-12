@@ -57,14 +57,14 @@ val shader = LocalRuntimeShaderCache.current.obtainRuntimeShader("MyShader", sou
 
 ### MaterialAgsl
 
-`MaterialAgsl` 暴露所有材质着色器共享的两个 AGSL 片段，二者写在同一套 uniform 契约上——`in_size`、`in_radii`（左上、右上、右下、左下）与 `in_smoothing`：
+选择轮廓片段后，使用对应的函数设置 uniform：
 
-| 片段            | 提供                                                                                                                         |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `SilhouetteSdf` | `roundedBoxSdf`、`supercircleSdf`、`pickRadius`、`sdfShape`、`silhouetteSdf`（形状内部为负）                                 |
-| `RimLighting`   | `luma`、`smooth5Map`、`edgeCurve`、`edgeCurveSlope`、`sdfGradient`、`liftToward`、`dynamicAdd`、`lightFalloff`、`rimLighten` |
+| 片段 | 设置函数 | 用途 |
+| --- | --- | --- |
+| `GlassSilhouetteSdf` | `RuntimeShader.setGlassSilhouetteUniforms` | 与内置玻璃材质使用的 `GlassShape` 轮廓对齐。 |
+| `SilhouetteSdf` | `RuntimeShader.setSilhouetteUniforms` | 在现有着色器中保留原有的圆角矩形与超椭圆混合轮廓。 |
 
-在自己的着色器里引入它们，即可与内置材质保持几何一致。
+每个着色器只引入一个轮廓片段，因为两个片段都定义了 `silhouetteSdf(local)`。坐标以左上角为原点，形状内部的距离为负值。传入以像素为单位的原始尺寸；如果一个着色器坐标单位对应多个源像素，用 `scale` 指定比例（例如半分辨率图层用 `2f`）。`RimLighting` 基于距离函数计算梯度，用于斜面着色和方向光照。
 
 ## 材质定义
 
@@ -117,9 +117,9 @@ val shape = GlassShape(
 )
 ```
 
-起止角遵循布局方向。主构造函数同样接受 `CornerSize`，包括用于胶囊形状的百分比圆角。
+起止角遵循布局方向。主构造函数也接受 `CornerSize`。`GlassCapsule` 是可复用的胶囊形状，圆角半径为短边长度的一半。
 
-`smoothing` 控制着色器圆角（`1f`：连续圆角；`0f`：圆形圆角）。Compose 轮廓与裁剪使用圆角矩形。
+`smoothing` 同时控制 Compose 轮廓和内置着色器。`0f` 使用圆形圆角；`1f` 在边缘有空间时使用默认的连续圆角；中间值可调节曲线沿边缘延伸的程度。
 
 ### GlassShadow
 

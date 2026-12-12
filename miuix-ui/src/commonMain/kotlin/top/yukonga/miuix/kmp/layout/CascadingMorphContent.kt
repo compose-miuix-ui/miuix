@@ -18,6 +18,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.LayerOutsets
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
@@ -43,7 +44,6 @@ import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.ListPopupColumn
 import top.yukonga.miuix.kmp.basic.PopupLayoutPosition
 import top.yukonga.miuix.kmp.basic.popupClipReveal
-import top.yukonga.miuix.kmp.internal.squircleDropShadow
 import top.yukonga.miuix.kmp.squircle.addSquircleRect
 import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
 
@@ -56,8 +56,13 @@ private val CascadeShadow: Shadow = Shadow(
     offset = DpOffset(0.dp, 6.dp),
 )
 
-/** Primary side of a cascading popup. While a secondary is expanded, scales to
- *  [PRIMARY_SHRUNK_SCALE] under a translucent mask. */
+private val CascadeShadowOutsets = LayerOutsets(
+    left = CascadeShadow.radius,
+    top = CascadeShadow.radius - CascadeShadow.offset.y,
+    right = CascadeShadow.radius,
+    bottom = CascadeShadow.radius + CascadeShadow.offset.y,
+)
+
 @Composable
 internal fun CascadingPrimaryContent(
     entries: List<DropdownEntry>,
@@ -78,7 +83,7 @@ internal fun CascadingPrimaryContent(
     surface: (@Composable (Shape) -> Modifier)? = null,
 ) {
     val isExpanded = expandedItem != null
-    val shape = remember { RoundedCornerShape(CascadingPopupCornerRadius) }
+    val shadow = CascadeShadow.takeIf { surface == null }
     Box(
         modifier = Modifier
             .graphicsLayer {
@@ -86,6 +91,7 @@ internal fun CascadingPrimaryContent(
                 scaleX = s
                 scaleY = s
                 alpha = enterAlpha()
+                outsets = if (shadow != null && alpha < 1f) CascadeShadowOutsets else LayerOutsets.Zero
                 this.transformOrigin = transformOrigin()
             }
             .graphicsLayer {
@@ -94,10 +100,10 @@ internal fun CascadingPrimaryContent(
                 scaleY = s
                 this.transformOrigin = transformOrigin()
             }
-            .popupClipReveal(enterFraction, popupLayoutPosition, CascadingPopupCornerRadius, isSquircleEnabled())
+            .popupClipReveal(enterFraction, popupLayoutPosition, CascadingPopupCornerRadius, isSquircleEnabled(), shadow)
             .then(
-                surface?.invoke(shape)
-                    ?: Modifier.squircleDropShadow(CascadingPopupCornerRadius, CascadeShadow).background(color = surfaceColor),
+                surface?.invoke(remember { RoundedCornerShape(CascadingPopupCornerRadius) })
+                    ?: Modifier.background(surfaceColor),
             ),
     ) {
         Box {

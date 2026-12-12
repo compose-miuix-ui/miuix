@@ -150,6 +150,9 @@ internal fun hasExtendedGlassCorners(size: Size, r0: Float, r1: Float, r2: Float
 
 private fun hasRoomToExtend(radius: Float, halfMax: Float): Boolean = radius > 0f && radius < halfMax
 
+/** A glass capsule whose corner radius is half of its smaller dimension. */
+val GlassCapsule: GlassShape = CornerSize(50).let { GlassShape(it, it, it, it) }
+
 /**
  * Creates a [GlassShape] with the same radius at all four corners.
  *

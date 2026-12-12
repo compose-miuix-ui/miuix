@@ -125,7 +125,6 @@ import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.icon.symbol.Photos
 import top.yukonga.miuix.kmp.icon.symbol.Wallpaper
 import top.yukonga.miuix.kmp.material.EdgeStrokes
-import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.edgeStroke
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.nav.core.NavBackStack
@@ -140,7 +139,6 @@ import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
 import top.yukonga.miuix.kmp.nav.transition.NavTransition
 import top.yukonga.miuix.kmp.nav.transition.NavTransitions
 import top.yukonga.miuix.kmp.nav.transition.navGraphicsTransition
-import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -150,6 +148,7 @@ import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
 import top.yukonga.miuix.kmp.utils.pagerGestureOverride
 import top.yukonga.miuix.kmp.utils.springAnimateToPage
 import ui.isInDarkTheme
+import ui.rememberSurfaceShape
 import utils.FPSMonitor
 import utils.LocalAppPageInsets
 import utils.LocalTopAppBarCenterObstructionStart
@@ -820,8 +819,7 @@ private fun NavigationBar(
                     else -> {
                         FloatingNavigationBar(
                             modifier = if (blurActive) {
-                                val smoothing = if (isSquircleEnabled()) 1f else 0f
-                                val shape = remember(floatingBarRadius, smoothing) { GlassShape(floatingBarRadius, smoothing) }
+                                val shape = rememberSurfaceShape(floatingBarRadius)
                                 Modifier
                                     .textureBlur(
                                         backdrop = backdrop,

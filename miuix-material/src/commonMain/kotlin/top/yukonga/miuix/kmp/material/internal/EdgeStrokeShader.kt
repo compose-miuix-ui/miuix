@@ -43,6 +43,7 @@ float3 rimNormal(float2 coord, float2 half2d, float sdf, float radius, float inn
 }
 
 float3 alignRimNormal(float2 p, float3 normal) {
+    if (normal.x == 0.0 && normal.y == 0.0) return normal;
     float2 dx = float2(0.25, 0.0);
     float2 dy = float2(0.0, 0.25);
     float2 gradient = float2(silhouetteSdf(p + dx) - silhouetteSdf(p - dx), silhouetteSdf(p + dy) - silhouetteSdf(p - dy));
@@ -101,7 +102,6 @@ $lightBlock
  * Output is premultiplied: the alpha carries the light's own magnitude, so additive channels are
  * never clamped away by a lower alpha.
  */
-@OptIn(InternalGraphicsResourceApi::class)
 internal fun buildEdgeStrokeShader(peak: EdgePeak): String {
     val axisUniforms = if (peak == EdgePeak.Axial) {
         """
@@ -142,11 +142,9 @@ half4 main(float2 coord) {
     float3 normal = rimNormal(coord, half2d, sdf, radius, inner);
     if (in_smoothing > 0.0) normal = alignRimNormal(coord, normal);
     rgb += edgeStrokeLights(normal);
-    // Light only: alpha stays at zero so a transparent surface never gains opacity from the rim.
     float coverage = clamp(0.5 - sdf, 0.0, 1.0);
     float3 light = rgb * (in_strokeAlpha * coverage);
-    // Premultiplied, so the alpha has to match the light: one whose channels sit above its own
-    // alpha is clamped away.
+    // Premultiplied output requires alpha to cover the brightest channel.
     return half4(half3(light), half(clamp(max(max(light.r, light.g), light.b), 0.0, 1.0)));
 }
 """

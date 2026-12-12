@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -119,7 +120,6 @@ data class ScrollBarColors(
 
 /**
  * Adds a vertical interactive scrollbar overlay to a scrollable container.
- * The track and thumb use smooth corners when supported and enabled.
  *
  * For containers using `Modifier.verticalScroll`, apply this modifier before `verticalScroll`
  * so the scrollbar does not scroll with the content.
@@ -197,7 +197,6 @@ fun Modifier.verticalScrollBar(
 
 /**
  * Adds a horizontal interactive scrollbar overlay to a scrollable container.
- * The track and thumb use smooth corners when supported and enabled.
  *
  * For containers using `Modifier.horizontalScroll`, apply this modifier before `horizontalScroll`
  * so the scrollbar does not scroll with the content.
@@ -258,7 +257,6 @@ fun Modifier.horizontalScrollBar(
 
 /**
  * A vertical scrollbar.
- * The track and thumb use smooth corners when supported and enabled.
  *
  * @param adapter [ScrollBarAdapter] that communicates with the scrollable component.
  * @param modifier The modifier to apply to this layout.
@@ -316,7 +314,6 @@ fun VerticalScrollBar(
 
 /**
  * A horizontal scrollbar.
- * The track and thumb use smooth corners when supported and enabled.
  *
  * @param adapter [ScrollBarAdapter] that communicates with the scrollable component.
  * @param modifier The modifier to apply to this layout.
@@ -571,7 +568,6 @@ private class ScrollBarNode(
     private val alpha = Animatable(if (isFadeEnabled) 0f else 1f)
     private val highlightProgress = Animatable(0f)
 
-    // Scrolling and fading can redraw both shapes without changing their dimensions.
     private val trackPath = ScrollBarPath()
     private val thumbPath = ScrollBarPath()
 
@@ -1212,19 +1208,6 @@ private class ScrollBarNode(
             size.width - thumbWidthPx - endPaddingPx
         }
 
-        if (trackColor != Color.Unspecified) {
-            val trackStart = if (isVertical || layoutDirection == LayoutDirection.Ltr) beforeTrackPaddingPx else afterTrackPaddingPx
-            drawScrollBarPart(
-                color = trackColor.copy(alpha = trackColor.alpha * currentOpacity),
-                mainAxisOffset = trackStart,
-                crossAxisOffset = crossAxisOffset,
-                length = trackLengthPx,
-                thickness = thumbWidthPx,
-                radius = cornerRadiusPx,
-                path = trackPath,
-            )
-        }
-
         val thumbAlpha = lerp(defaultThumbAlpha, highlightThumbAlpha, highlight) * currentOpacity
         val resolvedThumbColor = thumbColor.copy(alpha = thumbAlpha)
         val maxScroll = (contentSize - viewportSize).coerceAtLeast(0.0)
@@ -1235,41 +1218,45 @@ private class ScrollBarNode(
             0f
         }
 
-        val thumbStart = if (!isVertical && layoutDirection == LayoutDirection.Rtl) {
-            size.width - beforeTrackPaddingPx - thumbLength - thumbOffset
-        } else {
-            beforeTrackPaddingPx + thumbOffset
+        val reversed = !isVertical && layoutDirection == LayoutDirection.Rtl
+        val trackStart = if (reversed) afterTrackPaddingPx else beforeTrackPaddingPx
+        val thumbStart = if (reversed) maxThumbOffset - thumbOffset else thumbOffset
+        val origin = if (isVertical) Offset(crossAxisOffset, trackStart) else Offset(trackStart, crossAxisOffset)
+        val thumbOrigin = if (isVertical) Offset(0f, thumbStart) else Offset(thumbStart, 0f)
+        val thumbSize = if (isVertical) Size(thumbWidthPx, thumbLength) else Size(thumbLength, thumbWidthPx)
+        val radius = CornerRadius(cornerRadiusPx)
+        val trackAlpha = trackColor.alpha * currentOpacity
+        if (trackColor == Color.Unspecified || trackAlpha <= 0f) {
+            drawThumb(resolvedThumbColor, origin + thumbOrigin, thumbSize, radius)
+            return
         }
-        drawScrollBarPart(
-            color = resolvedThumbColor,
-            mainAxisOffset = thumbStart,
-            crossAxisOffset = crossAxisOffset,
-            length = thumbLength,
-            thickness = thumbWidthPx,
-            radius = cornerRadiusPx,
-            path = thumbPath,
-        )
-    }
 
-    private fun DrawScope.drawScrollBarPart(
-        color: Color,
-        mainAxisOffset: Float,
-        crossAxisOffset: Float,
-        length: Float,
-        thickness: Float,
-        radius: Float,
-        path: ScrollBarPath,
-    ) {
-        val bounds = if (isVertical) Size(thickness, length) else Size(length, thickness)
-        val topLeft = if (isVertical) Offset(crossAxisOffset, mainAxisOffset) else Offset(mainAxisOffset, crossAxisOffset)
-        val isShortAndFullyRounded = length <= thickness && radius >= length / 2f
-        if (smoothCorners && radius > 0f && bounds.minDimension > 0f && !isShortAndFullyRounded) {
-            val outline = path.resolve(bounds, radius)
-            translate(left = topLeft.x, top = topLeft.y) {
-                drawPath(outline, color)
+        val trackSize = if (isVertical) Size(thumbWidthPx, trackLengthPx) else Size(trackLengthPx, thumbWidthPx)
+        val resolvedTrackColor = trackColor.copy(alpha = trackAlpha)
+        if (useSmoothPath(trackSize, radius.x)) {
+            val outline = trackPath.resolve(trackSize, radius.x)
+            translate(origin.x, origin.y) {
+                drawPath(outline, resolvedTrackColor)
+                clipPath(outline) { drawThumb(resolvedThumbColor, thumbOrigin, thumbSize, radius) }
             }
         } else {
-            drawRoundRect(color, topLeft = topLeft, size = bounds, cornerRadius = CornerRadius(radius))
+            drawRoundRect(resolvedTrackColor, origin, trackSize, radius)
+            drawThumb(resolvedThumbColor, origin + thumbOrigin, thumbSize, radius)
+        }
+    }
+
+    private fun useSmoothPath(bounds: Size, radius: Float): Boolean {
+        if (!smoothCorners || radius <= 0f || bounds.minDimension <= 0f) return false
+        val length = if (isVertical) bounds.height else bounds.width
+        return length > bounds.minDimension || radius < length / 2f
+    }
+
+    private fun DrawScope.drawThumb(color: Color, topLeft: Offset, bounds: Size, radius: CornerRadius) {
+        if (useSmoothPath(bounds, radius.x)) {
+            val outline = thumbPath.resolve(bounds, radius.x)
+            translate(topLeft.x, topLeft.y) { drawPath(outline, color) }
+        } else {
+            drawRoundRect(color, topLeft, bounds, radius)
         }
     }
 }
