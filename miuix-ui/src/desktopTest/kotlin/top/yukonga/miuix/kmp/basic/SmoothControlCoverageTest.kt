@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
@@ -24,6 +25,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.internal.clipCapsule
@@ -85,6 +87,58 @@ class SmoothControlCoverageTest {
     @Test
     fun fullRangeSliderCoversBothSmoothCaps() = assertFullSlider(480.dp, 320.dp) { modifier, colors ->
         RangeSlider(value = 0f..1f, onValueChange = {}, modifier = modifier, height = 320.dp, colors = colors)
+    }
+
+    @Test
+    fun rangeSliderKeepsTheSelectedCapFilledWhenTheOtherThumbMoves() = runComposeUiTest {
+        val value = mutableStateOf(0f..1f)
+        val direction = mutableStateOf(LayoutDirection.Ltr)
+        val smooth = mutableStateOf(true)
+        setContent {
+            CompositionLocalProvider(
+                LocalDensity provides Density(1f),
+                LocalLayoutDirection provides direction.value,
+                LocalSquircleEnabled provides smooth.value,
+            ) {
+                RangeSlider(
+                    value = value.value,
+                    onValueChange = {},
+                    modifier = Modifier.size(480.dp, 320.dp).testTag("track").background(Color.Green),
+                    height = 320.dp,
+                    colors = SliderDefaults.sliderColors(
+                        foregroundColor = Color.Blue,
+                        backgroundColor = Color.Red,
+                        thumbColor = Color.Transparent,
+                    ),
+                )
+            }
+        }
+        val track = onNodeWithTag("track")
+        for (enabled in listOf(true, false)) {
+            runOnIdle {
+                smooth.value = enabled
+                value.value = 0f..1f
+            }
+            val full = track.captureToImage().toPixelMap()
+            for (layout in LayoutDirection.entries) {
+                for (range in listOf(0f..0.75f, 0.25f..1f)) {
+                    runOnIdle {
+                        direction.value = layout
+                        value.value = range
+                    }
+                    val partial = track.captureToImage().toPixelMap()
+                    val leftSelected = (range.start == 0f) == (layout == LayoutDirection.Ltr)
+                    val context = "$layout, range=$range, smooth=$enabled"
+                    val radius = partial.height / 2
+                    // Sample midway through the unselected quarter, away from the antialiased edge.
+                    val inset = (partial.width - partial.height) / 8
+                    val unselectedX = if (leftSelected) partial.width - 1 - inset else inset
+                    assertEquals(Color.Red, partial[unselectedX, radius], context)
+                    val cap = if (leftSelected) 0 until radius else partial.width - radius until partial.width
+                    assertSameCoverage(full, partial, cap, context)
+                }
+            }
+        }
     }
 
     @OptIn(ExperimentalScrollBarApi::class)
@@ -195,15 +249,20 @@ class SmoothControlCoverageTest {
         assertSameCoverage(track.captureToImage().toPixelMap(), complete)
     }
 
-    private fun assertSameCoverage(expected: PixelMap, actual: PixelMap) {
+    private fun assertSameCoverage(
+        expected: PixelMap,
+        actual: PixelMap,
+        columns: IntRange = 0 until expected.width,
+        context: String = "Different coverage",
+    ) {
         assertEquals(expected.width, actual.width)
         assertEquals(expected.height, actual.height)
         for (y in 0 until expected.height) {
-            for (x in 0 until expected.width) {
+            for (x in columns) {
                 val expectedColor = expected[x, y]
                 val actualColor = actual[x, y]
                 if (expectedColor != actualColor) {
-                    assertEquals(expectedColor, actualColor, "Different coverage at ($x, $y)")
+                    assertEquals(expectedColor, actualColor, "$context at ($x, $y)")
                 }
             }
         }

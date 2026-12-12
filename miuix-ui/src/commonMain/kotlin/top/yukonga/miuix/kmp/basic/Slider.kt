@@ -1376,10 +1376,13 @@ private fun RangeSliderTrack(
         if (startFraction == 0f && endFraction == 1f) {
             drawRect(foregroundColor)
         } else {
+            // Let the track clip define each selected outer cap, keeping the inner caps round.
+            val fillStartX = if (startFraction == 0f) effectiveStartFraction * barWidth else startX
+            val fillEndX = if (endFraction == 1f) effectiveEndFraction * barWidth else endX
             drawLine(
                 color = foregroundColor,
-                start = Offset(startX, centerY),
-                end = Offset(endX, centerY),
+                start = Offset(fillStartX, centerY),
+                end = Offset(fillEndX, centerY),
                 strokeWidth = barHeight,
                 cap = StrokeCap.Round,
             )
