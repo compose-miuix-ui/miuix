@@ -75,10 +75,17 @@ import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.squircle.squircleClip
+import top.yukonga.miuix.kmp.theme.ColorSchemeMode
+import top.yukonga.miuix.kmp.theme.Colors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeColorSpec
+import top.yukonga.miuix.kmp.theme.ThemeController
 import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
 import ui.isInDarkTheme
+import ui.keyColorFor
+import ui.monetThemeController
+import ui.themeColorSpecFor
+import ui.themePaletteStyleFor
 import utils.AdaptiveTopAppBar
 import utils.BlurredBar
 import utils.pageContentPadding
@@ -150,6 +157,16 @@ fun ThemeSettingsPage(
                 contentPadding = pageContentPadding(innerPadding, padding),
             ) {
                 item(key = "themePreview") {
+                    val lightPreviewColors = if (isMonet) {
+                        rememberMonetPreviewColors(appState.seedIndex, appState.colorSpec, appState.paletteStyle, dark = false)
+                    } else {
+                        null
+                    }
+                    val darkPreviewColors = if (isMonet) {
+                        rememberMonetPreviewColors(appState.seedIndex, appState.colorSpec, appState.paletteStyle, dark = true)
+                    } else {
+                        null
+                    }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -161,6 +178,7 @@ fun ThemeSettingsPage(
                             title = "Light Mode",
                             dark = false,
                             wide = isWideScreen,
+                            monetColors = lightPreviewColors,
                             isSelected = !isDark,
                             onClick = {
                                 updateAppState { state ->
@@ -173,6 +191,7 @@ fun ThemeSettingsPage(
                             title = "Dark Mode",
                             dark = true,
                             wide = isWideScreen,
+                            monetColors = darkPreviewColors,
                             isSelected = isDark,
                             onClick = {
                                 updateAppState { state ->
@@ -269,8 +288,7 @@ fun ThemeSettingsPage(
                             )
                             add(
                                 CardItem("colorSpec") {
-                                    val currentStyle =
-                                        ThemePaletteStyle.entries.getOrNull(appState.paletteStyle) ?: ThemePaletteStyle.TonalSpot
+                                    val currentStyle = themePaletteStyleFor(appState.paletteStyle)
                                     val isCmf = currentStyle == ThemePaletteStyle.Cmf
                                     val isSpec2025Supported = currentStyle in Spec2025SupportedPaletteStyles
                                     val (colorSpecItems, colorSpecIndex, colorSpecEnabled) = when {
@@ -461,6 +479,7 @@ private fun ThemeModePreview(
     title: String,
     dark: Boolean,
     wide: Boolean,
+    monetColors: Colors?,
     isSelected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -485,7 +504,7 @@ private fun ThemeModePreview(
                 )
                 .padding(6.dp),
         ) {
-            ThemeModeIllustration(dark = dark, wide = wide)
+            ThemeModeIllustration(dark = dark, wide = wide, monetColors = monetColors)
         }
         Text(
             text = title,
@@ -502,6 +521,7 @@ private fun ThemeModePreview(
 private fun ThemeModeIllustration(
     dark: Boolean,
     wide: Boolean,
+    monetColors: Colors?,
     modifier: Modifier = Modifier,
 ) {
     Spacer(
@@ -510,11 +530,17 @@ private fun ThemeModeIllustration(
             .aspectRatio(if (wide) 2f else 1f)
             .squircleClip(20.dp)
             .drawWithCache {
-                val bgBrush = Brush.verticalGradient(ThemeIllustrationGradientColors)
-                val panelColor = if (dark) Color.Black.copy(alpha = 0.2f) else Color.White.copy(alpha = 0.2f)
-                val lineColor = if (dark) Color.White.copy(alpha = 0.35f) else Color(0xFF285ABC).copy(alpha = 0.6f)
+                val bgBrush = if (monetColors == null) Brush.verticalGradient(ThemeIllustrationGradientColors) else null
+                val bgColor = monetColors?.background ?: Color.Unspecified
+                val defaultPanelColor = if (dark) ThemeIllustrationDarkPanelColor else ThemeIllustrationLightPanelColor
+                val defaultLineColor = if (dark) ThemeIllustrationDarkLineColor else ThemeIllustrationLightLineColor
+                // Monet: first row uses the accent container, the rest use the neutral surface container.
+                val accentPanelColor = monetColors?.secondaryContainerVariant ?: defaultPanelColor
+                val accentLineColor = monetColors?.onSecondaryContainerVariant ?: defaultLineColor
+                val panelColor = monetColors?.surfaceContainer ?: defaultPanelColor
+                val lineColor = monetColors?.onSurfaceContainer ?: defaultLineColor
                 onDrawBehind {
-                    drawRect(brush = bgBrush)
+                    if (bgBrush != null) drawRect(brush = bgBrush) else drawRect(color = bgColor)
                     val illustrationWidth = size.width * if (wide) 0.7f else 1f
                     val start = (size.width - illustrationWidth) / 2f
                     val unitX = illustrationWidth / 680f
@@ -527,15 +553,16 @@ private fun ThemeModeIllustration(
                     val lineH = 24f * unitY
                     for (i in ThemeIllustrationRowTops.indices) {
                         val top = ThemeIllustrationRowTops[i]
+                        val rowLineColor = if (i == 0) accentLineColor else lineColor
                         drawRoundRect(
-                            color = panelColor,
+                            color = if (i == 0) accentPanelColor else panelColor,
                             topLeft = Offset(start + 48f * unitX, top * unitY),
                             size = panelSize,
                             cornerRadius = panelCorner,
                         )
                         for (j in ThemeIllustrationLineOffsets.indices) {
                             drawRoundRect(
-                                color = lineColor,
+                                color = rowLineColor,
                                 topLeft = Offset(lineX, (top + ThemeIllustrationLineOffsets[j]) * unitY),
                                 size = Size(ThemeIllustrationLineWidths[j] * unitX, lineH),
                                 cornerRadius = lineCorner,
@@ -547,7 +574,27 @@ private fun ThemeModeIllustration(
     )
 }
 
+/**
+ * The colors used by the light/dark preview illustrations when Monet dynamic color is enabled.
+ * Mirrors [ThemeController] resolution so the previews match the real theme, including the
+ * `keyColor == null` (system wallpaper palette) path.
+ */
+@Composable
+private fun rememberMonetPreviewColors(seedIndex: Int, colorSpec: Int, paletteStyle: Int, dark: Boolean): Colors {
+    val keyColor = keyColorFor(seedIndex)
+    val spec = themeColorSpecFor(colorSpec)
+    val style = themePaletteStyleFor(paletteStyle)
+    val controller = remember(keyColor, spec, style, dark) {
+        monetThemeController(if (dark) ColorSchemeMode.MonetDark else ColorSchemeMode.MonetLight, keyColor, spec, style)
+    }
+    return controller.currentColors()
+}
+
 private val ThemeIllustrationGradientColors = listOf(Color(0xFF406EFF), Color(0xFF55B9FA))
+private val ThemeIllustrationLightPanelColor = Color.White.copy(alpha = 0.2f)
+private val ThemeIllustrationDarkPanelColor = Color.Black.copy(alpha = 0.2f)
+private val ThemeIllustrationLightLineColor = Color(0xFF285ABC).copy(alpha = 0.6f)
+private val ThemeIllustrationDarkLineColor = Color.White.copy(alpha = 0.35f)
 private val ThemeIllustrationRowTops = floatArrayOf(148f, 356f)
 private val ThemeIllustrationLineOffsets = floatArrayOf(52f, 100f)
 private val ThemeIllustrationLineWidths = floatArrayOf(460f, 312f)
