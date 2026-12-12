@@ -11,10 +11,13 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.util.fastCoerceAtMost
+import top.yukonga.miuix.kmp.material.internal.DEFAULT_SQUIRCLE_EXTENSION
+import top.yukonga.miuix.kmp.material.internal.InternalGraphicsResourceApi
+import top.yukonga.miuix.kmp.material.internal.SquircleGeometry
 
 /**
  * Defines the silhouette of a glass surface.
@@ -23,9 +26,8 @@ import androidx.compose.ui.util.fastCoerceAtMost
  * @param topEnd Corner size at the top-end corner.
  * @param bottomEnd Corner size at the bottom-end corner.
  * @param bottomStart Corner size at the bottom-start corner.
- * @property smoothing 0 uses a circular corner and 1 uses the continuous corner profile. Values
- *   between them interpolate. The glass renderer uses this value; [Modifier.clip] and
- *   [createOutline] use a plain rounded rectangle.
+ * @property smoothing 0 uses circular corners and 1 uses the default continuous corner profile.
+ *   Intermediate values scale the extension of the curve along each edge.
  */
 @Stable
 class GlassShape(
@@ -36,6 +38,7 @@ class GlassShape(
     val smoothing: Float = 1f,
 ) : CornerBasedShape(topStart, topEnd, bottomEnd, bottomStart) {
 
+    @OptIn(InternalGraphicsResourceApi::class)
     override fun createOutline(
         size: Size,
         topStart: Float,
@@ -47,40 +50,39 @@ class GlassShape(
         val rect = Rect(0f, 0f, size.width, size.height)
         if (topStart + topEnd + bottomEnd + bottomStart == 0f) return Outline.Rectangle(rect)
         val isLtr = layoutDirection == LayoutDirection.Ltr
+        val extension = glassCornerExtension(smoothing)
+        val halfMin = size.minDimension * 0.5f
+        val topLeft = minOf(if (isLtr) topStart else topEnd, halfMin)
+        val topRight = minOf(if (isLtr) topEnd else topStart, halfMin)
+        val bottomRight = minOf(if (isLtr) bottomEnd else bottomStart, halfMin)
+        val bottomLeft = minOf(if (isLtr) bottomStart else bottomEnd, halfMin)
+        if (extension > 1f && hasExtendedGlassCorners(size, topLeft, topRight, bottomRight, bottomLeft)) {
+            val geometry = SquircleGeometry(size.width, size.height, topLeft, topRight, bottomRight, bottomLeft, extension)
+            return Outline.Generic(Path().also(geometry::addPath))
+        }
         return Outline.Rounded(
             RoundRect(
                 rect = rect,
-                topLeft = CornerRadius(if (isLtr) topStart else topEnd),
-                topRight = CornerRadius(if (isLtr) topEnd else topStart),
-                bottomRight = CornerRadius(if (isLtr) bottomEnd else bottomStart),
-                bottomLeft = CornerRadius(if (isLtr) bottomStart else bottomEnd),
+                topLeft = CornerRadius(topLeft),
+                topRight = CornerRadius(topRight),
+                bottomRight = CornerRadius(bottomRight),
+                bottomLeft = CornerRadius(bottomLeft),
             ),
         )
     }
 
-    /**
-     * Whether the SDF silhouette diverges from the plain rounded rectangle produced by
-     * [createOutline] at [size] and [density]. Capsules, circles, rectangles, and shapes with
-     * zero smoothing match [createOutline] exactly, so hardware clipping suffices without an
-     * offscreen [drawGlassMask] pass.
-     */
+    /** Whether the resolved outline uses extended corners and needs continuous-corner blend isolation. */
     fun requiresContinuousMask(size: Size, density: Density): Boolean {
-        if (smoothing <= 0.001f || size.width <= 0f || size.height <= 0f) return false
-        val minHalf = size.minDimension * 0.5f
-        return cornerDiverges(topStart, size, density, minHalf) ||
-            cornerDiverges(topEnd, size, density, minHalf) ||
-            cornerDiverges(bottomEnd, size, density, minHalf) ||
-            cornerDiverges(bottomStart, size, density, minHalf)
-    }
-
-    private fun cornerDiverges(
-        corner: CornerSize,
-        size: Size,
-        density: Density,
-        minHalf: Float,
-    ): Boolean {
-        val r = corner.toPx(size, density).fastCoerceAtMost(minHalf)
-        return r >= 0.5f && (minHalf - r) > 1.0f
+        if (glassCornerExtension(smoothing) <= 1f || size.minDimension <= 0f) return false
+        return withNormalizedGlassRadii(
+            size,
+            topStart.toPx(size, density),
+            topEnd.toPx(size, density),
+            bottomEnd.toPx(size, density),
+            bottomStart.toPx(size, density),
+        ) { start, end, bottomEnd, bottomStart ->
+            hasExtendedGlassCorners(size, start, end, bottomEnd, bottomStart)
+        }
     }
 
     override fun copy(
@@ -112,6 +114,44 @@ class GlassShape(
     override fun toString(): String = "GlassShape(topStart=$topStart, topEnd=$topEnd, bottomEnd=$bottomEnd, " +
         "bottomStart=$bottomStart, smoothing=$smoothing)"
 }
+
+@OptIn(InternalGraphicsResourceApi::class)
+internal fun glassCornerExtension(smoothing: Float): Float = 1f +
+    (DEFAULT_SQUIRCLE_EXTENSION - 1f) * (if (smoothing.isNaN()) 0f else smoothing.coerceIn(0f, 1f))
+
+// Match CornerBasedShape's logical pair scaling before applying the glass radius limit.
+internal inline fun <T> withNormalizedGlassRadii(
+    size: Size,
+    start: Float,
+    end: Float,
+    bottomEnd: Float,
+    bottomStart: Float,
+    block: (Float, Float, Float, Float) -> T,
+): T {
+    val minDimension = size.minDimension
+    val halfMin = minDimension * 0.5f
+    val startSum = start + bottomStart
+    val endSum = end + bottomEnd
+    val startScale = if (startSum > minDimension) minDimension / startSum else 1f
+    val endScale = if (endSum > minDimension) minDimension / endSum else 1f
+    return block(
+        (start * startScale).coerceIn(0f, halfMin),
+        (end * endScale).coerceIn(0f, halfMin),
+        (bottomEnd * endScale).coerceIn(0f, halfMin),
+        (bottomStart * startScale).coerceIn(0f, halfMin),
+    )
+}
+
+internal fun hasExtendedGlassCorners(size: Size, r0: Float, r1: Float, r2: Float, r3: Float): Boolean {
+    val halfMax = maxOf(size.width, size.height) * 0.5f
+    return hasRoomToExtend(r0, halfMax) || hasRoomToExtend(r1, halfMax) ||
+        hasRoomToExtend(r2, halfMax) || hasRoomToExtend(r3, halfMax)
+}
+
+private fun hasRoomToExtend(radius: Float, halfMax: Float): Boolean = radius > 0f && radius < halfMax
+
+/** A glass capsule whose corner radius is half of its smaller dimension. */
+val GlassCapsule: GlassShape = CornerSize(50).let { GlassShape(it, it, it, it) }
 
 /**
  * Creates a [GlassShape] with the same radius at all four corners.

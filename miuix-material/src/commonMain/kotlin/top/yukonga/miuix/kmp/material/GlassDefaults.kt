@@ -25,9 +25,7 @@ object GlassDefaults {
 /** Default noise dithering coefficient for backdrop blur. 0 disables dithering. */
     val NoiseCoefficient: Float = 0.0045f
 
-/**
-     * Distance, in dp, that the material extends beyond its silhouette before the final mask clips it.
-     */
+    /** Extra material coverage in dp beyond the full-resolution clip. */
     val Overspill: Float = 3f
 
 /** Default glass style. */

@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
@@ -89,6 +88,7 @@ import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.internal.InternalNavigationBarApi
 import top.yukonga.miuix.kmp.internal.navigationBarBottomPadding
 import top.yukonga.miuix.kmp.material.EdgeStroke
+import top.yukonga.miuix.kmp.material.GlassCapsule
 import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
 import top.yukonga.miuix.kmp.material.GlassMaterial
@@ -237,7 +237,7 @@ fun GlassNavigationBar(
     modifier: Modifier = Modifier,
     defaultWindowInsetsPadding: Boolean = true,
     style: GlassStyle = GlassDefaults.Style,
-    shape: GlassShape = GlassShape(CornerSize(50), CornerSize(50), CornerSize(50), CornerSize(50)),
+    shape: GlassShape = GlassCapsule,
     alpha: Float = 1f,
     visible: Boolean = true,
     stroke: EdgeStroke? = GlassNavigationBarDefaults.stroke(),

@@ -119,6 +119,7 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.SidebarExpand
 import top.yukonga.miuix.kmp.icon.symbol.TopNavigation
 import top.yukonga.miuix.kmp.material.EdgeStroke
+import top.yukonga.miuix.kmp.material.GlassCapsule
 import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
 import top.yukonga.miuix.kmp.material.GlassMaterial
@@ -128,6 +129,7 @@ import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.GlassStyle
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.ceil
@@ -921,7 +923,7 @@ private fun NavigationRailRow(
                 val placeable = measurable.measure(Constraints.fixed(width, height))
                 layout(constraints.maxWidth, constraints.maxHeight) { placeable.placeRelative(x, y) }
             }
-            .clip(CircleShape)
+            .clip(if (isSquircleEnabled()) GlassCapsule else CircleShape)
             .indication(interactionSource, LocalIndication.current)
             .hoverable(interactionSource, enabled = expanded)
             .semantics(mergeDescendants = true) {
@@ -1098,7 +1100,7 @@ private fun SecondaryNavigationRailRow(
                 val fraction = rowProgress().coerceIn(0f, 1f)
                 this.alpha = ((fraction - 0.35f) / 0.65f).coerceIn(0f, 1f)
             }
-            .clip(CircleShape)
+            .clip(if (isSquircleEnabled()) GlassCapsule else CircleShape)
             .clickable(
                 enabled = expanded,
                 role = Role.Tab,

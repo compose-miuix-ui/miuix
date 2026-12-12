@@ -41,6 +41,16 @@ float3 rimNormal(float2 coord, float2 half2d, float sdf, float radius, float inn
     normal.xy *= sign(offset);
     return normal;
 }
+
+float3 alignRimNormal(float2 p, float3 normal) {
+    if (normal.x == 0.0 && normal.y == 0.0) return normal;
+    float2 dx = float2(0.25, 0.0);
+    float2 dy = float2(0.0, 0.25);
+    float2 gradient = float2(silhouetteSdf(p + dx) - silhouetteSdf(p - dx), silhouetteSdf(p + dy) - silhouetteSdf(p - dy));
+    float magnitude = length(gradient);
+    if (magnitude < 0.000001) return normal;
+    return float3(gradient * (length(normal.xy) / magnitude), normal.z);
+}
 """
 
 /** Directional lights of the edge stroke, as AGSL source. */
@@ -83,8 +93,8 @@ $lightBlock
 
 /**
  * Builds the edge-stroke shader: a flat stroke band hugging the silhouette plus a hemispheric rim
- * normal lit by two directional lights. The silhouette comes from [MaterialAgsl.SilhouetteSdf], so
- * `in_smoothing = 0` compiles the superellipse branch away. [EdgePeak] picks the gate.
+ * normal lit by two directional lights. The silhouette comes from [MaterialAgsl.GlassSilhouetteSdf].
+ * [EdgePeak] picks the gate.
  *
  * Light directions are pre-normalized on the CPU side and `in_light*.w` carries the intensity; under
  * [EdgePeak.Axial] the gate is signed and the *product* is clamped, not either dot separately.
@@ -102,7 +112,7 @@ uniform float2 axis2;
         ""
     }
     return """
-${MaterialAgsl.SilhouetteSdf}
+${MaterialAgsl.GlassSilhouetteSdf}
 uniform float2 in_halfViewFloor; // half size, floored, so the fold lands on a pixel boundary
 uniform float2 in_strokeBand;    // stroke width, bevel
 uniform float4 in_strokeColor;   // stroke rgb, stroke opacity
@@ -130,12 +140,11 @@ half4 main(float2 coord) {
     float band = smoothstep(-width, -width + 1.0, sdf);
     float3 rgb = in_strokeColor.rgb * (in_strokeColor.a * band * band);
     float3 normal = rimNormal(coord, half2d, sdf, radius, inner);
+    if (in_smoothing > 0.0) normal = alignRimNormal(coord, normal);
     rgb += edgeStrokeLights(normal);
-    // Light only: alpha stays at zero so a transparent surface never gains opacity from the rim.
     float coverage = clamp(0.5 - sdf, 0.0, 1.0);
     float3 light = rgb * (in_strokeAlpha * coverage);
-    // Premultiplied, so the alpha has to match the light: one whose channels sit above its own
-    // alpha is clamped away.
+    // Premultiplied output requires alpha to cover the brightest channel.
     return half4(half3(light), half(clamp(max(max(light.r, light.g), light.b), 0.0, 1.0)));
 }
 """

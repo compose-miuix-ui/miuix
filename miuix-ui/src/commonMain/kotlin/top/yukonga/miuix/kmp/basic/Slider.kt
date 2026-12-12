@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
@@ -35,7 +34,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -65,6 +63,7 @@ import androidx.compose.ui.util.fastCoerceAtMost
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastRoundToInt
 import androidx.compose.ui.util.lerp
+import top.yukonga.miuix.kmp.internal.clipCapsule
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.abs
 
@@ -1233,7 +1232,7 @@ private fun SliderTrack(
 
     Canvas(
         modifier = modifier
-            .clip(CircleShape)
+            .clipCapsule()
             .drawBehind {
                 drawRect(backgroundColor)
                 drawRect(Color.Black, alpha = backgroundAlphaState.value)
@@ -1249,14 +1248,19 @@ private fun SliderTrack(
             val availableHeight = (barHeight - 2f * thumbRadius).fastCoerceAtLeast(0f)
             val effectiveFraction = if (reverseDirection) fraction else (1f - fraction)
             val centerY = thumbRadius + effectiveFraction * availableHeight
+            val startY = if (reverseDirection) 0f else barHeight
 
-            drawLine(
-                color = foregroundColor,
-                start = Offset(barWidth / 2f, barHeight),
-                end = Offset(barWidth / 2f, centerY),
-                strokeWidth = barWidth,
-                cap = StrokeCap.Round,
-            )
+            if (fraction == 1f) {
+                drawRect(foregroundColor)
+            } else {
+                drawLine(
+                    color = foregroundColor,
+                    start = Offset(barWidth / 2f, startY),
+                    end = Offset(barWidth / 2f, centerY),
+                    strokeWidth = barWidth,
+                    cap = StrokeCap.Round,
+                )
+            }
 
             if (showKeyPoints && stepFractions.isNotEmpty()) {
                 val keyPointRadius = barWidth / 7.5f
@@ -1264,7 +1268,7 @@ private fun SliderTrack(
                     val stepFraction = stepFractions[i]
                     val effectiveStep = if (reverseDirection) stepFraction else (1f - stepFraction)
                     val y = thumbRadius + effectiveStep * availableHeight
-                    val kpColor = if (y >= centerY) keyPointForegroundColor else keyPointColor
+                    val kpColor = if (stepFraction <= fraction) keyPointForegroundColor else keyPointColor
                     drawCircle(
                         color = kpColor,
                         radius = keyPointRadius,
@@ -1284,13 +1288,17 @@ private fun SliderTrack(
             val centerX = thumbRadius + effectiveFraction * availableWidth
             val startX = if (reverseDirection) barWidth else 0f
 
-            drawLine(
-                color = foregroundColor,
-                start = Offset(startX, barHeight / 2f),
-                end = Offset(centerX, barHeight / 2f),
-                strokeWidth = barHeight,
-                cap = StrokeCap.Round,
-            )
+            if (fraction == 1f) {
+                drawRect(foregroundColor)
+            } else {
+                drawLine(
+                    color = foregroundColor,
+                    start = Offset(startX, barHeight / 2f),
+                    end = Offset(centerX, barHeight / 2f),
+                    strokeWidth = barHeight,
+                    cap = StrokeCap.Round,
+                )
+            }
 
             if (showKeyPoints && stepFractions.isNotEmpty()) {
                 val keyPointRadius = barHeight / 7.5f
@@ -1344,7 +1352,7 @@ private fun RangeSliderTrack(
 
     Canvas(
         modifier = modifier
-            .clip(CircleShape)
+            .clipCapsule()
             .drawBehind {
                 drawRect(backgroundColor)
                 drawRect(Color.Black, alpha = backgroundAlphaState.value)
@@ -1365,13 +1373,20 @@ private fun RangeSliderTrack(
 
         val centerY = barHeight / 2f
 
-        drawLine(
-            color = foregroundColor,
-            start = Offset(startX, centerY),
-            end = Offset(endX, centerY),
-            strokeWidth = barHeight,
-            cap = StrokeCap.Round,
-        )
+        if (startFraction == 0f && endFraction == 1f) {
+            drawRect(foregroundColor)
+        } else {
+            // Let the track clip define each selected outer cap, keeping the inner caps round.
+            val fillStartX = if (startFraction == 0f) effectiveStartFraction * barWidth else startX
+            val fillEndX = if (endFraction == 1f) effectiveEndFraction * barWidth else endX
+            drawLine(
+                color = foregroundColor,
+                start = Offset(fillStartX, centerY),
+                end = Offset(fillEndX, centerY),
+                strokeWidth = barHeight,
+                cap = StrokeCap.Round,
+            )
+        }
 
         if (showKeyPoints && stepFractions.isNotEmpty()) {
             val keyPointRadius = SliderDefaults.KeyPointRadius.toPx()

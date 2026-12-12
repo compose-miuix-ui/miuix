@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -100,6 +99,7 @@ import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.GlassStyle
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.TAU
@@ -350,8 +350,13 @@ fun GlassSearchOverlay(
                         },
                     ),
             )
-            val pillShape = remember { GlassShape(GlassSearchOverlayDefaults.BarHeight / 2) }
-            val glassPillModifier = if (contentBackdrop != null) {
+            val smoothCorners = isSquircleEnabled()
+            val pillShape = remember(smoothCorners) {
+                GlassShape(GlassSearchOverlayDefaults.BarHeight / 2, smoothing = if (smoothCorners) 1f else 0f)
+            }
+            val pillModifier = if (pillMaterialProgress != null) {
+                Modifier
+            } else if (contentBackdrop != null) {
                 Modifier
                     .glassShadow(pillShape, shadow, 1f)
                     .glass(
@@ -363,7 +368,7 @@ fun GlassSearchOverlay(
                         shading = false,
                     )
             } else {
-                Modifier.background(colors.surfaceContainerHigh, CircleShape)
+                Modifier.background(colors.surfaceContainerHigh, pillShape)
             }
             Box(
                 modifier = Modifier
@@ -407,7 +412,7 @@ fun GlassSearchOverlay(
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .then(if (pillMaterialProgress == null) glassPillModifier else Modifier),
+                                .then(pillModifier),
                         ) {
                             if (pillMaterialProgress != null && contentBackdrop != null) {
                                 ScrollSearchPillBackground(
@@ -483,7 +488,7 @@ fun GlassSearchOverlay(
                         enabled = expanded,
                         modifier = Modifier
                             .size(GlassSearchOverlayDefaults.BarHeight)
-                            .then(if (pillMaterialProgress == null) glassPillModifier else Modifier),
+                            .then(pillModifier),
                     ) {
                         Icon(
                             closeIcon,

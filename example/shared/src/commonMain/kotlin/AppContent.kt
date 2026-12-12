@@ -35,7 +35,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -125,7 +124,6 @@ import top.yukonga.miuix.kmp.icon.symbol.Link
 import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.icon.symbol.Photos
 import top.yukonga.miuix.kmp.icon.symbol.Wallpaper
-import top.yukonga.miuix.kmp.material.EdgeStroke
 import top.yukonga.miuix.kmp.material.EdgeStrokes
 import top.yukonga.miuix.kmp.material.edgeStroke
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
@@ -150,6 +148,7 @@ import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
 import top.yukonga.miuix.kmp.utils.pagerGestureOverride
 import top.yukonga.miuix.kmp.utils.springAnimateToPage
 import ui.isInDarkTheme
+import ui.rememberSurfaceShape
 import utils.FPSMonitor
 import utils.LocalAppPageInsets
 import utils.LocalTopAppBarCenterObstructionStart
@@ -792,11 +791,8 @@ private fun NavigationBar(
         }
         if (appState.useFloatingNavigationBar) {
             val floatingBarColor = if (blurActive) Color.Transparent else MiuixTheme.colorScheme.surfaceContainer
-            val floatingBarShape = RoundedCornerShape(FloatingToolbarDefaults.CornerRadius)
-            val isDark = isInDarkTheme()
-            val floatingStroke: EdgeStroke = remember(isDark) {
-                if (isDark) EdgeStrokes.MiddleDark else EdgeStrokes.MiddleLight
-            }
+            val floatingBarRadius = FloatingToolbarDefaults.CornerRadius
+            val floatingStroke = if (isInDarkTheme()) EdgeStrokes.MiddleDark else EdgeStrokes.MiddleLight
             Box {
                 when (appState.floatingNavigationBarStyle) {
                     1 -> {
@@ -823,10 +819,11 @@ private fun NavigationBar(
                     else -> {
                         FloatingNavigationBar(
                             modifier = if (blurActive) {
+                                val shape = rememberSurfaceShape(floatingBarRadius)
                                 Modifier
                                     .textureBlur(
                                         backdrop = backdrop,
-                                        shape = floatingBarShape,
+                                        shape = shape,
                                         blurRadius = 25f,
                                         colors = BlurDefaults.blurColors(
                                             blendColors = listOf(
@@ -834,14 +831,12 @@ private fun NavigationBar(
                                             ),
                                         ),
                                     )
-                                    .edgeStroke(
-                                        shape = floatingBarShape,
-                                        stroke = floatingStroke,
-                                    )
+                                    .edgeStroke(shape, floatingStroke)
                             } else {
                                 Modifier
                             },
                             color = floatingBarColor,
+                            cornerRadius = floatingBarRadius,
                             horizontalAlignment = FloatingNavigationBarAlignment.fromInt(appState.floatingNavigationBarPosition)
                                 .toAlignment(),
                         ) {

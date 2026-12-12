@@ -69,6 +69,8 @@ import androidx.compose.ui.util.lerp
 import top.yukonga.miuix.kmp.anim.folmeSpring
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Sidebar
+import top.yukonga.miuix.kmp.material.GlassShape
+import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
 import top.yukonga.miuix.kmp.squircle.squircleBackground
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -442,6 +444,7 @@ private fun NavigationRailItemExpandable(
 ) {
     val indicatorColor = MiuixTheme.colorScheme.surfaceContainerHigh
     val indication = LocalIndication.current
+    val indicatorShape = if (isSquircleEnabled()) SmoothRailIndicatorShape else RoundedRailIndicatorShape
     val progress = info.progress
     Box(
         modifier = modifier
@@ -464,18 +467,17 @@ private fun NavigationRailItemExpandable(
                 Box(
                     modifier = Modifier
                         .layoutId("indicator")
-                        .clip(ExpandedItemShape)
                         .then(
-                            if (selected) {
-                                Modifier.squircleBackground(
-                                    color = indicatorColor,
-                                    cornerRadius = NavigationRailDefaults.ExpandedItemCornerRadius,
-                                )
+                            if (enabled) {
+                                Modifier.clip(indicatorShape)
+                                    .then(if (selected) Modifier.background(indicatorColor) else Modifier)
+                                    .indication(interactionSource, indication)
+                            } else if (selected) {
+                                Modifier.background(indicatorColor, indicatorShape)
                             } else {
                                 Modifier
                             },
-                        )
-                        .indication(interactionSource, indication),
+                        ),
                 )
                 NavigationItemIcon(badge = badge, modifier = Modifier.layoutId("icon")) { iconModifier ->
                     Image(
@@ -628,8 +630,8 @@ private fun NavigationRailItemLabel(
 private val RailExpandSpring: SpringSpec<Float> =
     folmeSpring(damping = 1f, response = 0.35f, visibilityThreshold = 0.001f)
 
-/** Shared clip shape of the expanded item pill and its selection indicator. */
-private val ExpandedItemShape = RoundedCornerShape(NavigationRailDefaults.ExpandedItemCornerRadius)
+private val SmoothRailIndicatorShape = GlassShape(NavigationRailDefaults.ExpandedItemCornerRadius)
+private val RoundedRailIndicatorShape = RoundedCornerShape(NavigationRailDefaults.ExpandedItemCornerRadius)
 
 /** Contains default values used by [NavigationRail] and [NavigationRailItem]. */
 object NavigationRailDefaults {

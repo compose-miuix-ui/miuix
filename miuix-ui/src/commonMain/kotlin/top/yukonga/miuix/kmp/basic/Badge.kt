@@ -30,9 +30,12 @@ import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastFirst
+import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
+import top.yukonga.miuix.kmp.squircle.squircleBackground
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.LocalTextStyles
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -146,14 +149,20 @@ fun Badge(
     content: @Composable (RowScope.() -> Unit)? = null,
 ) {
     val size = if (content != null) BadgeDefaults.LargeSize else BadgeDefaults.Size
-    val shape = CircleShape
+    val smoothBadge = content != null && isSquircleEnabled()
 
     // Draw badge container.
     Row(
         modifier =
         modifier
             .defaultMinSize(minWidth = size, minHeight = size)
-            .background(color = containerColor, shape = shape)
+            .then(
+                if (smoothBadge) {
+                    Modifier.squircleBackground(containerColor, cornerRadius = Dp.Infinity)
+                } else {
+                    Modifier.background(containerColor, CircleShape)
+                },
+            )
             .then(
                 if (content != null) {
                     Modifier.padding(horizontal = BadgeWithContentHorizontalPadding)

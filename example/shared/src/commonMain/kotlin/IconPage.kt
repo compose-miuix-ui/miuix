@@ -27,7 +27,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.computedStateOf
@@ -101,6 +100,7 @@ import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
+import ui.rememberSurfaceShape
 import utils.AdaptiveTopAppBar
 import utils.AllVariableSymbols
 import utils.BlurredBar
@@ -129,7 +129,7 @@ private val SymbolPresetWeights = listOf(
     "Medium" to SymbolWeights.Medium,
     "Demibold" to SymbolWeights.Demibold,
 )
-private val IconCellShape = RoundedCornerShape(12.dp)
+private val IconCellCornerRadius = 12.dp
 
 private class SymbolIconCatalog(
     val symbols: List<VariableSymbol>,
@@ -195,6 +195,7 @@ fun IconsPage(
     val backdrop = rememberLayerBackdrop(backgroundColor = colorScheme.surface)
     val blurActive = appState.enableBlur && isRuntimeShaderSupported()
     val barColor = if (blurActive) Color.Transparent else colorScheme.surface
+    val iconCellShape = rememberSurfaceShape(IconCellCornerRadius)
 
     var symbolWeight by remember { mutableFloatStateOf(SymbolWeights.Regular) }
     val listState = rememberLazyListState()
@@ -480,7 +481,7 @@ fun IconsPage(
                                             Column(
                                                 modifier = Modifier
                                                     .weight(1f)
-                                                    .clip(IconCellShape)
+                                                    .clip(iconCellShape)
                                                     .combinedClickable(
                                                         onClick = {
                                                             selectedIconIndex = iconIndex
@@ -584,7 +585,7 @@ fun IconsPage(
                                     Column(
                                         modifier = Modifier
                                             .weight(1f)
-                                            .clip(IconCellShape)
+                                            .clip(iconCellShape)
                                             .clickable { dialogWeight = preset }
                                             .padding(vertical = 4.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally,

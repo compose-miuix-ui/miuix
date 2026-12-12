@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
@@ -25,7 +24,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Rect
@@ -60,8 +58,20 @@ import top.yukonga.miuix.kmp.color.space.Hsv
 import top.yukonga.miuix.kmp.color.space.OkHsv
 import top.yukonga.miuix.kmp.color.space.OkLab
 import top.yukonga.miuix.kmp.color.space.OkLch
+import top.yukonga.miuix.kmp.internal.clipCapsule
 import kotlin.math.ceil
 import kotlin.math.min
+
+@Composable
+private fun ColorPreview(color: () -> Color) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(26.dp)
+            .clipCapsule()
+            .drawBehind { drawRect(color()) },
+    )
+}
 
 /**
  * A [ColorPicker] component with Miuix style that supports multiple color spaces.
@@ -145,7 +155,6 @@ fun HsvColorPicker(
 ) {
     val currentOnColorChanged by rememberUpdatedState(onColorChanged)
     val currentExternalColor by rememberUpdatedState(color)
-    val capsuleShape = CircleShape
 
     // Initialize basic values, execute only once.
     val hsv = remember { color.toHsv() }
@@ -225,16 +234,7 @@ fun HsvColorPicker(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // Color preview
-        if (showPreview) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(26.dp)
-                    .clip(capsuleShape)
-                    .drawBehind { drawRect(selectedColorState.value) },
-            )
-        }
+        if (showPreview) ColorPreview { selectedColorState.value }
 
         // Hue selection
         HsvHueSliderImpl(
@@ -484,7 +484,6 @@ fun OkHsvColorPicker(
 ) {
     val currentOnColorChanged by rememberUpdatedState(onColorChanged)
     val currentExternalColor by rememberUpdatedState(color)
-    val capsuleShape = CircleShape
 
     // Initialize basic values, execute only once.
     val okhsv = remember { Transforms.colorToOkhsv(color) }
@@ -564,16 +563,7 @@ fun OkHsvColorPicker(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // Color preview
-        if (showPreview) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(26.dp)
-                    .clip(capsuleShape)
-                    .drawBehind { drawRect(selectedColorState.value) },
-            )
-        }
+        if (showPreview) ColorPreview { selectedColorState.value }
 
         // Hue selection (OkHSV)
         OkHsvHueSliderImpl(
@@ -827,7 +817,6 @@ fun OkLabColorPicker(
 ) {
     val currentOnColorChanged by rememberUpdatedState(onColorChanged)
     val currentExternalColor by rememberUpdatedState(color)
-    val capsuleShape = CircleShape
 
     // Initialize basic values, execute only once.
     val ok = remember { color.toOkLab() }
@@ -907,16 +896,7 @@ fun OkLabColorPicker(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // Color preview
-        if (showPreview) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(26.dp)
-                    .clip(capsuleShape)
-                    .drawBehind { drawRect(selectedColorState.value) },
-            )
-        }
+        if (showPreview) ColorPreview { selectedColorState.value }
 
         // Lightness selection
         OkLabLightnessSliderImpl(
@@ -976,7 +956,6 @@ fun OkLchColorPicker(
 ) {
     val currentOnColorChanged by rememberUpdatedState(onColorChanged)
     val currentExternalColor by rememberUpdatedState(color)
-    val capsuleShape = CircleShape
 
     // Initialize basic values, execute only once.
     val oklch = remember { color.toOkLch() }
@@ -1056,16 +1035,7 @@ fun OkLchColorPicker(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // Color preview
-        if (showPreview) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(26.dp)
-                    .clip(capsuleShape)
-                    .drawBehind { drawRect(selectedColorState.value) },
-            )
-        }
+        if (showPreview) ColorPreview { selectedColorState.value }
 
         // Hue selection
         OkLchHueSliderImpl(
@@ -1592,7 +1562,6 @@ private fun ColorSlider(
 ) {
     val onValueChangedState = rememberUpdatedState(onValueChanged)
     val currentValueProvider by rememberUpdatedState(valueProvider)
-    val capsuleShape = CircleShape
     val density = LocalDensity.current
     val indicatorSizeDp = 20.dp
     val sliderHeightDp = 26.dp
@@ -1607,7 +1576,7 @@ private fun ColorSlider(
 
     Box(
         modifier = Modifier
-            .clip(capsuleShape)
+            .clipCapsule()
             .then(modifier)
             .height(sliderHeightDp)
             .drawWithCache {

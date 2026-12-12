@@ -71,7 +71,7 @@ Use `visible` to show or hide the group. `alpha` controls material opacity.
 | modifier | Modifier | Modifier applied to the capsule and action group | Modifier | No |
 | defaultWindowInsetsPadding | Boolean | Apply default window insets padding | true | No |
 | style | GlassStyle | Rendering style | GlassDefaults.Style | No |
-| shape | GlassShape | Capsule shape | GlassShape(CornerSize(50), CornerSize(50), CornerSize(50), CornerSize(50)) | No |
+| shape | GlassShape | Capsule shape | GlassCapsule | No |
 | alpha | Float | Capsule material opacity multiplier | 1f | No |
 | visible | Boolean | Target visibility of the whole group | true | No |
 | stroke | EdgeStroke? | Capsule stroke; null removes it | GlassNavigationBarDefaults.stroke() | No |

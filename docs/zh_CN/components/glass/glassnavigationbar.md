@@ -71,7 +71,7 @@ GlassNavigationBar(
 | modifier | Modifier | 应用于胶囊和尾部操作组合的修饰符 | Modifier | 否 |
 | defaultWindowInsetsPadding | Boolean | 是否应用默认窗口嵌入边距 | true | 否 |
 | style | GlassStyle | 渲染样式 | GlassDefaults.Style | 否 |
-| shape | GlassShape | 胶囊形状 | GlassShape(CornerSize(50), CornerSize(50), CornerSize(50), CornerSize(50)) | 否 |
+| shape | GlassShape | 胶囊形状 | GlassCapsule | 否 |
 | alpha | Float | 胶囊材质透明度乘数 | 1f | 否 |
 | visible | Boolean | 整个组合的目标可见状态 | true | 否 |
 | stroke | EdgeStroke? | 胶囊描边，null 表示不绘制 | GlassNavigationBarDefaults.stroke() | 否 |

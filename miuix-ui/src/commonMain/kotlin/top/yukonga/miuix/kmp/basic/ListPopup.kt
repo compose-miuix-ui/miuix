@@ -25,12 +25,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.Layout
@@ -55,6 +57,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.anim.SinOutEasing
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
+import top.yukonga.miuix.kmp.internal.PopupRevealShadow
 import top.yukonga.miuix.kmp.squircle.addSquircleRect
 import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -728,11 +731,13 @@ internal fun Modifier.popupClipReveal(
     popupLayoutPosition: () -> PopupLayoutPosition,
     cornerRadius: Dp,
     squircleEnabled: Boolean,
+    shadow: Shadow? = null,
 ): Modifier = this then PopupClipRevealElement(
     fractionProgress = fractionProgress,
     popupLayoutPositionProvider = popupLayoutPosition,
     cornerRadius = cornerRadius,
     squircleEnabled = squircleEnabled,
+    shadow = shadow,
 )
 
 private class PopupClipRevealElement(
@@ -740,19 +745,20 @@ private class PopupClipRevealElement(
     private val popupLayoutPositionProvider: () -> PopupLayoutPosition,
     private val cornerRadius: Dp,
     private val squircleEnabled: Boolean,
+    private val shadow: Shadow? = null,
 ) : ModifierNodeElement<PopupClipRevealNode>() {
     override fun create(): PopupClipRevealNode = PopupClipRevealNode(
         fractionProgress = fractionProgress,
         popupLayoutPositionProvider = popupLayoutPositionProvider,
         cornerRadius = cornerRadius,
         squircleEnabled = squircleEnabled,
+        shadow = shadow,
     )
 
     override fun update(node: PopupClipRevealNode) {
         node.fractionProgress = fractionProgress
         node.popupLayoutPositionProvider = popupLayoutPositionProvider
-        node.cornerRadius = cornerRadius
-        node.squircleEnabled = squircleEnabled
+        node.updateStyle(cornerRadius, squircleEnabled, shadow)
     }
 
     override fun equals(other: Any?): Boolean {
@@ -761,7 +767,8 @@ private class PopupClipRevealElement(
         return fractionProgress === other.fractionProgress &&
             popupLayoutPositionProvider === other.popupLayoutPositionProvider &&
             cornerRadius == other.cornerRadius &&
-            squircleEnabled == other.squircleEnabled
+            squircleEnabled == other.squircleEnabled &&
+            shadow == other.shadow
     }
 
     override fun hashCode(): Int {
@@ -769,6 +776,7 @@ private class PopupClipRevealElement(
         result = 31 * result + popupLayoutPositionProvider.hashCode()
         result = 31 * result + cornerRadius.hashCode()
         result = 31 * result + squircleEnabled.hashCode()
+        result = 31 * result + shadow.hashCode()
         return result
     }
 
@@ -782,11 +790,21 @@ private class PopupClipRevealElement(
 private class PopupClipRevealNode(
     var fractionProgress: () -> Float,
     var popupLayoutPositionProvider: () -> PopupLayoutPosition,
-    var cornerRadius: Dp,
-    var squircleEnabled: Boolean,
+    private var cornerRadius: Dp,
+    private var squircleEnabled: Boolean,
+    private var shadow: Shadow?,
 ) : Modifier.Node(),
     DrawModifierNode {
     private val path = Path()
+    private var revealShadow = shadow?.let { PopupRevealShadow(cornerRadius, squircleEnabled, it) }
+
+    fun updateStyle(cornerRadius: Dp, squircleEnabled: Boolean, shadow: Shadow?) {
+        if (this.cornerRadius == cornerRadius && this.squircleEnabled == squircleEnabled && this.shadow == shadow) return
+        this.cornerRadius = cornerRadius
+        this.squircleEnabled = squircleEnabled
+        this.shadow = shadow
+        revealShadow = shadow?.let { PopupRevealShadow(cornerRadius, squircleEnabled, it) }
+    }
 
     override fun ContentDrawScope.draw() {
         // Clamp — source spring overshoots; an oversized reveal path would cut downstream content.
@@ -807,18 +825,10 @@ private class PopupClipRevealNode(
             cornerRadius = cornerRadius.toPx(),
             squircleEnabled = squircleEnabled,
         )
-        if (clipStart == 0f) {
-            clipPath(path) {
-                this@draw.drawContent()
-            }
-        } else {
-            translate(top = clipStart) {
-                clipPath(path) {
-                    translate(top = -clipStart) {
-                        this@draw.drawContent()
-                    }
-                }
-            }
+        revealShadow?.let {
+            translate(top = clipStart) { it.draw(this, visibleHeight) }
         }
+        if (clipStart != 0f) path.translate(Offset(0f, clipStart))
+        clipPath(path) { this@draw.drawContent() }
     }
 }
