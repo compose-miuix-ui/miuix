@@ -143,6 +143,51 @@ class SmoothControlCoverageTest {
 
     @OptIn(ExperimentalScrollBarApi::class)
     @Test
+    fun horizontalThumbKeepsItsEdgeCoverageWhenLeavingTheTrackCap() = runComposeUiTest {
+        val offset = mutableFloatStateOf(0f)
+        val adapter = object : ScrollBarAdapter {
+            override val scrollOffset get() = offset.floatValue.toDouble()
+            override val contentSize = 3.0
+            override val viewportSize = 1.0
+
+            override suspend fun scrollTo(scrollOffset: Double) = Unit
+        }
+        val width = mutableStateOf(10.dp)
+        val padding = mutableStateOf(1.dp)
+        setContent {
+            CompositionLocalProvider(LocalSquircleEnabled provides true, LocalDensity provides Density(1f)) {
+                HorizontalScrollBar(
+                    adapter = adapter,
+                    modifier = Modifier.size(300.dp, 32.dp).testTag("track").background(Color.Green),
+                    colors = ScrollBarColors(thumbColor = Color.Red, trackColor = Color.Blue),
+                    thumbWidth = width.value,
+                    endPadding = padding.value,
+                    isFadeEnabled = false,
+                    interactive = false,
+                )
+            }
+        }
+        val track = onNodeWithTag("track")
+        for ((thumbWidth, endPadding) in listOf(10.dp to 1.dp, 9.5.dp to 1.dp, 10.dp to 1.25.dp)) {
+            runOnIdle {
+                width.value = thumbWidth
+                padding.value = endPadding
+                offset.floatValue = 0f
+            }
+            val start = track.captureToImage().toPixelMap()
+            runOnIdle { offset.floatValue = 1f }
+            val middle = track.captureToImage().toPixelMap()
+            val centerY = middle.height - 6
+            assertEquals(Color.Blue, middle[50, centerY])
+            assertEquals(Color.Red, middle[150, centerY])
+            for (y in 0 until start.height) {
+                assertEquals(start[50, y], middle[150, y], "width=$thumbWidth padding=$endPadding y=$y")
+            }
+        }
+    }
+
+    @OptIn(ExperimentalScrollBarApi::class)
+    @Test
     fun transparentScrollbarTrackDoesNotClipTheThumb() = runComposeUiTest {
         val trackColor = mutableStateOf(Color.Unspecified)
         val adapter = object : ScrollBarAdapter {

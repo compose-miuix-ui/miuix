@@ -374,11 +374,15 @@ private fun Modifier.drawLinearProgress(
             drawSegments(position)
         } else {
             drawPath(trackPath, backgroundColor)
-            if (!indeterminate && position == 1f) {
-                drawPath(trackPath, foregroundColor)
-            } else {
+            when {
+                !indeterminate && position == 1f -> drawPath(trackPath, foregroundColor)
+
+                // A full track height at each end keeps the moving segment clear of both smooth caps.
+                indeterminate && size.width * position >= size.height &&
+                    size.width * position + fixedSegmentWidth <= size.width - size.height -> drawSegments(position)
+
                 // Short segments and the empty-state dot have round caps that can cross the track.
-                clipPath(trackPath) { drawSegments(position) }
+                else -> clipPath(trackPath) { drawSegments(position) }
             }
         }
     }

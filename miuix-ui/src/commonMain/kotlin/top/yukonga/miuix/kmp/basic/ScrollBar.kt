@@ -1237,7 +1237,15 @@ private class ScrollBarNode(
             val outline = trackPath.resolve(trackSize, radius.x)
             translate(origin.x, origin.y) {
                 drawPath(outline, resolvedTrackColor)
-                clipPath(outline) { drawThumb(resolvedThumbColor, thumbOrigin, thumbSize, radius) }
+                // Vertical thumbs and fractional track edges rely on the clip for antialiasing.
+                val canSkipClip = !isVertical &&
+                    thumbStart >= thumbWidthPx && maxThumbOffset - thumbStart >= thumbWidthPx &&
+                    crossAxisOffset == crossAxisOffset.toInt().toFloat() && thumbWidthPx == thumbWidthPx.toInt().toFloat()
+                if (canSkipClip) {
+                    drawThumb(resolvedThumbColor, thumbOrigin, thumbSize, radius)
+                } else {
+                    clipPath(outline) { drawThumb(resolvedThumbColor, thumbOrigin, thumbSize, radius) }
+                }
             }
         } else {
             drawRoundRect(resolvedTrackColor, origin, trackSize, radius)
