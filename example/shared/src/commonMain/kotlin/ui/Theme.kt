@@ -12,7 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
 import top.yukonga.miuix.kmp.material.GlassShape
-import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
+import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.TextStyles
@@ -88,10 +88,7 @@ fun TextStyles.withFontFamily(fontFamily: FontFamily): TextStyles = copy(
 )
 
 @Composable
-internal fun rememberSurfaceShape(radius: Dp): GlassShape {
-    val smooth = isSquircleEnabled()
-    return remember(radius, smooth) { GlassShape(radius, smoothing = if (smooth) 1f else 0f) }
-}
+internal fun rememberSurfaceShape(radius: Dp): GlassShape = rememberSquircleShape(remember(radius) { GlassShape(radius) })
 
 @Composable
 fun isInDarkTheme(): Boolean = when (LocalColorMode.current) {

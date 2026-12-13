@@ -1,6 +1,6 @@
 # GlassNavigationBar
 
-`GlassNavigationBar` is a floating glass navigation bar for top-level destinations. The caller owns selection state and page navigation; an optional trailing action sits outside the capsule.
+`GlassNavigationBar` is a floating bar for top-level destinations. The caller manages selection and navigation.
 
 <div style="position: relative; height: 320px; border-radius: 10px; overflow: hidden; border: 1px solid #777;">
     <iframe id="demoIframe" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none;" src="../../compose/index.html?id=glassNavigationBar" title="Demo" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin"></iframe>
@@ -20,9 +20,7 @@ import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 
 ## Basic Usage
 
-Keep the navigation bar and trailing action outside the backdrop recording. Pass `backdrop = null` to use the theme's `surfaceContainer` fill instead of background sampling.
-
-`homeIcon` and `libraryIcon` are page-provided `ImageVector` icons:
+Pass `backdrop = null` to use the theme's `surfaceContainer` fill.
 
 ```kotlin
 var selectedIndex by remember { mutableIntStateOf(0) }
@@ -40,23 +38,7 @@ GlassNavigationBar(
 )
 ```
 
-Destinations share the available width. Labels allow two lines. Pressing and dragging only preview the indicator; `onSelect` fires once with the final destination on release. The indicator settles to the `selectedIndex` committed by the caller, including after an external selection change. Cancellation restores the current selection without a callback. Keyboard and accessibility activation still select immediately. Provide `contentDescription` for icon-only items.
-
-## Component States
-
-### Visibility
-
-```kotlin
-GlassNavigationBar(
-    items = items,
-    selectedIndex = selectedIndex,
-    onSelect = { selectedIndex = it },
-    backdrop = backdrop,
-    visible = showNavigation,
-)
-```
-
-Use `visible` to show or hide the group. `alpha` controls material opacity.
+Items share the width and labels can wrap to two lines. Dragging previews a destination and commits it on release. Cancellation restores the caller's selection. Keyboard and accessibility actions select immediately. Add a `contentDescription` to icon-only items.
 
 ## Properties
 
@@ -67,22 +49,22 @@ Use `visible` to show or hide the group. `alpha` controls material opacity.
 | items | List\<GlassNavigationItem> | Ordered destinations | - | Yes |
 | selectedIndex | Int | Current destination index | - | Yes |
 | onSelect | (Int) -> Unit | Callback for pointer, keyboard and accessibility selection | - | Yes |
-| backdrop | Backdrop? | Background sampling source; null uses a solid theme fill | - | Yes |
+| backdrop | Backdrop? | Background sampling source or null for the theme fill | - | Yes |
 | modifier | Modifier | Modifier applied to the capsule and action group | Modifier | No |
 | defaultWindowInsetsPadding | Boolean | Apply default window insets padding | true | No |
 | style | GlassStyle | Rendering style | GlassDefaults.Style | No |
-| shape | GlassShape | Capsule shape | GlassCapsule | No |
+| shape | GlassShape | Bar silhouette with corners resolved against the current squircle setting | GlassNavigationBarDefaults.shape() | No |
 | alpha | Float | Capsule material opacity multiplier | 1f | No |
 | visible | Boolean | Target visibility of the whole group | true | No |
-| stroke | EdgeStroke? | Capsule stroke; null removes it | GlassNavigationBarDefaults.stroke() | No |
-| shadow | GlassShadow? | Capsule shadow; null removes it | GlassShadows.Float | No |
+| stroke | EdgeStroke? | Optional rim stroke | GlassNavigationBarDefaults.stroke() | No |
+| shadow | GlassShadow? | Optional capsule shadow | GlassShadows.Float | No |
 | height | Dp | Minimum capsule height | GlassNavigationBarDefaults.Height | No |
-| material | GlassMaterial? | Capsule body; null omits explicit material layers | GlassNavigationBarDefaults.material() | No |
+| material | GlassMaterial? | Capsule body. Null uses the blurred backdrop as the body | GlassNavigationBarDefaults.material() | No |
 | indicatorColor | Color | Resting indicator fill | GlassNavigationBarDefaults.indicatorColor() | No |
 | indicatorPressedColor | Color | Pressed indicator fill | GlassNavigationBarDefaults.indicatorPressedColor() | No |
-| selectedColor | Color | Selected icon and label tint | MiuixTheme.colorScheme.onBackground | No |
+| selectedColor | Color | Selected icon and label tint | `primary` in dynamic themes, otherwise `onBackground` | No |
 | unselectedColor | Color | Unselected icon and label tint | MiuixTheme.colorScheme.onBackground | No |
-| trailingAction | (@Composable () -> Unit)? | Independent action outside the capsule; adding or removing it animates scale, opacity, capsule width and spacing | null | No |
+| trailingAction | (@Composable () -> Unit)? | Independent action outside the capsule | null | No |
 
 ### GlassNavigationItem Properties {#glassnavigationitem}
 
@@ -115,10 +97,13 @@ Use `visible` to show or hide the group. `alpha` controls material opacity.
 
 | Method Name | Return Type | Description |
 | --- | --- | --- |
-| material() | GlassMaterial | Theme-selected `GlassMaterials.puredThinGlass` |
-| stroke() | EdgeStroke | `GlassEdgeStrokes.MiddleLight` in light mode; `MiddleDark` in dark mode |
-| indicatorColor() | Color | Black at 0.06 alpha in light mode; white at 0.12 alpha in dark mode |
-| indicatorPressedColor() | Color | Black at 0.16 alpha in light mode; white at 0.26 alpha in dark mode |
+| shape() | GlassShape | Capsule that follows `isSquircleEnabled()` |
+| material() | GlassMaterial | Theme-selected `puredThinGlass` with a surface tint in dynamic themes |
+| stroke() | EdgeStroke | Theme-selected `MiddleLight` or `MiddleDark` stroke |
+| indicatorColor() | Color | Theme indicator tint at 0.06 alpha in light mode or 0.12 in dark mode |
+| indicatorPressedColor() | Color | Same tint at 0.16 alpha in light mode or 0.26 in dark mode |
+
+The indicator tint is `primary` in dynamic themes, black in light mode, or white in dark mode.
 
 ## Advanced Usage
 

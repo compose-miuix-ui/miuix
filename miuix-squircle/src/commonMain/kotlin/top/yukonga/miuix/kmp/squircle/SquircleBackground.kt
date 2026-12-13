@@ -349,7 +349,7 @@ private data class SquircleCorners(
     private val smallestRadius = minOf(minOf(topStart.value, topEnd.value), minOf(bottomEnd.value, bottomStart.value))
 
     fun capsuleRadius(width: Float, height: Float, density: Float): Float {
-        if (extension != 1f) return 0f
+        if (extension != 1f && width != height) return 0f
         val halfMin = minOf(width, height) * 0.5f
         return if (smallestRadius * density >= halfMin) halfMin else 0f
     }

@@ -28,6 +28,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowScope
 import androidx.compose.ui.window.WindowDecoration
+import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.CaptionButtonsAlign
 import top.yukonga.miuix.kmp.window.LocalIsHitTestInCaptionBarState
@@ -125,6 +126,7 @@ internal fun DialogWindowScope.LinuxMiuixDialogWindowFrame(
         }
 
         val backgroundColor = MiuixTheme.colorScheme.surface
+        val smoothCorners = isSquircleEnabled()
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -136,6 +138,7 @@ internal fun DialogWindowScope.LinuxMiuixDialogWindowFrame(
                     .thenIf(clientShadow) {
                         linuxClientShadow(
                             isBackgroundOpaque = backgroundColor.alpha == 1f,
+                            smoothCorners = smoothCorners,
                         )
                             .clipToBounds()
                             .background(backgroundColor)

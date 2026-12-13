@@ -46,7 +46,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -129,7 +128,7 @@ import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.GlassStyle
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
-import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
+import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.ceil
@@ -461,10 +460,12 @@ private fun GlassNavigationRailPanel(
     val expanded = state.expanded
     // The corner eases from the capsule's half-height to the panel's radius on the morph's clock,
     // read when the outline is built rather than in composition.
-    val shape = remember(state) {
-        val corner = RailMorphCorner { state.progress }
-        GlassShape(corner, corner, corner, corner)
-    }
+    val shape = rememberSquircleShape(
+        remember(state) {
+            val corner = RailMorphCorner { state.progress }
+            GlassShape(corner, corner, corner, corner)
+        },
+    )
     val itemWidth = expandedWidth - RailItemHorizontalMargin * 2
     val secondaryTop = RailExpandedRowTop + RailRowPitch * items.size + RailDividerSectionHeight
     val contentHeight = if (secondaryItems.isEmpty()) {
@@ -546,9 +547,7 @@ private fun GlassNavigationRailPanel(
                 shadow = shadow,
                 shading = false,
                 fallback = if (backdrop == null || !isRuntimeShaderSupported()) {
-                    Modifier
-                        .clip(shape)
-                        .background(MiuixTheme.colorScheme.surfaceContainer)
+                    Modifier.background(MiuixTheme.colorScheme.surfaceContainer)
                 } else {
                     null
                 },
@@ -923,7 +922,7 @@ private fun NavigationRailRow(
                 val placeable = measurable.measure(Constraints.fixed(width, height))
                 layout(constraints.maxWidth, constraints.maxHeight) { placeable.placeRelative(x, y) }
             }
-            .clip(if (isSquircleEnabled()) GlassCapsule else CircleShape)
+            .clip(rememberSquircleShape(GlassCapsule))
             .indication(interactionSource, LocalIndication.current)
             .hoverable(interactionSource, enabled = expanded)
             .semantics(mergeDescendants = true) {
@@ -1100,7 +1099,7 @@ private fun SecondaryNavigationRailRow(
                 val fraction = rowProgress().coerceIn(0f, 1f)
                 this.alpha = ((fraction - 0.35f) / 0.65f).coerceIn(0f, 1f)
             }
-            .clip(if (isSquircleEnabled()) GlassCapsule else CircleShape)
+            .clip(rememberSquircleShape(GlassCapsule))
             .clickable(
                 enabled = expanded,
                 role = Role.Tab,

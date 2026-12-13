@@ -14,6 +14,19 @@ import kotlin.math.pow
 @InternalGraphicsResourceApi
 const val DEFAULT_SQUIRCLE_EXTENSION = 1.1f
 
+@InternalGraphicsResourceApi
+const val MIN_SQUIRCLE_EXTENSION = 1f
+
+@InternalGraphicsResourceApi
+const val MAX_SQUIRCLE_EXTENSION = 2f
+
+@InternalGraphicsResourceApi
+fun sanitizeSquircleExtension(extension: Float): Float = if (extension.isNaN()) {
+    DEFAULT_SQUIRCLE_EXTENSION
+} else {
+    extension.coerceIn(MIN_SQUIRCLE_EXTENSION, MAX_SQUIRCLE_EXTENSION)
+}
+
 // Distance from either rectangle edge to the 45° point on a unit-radius circular corner.
 private const val CIRCULAR_DIAGONAL_INSET = 0.29289323f
 
@@ -81,7 +94,7 @@ class SquircleGeometry(
         val tr = topRight
         val br = bottomRight
         val bl = bottomLeft
-        if (scale == 1f) {
+        if (scale == 1f || (w == h && tl.width == halfWidth && tl == tr && tl == br && tl == bl)) {
             path.addRoundRect(
                 RoundRect(0f, 0f, w, h, CornerRadius(tl.width), CornerRadius(tr.width), CornerRadius(br.width), CornerRadius(bl.width)),
                 Path.Direction.Clockwise,

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
@@ -46,6 +45,7 @@ import top.yukonga.miuix.kmp.basic.PopupLayoutPosition
 import top.yukonga.miuix.kmp.basic.popupClipReveal
 import top.yukonga.miuix.kmp.squircle.addSquircleRect
 import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
+import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
 
 private var deeperChildrenWarned = false
 
@@ -62,6 +62,7 @@ private val CascadeShadowOutsets = LayerOutsets(
     right = CascadeShadow.radius,
     bottom = CascadeShadow.radius + CascadeShadow.offset.y,
 )
+private val CascadeSurfaceShape = RoundedCornerShape(CascadingPopupCornerRadius)
 
 @Composable
 internal fun CascadingPrimaryContent(
@@ -84,6 +85,7 @@ internal fun CascadingPrimaryContent(
 ) {
     val isExpanded = expandedItem != null
     val shadow = CascadeShadow.takeIf { surface == null }
+    val surfaceShape = rememberSquircleShape(CascadeSurfaceShape)
     Box(
         modifier = Modifier
             .graphicsLayer {
@@ -102,7 +104,7 @@ internal fun CascadingPrimaryContent(
             }
             .popupClipReveal(enterFraction, popupLayoutPosition, CascadingPopupCornerRadius, isSquircleEnabled(), shadow)
             .then(
-                surface?.invoke(remember { RoundedCornerShape(CascadingPopupCornerRadius) })
+                surface?.invoke(surfaceShape)
                     ?: Modifier.background(surfaceColor),
             ),
     ) {

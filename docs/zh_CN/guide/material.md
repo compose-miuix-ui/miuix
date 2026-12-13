@@ -1,6 +1,6 @@
 # 材质
 
-`miuix-material` 是 Miuix 的渲染原语与材质定义层：运行时着色器抽象、共享 AGSL 片段、玻璃的样式 / 材质 / 形状 / 投影定义，以及边缘描边材质。`miuix-blur`、`miuix-squircle` 与 `miuix-glass` 都构建在它之上。
+`miuix-material` 提供运行时着色器、玻璃样式与形状，以及边缘描边。`miuix-blur`、`miuix-squircle` 和 `miuix-glass` 都依赖它。
 
 该模块的 `minSdk` 为 24；真正绘制运行时着色器的路径在运行时判定，见[运行时能力检测](#运行时能力检测)。
 
@@ -62,9 +62,11 @@ val shader = LocalRuntimeShaderCache.current.obtainRuntimeShader("MyShader", sou
 | 片段 | 设置函数 | 用途 |
 | --- | --- | --- |
 | `GlassSilhouetteSdf` | `RuntimeShader.setGlassSilhouetteUniforms` | 与内置玻璃材质使用的 `GlassShape` 轮廓对齐。 |
-| `SilhouetteSdf` | `RuntimeShader.setSilhouetteUniforms` | 在现有着色器中保留原有的圆角矩形与超椭圆混合轮廓。 |
+| `SilhouetteSdf` | `RuntimeShader.setSilhouetteUniforms` | 在现有着色器中使用圆角矩形与超椭圆的混合轮廓。混合比例在默认延伸量处达到上限。 |
 
-每个着色器只引入一个轮廓片段，因为两个片段都定义了 `silhouetteSdf(local)`。坐标以左上角为原点，形状内部的距离为负值。传入以像素为单位的原始尺寸；如果一个着色器坐标单位对应多个源像素，用 `scale` 指定比例（例如半分辨率图层用 `2f`）。`RimLighting` 基于距离函数计算梯度，用于斜面着色和方向光照。
+每个着色器只引入一个轮廓片段。两者都定义了 `silhouetteSdf(local)`，以左上角为原点，形状内的距离为负值。传入原始像素尺寸，并用 `scale` 指定每个着色器单位对应的源像素数（半分辨率时用 `2f`）。
+
+`RimLighting` 提供斜面着色和方向光照，包含 `luma`、`smooth5Map`、`edgeCurve`、`edgeCurveSlope`、`sdfGradient`、`liftToward`、`dynamicAdd`、`lightFalloff` 和 `rimLighten`。
 
 ## 材质定义
 
@@ -117,9 +119,9 @@ val shape = GlassShape(
 )
 ```
 
-起止角遵循布局方向。主构造函数也接受 `CornerSize`。`GlassCapsule` 是可复用的胶囊形状，圆角半径为短边长度的一半。
+起止角遵循布局方向，主构造函数也接受 `CornerSize`。`GlassCapsule` 的半径为短边的一半。需要两端为圆弧时，使用 `GlassCapsule(extension = 1f)`。
 
-`smoothing` 同时控制 Compose 轮廓和内置着色器。`0f` 使用圆形圆角；`1f` 在边缘有空间时使用默认的连续圆角；中间值可调节曲线沿边缘延伸的程度。
+`extension` 同时控制轮廓和内置着色器，取值范围与[平滑圆角修饰符](/zh_CN/guide/squircle)一致，为 `1f..2f`。`1f` 按指定半径绘制圆弧，默认值 `1.1f` 在边缘有空间时延伸曲线。要得到直角，将对应半径设为 `0.dp`。关闭平滑圆角时，玻璃组件改用普通圆弧。
 
 ### GlassShadow
 
@@ -178,7 +180,7 @@ Box(
 )
 ```
 
-该修饰符接收普通形状；传入 `GlassShape` 时其 `smoothing` 同样生效。`alpha = 0f`（或 `width = 0.dp` 的描边）会关闭描边。若已在持有正确边界的 `DrawScope` 内，可直接调用 `drawEdgeStroke(shape, stroke, alpha)`。
+描边遵循 `GlassShape` 的延伸量。将 `alpha` 设为 `0f` 或将 `width` 设为 `0.dp` 可关闭描边。已有正确绘制边界时，可在 `DrawScope` 内调用 `drawEdgeStroke(shape, stroke, alpha)`。
 
 ### 预设
 
@@ -224,10 +226,10 @@ Modifier.edgeStroke(
 | 常量名           | 类型       | 说明                       | 默认值                                  |
 | ---------------- | ---------- | -------------------------- | --------------------------------------- |
 | CornerRadius     | Dp         | 默认圆角半径               | 24.dp                                   |
-| Smoothing        | Float      | 默认圆角平滑度             | 1f                                      |
+| Extension        | Float      | 默认圆角延伸系数           | 1.1f                                    |
 | SourceDensity    | Float      | 像素样式与投影令牌的源密度 | 3f                                      |
 | NoiseCoefficient | Float      | 模糊抖动系数               | 0.0045f                                 |
-| Overspill        | Float      | 遮罩裁切前的材质外扩       | 3f                                      |
+| Overspill        | Float      | 超出全分辨率裁切边界的材质外扩 | 3f                                      |
 | Style            | GlassStyle | 默认光学预设               | GlassStyles.CommonMediumRegularLowLight |
 
 样式与投影中以像素定义的值按 `density / SourceDensity` 缩放。

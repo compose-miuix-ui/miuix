@@ -106,6 +106,7 @@ import top.yukonga.miuix.kmp.material.EdgeStroke
 import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassMaterial
 import top.yukonga.miuix.kmp.material.GlassShadows
+import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.GlassStyle
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -113,6 +114,7 @@ import top.yukonga.miuix.kmp.preference.SliderPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.shared.generated.resources.Res
 import top.yukonga.miuix.kmp.shared.generated.resources.blur_test
+import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import ui.isInDarkTheme
@@ -194,8 +196,10 @@ fun GlassPage(padding: PaddingValues) {
 
     var materialIndex by remember { mutableIntStateOf(0) }
     var strokeIndex by remember { mutableIntStateOf(2) }
-    var cornerRadius by remember { mutableFloatStateOf(26f) }
-    var smoothing by remember { mutableFloatStateOf(1f) }
+    var cornerRadius by remember { mutableFloatStateOf(GlassNavigationBarDefaults.Height.value / 2f) }
+    var cornerExtension by remember { mutableFloatStateOf(GlassDefaults.Extension) }
+    val squircleEnabled = isSquircleEnabled()
+    val navigationExtension = if (squircleEnabled) cornerExtension else 1f
     var alpha by remember { mutableFloatStateOf(1f) }
     var overlayIndex by remember { mutableIntStateOf(OVERLAY_NONE) }
     var tabRowPlacement by remember { mutableIntStateOf(TABS_IN_LIST) }
@@ -316,6 +320,7 @@ fun GlassPage(padding: PaddingValues) {
                             layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
                         },
                         style = style,
+                        shape = remember(cornerRadius, navigationExtension) { GlassShape(cornerRadius.dp, extension = navigationExtension) },
                         alpha = alpha,
                         stroke = stroke,
                         material = material ?: GlassNavigationBarDefaults.material(),
@@ -710,17 +715,19 @@ fun GlassPage(padding: PaddingValues) {
                             )
                             HorizontalDivider(Modifier.fillMaxWidth().padding(horizontal = 16.dp))
                             SliderPreference(
-                                title = "Corner Radius",
+                                title = "Navigation Bar Corner Radius",
                                 valueText = "${cornerRadius.toInt()}",
                                 value = cornerRadius / 64f,
                                 onValueChange = { cornerRadius = it * 64f },
                                 insideMargin = PaddingValues(16.dp, 16.dp, 16.dp, 0.dp),
                             )
                             SliderPreference(
-                                title = "Corner Smoothing",
-                                valueText = "${(smoothing * 100).toInt() / 100f}",
-                                value = smoothing,
-                                onValueChange = { smoothing = it },
+                                title = "Navigation Bar Corner Extension",
+                                valueText = "${(navigationExtension * 100).toInt() / 100f}",
+                                value = navigationExtension,
+                                onValueChange = { cornerExtension = it },
+                                enabled = squircleEnabled,
+                                valueRange = 1f..2f,
                                 insideMargin = PaddingValues(16.dp, 16.dp, 16.dp, 0.dp),
                             )
                             SliderPreference(

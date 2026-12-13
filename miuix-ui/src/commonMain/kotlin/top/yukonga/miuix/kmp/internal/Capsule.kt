@@ -3,14 +3,11 @@
 
 package top.yukonga.miuix.kmp.internal
 
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import top.yukonga.miuix.kmp.material.GlassCapsule
-import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
+import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
 
 @Composable
-@ReadOnlyComposable
-internal fun Modifier.clipCapsule(): Modifier = clip(if (isSquircleEnabled()) GlassCapsule else CircleShape)
+internal fun Modifier.clipCapsule(): Modifier = clip(rememberSquircleShape(GlassCapsule))

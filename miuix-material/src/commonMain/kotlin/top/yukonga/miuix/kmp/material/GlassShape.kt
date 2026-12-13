@@ -15,9 +15,9 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
-import top.yukonga.miuix.kmp.material.internal.DEFAULT_SQUIRCLE_EXTENSION
 import top.yukonga.miuix.kmp.material.internal.InternalGraphicsResourceApi
 import top.yukonga.miuix.kmp.material.internal.SquircleGeometry
+import top.yukonga.miuix.kmp.material.internal.sanitizeSquircleExtension
 
 /**
  * Defines the silhouette of a glass surface.
@@ -26,17 +26,33 @@ import top.yukonga.miuix.kmp.material.internal.SquircleGeometry
  * @param topEnd Corner size at the top-end corner.
  * @param bottomEnd Corner size at the bottom-end corner.
  * @param bottomStart Corner size at the bottom-start corner.
- * @property smoothing 0 uses circular corners and 1 uses the default continuous corner profile.
- *   Intermediate values scale the extension of the curve along each edge.
+ * @param extension Maximum corner span relative to its radius. Clamped to 1–2.
+ *   1 uses circular arcs and 1.1 gives the default continuous profile. NaN uses the default.
  */
 @Stable
-class GlassShape(
+class GlassShape internal constructor(
     topStart: CornerSize,
     topEnd: CornerSize,
     bottomEnd: CornerSize,
     bottomStart: CornerSize,
-    val smoothing: Float = 1f,
+    extension: Float,
+    internal val absolute: Boolean,
 ) : CornerBasedShape(topStart, topEnd, bottomEnd, bottomStart) {
+
+    constructor(topStart: CornerSize, topEnd: CornerSize, bottomEnd: CornerSize, bottomStart: CornerSize, extension: Float = GlassDefaults.Extension) :
+        this(topStart, topEnd, bottomEnd, bottomStart, extension, false)
+
+    internal fun cornerDirection(direction: LayoutDirection): LayoutDirection = if (absolute) LayoutDirection.Ltr else direction
+
+    @InternalGraphicsResourceApi
+    fun withAbsoluteCorners(): GlassShape = GlassShape(topStart, topEnd, bottomEnd, bottomStart, extension, true)
+
+    @InternalGraphicsResourceApi
+    fun withCircularCorners(): GlassShape = GlassShape(topStart, topEnd, bottomEnd, bottomStart, 1f, absolute)
+
+    /** Resolved corner extension. */
+    @OptIn(InternalGraphicsResourceApi::class)
+    val extension: Float = sanitizeSquircleExtension(extension)
 
     @OptIn(InternalGraphicsResourceApi::class)
     override fun createOutline(
@@ -49,8 +65,7 @@ class GlassShape(
     ): Outline {
         val rect = Rect(0f, 0f, size.width, size.height)
         if (topStart + topEnd + bottomEnd + bottomStart == 0f) return Outline.Rectangle(rect)
-        val isLtr = layoutDirection == LayoutDirection.Ltr
-        val extension = glassCornerExtension(smoothing)
+        val isLtr = cornerDirection(layoutDirection) == LayoutDirection.Ltr
         val halfMin = size.minDimension * 0.5f
         val topLeft = minOf(if (isLtr) topStart else topEnd, halfMin)
         val topRight = minOf(if (isLtr) topEnd else topStart, halfMin)
@@ -71,9 +86,9 @@ class GlassShape(
         )
     }
 
-    /** Whether the resolved outline uses extended corners and needs continuous-corner blend isolation. */
+    /** Whether the resolved outline has extended corners at [size]. The outline handles clipping. */
     fun requiresContinuousMask(size: Size, density: Density): Boolean {
-        if (glassCornerExtension(smoothing) <= 1f || size.minDimension <= 0f) return false
+        if (extension <= 1f || size.minDimension <= 0f) return false
         return withNormalizedGlassRadii(
             size,
             topStart.toPx(size, density),
@@ -90,7 +105,7 @@ class GlassShape(
         topEnd: CornerSize,
         bottomEnd: CornerSize,
         bottomStart: CornerSize,
-    ): GlassShape = GlassShape(topStart, topEnd, bottomEnd, bottomStart, smoothing)
+    ): GlassShape = GlassShape(topStart, topEnd, bottomEnd, bottomStart, extension, absolute)
 
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
@@ -99,7 +114,7 @@ class GlassShape(
             topEnd == other.topEnd &&
             bottomEnd == other.bottomEnd &&
             bottomStart == other.bottomStart &&
-            smoothing == other.smoothing
+            extension == other.extension && absolute == other.absolute
     }
 
     override fun hashCode(): Int {
@@ -107,17 +122,13 @@ class GlassShape(
         result = 31 * result + topEnd.hashCode()
         result = 31 * result + bottomEnd.hashCode()
         result = 31 * result + bottomStart.hashCode()
-        result = 31 * result + smoothing.hashCode()
-        return result
+        result = 31 * result + extension.hashCode()
+        return 31 * result + absolute.hashCode()
     }
 
     override fun toString(): String = "GlassShape(topStart=$topStart, topEnd=$topEnd, bottomEnd=$bottomEnd, " +
-        "bottomStart=$bottomStart, smoothing=$smoothing)"
+        "bottomStart=$bottomStart, extension=$extension)"
 }
-
-@OptIn(InternalGraphicsResourceApi::class)
-internal fun glassCornerExtension(smoothing: Float): Float = 1f +
-    (DEFAULT_SQUIRCLE_EXTENSION - 1f) * (if (smoothing.isNaN()) 0f else smoothing.coerceIn(0f, 1f))
 
 // Match CornerBasedShape's logical pair scaling before applying the glass radius limit.
 internal inline fun <T> withNormalizedGlassRadii(
@@ -150,21 +161,29 @@ internal fun hasExtendedGlassCorners(size: Size, r0: Float, r1: Float, r2: Float
 
 private fun hasRoomToExtend(radius: Float, halfMax: Float): Boolean = radius > 0f && radius < halfMax
 
-/** A glass capsule whose corner radius is half of its smaller dimension. */
-val GlassCapsule: GlassShape = CornerSize(50).let { GlassShape(it, it, it, it) }
+/** A capsule with [GlassDefaults.Extension]. */
+val GlassCapsule: GlassShape = GlassCapsule(GlassDefaults.Extension)
+
+/**
+ * Creates a capsule with half the shorter side as its radius.
+ *
+ * @param extension Maximum corner span relative to the radius. Use 1 for circular ends.
+ */
+@Suppress("ktlint:standard:function-naming")
+fun GlassCapsule(extension: Float): GlassShape = CornerSize(50).let { GlassShape(it, it, it, it, extension) }
 
 /**
  * Creates a [GlassShape] with the same radius at all four corners.
  *
  * @param cornerRadius Radius applied to every corner.
- * @param smoothing 0 uses a circular corner and 1 uses the continuous corner profile.
+ * @param extension Maximum corner span relative to the radius.
  */
-fun GlassShape(cornerRadius: Dp, smoothing: Float = GlassDefaults.Smoothing): GlassShape = GlassShape(
+fun GlassShape(cornerRadius: Dp, extension: Float = GlassDefaults.Extension): GlassShape = GlassShape(
     CornerSize(cornerRadius),
     CornerSize(cornerRadius),
     CornerSize(cornerRadius),
     CornerSize(cornerRadius),
-    smoothing,
+    extension,
 )
 
 /**
@@ -175,18 +194,18 @@ fun GlassShape(cornerRadius: Dp, smoothing: Float = GlassDefaults.Smoothing): Gl
  * @param topEnd Radius of the top-end corner.
  * @param bottomEnd Radius of the bottom-end corner.
  * @param bottomStart Radius of the bottom-start corner.
- * @param smoothing 0 uses a circular corner and 1 uses the continuous corner profile.
+ * @param extension Maximum corner span relative to each radius.
  */
 fun GlassShape(
     topStart: Dp,
     topEnd: Dp,
     bottomEnd: Dp,
     bottomStart: Dp,
-    smoothing: Float = GlassDefaults.Smoothing,
+    extension: Float = GlassDefaults.Extension,
 ): GlassShape = GlassShape(
     CornerSize(topStart),
     CornerSize(topEnd),
     CornerSize(bottomEnd),
     CornerSize(bottomStart),
-    smoothing,
+    extension,
 )

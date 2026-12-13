@@ -1,6 +1,6 @@
 # Material
 
-`miuix-material` is the rendering-primitive and material-definition layer of Miuix. It holds the runtime-shader abstraction, the shared AGSL fragments, the glass style / material / shape / shadow definitions, and the edge-stroke material. `miuix-blur`, `miuix-squircle` and `miuix-glass` all build on it.
+`miuix-material` provides runtime shaders, glass styles and shapes, and edge strokes. It is a dependency of `miuix-blur`, `miuix-squircle`, and `miuix-glass`.
 
 The module targets `minSdk` 24. Everything that actually draws a runtime shader is gated at runtime — see [Runtime capability checks](#runtime-capability-checks).
 
@@ -62,9 +62,11 @@ Choose a silhouette fragment and set its uniforms with the matching function:
 | Fragment | Uniform setter | Use |
 | --- | --- | --- |
 | `GlassSilhouetteSdf` | `RuntimeShader.setGlassSilhouetteUniforms` | Match the current `GlassShape` outline used by built-in glass materials. |
-| `SilhouetteSdf` | `RuntimeShader.setSilhouetteUniforms` | Keep the original rounded-box and supercircle blend in an existing shader. |
+| `SilhouetteSdf` | `RuntimeShader.setSilhouetteUniforms` | Use the rounded-box and supercircle blend in an existing shader. The blend reaches its maximum at the default extension. |
 
-Include only one silhouette fragment in a shader: both define `silhouetteSdf(local)`. Its coordinates are relative to the top-left corner, and it returns a negative distance inside the shape. Pass the original size in pixels and use `scale` when one shader unit spans multiple source pixels (for example, `2f` for a half-resolution layer). `RimLighting` uses the distance function to compute a gradient for bevel shading and directional lighting.
+Use one fragment per shader. Both define `silhouetteSdf(local)`, with top-left coordinates and negative distances inside the shape. Pass the original pixel size and set `scale` to the number of source pixels per shader unit (`2f` at half resolution).
+
+`RimLighting` adds bevel shading and directional lighting. It provides `luma`, `smooth5Map`, `edgeCurve`, `edgeCurveSlope`, `sdfGradient`, `liftToward`, `dynamicAdd`, `lightFalloff`, and `rimLighten`.
 
 ## Material Definitions
 
@@ -117,9 +119,9 @@ val shape = GlassShape(
 )
 ```
 
-Start/end corners follow layout direction. The primary constructor also accepts `CornerSize` values. Use `GlassCapsule` for a reusable shape with a radius of half the shorter side.
+Start/end corners follow layout direction, and the primary constructor also accepts `CornerSize`. `GlassCapsule` uses half the shorter side as its radius. Use `GlassCapsule(extension = 1f)` for circular ends.
 
-`smoothing` controls the Compose outline and the built-in shaders. `0f` uses circular corners. `1f` uses the default continuous corner profile where there is room to extend the curve; intermediate values adjust the extension.
+`extension` controls the outline and built-in shaders on the same `1f..2f` scale as [squircle modifiers](/guide/squircle). `1f` uses circular arcs at the specified radii. The default `1.1f` extends the curve where the edge has room. Use a radius of `0.dp` for a square corner. Glass components use circular arcs when squircle corners are disabled.
 
 ### GlassShadow
 
@@ -178,7 +180,7 @@ Box(
 )
 ```
 
-The modifier takes a plain shape; a `GlassShape` additionally contributes its `smoothing`. `alpha = 0f` (or a stroke with `width = 0.dp`) disables the rim. Inside a `DrawScope` that already holds the right bounds, call `drawEdgeStroke(shape, stroke, alpha)` directly.
+The stroke follows a `GlassShape`'s extension. Set `alpha = 0f` or `width = 0.dp` to suppress it. In a `DrawScope` with the right bounds, use `drawEdgeStroke(shape, stroke, alpha)`.
 
 ### Presets
 
@@ -224,10 +226,10 @@ Modifier.edgeStroke(
 | Constant Name    | Type       | Description                                            | Default Value                           |
 | ---------------- | ---------- | ------------------------------------------------------ | --------------------------------------- |
 | CornerRadius     | Dp         | Default corner radius                                  | 24.dp                                   |
-| Smoothing        | Float      | Default corner smoothing                               | 1f                                      |
+| Extension        | Float      | Default squircle extension                             | 1.1f                                    |
 | SourceDensity    | Float      | Source density for pixel-based style and shadow tokens | 3f                                      |
 | NoiseCoefficient | Float      | Blur dithering coefficient                             | 0.0045f                                 |
-| Overspill        | Float      | Material overspill before masking                      | 3f                                      |
+| Overspill        | Float      | Material overspill beyond the full-resolution clip     | 3f                                      |
 | Style            | GlassStyle | Default optical preset                                 | GlassStyles.CommonMediumRegularLowLight |
 
 Pixel-based style and shadow values scale by `density / SourceDensity`.

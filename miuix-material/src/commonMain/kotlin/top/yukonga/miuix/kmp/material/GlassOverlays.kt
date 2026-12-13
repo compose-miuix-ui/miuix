@@ -44,20 +44,18 @@ class ShaderBrushCache {
     private var r1 = Float.NaN
     private var r2 = Float.NaN
     private var r3 = Float.NaN
-    private var smoothing = Float.NaN
+    private var extension = Float.NaN
     private var alpha = Float.NaN
     private var surface = Color.Unspecified
     private var stroke: EdgeStroke? = null
     private var style: GlassStyle? = null
     private var shadow: GlassShadow? = null
     private var fused = false
-    private var glassShape = false
     private var brush: ShaderBrush? = null
 
     internal inline fun obtain(
         scope: DrawScope,
         shape: CornerBasedShape,
-        smoothing: Float,
         alpha: Float,
         surface: Color = Color.Unspecified,
         stroke: EdgeStroke? = null,
@@ -71,23 +69,21 @@ class ShaderBrushCache {
         val topEnd = shape.topEnd.toPx(size, scope)
         val bottomEnd = shape.bottomEnd.toPx(size, scope)
         val bottomStart = shape.bottomStart.toPx(size, scope)
-        val clampedSmoothing = smoothing.fastCoerceIn(0f, 1f)
         if (!isRuntimeShaderBrushImmutable()) {
             return build(topStart, topEnd, bottomEnd, bottomStart)
         }
-        val useGlassRadii = shape is GlassShape
+        val extension = (shape as? GlassShape)?.extension ?: 0f
         val cached = brush
         if (cached != null &&
             width == size.width &&
             height == size.height &&
             density == scope.density &&
             layoutDirection == scope.layoutDirection &&
-            glassShape == useGlassRadii &&
             r0 == topStart &&
             r1 == topEnd &&
             r2 == bottomEnd &&
             r3 == bottomStart &&
-            this.smoothing == clampedSmoothing &&
+            this.extension == extension &&
             this.alpha == alpha &&
             this.surface == surface &&
             this.stroke == stroke &&
@@ -102,12 +98,11 @@ class ShaderBrushCache {
             height = size.height
             density = scope.density
             layoutDirection = scope.layoutDirection
-            glassShape = useGlassRadii
             r0 = topStart
             r1 = topEnd
             r2 = bottomEnd
             r3 = bottomStart
-            this.smoothing = clampedSmoothing
+            this.extension = extension
             this.alpha = alpha
             this.surface = surface
             this.stroke = stroke
@@ -143,7 +138,7 @@ fun DrawScope.drawGlassRim(
     if (!isRuntimeShaderSupported()) return
 
     val brush = if (brushCache != null) {
-        brushCache.obtain(this, shape, shape.smoothing, alpha, surface = surface, style = style) { ts, te, be, bs ->
+        brushCache.obtain(this, shape, alpha, surface = surface, style = style) { ts, te, be, bs ->
             buildGlassRimBrush(shape, ts, te, be, bs, style, surface, alpha)
         }
     } else {
@@ -177,7 +172,7 @@ private fun DrawScope.buildGlassRimBrush(
         .fastCoerceAtLeast(1f)
         .fastCoerceAtMost(size.minDimension * 0.5f)
 
-    shader.setGlassSilhouetteRadiiUniforms(layoutDirection, size, topStart, topEnd, bottomEnd, bottomStart, shape.smoothing)
+    shader.setGlassSilhouetteRadiiUniforms(shape.cornerDirection(layoutDirection), size, topStart, topEnd, bottomEnd, bottomStart, shape.extension)
     shader.setRimUniforms(style, surface, alpha, edge)
     return shader.asBrush()
 }
@@ -207,7 +202,7 @@ fun DrawScope.drawGlassEdge(
     if (!isRuntimeShaderSupported()) return
 
     val brush = if (brushCache != null) {
-        brushCache.obtain(this, shape, shape.smoothing, alpha, surface = surface, stroke = stroke, style = style, fused = true) { ts, te, be, bs ->
+        brushCache.obtain(this, shape, alpha, surface = surface, stroke = stroke, style = style, fused = true) { ts, te, be, bs ->
             buildGlassEdgeBrush(shape, ts, te, be, bs, stroke, style, surface, alpha)
         }
     } else {
@@ -240,7 +235,7 @@ private fun DrawScope.buildGlassEdgeBrush(
     val source = glassEdgeShader(stroke.peak)
     val shader = sharedShaderCache.obtainRuntimeShader(source.key, source.source)
 
-    shader.setGlassSilhouetteRadiiUniforms(layoutDirection, size, topStart, topEnd, bottomEnd, bottomStart, shape.smoothing)
+    shader.setGlassSilhouetteRadiiUniforms(shape.cornerDirection(layoutDirection), size, topStart, topEnd, bottomEnd, bottomStart, shape.extension)
     shader.setEdgeStrokeUniforms(
         stroke = stroke,
         alpha = alpha,
@@ -278,7 +273,10 @@ private fun RuntimeShader.setRimUniforms(
     setFloatUniform("in_surface", surface.red, surface.green, surface.blue, 1f)
 }
 
-/** Trims the surface to [shape] at full resolution. */
+/**
+ * Masks existing pixels to [shape] with [BlendMode.DstIn].
+ * Draw into an isolated layer to keep parent pixels intact.
+ */
 fun DrawScope.drawGlassMask(shape: GlassShape) = drawGlassMask(shape, brushCache = null)
 
 /** Cached overload of [drawGlassMask] reusing immutable Skiko [ShaderBrush] instances via [brushCache]. */
@@ -286,7 +284,7 @@ fun DrawScope.drawGlassMask(shape: GlassShape, brushCache: ShaderBrushCache?) {
     if (size.width <= 0f || size.height <= 0f) return
     if (!isRuntimeShaderSupported()) return
     val brush = if (brushCache != null) {
-        brushCache.obtain(this, shape, shape.smoothing, 1f) { ts, te, be, bs ->
+        brushCache.obtain(this, shape, 1f) { ts, te, be, bs ->
             buildGlassMaskBrush(shape, ts, te, be, bs)
         }
     } else {
@@ -309,7 +307,7 @@ private fun DrawScope.buildGlassMaskBrush(
     bottomStart: Float,
 ): ShaderBrush {
     val shader = sharedShaderCache.obtainRuntimeShader(GLASS_MASK_SHADER_KEY, GLASS_MASK_SHADER)
-    shader.setGlassSilhouetteRadiiUniforms(layoutDirection, size, topStart, topEnd, bottomEnd, bottomStart, shape.smoothing)
+    shader.setGlassSilhouetteRadiiUniforms(shape.cornerDirection(layoutDirection), size, topStart, topEnd, bottomEnd, bottomStart, shape.extension)
     return shader.asBrush()
 }
 
@@ -335,7 +333,7 @@ fun DrawScope.drawGlassShadow(
     val offsetX = shadow.offsetX * sourceScale
     val offsetY = shadow.offsetY * sourceScale
     val brush = if (brushCache != null) {
-        brushCache.obtain(this, shape, shape.smoothing, alpha, shadow = shadow) { ts, te, be, bs ->
+        brushCache.obtain(this, shape, alpha, shadow = shadow) { ts, te, be, bs ->
             buildGlassShadowBrush(shape, ts, te, be, bs, shadow, alpha, reach, offsetX, offsetY)
         }
     } else {
@@ -421,7 +419,7 @@ private fun DrawScope.buildGlassShadowBrush(
     shader: RuntimeShader? = null,
 ): ShaderBrush {
     val targetShader = shader ?: sharedShaderCache.obtainRuntimeShader(GLASS_SHADOW_SHADER_KEY, GLASS_SHADOW_SHADER)
-    targetShader.setGlassSilhouetteRadiiUniforms(layoutDirection, componentSize, topStart, topEnd, bottomEnd, bottomStart, shape.smoothing)
+    targetShader.setGlassSilhouetteRadiiUniforms(shape.cornerDirection(layoutDirection), componentSize, topStart, topEnd, bottomEnd, bottomStart, shape.extension)
     targetShader.setFloatUniform("in_shadowOffset", offsetX, offsetY)
     targetShader.setFloatUniform("in_shadowShape", reach, shadow.dispersion)
     val color = shadow.color
@@ -435,7 +433,10 @@ private fun DrawScope.buildGlassShadowBrush(
     return targetShader.asBrush()
 }
 
-/** Sets the uniforms for [MaterialAgsl.SilhouetteSdf] at [scale]. */
+/**
+ * Sets the uniforms for [MaterialAgsl.SilhouetteSdf] at [scale].
+ * The blend reaches its maximum at [GlassDefaults.Extension].
+ */
 fun RuntimeShader.setSilhouetteUniforms(
     shape: GlassShape,
     layoutDirection: LayoutDirection,
@@ -443,14 +444,14 @@ fun RuntimeShader.setSilhouetteUniforms(
     density: Density,
     scale: Float = 1f,
 ) = setSilhouetteRadiiUniforms(
-    layoutDirection,
+    shape.cornerDirection(layoutDirection),
     size,
     shape.topStart.toPx(size, density),
     shape.topEnd.toPx(size, density),
     shape.bottomEnd.toPx(size, density),
     shape.bottomStart.toPx(size, density),
-    shape.smoothing,
-    scale,
+    smoothing = (shape.extension - 1f) / (GlassDefaults.Extension - 1f),
+    scale = scale,
 )
 
 /**
@@ -465,13 +466,13 @@ fun RuntimeShader.setGlassSilhouetteUniforms(
     density: Density,
     scale: Float = 1f,
 ) = setGlassSilhouetteRadiiUniforms(
-    layoutDirection,
+    shape.cornerDirection(layoutDirection),
     size,
     shape.topStart.toPx(size, density),
     shape.topEnd.toPx(size, density),
     shape.bottomEnd.toPx(size, density),
     shape.bottomStart.toPx(size, density),
-    shape.smoothing,
+    shape.extension,
     scale,
 )
 
@@ -505,7 +506,7 @@ internal fun RuntimeShader.setGlassSilhouetteRadiiUniforms(
     end: Float,
     bottomEnd: Float,
     bottomStart: Float,
-    smoothing: Float,
+    extension: Float,
     scale: Float = 1f,
 ) = withNormalizedGlassRadii(size, start, end, bottomEnd, bottomStart) { ts, te, be, bs ->
     val isLtr = layoutDirection == LayoutDirection.Ltr
@@ -516,7 +517,6 @@ internal fun RuntimeShader.setGlassSilhouetteRadiiUniforms(
     setFloatUniform("in_size", size.width / scale, size.height / scale)
     // Stroke culling and bevel normals read these radii even for smooth corners.
     setFloatUniform("in_radii", topLeft / scale, topRight / scale, bottomRight / scale, bottomLeft / scale)
-    val extension = glassCornerExtension(smoothing)
     if (extension <= 1f || !hasExtendedGlassCorners(size, ts, te, be, bs)) {
         setFloatUniform("in_smoothing", 0f)
     } else {

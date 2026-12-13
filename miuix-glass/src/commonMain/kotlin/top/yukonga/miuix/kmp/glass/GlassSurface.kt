@@ -4,15 +4,21 @@
 package top.yukonga.miuix.kmp.glass
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.AbsoluteRoundedCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
 
 /**
  * A sheet of glass, in the form the library's own components ask for their surface in.
@@ -38,21 +44,36 @@ fun glassSurface(
     visuals: GlassPopupVisuals,
     cornerRadius: Dp = GlassPopupDefaults.CornerRadius,
 ): @Composable (Shape) -> Modifier = { providedShape ->
-    Modifier.glassPanel(
-        backdrop = backdrop,
-        shape = resolveGlassSurfaceShape(providedShape, cornerRadius),
-        style = visuals.style,
-        alpha = visuals.alpha,
-        material = visuals.material,
-        stroke = visuals.stroke,
-        shadow = visuals.shadow,
-        shading = false,
-        fallback = if (backdrop == null || !isRuntimeShaderSupported()) Modifier.clip(providedShape).background(visuals.containerColor) else null,
+    val direction = LocalLayoutDirection.current
+    val shape = rememberSquircleShape(
+        remember(providedShape, cornerRadius, direction) {
+            resolveGlassSurfaceShape(providedShape, cornerRadius, direction)
+        },
     )
+    val useFallback = backdrop == null || !isRuntimeShaderSupported()
+    if (useFallback && providedShape !is GlassShape && providedShape !is RoundedCornerShape && providedShape !is AbsoluteRoundedCornerShape) {
+        Modifier.graphicsLayer { alpha = visuals.alpha }.clip(providedShape).background(visuals.containerColor)
+    } else {
+        Modifier.glassPanel(
+            backdrop = backdrop,
+            shape = shape,
+            style = visuals.style,
+            alpha = visuals.alpha,
+            material = visuals.material,
+            stroke = visuals.stroke,
+            shadow = visuals.shadow,
+            shading = false,
+            fallback = if (useFallback) Modifier.background(visuals.containerColor) else null,
+        )
+    }
 }
 
-/** Keeps the host's rounded silhouette in the shader, stroke and shadow passes. */
-internal fun resolveGlassSurfaceShape(providedShape: Shape, fallbackCornerRadius: Dp): GlassShape = when (providedShape) {
+/** Reuses a glass shape or copies the host's corner sizes into a glass shape. */
+internal fun resolveGlassSurfaceShape(
+    providedShape: Shape,
+    fallbackCornerRadius: Dp,
+    layoutDirection: LayoutDirection = LayoutDirection.Ltr,
+): GlassShape = when (providedShape) {
     is GlassShape -> providedShape
 
     is RoundedCornerShape -> GlassShape(
@@ -61,6 +82,12 @@ internal fun resolveGlassSurfaceShape(providedShape: Shape, fallbackCornerRadius
         bottomEnd = providedShape.bottomEnd,
         bottomStart = providedShape.bottomStart,
     )
+
+    is AbsoluteRoundedCornerShape -> if (layoutDirection == LayoutDirection.Ltr) {
+        GlassShape(providedShape.topStart, providedShape.topEnd, providedShape.bottomEnd, providedShape.bottomStart)
+    } else {
+        GlassShape(providedShape.topEnd, providedShape.topStart, providedShape.bottomStart, providedShape.bottomEnd)
+    }
 
     else -> GlassShape(fallbackCornerRadius)
 }

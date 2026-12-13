@@ -4,14 +4,16 @@
 package top.yukonga.miuix.kmp.squircle
 
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.material.internal.DEFAULT_SQUIRCLE_EXTENSION
 import top.yukonga.miuix.kmp.material.internal.InternalGraphicsResourceApi
+import top.yukonga.miuix.kmp.material.internal.MAX_SQUIRCLE_EXTENSION
+import top.yukonga.miuix.kmp.material.internal.MIN_SQUIRCLE_EXTENSION
 import top.yukonga.miuix.kmp.material.internal.SquircleGeometry
+import top.yukonga.miuix.kmp.material.internal.sanitizeSquircleExtension
 
 /** Shared default constants for every squircle API in this module. */
 @OptIn(InternalGraphicsResourceApi::class)
@@ -21,10 +23,10 @@ object SquircleDefaults {
     val Extension = DEFAULT_SQUIRCLE_EXTENSION
 
     /** Inclusive lower bound for [Extension]. */
-    val ExtensionMin = 1f
+    val ExtensionMin = MIN_SQUIRCLE_EXTENSION
 
     /** Inclusive upper bound for [Extension]. */
-    val ExtensionMax = 2f
+    val ExtensionMax = MAX_SQUIRCLE_EXTENSION
 }
 
 // Finite cap for Dp.Infinity so RoundedCornerShape fallback never computes Inf / Inf = NaN.
@@ -91,10 +93,7 @@ internal fun sanitizePositiveDp(value: Dp): Dp {
     return if (raw <= MAX_SAFE_CORNER_DP) value else MAX_SAFE_CORNER_DP.dp
 }
 
-internal fun sanitizeExtension(extension: Float): Float = if (extension.isNaN()) {
-    SquircleDefaults.Extension
-} else {
-    extension.coerceIn(SquircleDefaults.ExtensionMin, SquircleDefaults.ExtensionMax)
-}
+@OptIn(InternalGraphicsResourceApi::class)
+internal fun sanitizeExtension(extension: Float): Float = sanitizeSquircleExtension(extension)
 
 private fun sanitizeCornerPx(px: Float, limit: Float): Float = if (px > 0f) px.coerceAtMost(limit) else 0f

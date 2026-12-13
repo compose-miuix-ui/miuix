@@ -16,6 +16,7 @@ import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.GlassStyle
 import top.yukonga.miuix.kmp.material.edgeStroke
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+
 /**
  * Applies a glass surface and shadow over [backdrop].
  *
@@ -29,7 +30,7 @@ import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
  * @param stroke Optional bloom stroke along the silhouette.
  * @param shadow Shadow configuration. `null` disables the shadow.
  * @param shading Whether to refract and shade the backdrop. Use `false` for bars and menus.
- * @param fallback Surface used without a backdrop; `null` clips to [shape].
+ * @param fallback Additional surface modifier used when backdrop effects are unavailable.
  */
 fun Modifier.glassPanel(
     backdrop: Backdrop?,
@@ -41,27 +42,25 @@ fun Modifier.glassPanel(
     shadow: GlassShadow? = GlassShadows.Regular,
     shading: Boolean = true,
     fallback: Modifier? = null,
-): Modifier = if (backdrop == null || !isRuntimeShaderSupported()) {
-    var result: Modifier = this
-        .graphicsLayer { this.alpha = alpha }
-        .glassShadow(shape, shadow)
-        .then(fallback ?: Modifier.clip(shape))
-    if (stroke != null) {
-        result = result.edgeStroke(shape, stroke, 1f)
+): Modifier = withGlassCorners(shape) { resolvedShape ->
+    if (backdrop == null || !isRuntimeShaderSupported()) {
+        val panel = graphicsLayer { this.alpha = alpha }
+            .glassShadowImpl(resolvedShape, shadow, 1f)
+            .clip(resolvedShape)
+            .then(fallback ?: Modifier)
+        if (stroke == null) panel else panel.edgeStroke(resolvedShape, stroke, 1f)
+    } else {
+        glassShadowImpl(resolvedShape, shadow, alpha)
+            .glassImpl(
+                backdrop = backdrop,
+                shape = resolvedShape,
+                style = style,
+                alpha = alpha,
+                material = material,
+                stroke = stroke,
+                shading = shading,
+            )
     }
-    result
-} else {
-    this
-        .glassShadow(shape, shadow, alpha)
-        .glass(
-            backdrop = backdrop,
-            shape = shape,
-            style = style,
-            alpha = alpha,
-            material = material,
-            stroke = stroke,
-            shading = shading,
-        )
 }
 
 /**
@@ -78,22 +77,24 @@ fun Modifier.glassPanel(
     shadow: GlassShadow? = GlassShadows.Regular,
     shading: Boolean = true,
     fallback: Modifier? = null,
-): Modifier = if (backdrop == null || !isRuntimeShaderSupported()) {
-    this
-        .graphicsLayer { this.alpha = alpha }
-        .glassShadow(shape, shadow)
-        .then(fallback ?: Modifier.clip(shape))
-        .edgeStroke(shape, stroke)
-} else {
-    this
-        .glassShadow(shape, shadow, alpha)
-        .glass(
-            backdrop = backdrop,
-            shape = shape,
-            style = style,
-            alpha = alpha,
-            material = material,
-            stroke = stroke,
-            shading = shading,
-        )
+): Modifier = withGlassCorners(shape) { resolvedShape ->
+    if (backdrop == null || !isRuntimeShaderSupported()) {
+        graphicsLayer { this.alpha = alpha }
+            .glassShadowImpl(resolvedShape, shadow, 1f)
+            .clip(resolvedShape)
+            .then(fallback ?: Modifier)
+            .edgeStroke(resolvedShape, stroke)
+    } else {
+        glassShadowImpl(resolvedShape, shadow, alpha)
+            .glassImpl(
+                backdrop = backdrop,
+                shape = resolvedShape,
+                style = style,
+                alpha = alpha,
+                material = material,
+                stroke = null,
+                strokeProvider = stroke,
+                shading = shading,
+            )
+    }
 }

@@ -5,18 +5,26 @@ package top.yukonga.miuix.kmp.glass
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
@@ -26,13 +34,57 @@ import top.yukonga.miuix.kmp.blur.drawBackdrop
 import top.yukonga.miuix.kmp.blur.progressiveTextureBlur
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
+import top.yukonga.miuix.kmp.material.GlassCapsule
 import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
 import top.yukonga.miuix.kmp.material.GlassShape
+import top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class BackdropCompositingTest {
+    @Test
+    fun rememberedGlassModifiersFollowSquircleSettingAndPreserveCircles() = runComposeUiTest {
+        val smooth = mutableStateOf(true)
+        setContent {
+            val backdrop = rememberLayerBackdrop()
+            val glass = remember(backdrop) { Modifier.glass(backdrop, GlassCapsule, shading = false) }
+            val panel = remember {
+                Modifier.glassPanel(backdrop = null, shape = GlassCapsule, shadow = null, fallback = Modifier.background(Color.Red))
+            }
+            CompositionLocalProvider(LocalSquircleEnabled provides smooth.value) {
+                Column(Modifier.background(Color.Green)) {
+                    Box(Modifier.testTag("glass").size(144.dp, 48.dp).then(glass).background(Color.Red))
+                    Box(Modifier.testTag("panel").size(144.dp, 48.dp).then(panel))
+                    Box(Modifier.testTag("circle").size(48.dp).then(panel))
+                }
+            }
+        }
+        fun pixels(tag: String) = onNodeWithTag(tag).captureToImage().toPixelMap()
+        fun differences(first: PixelMap, second: PixelMap): Int {
+            var changed = 0
+            for (y in 0 until first.height) {
+                for (x in 0 until first.width) {
+                    if (first[x, y] != second[x, y]) changed++
+                }
+            }
+            return changed
+        }
+
+        val smoothGlass = pixels("glass")
+        val smoothPanel = pixels("panel")
+        val circle = pixels("circle")
+        runOnIdle { smooth.value = false }
+        assertTrue(differences(smoothGlass, pixels("glass")) > 0)
+        assertTrue(differences(smoothPanel, pixels("panel")) > 0)
+        assertEquals(0, differences(circle, pixels("circle")))
+        runOnIdle { smooth.value = true }
+        assertEquals(0, differences(smoothGlass, pixels("glass")))
+        assertEquals(0, differences(smoothPanel, pixels("panel")))
+    }
+
     @Test
     fun textureBlurIsolatesChildClear() = assertTextureBlurIsolatesChildClear(progressive = false)
 
@@ -40,17 +92,27 @@ class BackdropCompositingTest {
     fun progressiveTextureBlurIsolatesChildClear() = assertTextureBlurIsolatesChildClear(progressive = true)
 
     @Test
-    fun smoothGlassIsolatesChildClear() = runComposeUiTest {
+    fun circularGlassCapsuleIsolatesChildClearWithExplicitLayer() = assertGlassChildClear(extension = 1f)
+
+    @Test
+    fun smoothGlassCapsuleIsolatesChildClearWithExplicitLayer() = assertGlassChildClear(extension = 1.1f)
+
+    private fun assertGlassChildClear(extension: Float) = runComposeUiTest {
+        val isolate = mutableStateOf(false)
+        val shape = GlassCapsule(extension)
         setContent {
             val backdrop = rememberLayerBackdrop()
-            Box(Modifier.size(80.dp).background(Color.Green)) {
+            Box(Modifier.size(120.dp, 80.dp).background(Color.Green)) {
                 Box(
                     Modifier
-                        .size(80.dp)
-                        .glass(backdrop, GlassShape(16.dp), noiseCoefficient = 0f, shading = false),
+                        .size(120.dp, 80.dp)
+                        .graphicsLayer {
+                            compositingStrategy = if (isolate.value) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+                        }
+                        .glass(backdrop, shape, noiseCoefficient = 0f, shading = false),
                 ) {
                     Box(
-                        Modifier.size(80.dp).drawWithContent {
+                        Modifier.size(120.dp, 80.dp).drawWithContent {
                             drawRect(Color.Red)
                             clearStrip()
                         },
@@ -59,9 +121,11 @@ class BackdropCompositingTest {
             }
         }
 
+        assertNotEquals(Color.Green, onRoot().captureToImage().toPixelMap()[5, 40])
+        runOnIdle { isolate.value = true }
         val pixels = onRoot().captureToImage().toPixelMap()
-        assertEquals(Color.Green, pixels[5, 20])
-        assertEquals(Color.Red, pixels[25, 20])
+        assertEquals(Color.Green, pixels[5, 40])
+        assertEquals(Color.Red, pixels[25, 40])
     }
 
     @Test

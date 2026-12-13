@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -34,7 +35,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * A [Surface] component with Miuix style.
  *
  * @param modifier The modifier to be applied to the [Surface].
- * @param shape The shape of the [Surface].
+ * @param shape The shape of the [Surface]. Rounded corners follow the current squircle setting.
  * @param color The color of the [Surface].
  * @param contentColor The content color of the [Surface].
  * @param border The border of the [Surface].
@@ -58,7 +59,7 @@ fun Surface(
             modifier = modifier
                 .semantics(mergeDescendants = false) { isTraversalGroup = true }
                 .surface(
-                    shape = shape,
+                    shape = rememberSquircleShape(shape),
                     backgroundColor = color,
                     border = border,
                     shadowElevation = shadowElevationPx,
@@ -76,7 +77,7 @@ fun Surface(
  * @param onClick The callback when the [Surface] is clicked.
  * @param modifier The modifier to be applied to the [Surface].
  * @param enabled Whether the [Surface] is enabled.
- * @param shape The shape of the [Surface].
+ * @param shape The shape of the [Surface]. Rounded corners follow the current squircle setting.
  * @param color The color of the [Surface].
  * @param contentColor The content color of the [Surface].
  * @param border The border of the [Surface].
@@ -106,7 +107,7 @@ fun Surface(
         Box(
             modifier = modifier
                 .surface(
-                    shape = shape,
+                    shape = rememberSquircleShape(shape),
                     backgroundColor = color,
                     border = border,
                     shadowElevation = shadowElevationPx,

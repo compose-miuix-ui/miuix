@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
 import top.yukonga.miuix.kmp.utils.RemovePlatformDialogDefaultEffects
 import top.yukonga.miuix.kmp.utils.WindowNavigationEventScope
 import top.yukonga.miuix.kmp.utils.platformDialogProperties
@@ -126,7 +127,7 @@ internal fun WindowComponentHost(
                     // Catch taps in the frame padding; content handles and consumes its own taps.
                     .pointerInput(Unit) { detectTapGestures { currentOnDismiss.value() } }
                     .padding(frame.insets.asPaddingValues())
-                    .clip(shape)
+                    .clip(rememberSquircleShape(shape))
             }
             Box(modifier = modifier, propagateMinConstraints = true) { content() }
         }

@@ -108,7 +108,7 @@ val path = Path().apply {
 
 ## Global Toggle
 
-`LocalSquircleEnabled` defaults to `true`. Set it to `false` to use standard rounded corners for all squircle modifiers in the subtree:
+`LocalSquircleEnabled` defaults to `true`. Set it to `false` to use circular arcs for rounded corners in Miuix components, glass surfaces, and squircle modifiers in the subtree. Circles retain their shape.
 
 ```kotlin
 CompositionLocalProvider(LocalSquircleEnabled provides userPrefersSquircle) {
@@ -117,6 +117,10 @@ CompositionLocalProvider(LocalSquircleEnabled provides userPrefersSquircle) {
 ```
 
 Custom paths are independent of this setting. To match the modifiers, read `isSquircleEnabled()` in composition and pass its result as `squircleEnabled` to `addSquircleRect`. This also follows the fallback on older Android versions.
+
+For your own Compose `clip`, `background`, or shadow, use `rememberSquircleShape(shape)` to resolve a `RoundedCornerShape`, `AbsoluteRoundedCornerShape`, or `GlassShape` using the same setting. Glass components resolve their shapes automatically.
+
+For capsules, use `rememberSquircleShape(GlassCapsule)` with those Compose modifiers, or pass `GlassCapsule` directly to a glass modifier. The radius is half the shorter side, so the same shape works for wide and tall capsules and stays circular when its bounds are square.
 
 ## API Reference
 

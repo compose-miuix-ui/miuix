@@ -81,6 +81,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.internal.LocalGlassHeaderContext
 import top.yukonga.miuix.kmp.material.EdgeStroke
+import top.yukonga.miuix.kmp.material.GlassCapsule
 import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
 import top.yukonga.miuix.kmp.material.GlassMaterial
@@ -94,6 +95,7 @@ import top.yukonga.miuix.kmp.material.drawGlassEdge
 import top.yukonga.miuix.kmp.material.drawGlassRim
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.material.withUnderlayBlur
+import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.MiuixIndication
 import kotlin.math.abs
@@ -145,11 +147,9 @@ object GlassTabRowDefaults {
     /** How much white an unselected tab carries over a dark page, before the material comes up. */
     private val RestingAlpha: Float = 0.067f
 
-    /** Each tab is a pill: a 999dp radius, which is a true semicircular cap. */
+    /** Rounded shape with a radius of half the supplied height. */
     @Composable
-    fun shape(height: Dp = Height): GlassShape = remember(height) {
-        GlassShape(height / 2, smoothing = 0f)
-    }
+    fun shape(height: Dp = Height): GlassShape = rememberSquircleShape(remember(height) { GlassShape(height / 2) })
 
     /** `filter-sort-view2-*-glass`: 20dp mask blur with pured-thin-glass colour layers. */
     @Composable
@@ -320,7 +320,7 @@ fun GlassTabRow(
 ) {
     if (tabs.isEmpty()) return
     val index = selectedIndex.coerceIn(0, tabs.lastIndex)
-    val shape = GlassTabRowDefaults.shape(height)
+    val shape = rememberSquircleShape(GlassCapsule)
     val headerContext = LocalGlassHeaderContext.current
     val resolvedBackdrop = (headerContext?.backdrop ?: backdrop)?.takeIf { isRuntimeShaderSupported() }
     val underlayMaterial = headerContext?.underlayMaterial
@@ -525,7 +525,7 @@ fun GlassScrollableTabRow(
 ) {
     if (tabs.isEmpty()) return
     val index = selectedIndex.coerceIn(0, tabs.lastIndex)
-    val shape = GlassTabRowDefaults.shape(height)
+    val shape = rememberSquircleShape(GlassCapsule)
     val headerContext = LocalGlassHeaderContext.current
     val resolvedBackdrop = (headerContext?.backdrop ?: backdrop)?.takeIf { isRuntimeShaderSupported() }
     val underlayMaterial = headerContext?.underlayMaterial
@@ -724,11 +724,9 @@ object GlassSegmentedTabRowDefaults {
     /** Horizontal padding inside a tab. */
     val TabPaddingHorizontal: Dp = 16.dp
 
-    /** The track is a pill, and so is the indicator inside it. */
+    /** Rounded shape with a radius of half the supplied height. */
     @Composable
-    fun shape(height: Dp = Height): GlassShape = remember(height) {
-        GlassShape(height / 2, smoothing = 0f)
-    }
+    fun shape(height: Dp = Height): GlassShape = rememberSquircleShape(remember(height) { GlassShape(height / 2) })
 
     /** `filter-sort-view-glass`: 20dp mask blur with pured-thin-glass colour layers. */
     @Composable
@@ -853,9 +851,8 @@ fun GlassSegmentedTabRow(
     val showGlass by remember(resolvedBackdrop) {
         computedStateOf { resolvedBackdrop != null && rampState.value > 0.001f }
     }
-    val trackShape = GlassSegmentedTabRowDefaults.shape(height)
+    val shape = rememberSquircleShape(GlassCapsule)
     val innerHeight = height - GlassSegmentedTabRowDefaults.TrackPadding * 2
-    val indicatorShape = GlassSegmentedTabRowDefaults.shape(innerHeight)
 
     val trackWidthState = remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
@@ -922,15 +919,15 @@ fun GlassSegmentedTabRow(
     Box(
         modifier = modifier
             .height(height)
-            .glassShadow(trackShape, shadow) { alpha * if (resolvedBackdrop != null) rampState.value else 1f }
-            .clip(trackShape)
+            .glassShadow(shape, shadow) { alpha * if (resolvedBackdrop != null) rampState.value else 1f }
+            .clip(shape)
             .drawBehind { drawRect(trackColor) },
     ) {
         if (resolvedBackdrop != null) {
             val materialSurface = if (underlayMaterial != null) {
                 Modifier.glassOnActionBar(
                     backdrop = resolvedBackdrop,
-                    shape = trackShape,
+                    shape = shape,
                     style = style,
                     alpha = alpha,
                     material = resolvedMaterial,
@@ -941,7 +938,7 @@ fun GlassSegmentedTabRow(
             } else {
                 Modifier.glass(
                     backdrop = resolvedBackdrop,
-                    shape = trackShape,
+                    shape = shape,
                     style = style,
                     alpha = alpha,
                     material = resolvedMaterial,
@@ -1057,7 +1054,7 @@ fun GlassSegmentedTabRow(
                         scaleX = if (size.width > 0f) ((size.width - insetPx) / size.width).fastCoerceIn(0f, 1f) else 1f
                         scaleY = scale
                     }
-                    .clip(indicatorShape)
+                    .clip(shape)
                     .drawBehind { drawRect(animatedIndicatorColor.value) },
             )
             Row(
@@ -1074,7 +1071,7 @@ fun GlassSegmentedTabRow(
                             pressedIndexProvider = pressedIndexProvider,
                             selectedContentColor = selectedContentColor,
                             contentColor = contentColor,
-                            indicatorShape = indicatorShape,
+                            indicatorShape = shape,
                             onSelect = onSelectState,
                         )
                     }

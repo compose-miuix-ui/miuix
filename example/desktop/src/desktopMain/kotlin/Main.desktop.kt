@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -63,63 +64,65 @@ fun main() = application {
         isDark = systemIsDark,
     ) {
         val isDark = MiuixTheme.colorScheme.surface.luminance() < 0.5f
-        MiuixWindow(
-            state = state,
-            onCloseRequest = ::exitApplication,
-            alwaysOnTop = isHotReloadMode,
-            title = "Miuix",
-            icon = painterResource(Res.drawable.icon),
-            properties = MiuixWindowProperties.default(
-                minSize = DpSize(380.dp, 600.dp),
-                captionButtonIsDarkTheme = isDark,
-                backgroundIsDarkTheme = isDark,
-                backgroundType = when {
-                    MiuixWindowBackgroundType.Vibrancy.isSupported() -> MiuixWindowBackgroundType.Vibrancy
-                    MiuixWindowBackgroundType.Mica.isSupported() -> MiuixWindowBackgroundType.Mica
-                    else -> MiuixWindowBackgroundType.None
-                },
-            ),
-        ) {
-            val isFullscreen = LocalWindowState.current.placement == WindowPlacement.Fullscreen
-            val captionBarHeight = LocalMiuixWindowInfo.current.captionBarHeight
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(MiuixTheme.colorScheme.surface),
+        CompositionLocalProvider(top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled provides appState.enableSquircle) {
+            MiuixWindow(
+                state = state,
+                onCloseRequest = ::exitApplication,
+                alwaysOnTop = isHotReloadMode,
+                title = "Miuix",
+                icon = painterResource(Res.drawable.icon),
+                properties = MiuixWindowProperties.default(
+                    minSize = DpSize(380.dp, 600.dp),
+                    captionButtonIsDarkTheme = isDark,
+                    backgroundIsDarkTheme = isDark,
+                    backgroundType = when {
+                        MiuixWindowBackgroundType.Vibrancy.isSupported() -> MiuixWindowBackgroundType.Vibrancy
+                        MiuixWindowBackgroundType.Mica.isSupported() -> MiuixWindowBackgroundType.Mica
+                        else -> MiuixWindowBackgroundType.None
+                    },
+                ),
             ) {
-                if (!isFullscreen && captionBarHeight > 0.dp) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(captionBarHeight)
-                            .background(MiuixTheme.colorScheme.surface),
-                    ) {
-                        WindowDraggableArea()
-                        MiuixCaptionBar {
-                            Row(
-                                modifier = Modifier.fillMaxSize(),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Spacer(Modifier.width(8.dp))
-                                Image(
-                                    painter = painterResource(Res.drawable.icon),
-                                    contentDescription = "Miuix",
-                                    modifier = Modifier.size(18.dp),
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    text = "Miuix",
-                                    style = MiuixTheme.textStyles.body2,
-                                )
+                val isFullscreen = LocalWindowState.current.placement == WindowPlacement.Fullscreen
+                val captionBarHeight = LocalMiuixWindowInfo.current.captionBarHeight
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MiuixTheme.colorScheme.surface),
+                ) {
+                    if (!isFullscreen && captionBarHeight > 0.dp) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(captionBarHeight)
+                                .background(MiuixTheme.colorScheme.surface),
+                        ) {
+                            WindowDraggableArea()
+                            MiuixCaptionBar {
+                                Row(
+                                    modifier = Modifier.fillMaxSize(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Spacer(Modifier.width(8.dp))
+                                    Image(
+                                        painter = painterResource(Res.drawable.icon),
+                                        contentDescription = "Miuix",
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = "Miuix",
+                                        style = MiuixTheme.textStyles.body2,
+                                    )
+                                }
                             }
                         }
                     }
-                }
-                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                    App(
-                        appState = appState,
-                        onUpdateAppState = updateAppState,
-                    )
+                    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                        App(
+                            appState = appState,
+                            onUpdateAppState = updateAppState,
+                        )
+                    }
                 }
             }
         }

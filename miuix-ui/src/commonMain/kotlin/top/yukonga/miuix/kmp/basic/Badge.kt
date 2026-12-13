@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
@@ -30,12 +29,11 @@ import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastFirst
-import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
-import top.yukonga.miuix.kmp.squircle.squircleBackground
+import top.yukonga.miuix.kmp.material.GlassCapsule
+import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.LocalTextStyles
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -149,20 +147,13 @@ fun Badge(
     content: @Composable (RowScope.() -> Unit)? = null,
 ) {
     val size = if (content != null) BadgeDefaults.LargeSize else BadgeDefaults.Size
-    val smoothBadge = content != null && isSquircleEnabled()
 
     // Draw badge container.
     Row(
         modifier =
         modifier
             .defaultMinSize(minWidth = size, minHeight = size)
-            .then(
-                if (smoothBadge) {
-                    Modifier.squircleBackground(containerColor, cornerRadius = Dp.Infinity)
-                } else {
-                    Modifier.background(containerColor, CircleShape)
-                },
-            )
+            .background(containerColor, rememberSquircleShape(GlassCapsule))
             .then(
                 if (content != null) {
                     Modifier.padding(horizontal = BadgeWithContentHorizontalPadding)

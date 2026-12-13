@@ -1,11 +1,9 @@
 # Glass Surfaces
 
-`miuix-glass` provides the glass surfaces and components for Compose Multiplatform: `glassPanel`, `glass`, `glassShadow` and `glassSurface` on top of the [material definitions](/guide/material), with background blur, color blending and lighting effects.
+`miuix-glass` provides surfaces and components with backdrop blur, color blending, and lighting. See [Material](/guide/material) for styles and shapes.
 
 ::: tip
-`miuix-glass` targets `minSdk` 24 on Android. The glass effects need `RuntimeShader` (Android 13+); below that the surfaces fall back to their opaque container color — see [Runtime capability checks](/guide/material#runtime-capability-checks).
-
-Note that `miuix-glass` depends on `miuix-blur`, which itself declares `minSdk` 33: an app below API 33 must add `tools:overrideLibrary="top.yukonga.miuix.kmp.blur"` to its manifest and expect the blur layer to be skipped.
+`miuix-glass` declares `minSdk` 24 and depends on `miuix-blur` (33). If your app supports API 24–32, add `<uses-sdk tools:overrideLibrary="top.yukonga.miuix.kmp.blur" />` to its manifest. On those devices glass skips backdrop effects. Built-in components can supply a flat fill, and `glassPanel` uses its `fallback` modifier or clips to the shape by default.
 :::
 
 ## Setup
@@ -31,8 +29,6 @@ dependencies {
 ```
 
 `miuix-glass` includes `miuix-material`, `miuix-blur` and `miuix-ui` transitively.
-
-The optional `miuix-icons-symbol` module provides the variable Symbol icon set, reached through `MiuixIcons.Symbol`; see [Icon System](/guide/icons).
 
 ## Basic Usage
 
@@ -106,11 +102,11 @@ For dialogs and bottom sheets, also exclude their scrims; the surface helpers ap
 | stroke | EdgeStroke? | Rim stroke (`width`/`bevel` in `Dp`) | null | No |
 | shadow | GlassShadow? | Drop shadow | GlassShadows.Regular | No |
 | shading | Boolean | Whether to apply refraction and shading | true | No |
-| fallback | Modifier? | Surface used when backdrop is null; `null` clips to the shape | null | No |
+| fallback | Modifier? | Additional surface modifier used inside the clip when backdrop effects are unavailable | null | No |
 
-Use `shading = false` for flat glass bars and menus; independent `stroke` remains available. The default `fallback` clips without adding a fill.
+Use `shading = false` for flat glass with an optional stroke. With active backdrop effects, `alpha` controls the material, stroke, and shadow opacity. In the fallback path it fades the whole layer, including the content.
 
-With a backdrop, `alpha` affects material opacity, not blur or foreground content. Without a backdrop, it affects the entire fallback layer.
+Glass surfaces resolve the current [squircle setting](/guide/squircle) for the clip, stroke, and shadow.
 
 ### glass
 
@@ -131,6 +127,8 @@ With a backdrop, `alpha` affects material opacity, not blur or foreground conten
 | shading | Boolean | Whether to apply refraction and shading | true | No |
 
 When `enabled = false`, only the composable's content is drawn. Use this flag, rather than `alpha = 0f`, to bypass backdrop blur and the other glass effects.
+
+With `BlendMode.SrcOver` content, glass draws directly for any corner shape. To confine a child blend such as `BlendMode.Clear` to the surface, add `graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }` before `.glass(...)` or `.glassPanel(...)`. Other `contentBlendMode` values enable isolation automatically.
 
 ### glassShadow
 
@@ -168,7 +166,7 @@ For hosts with an animated scrim or scale, use [glassDialogSurface](/components/
 
 ## GlassDefaults Object
 
-`GlassDefaults` is part of `miuix-material`; its constants (`CornerRadius`, `Smoothing`, `SourceDensity`, `NoiseCoefficient`, `Overspill`, `Style`) and the `style(isDark)` helper are listed under [GlassDefaults](/guide/material#glassdefaults-object).
+`GlassDefaults` in `miuix-material` provides `CornerRadius`, `Extension`, `SourceDensity`, `NoiseCoefficient`, `Overspill`, `Style`, and the `style(isDark)` helper. See [GlassDefaults](/guide/material#glassdefaults-object) for details.
 
 ## Advanced Usage
 

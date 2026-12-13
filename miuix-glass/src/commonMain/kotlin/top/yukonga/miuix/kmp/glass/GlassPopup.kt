@@ -52,6 +52,7 @@ import top.yukonga.miuix.kmp.material.GlassShadow
 import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.GlassStyle
+import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
@@ -151,7 +152,7 @@ object GlassPopupDefaults {
 
     /** Creates the popup shape. */
     @Composable
-    fun shape(cornerRadius: Dp = CornerRadius): GlassShape = remember(cornerRadius) { GlassShape(cornerRadius) }
+    fun shape(cornerRadius: Dp = CornerRadius): GlassShape = rememberSquircleShape(remember(cornerRadius) { GlassShape(cornerRadius) })
 
     /** Default popup material for the current theme. */
     @Composable

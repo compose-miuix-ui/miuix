@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -30,7 +31,6 @@ import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.node.requireGraphicsContext
 import androidx.compose.ui.platform.InspectorInfo
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.util.fastCoerceAtLeast
@@ -76,6 +76,7 @@ import top.yukonga.miuix.kmp.material.internal.graphicsResourceLifecycle
 import top.yukonga.miuix.kmp.material.internal.observeGraphicsResourceResets
 import top.yukonga.miuix.kmp.material.isRuntimeShaderBrushImmutable
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.ceil
 import androidx.compose.ui.graphics.layer.CompositingStrategy as LayerCompositingStrategy
@@ -83,9 +84,14 @@ import androidx.compose.ui.graphics.layer.CompositingStrategy as LayerCompositin
 /**
  * Applies a glass surface over [backdrop].
  *
+ * With [BlendMode.SrcOver] content, the surface draws directly into its parent.
+ * To confine a child blend such as [BlendMode.Clear] to the surface, place an offscreen
+ * graphics layer before this modifier.
+ *
  * @param backdrop Content behind the glass. This modifier must be outside the subtree recorded by
  *   the backdrop; placing it inside creates a sampling cycle.
- * @param shape Surface silhouette used for clipping, [stroke], and rendering geometry.
+ * @param shape Surface silhouette used for clipping, [stroke], and rendering geometry. Its
+ *   corners follow the current squircle setting.
  * @param style Glass appearance. Use a predefined style from [GlassStyles] or [GlassDefaults.Style].
  * @param alpha Opacity multiplier for colour layers, shading, and stroke.
  * @param tint Overrides [GlassInner.tint]. Its alpha replaces the style tint strength.
@@ -111,20 +117,22 @@ fun Modifier.glass(
     contentBlendMode: BlendMode = BlendMode.SrcOver,
     enabled: Boolean = true,
     shading: Boolean = true,
-): Modifier = glassImpl(
-    backdrop = backdrop,
-    shape = shape,
-    style = style,
-    alpha = alpha,
-    tint = tint,
-    material = material,
-    underlayMaterial = null,
-    noiseCoefficient = noiseCoefficient,
-    stroke = stroke,
-    contentBlendMode = contentBlendMode,
-    enabled = enabled,
-    shading = shading,
-)
+): Modifier = withGlassCorners(shape) { resolvedShape ->
+    glassImpl(
+        backdrop = backdrop,
+        shape = resolvedShape,
+        style = style,
+        alpha = alpha,
+        tint = tint,
+        material = material,
+        underlayMaterial = null,
+        noiseCoefficient = noiseCoefficient,
+        stroke = stroke,
+        contentBlendMode = contentBlendMode,
+        enabled = enabled,
+        shading = shading,
+    )
+}
 
 /**
  * Applies a glass surface over [backdrop], reading [stroke] during the draw phase so animated or
@@ -142,21 +150,23 @@ fun Modifier.glass(
     contentBlendMode: BlendMode = BlendMode.SrcOver,
     enabled: Boolean = true,
     shading: Boolean = true,
-): Modifier = glassImpl(
-    backdrop = backdrop,
-    shape = shape,
-    style = style,
-    alpha = alpha,
-    tint = tint,
-    material = material,
-    underlayMaterial = null,
-    noiseCoefficient = noiseCoefficient,
-    stroke = null,
-    strokeProvider = stroke,
-    contentBlendMode = contentBlendMode,
-    enabled = enabled,
-    shading = shading,
-)
+): Modifier = withGlassCorners(shape) { resolvedShape ->
+    glassImpl(
+        backdrop = backdrop,
+        shape = resolvedShape,
+        style = style,
+        alpha = alpha,
+        tint = tint,
+        material = material,
+        underlayMaterial = null,
+        noiseCoefficient = noiseCoefficient,
+        stroke = null,
+        strokeProvider = stroke,
+        contentBlendMode = contentBlendMode,
+        enabled = enabled,
+        shading = shading,
+    )
+}
 
 /** Applies a child material over an action bar's blurred and colour-treated surface. */
 internal fun Modifier.glassOnActionBar(
@@ -168,34 +178,47 @@ internal fun Modifier.glassOnActionBar(
     underlayMaterial: GlassMaterial,
     stroke: EdgeStroke?,
     enabled: Boolean = true,
-): Modifier = glassImpl(
-    backdrop = backdrop,
-    shape = shape,
-    style = style,
-    alpha = alpha,
-    tint = Color.Unspecified,
-    material = material,
-    underlayMaterial = underlayMaterial,
-    noiseCoefficient = GlassDefaults.NoiseCoefficient,
-    stroke = stroke,
-    contentBlendMode = BlendMode.SrcOver,
-    enabled = enabled,
-    shading = false,
-)
+): Modifier = withGlassCorners(shape) { resolvedShape ->
+    glassImpl(
+        backdrop = backdrop,
+        shape = resolvedShape,
+        style = style,
+        alpha = alpha,
+        tint = Color.Unspecified,
+        material = material,
+        underlayMaterial = underlayMaterial,
+        noiseCoefficient = GlassDefaults.NoiseCoefficient,
+        stroke = stroke,
+        contentBlendMode = BlendMode.SrcOver,
+        enabled = enabled,
+        shading = false,
+    )
+}
 
-private fun Modifier.glassImpl(
+// Resolve the CompositionLocal at the target layout without making modifier factories composable.
+@Suppress("ktlint:compose:modifier-composed-check")
+internal fun Modifier.withGlassCorners(
+    shape: GlassShape,
+    build: Modifier.(GlassShape) -> Modifier,
+): Modifier = if (shape.extension == 1f) {
+    then(Modifier.build(shape))
+} else {
+    composed { build(rememberSquircleShape(shape)) }
+}
+
+internal fun Modifier.glassImpl(
     backdrop: Backdrop,
     shape: GlassShape,
     style: GlassStyle,
     alpha: Float,
-    tint: Color,
+    tint: Color = Color.Unspecified,
     material: GlassMaterial?,
-    underlayMaterial: GlassMaterial?,
-    noiseCoefficient: Float,
+    underlayMaterial: GlassMaterial? = null,
+    noiseCoefficient: Float = GlassDefaults.NoiseCoefficient,
     stroke: EdgeStroke?,
     strokeProvider: (() -> EdgeStroke?)? = null,
-    contentBlendMode: BlendMode,
-    enabled: Boolean,
+    contentBlendMode: BlendMode = BlendMode.SrcOver,
+    enabled: Boolean = true,
     shading: Boolean,
 ): Modifier = drawBackdrop(
     backdrop = backdrop,
@@ -280,8 +303,7 @@ private class GlassPipeline(
         }
     }
 
-    // Keep child destination blends isolated even when clipping uses the layer outline.
-    override fun requiresOffscreenCompositing(size: Size, density: Density): Boolean = glassShape.requiresContinuousMask(size, density)
+    override val requiresOffscreenCompositing: Boolean get() = false
 
     override fun drawFront(scope: DrawScope) {
         with(scope) {
@@ -354,10 +376,20 @@ fun Modifier.glassShadow(
     alpha: Float = 1f,
 ): Modifier = if (shadow == null) {
     this
-} else if (isRuntimeShaderSupported()) {
-    this then GlassShadowElement(shape, shadow, alpha)
 } else {
-    fallbackGlassShadow(shape, shadow) { alpha }
+    withGlassCorners(shape) { resolvedShape ->
+        glassShadowImpl(resolvedShape, shadow, alpha)
+    }
+}
+
+internal fun Modifier.glassShadowImpl(
+    shape: GlassShape,
+    shadow: GlassShadow?,
+    alpha: Float,
+): Modifier = when {
+    shadow == null -> this
+    isRuntimeShaderSupported() -> this then GlassShadowElement(shape, shadow, alpha)
+    else -> fallbackGlassShadow(shape, shadow) { alpha }
 }
 
 internal fun Modifier.glassShadow(
@@ -366,10 +398,14 @@ internal fun Modifier.glassShadow(
     alpha: () -> Float,
 ): Modifier = if (shadow == null) {
     this
-} else if (isRuntimeShaderSupported()) {
-    this then DeferredGlassShadowElement(shape, shadow, alpha)
 } else {
-    fallbackGlassShadow(shape, shadow, alpha)
+    withGlassCorners(shape) { resolvedShape ->
+        if (isRuntimeShaderSupported()) {
+            this then DeferredGlassShadowElement(resolvedShape, shadow, alpha)
+        } else {
+            fallbackGlassShadow(resolvedShape, shadow, alpha)
+        }
+    }
 }
 
 private class GlassShadowElement(

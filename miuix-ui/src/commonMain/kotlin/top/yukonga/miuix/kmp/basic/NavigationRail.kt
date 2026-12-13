@@ -32,7 +32,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -70,7 +69,7 @@ import top.yukonga.miuix.kmp.anim.folmeSpring
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Sidebar
 import top.yukonga.miuix.kmp.material.GlassShape
-import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
+import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
 import top.yukonga.miuix.kmp.squircle.squircleBackground
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -444,7 +443,7 @@ private fun NavigationRailItemExpandable(
 ) {
     val indicatorColor = MiuixTheme.colorScheme.surfaceContainerHigh
     val indication = LocalIndication.current
-    val indicatorShape = if (isSquircleEnabled()) SmoothRailIndicatorShape else RoundedRailIndicatorShape
+    val indicatorShape = rememberSquircleShape(RailIndicatorShape)
     val progress = info.progress
     Box(
         modifier = modifier
@@ -630,8 +629,7 @@ private fun NavigationRailItemLabel(
 private val RailExpandSpring: SpringSpec<Float> =
     folmeSpring(damping = 1f, response = 0.35f, visibilityThreshold = 0.001f)
 
-private val SmoothRailIndicatorShape = GlassShape(NavigationRailDefaults.ExpandedItemCornerRadius)
-private val RoundedRailIndicatorShape = RoundedCornerShape(NavigationRailDefaults.ExpandedItemCornerRadius)
+private val RailIndicatorShape = GlassShape(NavigationRailDefaults.ExpandedItemCornerRadius)
 
 /** Contains default values used by [NavigationRail] and [NavigationRailItem]. */
 object NavigationRailDefaults {

@@ -14,7 +14,7 @@ import top.yukonga.miuix.kmp.material.internal.drawEdgeStrokeShape
  *
  * The silhouette is a rounded superellipse, so [shape] has to be a rounded-corner shape, such as
  * `RoundedCornerShape` or [GlassShape]. A [GlassShape] also contributes its continuous-corner
- * smoothing. [alpha] is an overall opacity multiplier such as a press progress. Skips when the
+ * extension. [alpha] is an overall opacity multiplier such as a press progress. Skips when the
  * platform has no runtime shader, or when [shape] has no rounded silhouette to follow.
  */
 fun DrawScope.drawEdgeStroke(
@@ -35,7 +35,6 @@ fun DrawScope.drawEdgeStroke(
     val cornerShape = shape as? CornerBasedShape ?: return
     drawEdgeStrokeShape(
         shape = cornerShape,
-        smoothing = (shape as? GlassShape)?.smoothing ?: 0f,
         stroke = stroke,
         alpha = alpha,
         brushCache = brushCache,

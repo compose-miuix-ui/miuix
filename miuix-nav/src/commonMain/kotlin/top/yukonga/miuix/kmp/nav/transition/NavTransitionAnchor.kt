@@ -13,11 +13,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.material.internal.InternalGraphicsResourceApi
 import top.yukonga.miuix.kmp.nav.core.LiveNavTransitionScope
 import top.yukonga.miuix.kmp.nav.core.NavKey
 import top.yukonga.miuix.kmp.nav.runtime.NavChange
 import top.yukonga.miuix.kmp.nav.transition.internal.NavCornerShape
 import top.yukonga.miuix.kmp.nav.transition.internal.NavExpandSourceBounds
+import top.yukonga.miuix.kmp.squircle.withSquircleCorners
 
 /** Physical source corners, clockwise from top-left. Use zero for square joining corners. */
 @Immutable
@@ -95,7 +97,7 @@ internal class NavTransitionAnchor(
 
     internal fun updateOrigin() {
         openingBounds = source?.currentBounds ?: openingBounds
-        openingShape = source?.sourceShape(corners) ?: openingShape
+        source?.let { openingShape = it.shape }
     }
 
     internal fun boundsInHost(scope: NavTransitionScope): Rect {
@@ -116,8 +118,13 @@ internal class NavTransitionAnchor(
         return NavExpandSourceBounds(bounds, visible)
     }
 
-    internal fun shapeFor(scope: NavTransitionScope, squircleEnabled: Boolean): Shape = (if (scope.isReturning()) source?.sourceShape(corners) else openingShape)
-        ?: shape ?: NavCornerShape(corners, squircleEnabled)
+    @OptIn(InternalGraphicsResourceApi::class)
+    internal fun shapeFor(scope: NavTransitionScope, squircleEnabled: Boolean): Shape {
+        val liveSource = source
+        if (scope.isReturning() && liveSource != null) return liveSource.sourceShape(corners)
+        val enabled = liveSource?.squircleEnabled ?: squircleEnabled
+        return openingShape?.withSquircleCorners(enabled) ?: NavCornerShape(corners, enabled)
+    }
 }
 
 private fun NavTransitionScope.isReturning(): Boolean = gesture != null || change == NavChange.Pop || change is NavChange.MultiPop

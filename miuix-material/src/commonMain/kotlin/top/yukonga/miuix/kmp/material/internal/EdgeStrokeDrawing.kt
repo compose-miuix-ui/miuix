@@ -3,10 +3,12 @@
 
 package top.yukonga.miuix.kmp.material.internal
 
+import androidx.compose.foundation.shape.AbsoluteRoundedCornerShape
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.util.fastCoerceAtLeast
 import androidx.compose.ui.util.fastCoerceAtMost
 import top.yukonga.miuix.kmp.material.DefaultRuntimeShaderCache
@@ -34,11 +36,10 @@ internal const val LIGHT_REF_X = 0.5f
 internal const val LIGHT_REF_Y = 0.7f
 
 /**
- * Paints [stroke] along [shape]'s silhouette, sharing the glass distance field with the mask.
+ * Paints [stroke] along [shape]'s silhouette using the corresponding distance field.
  */
 internal fun DrawScope.drawEdgeStrokeShape(
     shape: CornerBasedShape,
-    smoothing: Float,
     stroke: EdgeStroke,
     alpha: Float,
     brushCache: ShaderBrushCache? = null,
@@ -50,8 +51,8 @@ internal fun DrawScope.drawEdgeStrokeShape(
     if (widthPx <= 0f || heightPx <= 0f) return
 
     val brush = if (brushCache != null) {
-        brushCache.obtain(this, shape, smoothing, alpha, stroke = stroke) { ts, te, be, bs ->
-            buildEdgeStrokeBrush(shape, ts, te, be, bs, smoothing, widthPx, heightPx, stroke, alpha)
+        brushCache.obtain(this, shape, alpha, stroke = stroke) { ts, te, be, bs ->
+            buildEdgeStrokeBrush(shape, ts, te, be, bs, widthPx, heightPx, stroke, alpha)
         }
     } else {
         buildEdgeStrokeBrush(
@@ -60,7 +61,6 @@ internal fun DrawScope.drawEdgeStrokeShape(
             shape.topEnd.toPx(size, this),
             shape.bottomEnd.toPx(size, this),
             shape.bottomStart.toPx(size, this),
-            smoothing,
             widthPx,
             heightPx,
             stroke,
@@ -77,7 +77,6 @@ private fun DrawScope.buildEdgeStrokeBrush(
     topEnd: Float,
     bottomEnd: Float,
     bottomStart: Float,
-    smoothing: Float,
     widthPx: Float,
     heightPx: Float,
     stroke: EdgeStroke,
@@ -86,9 +85,10 @@ private fun DrawScope.buildEdgeStrokeBrush(
     val source = edgeStrokeShader(stroke.peak)
     val shader = sharedShaderCache.obtainRuntimeShader(source.key, source.source)
     if (shape is GlassShape) {
-        shader.setGlassSilhouetteRadiiUniforms(layoutDirection, size, topStart, topEnd, bottomEnd, bottomStart, smoothing)
+        shader.setGlassSilhouetteRadiiUniforms(shape.cornerDirection(layoutDirection), size, topStart, topEnd, bottomEnd, bottomStart, shape.extension)
     } else {
-        shader.setSilhouetteRadiiUniforms(layoutDirection, size, topStart, topEnd, bottomEnd, bottomStart, smoothing)
+        val direction = if (shape is AbsoluteRoundedCornerShape) LayoutDirection.Ltr else layoutDirection
+        shader.setSilhouetteRadiiUniforms(direction, size, topStart, topEnd, bottomEnd, bottomStart, smoothing = 0f)
     }
     shader.setEdgeStrokeUniforms(
         widthPx = widthPx,

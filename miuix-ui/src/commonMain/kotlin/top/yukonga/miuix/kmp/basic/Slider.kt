@@ -37,7 +37,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -64,6 +66,7 @@ import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastRoundToInt
 import androidx.compose.ui.util.lerp
 import top.yukonga.miuix.kmp.internal.clipCapsule
+import top.yukonga.miuix.kmp.squircle.addSquircleRect
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.abs
 
@@ -1230,6 +1233,8 @@ private fun SliderTrack(
         label = "SliderTrackAlpha",
     )
 
+    val smoothCorners = top.yukonga.miuix.kmp.squircle.isSquircleEnabled()
+    val selectedPath = remember { Path() }
     Canvas(
         modifier = modifier
             .clipCapsule()
@@ -1253,12 +1258,13 @@ private fun SliderTrack(
             if (fraction == 1f) {
                 drawRect(foregroundColor)
             } else {
-                drawLine(
+                drawSelectedCapsule(
+                    path = selectedPath,
+                    smoothCorners = smoothCorners,
                     color = foregroundColor,
                     start = Offset(barWidth / 2f, startY),
                     end = Offset(barWidth / 2f, centerY),
                     strokeWidth = barWidth,
-                    cap = StrokeCap.Round,
                 )
             }
 
@@ -1291,12 +1297,13 @@ private fun SliderTrack(
             if (fraction == 1f) {
                 drawRect(foregroundColor)
             } else {
-                drawLine(
+                drawSelectedCapsule(
+                    path = selectedPath,
+                    smoothCorners = smoothCorners,
                     color = foregroundColor,
                     start = Offset(startX, barHeight / 2f),
                     end = Offset(centerX, barHeight / 2f),
                     strokeWidth = barHeight,
-                    cap = StrokeCap.Round,
                 )
             }
 
@@ -1322,6 +1329,17 @@ private fun SliderTrack(
             )
         }
     }
+}
+
+private fun DrawScope.drawSelectedCapsule(path: Path, smoothCorners: Boolean, color: Color, start: Offset, end: Offset, strokeWidth: Float) {
+    val radius = strokeWidth / 2f
+    val left = minOf(start.x, end.x) - radius
+    val top = minOf(start.y, end.y) - radius
+    val width = maxOf(start.x, end.x) + radius - left
+    val height = maxOf(start.y, end.y) + radius - top
+    path.rewind()
+    path.addSquircleRect(width, height, radius, squircleEnabled = smoothCorners)
+    translate(left, top) { drawPath(path, color) }
 }
 
 /**
@@ -1350,6 +1368,8 @@ private fun RangeSliderTrack(
         label = "RangeSliderTrackAlpha",
     )
 
+    val smoothCorners = top.yukonga.miuix.kmp.squircle.isSquircleEnabled()
+    val selectedPath = remember { Path() }
     Canvas(
         modifier = modifier
             .clipCapsule()
@@ -1376,15 +1396,16 @@ private fun RangeSliderTrack(
         if (startFraction == 0f && endFraction == 1f) {
             drawRect(foregroundColor)
         } else {
-            // Let the track clip define each selected outer cap, keeping the inner caps round.
+            // Let the track clip define each selected outer cap.
             val fillStartX = if (startFraction == 0f) effectiveStartFraction * barWidth else startX
             val fillEndX = if (endFraction == 1f) effectiveEndFraction * barWidth else endX
-            drawLine(
+            drawSelectedCapsule(
+                path = selectedPath,
+                smoothCorners = smoothCorners,
                 color = foregroundColor,
                 start = Offset(fillStartX, centerY),
                 end = Offset(fillEndX, centerY),
                 strokeWidth = barHeight,
-                cap = StrokeCap.Round,
             )
         }
 

@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.material.EdgeLightSource
 import top.yukonga.miuix.kmp.material.EdgeStroke
+import top.yukonga.miuix.kmp.material.GlassCapsule
 import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
 import top.yukonga.miuix.kmp.material.GlassShadow
@@ -72,13 +73,13 @@ class GlassOverlaysTest {
     fun capsuleMaskMatchesItsClipAndRetainsCircularFallback() = runComposeUiTest {
         val density = Density(1f)
         val direction = LayoutDirection.Ltr
-        val circle = GlassShape(80.dp)
+        val circle = GlassCapsule
         val square = Size(160f, 160f)
         assertFalse(circle.requiresContinuousMask(square, density))
         assertTrue(circle.createOutline(square, direction, density) is Outline.Rounded)
         for (size in listOf(Size(480f, 160f), Size(160f, 480f))) {
-            val smooth = GlassShape(80.dp)
-            val circular = GlassShape(80.dp, smoothing = 0f)
+            val smooth = GlassCapsule
+            val circular = GlassCapsule(extension = 1f)
             assertTrue(smooth.requiresContinuousMask(size, density))
             fun render(draw: DrawScope.() -> Unit) = ImageBitmap(size.width.toInt(), size.height.toInt()).also {
                 CanvasDrawScope().draw(density, direction, Canvas(it), size, draw)
@@ -101,8 +102,39 @@ class GlassOverlaysTest {
                     if (abs(alpha - fallback[x, y].alpha) > 0.5f) changed++
                 }
             }
-            assertTrue(changed > 0 && disagreements < changed, "$size: $disagreements mask differences, $changed circular differences")
+            assertTrue(changed > 0, "$size: smooth mask matches the circular fallback")
+            assertTrue(disagreements < 24, "$size: $disagreements mask differences")
         }
+    }
+
+    @Test
+    fun customCapsuleExtensionUpdatesBothOutlineAndCachedMask() = runComposeUiTest {
+        val size = Size(240f, 80f)
+        val density = Density(1f)
+        val direction = LayoutDirection.Ltr
+        val cache = ShaderBrushCache()
+        val widerCapsule = GlassCapsule(extension = 1.6f)
+        fun render(draw: DrawScope.() -> Unit) = ImageBitmap(240, 80).also {
+            CanvasDrawScope().draw(density, direction, Canvas(it), size, draw)
+        }.toPixelMap()
+        fun mask(shape: GlassShape) = render {
+            drawRect(Color.White)
+            drawGlassMask(shape, cache)
+        }
+        val defaultMask = mask(GlassCapsule)
+        val widerMask = mask(widerCapsule)
+        val widerOutline = render { drawOutline(widerCapsule.createOutline(size, direction, density), Color.White) }
+        var changed = 0
+        var disagreements = 0
+        for (y in 0 until widerMask.height) {
+            for (x in 0 until widerMask.width) {
+                val alpha = widerMask[x, y].alpha
+                if (abs(alpha - defaultMask[x, y].alpha) > 0.5f) changed++
+                if (abs(alpha - widerOutline[x, y].alpha) > 0.5f) disagreements++
+            }
+        }
+        assertTrue(changed > 24, "Only $changed pixels changed with a wider extension")
+        assertTrue(disagreements < 24, "$disagreements differences between the mask and outline")
     }
 
     @Test
@@ -110,8 +142,8 @@ class GlassOverlaysTest {
         val size = Size(180f, 120f)
         val density = Density(1f)
         val direction = LayoutDirection.Rtl
-        for (smoothing in listOf(0f, 1f)) {
-            val shape = GlassShape(150.dp, 18.dp, 0.dp, 75.dp, smoothing)
+        for (extension in listOf(1f, GlassDefaults.Extension)) {
+            val shape = GlassShape(150.dp, 18.dp, 0.dp, 75.dp, extension)
             fun render(draw: DrawScope.() -> Unit) = ImageBitmap(180, 120).also {
                 CanvasDrawScope().draw(density, direction, Canvas(it), size, draw)
             }.toPixelMap()
@@ -129,7 +161,7 @@ class GlassOverlaysTest {
                     if (abs(mask[x, y].alpha - clip[x, y].alpha) > 0.75f) disagreements++
                 }
             }
-            assertTrue(disagreements < 24, "Smoothing $smoothing produced $disagreements mask differences")
+            assertTrue(disagreements < 24, "Extension $extension produced $disagreements mask differences")
         }
     }
 
@@ -164,15 +196,15 @@ class GlassOverlaysTest {
     }
 
     @Test
-    fun shadowApproachesRoundedFalloffAsSmoothingApproachesZero() = runComposeUiTest {
+    fun shadowApproachesRoundedFalloffAsExtensionApproachesOne() = runComposeUiTest {
         val shadow = GlassShadow(Color.Black, 0f, 0f, 48f * GlassDefaults.SourceDensity, 0.5f)
-        fun render(smoothing: Float) = renderEdge {
+        fun render(extension: Float) = renderEdge {
             translate(48f, 48f) {
-                drawGlassShadowForSize(Size(120f, 100f), GlassShape(40.dp, smoothing = smoothing), shadow)
+                drawGlassShadowForSize(Size(120f, 100f), GlassShape(40.dp, extension = extension), shadow)
             }
         }
-        val rounded = render(0f)
-        val smooth = render(0.001f)
+        val rounded = render(1f)
+        val smooth = render(1.0001f)
         // The last sample is far off the diagonal, where projecting the exterior offset onto
         // the corner normal would still flatten the circular falloff beyond both sides.
         for ((x, y) in listOf(48 to 48, 51 to 44, 21 to 47)) {
@@ -229,7 +261,7 @@ class GlassOverlaysTest {
             renderEdge { draw(previous) }
             return renderEdge { draw(smooth) }[6, 6].alpha
         }
-        val afterRound = after(GlassShape(20.dp, smoothing = 0f))
+        val afterRound = after(GlassShape(20.dp, extension = 1f))
         val afterSquare = after(GlassShape(0.dp))
         assertTrue(afterRound > 0.9f)
         assertEquals(afterRound, afterSquare, "The preceding radius must not change corner coverage")
@@ -252,7 +284,7 @@ class GlassOverlaysTest {
             drawEdgeStroke(shape, stroke, 1f, brushCache)
         }[10, 89].alpha
         val round = RoundedCornerShape(80.dp, 0.dp, 0.dp, 40.dp)
-        val glass = GlassShape(80.dp, 0.dp, 0.dp, 40.dp, smoothing = 0f)
+        val glass = GlassShape(80.dp, 0.dp, 0.dp, 40.dp, extension = 1f)
         val expected = sample(glass, null)
         assertTrue(expected > 0.9f)
         assertTrue(sample(round, cache) < 0.1f)

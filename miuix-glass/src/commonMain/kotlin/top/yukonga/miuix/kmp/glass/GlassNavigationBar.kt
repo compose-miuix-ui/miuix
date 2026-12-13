@@ -44,7 +44,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorProducer
@@ -100,6 +99,7 @@ import top.yukonga.miuix.kmp.material.GlassStyle
 import top.yukonga.miuix.kmp.material.internal.InternalGraphicsResourceApi
 import top.yukonga.miuix.kmp.material.internal.rememberGraphicsResourceGeneration
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
@@ -124,6 +124,10 @@ data class GlassNavigationItem(
 
 /** Default values for [GlassNavigationBar]. */
 object GlassNavigationBarDefaults {
+
+    /** Capsule silhouette that follows the current squircle setting. */
+    @Composable
+    fun shape(): GlassShape = rememberSquircleShape(GlassCapsule)
 
     /** Minimum height; wrapped captions can make the bar taller. */
     val Height: Dp = 54.dp
@@ -210,16 +214,14 @@ object GlassNavigationBarDefaults {
  * @param modifier The modifier applied to the bar.
  * @param defaultWindowInsetsPadding Whether to apply the default floating bottom margin and
  *   navigation/caption-bar insets to the whole group. Disable when the caller handles them.
- * @param style The glass material.
- * @param shape The bar's silhouette. Defaults to a capsule of [height].
+ * @param style The glass rendering style.
+ * @param shape The bar's silhouette. Defaults to a capsule that follows the current squircle setting.
  * @param alpha Opacity multiplier for the material.
- * @param visible Whether the bar is on screen. Turning it off does not simply hide it: the bar
- *   shrinks, fades and blurs itself away together, and comes back after a short delay.
+ * @param visible Target visibility of the bar and trailing action.
  * @param stroke Optional bloom stroke along the rim.
  * @param shadow The shadow the floating capsule casts. `null` removes it.
  * @param height Minimum bar height. Content can grow for two-line or large-font captions.
- * @param material The bar's own body when sampling a backdrop. `null` omits explicit material
- *   layers; it does not disable sampling. Ignored when [backdrop] is `null`.
+ * @param material The bar's body when sampling a backdrop. With `null`, the bar uses the blurred backdrop alone.
  * @param indicatorPressedColor Fill of the capsule while a finger is on it.
  * @param indicatorColor Fill of the capsule behind the selected destination.
  * @param selectedColor Tint of the selected icon and label.
@@ -237,7 +239,7 @@ fun GlassNavigationBar(
     modifier: Modifier = Modifier,
     defaultWindowInsetsPadding: Boolean = true,
     style: GlassStyle = GlassDefaults.Style,
-    shape: GlassShape = GlassCapsule,
+    shape: GlassShape = GlassNavigationBarDefaults.shape(),
     alpha: Float = 1f,
     visible: Boolean = true,
     stroke: EdgeStroke? = GlassNavigationBarDefaults.stroke(),
@@ -375,9 +377,7 @@ fun GlassNavigationBar(
                     shadow = shadow,
                     shading = false,
                     fallback = if (backdrop == null || !isRuntimeShaderSupported()) {
-                        Modifier
-                            .clip(shape)
-                            .background(MiuixTheme.colorScheme.surfaceContainer)
+                        Modifier.background(MiuixTheme.colorScheme.surfaceContainer)
                     } else {
                         null
                     },

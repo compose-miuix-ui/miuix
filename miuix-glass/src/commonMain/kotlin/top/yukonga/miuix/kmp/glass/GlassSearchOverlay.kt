@@ -92,6 +92,7 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Close1
 import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.material.EdgeStroke
+import top.yukonga.miuix.kmp.material.GlassCapsule
 import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassMaterial
 import top.yukonga.miuix.kmp.material.GlassShadow
@@ -99,7 +100,7 @@ import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.GlassStyle
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
-import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
+import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.TAU
@@ -350,10 +351,7 @@ fun GlassSearchOverlay(
                         },
                     ),
             )
-            val smoothCorners = isSquircleEnabled()
-            val pillShape = remember(smoothCorners) {
-                GlassShape(GlassSearchOverlayDefaults.BarHeight / 2, smoothing = if (smoothCorners) 1f else 0f)
-            }
+            val pillShape = rememberSquircleShape(GlassCapsule)
             val pillModifier = if (pillMaterialProgress != null) {
                 Modifier
             } else if (contentBackdrop != null) {

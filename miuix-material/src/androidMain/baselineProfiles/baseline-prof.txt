@@ -37,3 +37,5 @@ SPLtop/yukonga/miuix/kmp/material/agsl/MaterialAgsl;->**(**)**
 SPLtop/yukonga/miuix/kmp/material/internal/EdgeStrokeShader;->**(**)**
 SPLtop/yukonga/miuix/kmp/material/internal/EdgeStrokeShaderKt**->**(**)**
 SPLtop/yukonga/miuix/kmp/material/internal/GlassShaderCoreKt**->**(**)**
+SPLtop/yukonga/miuix/kmp/material/internal/SquircleGeometry;->**(**)**
+SPLtop/yukonga/miuix/kmp/material/internal/SquircleGeometryKt**->**(**)**

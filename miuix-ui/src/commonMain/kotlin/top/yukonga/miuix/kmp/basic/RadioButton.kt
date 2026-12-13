@@ -88,7 +88,6 @@ fun RadioButton(
         label = "TrimEnd",
     ) { if (it) 1f else 0f }
 
-    val capsuleShape = CircleShape
     val checkPath = remember { Path() }
     val sinkFeedback = remember { SinkFeedback(sinkAmount = 0.85f, animationSpec = spring(0.99f, 986.96f)) }
 
@@ -124,7 +123,7 @@ fun RadioButton(
                 enabled = enabled,
                 delay = null,
             )
-            .clip(capsuleShape)
+            .clip(CircleShape)
             .drawWithCache {
                 // Path coordinates from miuix-classic SingleChoicePreference
                 // Original viewport: 56x56, path: M 10.9 29 L 23.1 40.8 L 44 16

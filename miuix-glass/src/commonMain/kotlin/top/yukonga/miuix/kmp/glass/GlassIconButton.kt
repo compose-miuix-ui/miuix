@@ -35,6 +35,7 @@ import top.yukonga.miuix.kmp.material.GlassStyle
 import top.yukonga.miuix.kmp.material.drawEdgeStroke
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.material.withUnderlayBlur
+import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
 import top.yukonga.miuix.kmp.utils.MiuixIndication
 
 /**
@@ -128,6 +129,7 @@ internal fun GlassButtonSurface(
     headerContext: GlassHeaderContext? = null,
     content: @Composable () -> Unit,
 ) {
+    val surfaceShape = rememberSquircleShape(shape)
     val popupAnchor = modifier.foldIn<GlassPopupAnchor?>(null) { found, element ->
         if (element is GlassPopupAnchorElement) element.anchor else found
     }
@@ -161,7 +163,7 @@ internal fun GlassButtonSurface(
     Box(
         modifier = modifier
             .size(size)
-            .glassShadow(shape, shadow, shadowAlpha),
+            .glassShadow(surfaceShape, shadow, shadowAlpha),
         contentAlignment = Alignment.Center,
     ) {
         Box(
@@ -170,7 +172,7 @@ internal fun GlassButtonSurface(
                 .graphicsLayer {
                     alpha = progress?.value ?: 1f
                     if (effectiveBackdrop == null) {
-                        this.shape = shape
+                        this.shape = surfaceShape
                         clip = true
                         if (runtimeShaderSupported) compositingStrategy = CompositingStrategy.Offscreen
                     }
@@ -180,7 +182,7 @@ internal fun GlassButtonSurface(
                         if (underlayMaterial != null) {
                             Modifier.glassOnActionBar(
                                 backdrop = effectiveBackdrop,
-                                shape = shape,
+                                shape = surfaceShape,
                                 style = style,
                                 alpha = opacity,
                                 material = material,
@@ -191,7 +193,7 @@ internal fun GlassButtonSurface(
                         } else {
                             Modifier.glass(
                                 backdrop = effectiveBackdrop,
-                                shape = shape,
+                                shape = surfaceShape,
                                 style = style,
                                 alpha = opacity,
                                 material = material,
@@ -206,7 +208,7 @@ internal fun GlassButtonSurface(
                             .drawWithContent {
                                 drawContent()
                                 if (stroke != null && keepMaterial) {
-                                    drawEdgeStroke(shape, stroke, opacity)
+                                    drawEdgeStroke(surfaceShape, stroke, opacity)
                                 }
                             }
                     },
@@ -223,7 +225,7 @@ internal fun GlassButtonSurface(
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .clip(shape)
+                    .clip(surfaceShape)
                     .indication(interactionSource, indication),
             )
         }
