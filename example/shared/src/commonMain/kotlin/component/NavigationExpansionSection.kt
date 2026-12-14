@@ -26,6 +26,7 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 import top.yukonga.miuix.kmp.nav.transition.NavTransitionCorners
 import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -46,11 +47,13 @@ private val StarShape = GenericShape { size, _ ->
     close()
 }
 
-fun LazyListScope.navigationExpansionSection(origin: String) {
+fun LazyListScope.navigationExpansionSection(originRoute: Route) {
+    val origin = originRoute.toString()
     item(key = "nav_expansion") {
         SmallTitle(text = "Component expansion")
         Card(modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
             ExpansionPreference(
+                originRoute = originRoute,
                 destination = Route.ExpansionDetail(origin, 1),
                 corners = NavTransitionCorners(CardDefaults.CornerRadius),
             )
@@ -60,36 +63,47 @@ fun LazyListScope.navigationExpansionSection(origin: String) {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ExpansionCard(Route.ExpansionDetail(origin, 3), Modifier.weight(1f))
-            ExpansionShapeCard(Route.ExpansionDetail(origin, 4), CircleShape, Modifier.weight(1f))
-            ExpansionShapeCard(Route.ExpansionDetail(origin, 5), StarShape, Modifier.weight(1f))
+            ExpansionCard(originRoute, Route.ExpansionDetail(origin, 3), Modifier.weight(1f))
+            ExpansionShapeCard(originRoute, Route.ExpansionDetail(origin, 4), CircleShape, Modifier.weight(1f))
+            ExpansionShapeCard(originRoute, Route.ExpansionDetail(origin, 5), StarShape, Modifier.weight(1f))
         }
     }
 }
 
 @Composable
 private fun ExpansionPreference(
+    originRoute: Route,
     destination: Route.ExpansionDetail,
     corners: NavTransitionCorners,
 ) {
     val navigator = LocalNavigator.current
+    val navScope = LocalNavTransitionScope.current
     val sourceColor = MiuixTheme.colorScheme.surfaceContainer
     ArrowPreference(
         title = "Push another Navigation page",
         summary = "Component expansion",
         modifier = Modifier.navTransitionSource(destination, containerColor = sourceColor, corners = corners, sourceKey = "expansion-${destination.id}")
             .absoluteSquircleSurface(sourceColor, corners.topLeft, corners.topRight, corners.bottomRight, corners.bottomLeft),
-        onClick = { navigator.push(destination) },
+        onClick = {
+            if (navigator.current() == originRoute && navScope.relativeDepth > -0.35f) {
+                navigator.push(destination)
+            }
+        },
     )
 }
 
 @Composable
-private fun ExpansionCard(destination: Route.ExpansionDetail, modifier: Modifier = Modifier) {
+private fun ExpansionCard(originRoute: Route, destination: Route.ExpansionDetail, modifier: Modifier = Modifier) {
     val navigator = LocalNavigator.current
+    val navScope = LocalNavTransitionScope.current
     val sourceColor = MiuixTheme.colorScheme.surfaceContainer
     Card(
         modifier = modifier.aspectRatio(1f).navTransitionSource(destination, CardDefaults.CornerRadius, sourceColor, sourceKey = "expansion-${destination.id}"),
-        onClick = { navigator.push(destination) },
+        onClick = {
+            if (navigator.current() == originRoute && navScope.relativeDepth > -0.35f) {
+                navigator.push(destination)
+            }
+        },
     ) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(text = "Title")
@@ -98,15 +112,20 @@ private fun ExpansionCard(destination: Route.ExpansionDetail, modifier: Modifier
 }
 
 @Composable
-private fun ExpansionShapeCard(destination: Route.ExpansionDetail, shape: Shape, modifier: Modifier = Modifier) {
+private fun ExpansionShapeCard(originRoute: Route, destination: Route.ExpansionDetail, shape: Shape, modifier: Modifier = Modifier) {
     val navigator = LocalNavigator.current
+    val navScope = LocalNavTransitionScope.current
     val sourceColor = MiuixTheme.colorScheme.surfaceContainer
     Card(
         modifier = modifier.aspectRatio(1f)
             .navTransitionSource(destination, cornerRadius = 0.dp, containerColor = sourceColor, shape = shape, sourceKey = "expansion-${destination.id}")
             .clip(shape),
         cornerRadius = 0.dp,
-        onClick = { navigator.push(destination) },
+        onClick = {
+            if (navigator.current() == originRoute && navScope.relativeDepth > -0.35f) {
+                navigator.push(destination)
+            }
+        },
     ) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(text = "Title")

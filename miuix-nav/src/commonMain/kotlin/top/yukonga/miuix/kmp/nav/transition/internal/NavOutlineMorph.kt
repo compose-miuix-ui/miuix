@@ -142,7 +142,7 @@ internal class NavOutlineMorph {
             val pageBox = max(x, 0f) * revealSize.width + max(y, 0f) * revealSize.height
             val sourceLimit = x * (sourceBounds.left - frame.bounds.left) + y * (sourceBounds.top - frame.bounds.top) + coverageSupports[i]
             val sourceGap = if (fraction < 1f) {
-                val sourceSupport = if (sourceClipped) {
+                val sourceSupport = if (sourceClipped && sourceClip.width > 0f && sourceClip.height > 0f) {
                     val projectedX = x * revealSize.width / sourceClip.width
                     val projectedY = y * revealSize.height / sourceClip.height
                     support(coveragePoints, coverageCount, projectedX, projectedY) - projectedX * sourceClip.left - projectedY * sourceClip.top

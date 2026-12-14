@@ -20,6 +20,7 @@ import top.yukonga.miuix.kmp.nav.transition.NavRole
 import top.yukonga.miuix.kmp.nav.transition.NavSettle
 import top.yukonga.miuix.kmp.nav.transition.NavTransitionAnchor
 import top.yukonga.miuix.kmp.nav.transition.NavTransitionScope
+import top.yukonga.miuix.kmp.nav.transition.NavTransitionSource
 import top.yukonga.miuix.kmp.nav.transition.internal.NavExpandFrame
 import top.yukonga.miuix.kmp.nav.transition.internal.NavExpandSourceBounds
 import top.yukonga.miuix.kmp.nav.transition.internal.NavExpandTransition
@@ -46,16 +47,19 @@ internal class LiveNavTransitionScope(
     override val layoutDirection: LayoutDirection,
     override val density: Density,
     override val entryKey: NavKey? = null,
+    internal val entryContentKey: Any? = entryKey,
     private val layoutPosition: () -> Offset = { Offset.Zero },
     private val windowPositionToLocal: ((Offset) -> Offset)? = null,
     private val hasUpperEntry: () -> Boolean = { false },
     internal val squircleEnabled: Boolean = false,
     private val hostCoordinates: (() -> LayoutCoordinates?)? = null,
 ) : NavTransitionScope {
+    internal var entryRootCoordinates: LayoutCoordinates? = null
     internal val expansionOutline by lazy(LazyThreadSafetyMode.NONE) { NavOutlineMorph() }
     private var frameOwner: NavExpandTransition? = null
     private var expansionFrame: State<NavExpandFrame>? = null
     private var returnAnchor: NavTransitionAnchor? = null
+    private var returnSource: NavTransitionSource? = null
     private var returnHasSource: Boolean = false
     private var returnBounds: NavExpandSourceBounds? = null
 
@@ -75,14 +79,19 @@ internal class LiveNavTransitionScope(
     internal fun expansionReturnBounds(anchor: NavTransitionAnchor, returning: Boolean = isReturningExpansion): NavExpandSourceBounds? {
         if (!returning) {
             returnAnchor = null
+            returnSource = null
             returnHasSource = false
             returnBounds = null
             return null
         }
         // Keep the initial decision (source vs centered fallback) across gesture/settle,
         // while tracking live source bounds if the underlying content scrolls mid-return.
-        if (returnAnchor !== anchor) {
+        // If a previously depth-culled origin entry remounts mid-return and reconnects a fresh
+        // matching `sourceKey` instance (`anchor.source !== returnSource`), re-evaluate once so
+        // multi-pop / delayed remounts do not lose their reconnected landing target.
+        if (returnAnchor !== anchor || (anchor.source !== returnSource && !returnHasSource)) {
             returnAnchor = anchor
+            returnSource = anchor.source
             val initial = anchor.visibleSourceBounds(this)
             returnHasSource = initial != null
             returnBounds = initial
@@ -108,7 +117,13 @@ internal class LiveNavTransitionScope(
     internal fun boundsInHost(source: LayoutCoordinates): Rect? {
         val host = hostCoordinates?.invoke() ?: return null
         if (!host.isAttached || !source.isAttached) return null
-        return host.localBoundingBoxOf(source, clipBounds = false).takeIf { it.isFinite && !it.isEmpty }
+        return try {
+            host.localBoundingBoxOf(source, clipBounds = false).takeIf { it.isFinite && !it.isEmpty }
+        } catch (_: IllegalStateException) {
+            null
+        } catch (_: IllegalArgumentException) {
+            null
+        }
     }
 
     internal fun visibleBoundsInHost(source: LayoutCoordinates): Rect? = hostCoordinates?.invoke()?.navVisibleBoundsOf(source)
