@@ -128,7 +128,7 @@ Glass surfaces resolve the current [squircle setting](/guide/squircle) for the c
 
 When `enabled = false`, only the composable's content is drawn. Use this flag, rather than `alpha = 0f`, to bypass backdrop blur and the other glass effects.
 
-With `BlendMode.SrcOver` content, glass draws directly for any corner shape. To confine a child blend such as `BlendMode.Clear` to the surface, add `graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }` before `.glass(...)` or `.glassPanel(...)`. Other `contentBlendMode` values enable isolation automatically.
+With `BlendMode.SrcOver` content, glass draws directly for any corner shape. To confine a child blend such as `BlendMode.Clear` to the surface, add `graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }` before `.glass(...)` or `.glassPanel(...)`. Other `contentBlendMode` values, and strokes using a blend mode other than `BlendMode.SrcOver` or `BlendMode.Plus`, enable isolation automatically.
 
 ### glassShadow
 
@@ -160,7 +160,7 @@ val surface = glassSurface(
 | visuals | GlassPopupVisuals | Popup style, material, stroke, shadow and fallback color | - | Yes |
 | cornerRadius | Dp | Radius used when the supplied shape cannot be converted | GlassPopupDefaults.CornerRadius | No |
 
-The helper preserves all four corners of `RoundedCornerShape` and `GlassShape`, and disables refraction. [GlassPopupVisuals](/components/glass/glasspopup#shared-defaults) controls its appearance.
+The helper preserves all four corners of `RoundedCornerShape`, `AbsoluteRoundedCornerShape`, and `GlassShape`, and disables refraction. When falling back without a backdrop, non-rounded shapes retain their original clip and shadow. [GlassPopupVisuals](/components/glass/glasspopup#shared-defaults) controls its appearance.
 
 For hosts with an animated scrim or scale, use [glassDialogSurface](/components/glass/glassdialog#glassdialogsurface) or [glassBottomSheetSurface](/components/glass/glassbottomsheet#glassbottomsheetsurface).
 

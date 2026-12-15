@@ -128,7 +128,7 @@ Box(modifier = Modifier.fillMaxSize()) {
 
 `enabled = false` 时，只绘制组件内容。需要跳过背景模糊及其他玻璃效果时，应使用该开关，而不是 `alpha = 0f`。
 
-使用 `BlendMode.SrcOver` 时，玻璃表面直接绘制。若要将子内容的 `BlendMode.Clear` 等混合限制在表面内，请在 `.glass(...)` 或 `.glassPanel(...)` 前添加 `graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }`。其他 `contentBlendMode` 值会自动启用离屏合成。
+使用 `BlendMode.SrcOver` 时，玻璃表面直接绘制。若要将子内容的 `BlendMode.Clear` 等混合限制在表面内，请在 `.glass(...)` 或 `.glassPanel(...)` 前添加 `graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }`。其他 `contentBlendMode` 值，以及使用非 `BlendMode.SrcOver`/`BlendMode.Plus` 混合模式的描边，都会自动启用离屏合成。
 
 ### glassShadow
 
@@ -160,7 +160,7 @@ val surface = glassSurface(
 | visuals | GlassPopupVisuals | 弹窗样式、材质、描边、投影与回退颜色 | - | 是 |
 | cornerRadius | Dp | 宿主形状不能转换时使用的圆角半径 | GlassPopupDefaults.CornerRadius | 否 |
 
-该函数保留 `RoundedCornerShape` 和 `GlassShape` 的四个圆角，不启用折射。外观由 [GlassPopupVisuals](/zh_CN/components/glass/glasspopup#shared-defaults) 配置。
+该函数保留 `RoundedCornerShape`、`AbsoluteRoundedCornerShape` 和 `GlassShape` 的四个圆角，不启用折射；无背景回退时，非圆角形状保持原始裁剪与投影。外观由 [GlassPopupVisuals](/zh_CN/components/glass/glasspopup#shared-defaults) 配置。
 
 宿主存在动画遮罩或缩放时，应使用 [glassDialogSurface](/zh_CN/components/glass/glassdialog#glassdialogsurface) 或 [glassBottomSheetSurface](/zh_CN/components/glass/glassbottomsheet#glassbottomsheetsurface)。
 

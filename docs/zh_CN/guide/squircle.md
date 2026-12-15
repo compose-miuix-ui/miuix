@@ -122,6 +122,13 @@ CompositionLocalProvider(LocalSquircleEnabled provides userPrefersSquircle) {
 
 胶囊可用 `rememberSquircleShape(GlassCapsule)` 配合这些 Compose 修饰符，也可直接把 `GlassCapsule` 传给玻璃修饰符。半径取实际短边的一半，同一形状适用于横向和纵向胶囊，正方形尺寸下保持正圆。
 
+```kotlin
+import top.yukonga.miuix.kmp.material.GlassCapsule
+import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
+
+val pillShape = rememberSquircleShape(GlassCapsule)
+```
+
 ## API 参考
 
 ### `squircleBackground` / `squircleSurface` / `squircleClip`
@@ -159,3 +166,12 @@ CompositionLocalProvider(LocalSquircleEnabled provides userPrefersSquircle) {
 | `Extension` | `Float` | `extension` 的默认值 | `1.1` |
 | `ExtensionMin` | `Float` | `Extension` 下限 | `1.0` |
 | `ExtensionMax` | `Float` | `Extension` 上限 | `2.0` |
+
+### 全局开关与形状辅助
+
+| 符号 | 所在包 | 说明 |
+| --- | --- | --- |
+| `LocalSquircleEnabled` | `top.yukonga.miuix.kmp.squircle` | 控制当前作用域是否启用平滑圆角的 `CompositionLocal<Boolean>`（默认 `true`） |
+| `isSquircleEnabled()` | `top.yukonga.miuix.kmp.squircle` | 结合 `LocalSquircleEnabled` 与 `isRuntimeShaderSupported()` 的生效状态 |
+| `rememberSquircleShape(shape)` | `top.yukonga.miuix.kmp.squircle` | 按当前设置解析 `RoundedCornerShape`、`AbsoluteRoundedCornerShape` 或 `GlassShape` |
+| `GlassCapsule` | `top.yukonga.miuix.kmp.material` | 半径为短边一半的胶囊 `GlassShape`（正方形尺寸下保持正圆） |

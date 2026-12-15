@@ -39,7 +39,7 @@ Surface(
 | Property Name   | Type                   | Description                                      | Default Value                     | Required |
 | --------------- | ---------------------- | ------------------------------------------------ | --------------------------------- | -------- |
 | modifier        | Modifier               | Modifiers applied to Surface                     | Modifier                          | No       |
-| shape           | Shape                  | Shape of the Surface                             | SurfaceDefaults.Shape             | No       |
+| shape           | Shape                  | Shape of the Surface; rounded corners follow the current [squircle setting](/guide/squircle) | SurfaceDefaults.Shape             | No       |
 | color           | Color                  | Background color of Surface                      | MiuixTheme.colorScheme.surface    | No       |
 | contentColor    | Color                  | Content color of Surface                         | MiuixTheme.colorScheme.onSurface  | No       |
 | border          | BorderStroke?          | Border style of Surface                          | null                              | No       |

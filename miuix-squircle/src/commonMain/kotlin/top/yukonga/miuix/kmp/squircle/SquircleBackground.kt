@@ -48,7 +48,6 @@ import top.yukonga.miuix.kmp.material.RuntimeShaderCache
 import top.yukonga.miuix.kmp.material.asBrush
 import top.yukonga.miuix.kmp.material.forGraphicsResources
 import top.yukonga.miuix.kmp.material.internal.InternalGraphicsResourceApi
-import top.yukonga.miuix.kmp.material.internal.SQUIRCLE_CORNER_DISTANCE
 import top.yukonga.miuix.kmp.material.internal.SquircleCorner
 import top.yukonga.miuix.kmp.material.internal.SquircleGeometry
 import top.yukonga.miuix.kmp.material.internal.awaitGraphicsResourceRefresh
@@ -770,6 +769,17 @@ private const val SQUIRCLE_SHADER_KEY = "SquircleBackground"
 // Limit cacheable offscreen surfaces to typical cards and up to 4K screens.
 private const val MAX_OFFSCREEN_PX = 4096f
 private const val MAX_OFFSCREEN_AREA_PX = 4096f * 2160f
+
+private const val SQUIRCLE_CORNER_DISTANCE = """
+float squircleCornerDistance(float2 edgeDistance, float4 corner) {
+    float2 q = 1.0 - edgeDistance / corner.xy;
+    float2 excess = corner.zw;
+    float2 power = pow(max(q, float2(1e-10)), excess);
+    float field = dot(q * q, power) - 1.0;
+    float2 gradient = ((2.0 + excess) * q * power) / max(corner.xy, float2(0.000001));
+    return field / max(length(gradient), 0.000001);
+}
+"""
 
 private const val SQUIRCLE_DISTANCE = """
 uniform float2 size;

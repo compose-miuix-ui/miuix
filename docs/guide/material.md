@@ -121,7 +121,7 @@ val shape = GlassShape(
 
 Start/end corners follow layout direction, and the primary constructor also accepts `CornerSize`. `GlassCapsule` uses half the shorter side as its radius. Use `GlassCapsule(extension = 1f)` for circular ends.
 
-`extension` controls the outline and built-in shaders on the same `1f..2f` scale as [squircle modifiers](/guide/squircle). `1f` uses circular arcs at the specified radii. The default `1.1f` extends the curve where the edge has room. Use a radius of `0.dp` for a square corner. Glass components use circular arcs when squircle corners are disabled.
+`extension` controls the outline and built-in shaders on the same `1f..2f` scale as [squircle modifiers](/guide/squircle) (clamped to `1f..2f`; `NaN` falls back to `1.1f`). `1f` uses circular arcs at the specified radii. The default `1.1f` extends the curve where the edge has room, returning an `Outline.Generic(Path)` from `createOutline` (or `Outline.Rounded` / `Outline.Rectangle` when no corner extends). Use a radius of `0.dp` for a square corner. Glass components use circular arcs when squircle corners are disabled.
 
 ### GlassShadow
 

@@ -87,11 +87,15 @@ fun Path.addSquircleRect(
     SquircleGeometry(width, height, topLeft, topRight, bottomRight, bottomLeft, sanitizeExtension(extension)).addPath(this)
 }
 
-internal fun sanitizePositiveDp(value: Dp): Dp {
+@InternalGraphicsResourceApi
+fun sanitizeSquircleCornerDp(value: Dp): Dp {
     val raw = value.value
     if (!(raw > 0f)) return 0.dp
     return if (raw <= MAX_SAFE_CORNER_DP) value else MAX_SAFE_CORNER_DP.dp
 }
+
+@OptIn(InternalGraphicsResourceApi::class)
+internal fun sanitizePositiveDp(value: Dp): Dp = sanitizeSquircleCornerDp(value)
 
 @OptIn(InternalGraphicsResourceApi::class)
 internal fun sanitizeExtension(extension: Float): Float = sanitizeSquircleExtension(extension)

@@ -121,7 +121,7 @@ val shape = GlassShape(
 
 起止角遵循布局方向，主构造函数也接受 `CornerSize`。`GlassCapsule` 的半径为短边的一半。需要两端为圆弧时，使用 `GlassCapsule(extension = 1f)`。
 
-`extension` 同时控制轮廓和内置着色器，取值范围与[平滑圆角修饰符](/zh_CN/guide/squircle)一致，为 `1f..2f`。`1f` 按指定半径绘制圆弧，默认值 `1.1f` 在边缘有空间时延伸曲线。要得到直角，将对应半径设为 `0.dp`。关闭平滑圆角时，玻璃组件改用普通圆弧。
+`extension` 同时控制轮廓和内置着色器，取值范围与[平滑圆角修饰符](/zh_CN/guide/squircle)一致，并夹紧到 `1f..2f`（`NaN` 回退到默认值 `1.1f`）。`1f` 按指定半径绘制圆弧，默认值 `1.1f` 在边缘有空间时延伸曲线，此时 `createOutline` 返回 `Outline.Generic(Path)`（无延伸圆角时返回 `Outline.Rounded` 或 `Outline.Rectangle`）。要得到直角，将对应半径设为 `0.dp`。关闭平滑圆角时，玻璃组件改用普通圆弧。
 
 ### GlassShadow
 

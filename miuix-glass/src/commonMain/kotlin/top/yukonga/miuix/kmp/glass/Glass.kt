@@ -28,6 +28,7 @@ import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.node.requireGraphicsContext
 import androidx.compose.ui.platform.InspectorInfo
@@ -76,7 +77,9 @@ import top.yukonga.miuix.kmp.material.internal.graphicsResourceLifecycle
 import top.yukonga.miuix.kmp.material.internal.observeGraphicsResourceResets
 import top.yukonga.miuix.kmp.material.isRuntimeShaderBrushImmutable
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled
 import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
+import top.yukonga.miuix.kmp.squircle.withSquircleCorners
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.ceil
 import androidx.compose.ui.graphics.layer.CompositingStrategy as LayerCompositingStrategy
@@ -209,17 +212,17 @@ internal fun Modifier.withGlassCorners(
 internal fun Modifier.glassImpl(
     backdrop: Backdrop,
     shape: GlassShape,
-    style: GlassStyle,
-    alpha: Float,
+    style: GlassStyle = GlassDefaults.Style,
+    alpha: Float = 1f,
     tint: Color = Color.Unspecified,
-    material: GlassMaterial?,
+    material: GlassMaterial? = null,
     underlayMaterial: GlassMaterial? = null,
     noiseCoefficient: Float = GlassDefaults.NoiseCoefficient,
-    stroke: EdgeStroke?,
+    stroke: EdgeStroke? = null,
     strokeProvider: (() -> EdgeStroke?)? = null,
     contentBlendMode: BlendMode = BlendMode.SrcOver,
     enabled: Boolean = true,
-    shading: Boolean,
+    shading: Boolean = true,
 ): Modifier = drawBackdrop(
     backdrop = backdrop,
     pipeline = GlassPipeline(
@@ -371,42 +374,26 @@ private class GlassPipeline(
  * @param shadow Shadow configuration. Use a value from [GlassShadows], or `null` to disable it.
  * @param alpha Opacity multiplier for the shadow.
  */
+@OptIn(InternalGraphicsResourceApi::class)
 fun Modifier.glassShadow(
     shape: GlassShape,
     shadow: GlassShadow? = GlassShadows.Regular,
     alpha: Float = 1f,
-): Modifier = if (shadow == null) {
-    this
-} else {
-    withGlassCorners(shape) { resolvedShape ->
-        glassShadowImpl(resolvedShape, shadow, alpha)
-    }
-}
-
-internal fun Modifier.glassShadowImpl(
-    shape: GlassShape,
-    shadow: GlassShadow?,
-    alpha: Float,
 ): Modifier = when {
     shadow == null -> this
     isRuntimeShaderSupported() -> this then GlassShadowElement(shape, shadow, alpha)
-    else -> fallbackGlassShadow(shape, shadow) { alpha }
+    else -> fallbackGlassShadow(shape.withCircularCorners(), shadow) { alpha }
 }
 
+@OptIn(InternalGraphicsResourceApi::class)
 internal fun Modifier.glassShadow(
     shape: GlassShape,
     shadow: GlassShadow?,
     alpha: () -> Float,
-): Modifier = if (shadow == null) {
-    this
-} else {
-    withGlassCorners(shape) { resolvedShape ->
-        if (isRuntimeShaderSupported()) {
-            this then DeferredGlassShadowElement(resolvedShape, shadow, alpha)
-        } else {
-            fallbackGlassShadow(resolvedShape, shadow, alpha)
-        }
-    }
+): Modifier = when {
+    shadow == null -> this
+    isRuntimeShaderSupported() -> this then DeferredGlassShadowElement(shape, shadow, alpha)
+    else -> fallbackGlassShadow(shape.withCircularCorners(), shadow, alpha)
 }
 
 private class GlassShadowElement(
@@ -545,7 +532,7 @@ private class GlassShadowNode(
     var shadow: GlassShadow,
     var alpha: Float,
 ) : BaseGlassShadowNode() {
-    override fun DrawScope.drawShadow() = shadowDrawer.draw(this@GlassShadowNode, this, shape, shadow, alpha)
+    override fun DrawScope.drawShadow() = shadowDrawer.draw(this@GlassShadowNode, this, resolveShape(shape), shadow, alpha)
 }
 
 private class DeferredGlassShadowElement(
@@ -586,7 +573,7 @@ private class DeferredGlassShadowNode(
     var shadow: GlassShadow,
     var alpha: () -> Float,
 ) : BaseGlassShadowNode() {
-    override fun DrawScope.drawShadow() = shadowDrawer.draw(this@DeferredGlassShadowNode, this, shape, shadow, alpha())
+    override fun DrawScope.drawShadow() = shadowDrawer.draw(this@DeferredGlassShadowNode, this, resolveShape(shape), shadow, alpha())
 }
 
 @OptIn(InternalGraphicsResourceApi::class)
@@ -623,6 +610,8 @@ private abstract class BaseGlassShadowNode :
         Snapshot.withoutReadObservation { drawVersion++ }
         invalidateDraw()
     }
+
+    protected fun resolveShape(shape: GlassShape): GlassShape = shape.withSquircleCorners(currentValueOf(LocalSquircleEnabled)) as GlassShape
 
     protected abstract fun DrawScope.drawShadow()
 

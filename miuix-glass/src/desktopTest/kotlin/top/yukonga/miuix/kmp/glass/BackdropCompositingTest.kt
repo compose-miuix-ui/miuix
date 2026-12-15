@@ -57,11 +57,20 @@ class BackdropCompositingTest {
             val panel = remember {
                 Modifier.glassPanel(backdrop = null, shape = GlassCapsule, shadow = null, fallback = Modifier.background(Color.Red))
             }
+            val shadow = remember {
+                Modifier.glassShadow(
+                    shape = GlassCapsule,
+                    shadow = GlassShadow(radius = 24f, offsetX = 0f, offsetY = 0f, dispersion = 0.5f, color = Color.Black),
+                )
+            }
             CompositionLocalProvider(LocalSquircleEnabled provides smooth.value) {
                 Column(Modifier.background(Color.Green)) {
                     Box(Modifier.testTag("glass").size(144.dp, 48.dp).then(glass).background(Color.Red))
                     Box(Modifier.testTag("panel").size(144.dp, 48.dp).then(panel))
                     Box(Modifier.testTag("circle").size(48.dp).then(panel))
+                    Box(Modifier.testTag("shadow").size(160.dp, 64.dp).background(Color.White).padding(8.dp)) {
+                        Box(Modifier.size(144.dp, 48.dp).then(shadow))
+                    }
                 }
             }
         }
@@ -79,13 +88,16 @@ class BackdropCompositingTest {
         val smoothGlass = pixels("glass")
         val smoothPanel = pixels("panel")
         val circle = pixels("circle")
+        val smoothShadow = pixels("shadow")
         runOnIdle { smooth.value = false }
         assertTrue(differences(smoothGlass, pixels("glass")) > 0)
         assertTrue(differences(smoothPanel, pixels("panel")) > 0)
+        assertTrue(differences(smoothShadow, pixels("shadow")) > 0)
         assertEquals(0, differences(circle, pixels("circle")))
         runOnIdle { smooth.value = true }
         assertEquals(0, differences(smoothGlass, pixels("glass")))
         assertEquals(0, differences(smoothPanel, pixels("panel")))
+        assertEquals(0, differences(smoothShadow, pixels("shadow")))
     }
 
     @Test

@@ -45,11 +45,10 @@ fun Modifier.glassPanel(
     fallback: Modifier? = null,
 ): Modifier = withGlassCorners(shape) { resolvedShape ->
     if (backdrop == null || !isRuntimeShaderSupported()) {
-        val isolateStroke = requiresStrokeIsolation(stroke)
         val panel = graphicsLayer { this.alpha = alpha }
-            .glassShadowImpl(resolvedShape, shadow, 1f)
+            .glassShadow(resolvedShape, shadow, 1f)
             .then(
-                if (isolateStroke) {
+                if (requiresStrokeIsolation(stroke)) {
                     Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                 } else {
                     Modifier
@@ -59,7 +58,7 @@ fun Modifier.glassPanel(
             .then(fallback ?: Modifier)
         if (stroke == null) panel else panel.edgeStroke(resolvedShape, stroke, 1f)
     } else {
-        glassShadowImpl(resolvedShape, shadow, alpha)
+        glassShadow(resolvedShape, shadow, alpha)
             .glassImpl(
                 backdrop = backdrop,
                 shape = resolvedShape,
@@ -89,7 +88,7 @@ fun Modifier.glassPanel(
 ): Modifier = withGlassCorners(shape) { resolvedShape ->
     if (backdrop == null || !isRuntimeShaderSupported()) {
         graphicsLayer { this.alpha = alpha }
-            .glassShadowImpl(resolvedShape, shadow, 1f)
+            .glassShadow(resolvedShape, shadow, 1f)
             .graphicsLayer {
                 if (requiresStrokeIsolation(stroke())) {
                     compositingStrategy = CompositingStrategy.Offscreen
@@ -99,7 +98,7 @@ fun Modifier.glassPanel(
             .then(fallback ?: Modifier)
             .edgeStroke(resolvedShape, stroke)
     } else {
-        glassShadowImpl(resolvedShape, shadow, alpha)
+        glassShadow(resolvedShape, shadow, alpha)
             .glassImpl(
                 backdrop = backdrop,
                 shape = resolvedShape,

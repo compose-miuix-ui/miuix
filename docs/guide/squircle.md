@@ -122,6 +122,13 @@ For your own Compose `clip`, `background`, or shadow, use `rememberSquircleShape
 
 For capsules, use `rememberSquircleShape(GlassCapsule)` with those Compose modifiers, or pass `GlassCapsule` directly to a glass modifier. The radius is half the shorter side, so the same shape works for wide and tall capsules and stays circular when its bounds are square.
 
+```kotlin
+import top.yukonga.miuix.kmp.material.GlassCapsule
+import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
+
+val pillShape = rememberSquircleShape(GlassCapsule)
+```
+
 ## API Reference
 
 ### `squircleBackground` / `squircleSurface` / `squircleClip`
@@ -159,3 +166,12 @@ For capsules, use `rememberSquircleShape(GlassCapsule)` with those Compose modif
 | `Extension` | `Float` | Default `extension` | `1.1` |
 | `ExtensionMin` | `Float` | Lower bound for `Extension` | `1.0` |
 | `ExtensionMax` | `Float` | Upper bound for `Extension` | `2.0` |
+
+### Global Toggle & Shape Helpers
+
+| Symbol | Package | Description |
+| --- | --- | --- |
+| `LocalSquircleEnabled` | `top.yukonga.miuix.kmp.squircle` | `CompositionLocal<Boolean>` controlling smooth corners in the subtree (defaults to `true`) |
+| `isSquircleEnabled()` | `top.yukonga.miuix.kmp.squircle` | Effective squircle state combining `LocalSquircleEnabled` and `isRuntimeShaderSupported()` |
+| `rememberSquircleShape(shape)` | `top.yukonga.miuix.kmp.squircle` | Resolves `RoundedCornerShape`, `AbsoluteRoundedCornerShape`, or `GlassShape` for the current setting |
+| `GlassCapsule` | `top.yukonga.miuix.kmp.material` | Capsule `GlassShape` with radius equal to half the shorter side (stays circular when square) |
