@@ -4,7 +4,6 @@
 package top.yukonga.miuix.kmp.preference
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,37 +19,23 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.BasicComponentColors
-import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.DropdownArrowEndAction
-import top.yukonga.miuix.kmp.basic.DropdownColors
-import top.yukonga.miuix.kmp.basic.DropdownDefaults
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.popup.WindowDropdownPopup
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.dropdownPreference
+import top.yukonga.miuix.kmp.style.then
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowListPopup
 
 /**
  * A dropdown with a title and a summary, rendered at window level without `Scaffold`.
  *
- * @param items The options of the [WindowDropdownPreference].
- * @param selectedIndex The index of the selected option.
- * @param title The title of the [WindowDropdownPreference].
- * @param modifier The modifier to be applied to the [WindowDropdownPreference].
- * @param titleColor The color of the title.
- * @param summary The summary of the [WindowDropdownPreference].
- * @param summaryColor The color of the summary.
- * @param dropdownColors The [DropdownColors] of the [WindowDropdownPreference].
- * @param startAction The [Composable] content on the start side of the [WindowDropdownPreference].
- * @param bottomAction The [Composable] content at the bottom of the [WindowDropdownPreference].
- * @param insideMargin The margin inside the [WindowDropdownPreference].
- * @param maxHeight The maximum height of the [WindowListPopup].
- * @param enabled Whether the [WindowDropdownPreference] is enabled.
- * @param showValue Whether to show the selected value of the [WindowDropdownPreference].
- * @param onExpandedChange The callback to be invoked when the expanded state of the [WindowDropdownPreference] changes.
- * @param onSelectedIndexChange The callback when the selected index of the [WindowDropdownPreference] is changed.
+ * Row styles are merged from `BasicComponentDefaults.DefaultStyle` ->
+ * `MiuixTheme.styles.basicComponent` -> `MiuixTheme.styles.dropdownPreference` -> [style].
+ * Dropdown option rows merge `DropdownDefaults.DefaultStyle` -> `MiuixTheme.styles.dropdownItem`
+ * -> [dropdownStyle].
  */
 @Composable
 fun WindowDropdownPreference(
@@ -58,17 +43,15 @@ fun WindowDropdownPreference(
     selectedIndex: Int,
     title: String,
     modifier: Modifier = Modifier,
-    titleColor: BasicComponentColors = BasicComponentDefaults.titleColor(),
     summary: String? = null,
-    summaryColor: BasicComponentColors = BasicComponentDefaults.summaryColor(),
-    dropdownColors: DropdownColors = DropdownDefaults.dropdownColors(),
     startAction: @Composable (() -> Unit)? = null,
     bottomAction: (@Composable () -> Unit)? = null,
-    insideMargin: PaddingValues = BasicComponentDefaults.InsideMargin,
     maxHeight: Dp? = null,
     enabled: Boolean = true,
     showValue: Boolean = true,
     onExpandedChange: ((Boolean) -> Unit)? = null,
+    style: MiuixStyle = MiuixStyle,
+    dropdownStyle: MiuixStyle = MiuixStyle,
     onSelectedIndexChange: ((Int) -> Unit)? = null,
 ) {
     val currentOnSelectedIndexChange by rememberUpdatedState(onSelectedIndexChange)
@@ -87,17 +70,15 @@ fun WindowDropdownPreference(
         entry = entry,
         title = title,
         modifier = modifier,
-        titleColor = titleColor,
         summary = summary,
-        summaryColor = summaryColor,
-        dropdownColors = dropdownColors,
         startAction = startAction,
         bottomAction = bottomAction,
-        insideMargin = insideMargin,
         maxHeight = maxHeight,
         enabled = enabled,
         showValue = showValue,
         collapseOnSelection = true,
+        style = style,
+        dropdownStyle = dropdownStyle,
         onExpandedChange = onExpandedChange,
     )
 }
@@ -107,17 +88,15 @@ fun WindowDropdownPreference(
     entry: DropdownEntry,
     title: String,
     modifier: Modifier = Modifier,
-    titleColor: BasicComponentColors = BasicComponentDefaults.titleColor(),
     summary: String? = null,
-    summaryColor: BasicComponentColors = BasicComponentDefaults.summaryColor(),
-    dropdownColors: DropdownColors = DropdownDefaults.dropdownColors(),
     startAction: @Composable (() -> Unit)? = null,
     bottomAction: (@Composable () -> Unit)? = null,
-    insideMargin: PaddingValues = BasicComponentDefaults.InsideMargin,
     maxHeight: Dp? = null,
     enabled: Boolean = true,
     showValue: Boolean = true,
     collapseOnSelection: Boolean = true,
+    style: MiuixStyle = MiuixStyle,
+    dropdownStyle: MiuixStyle = MiuixStyle,
     onExpandedChange: ((Boolean) -> Unit)? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -157,15 +136,14 @@ fun WindowDropdownPreference(
     }
     val onDismissPopup = remember { { setExpanded(false) } }
     val onDismissFinishedPopup = remember { { isHoldDown.value = false } }
+    val themeStyle = MiuixTheme.styles.dropdownPreference
+    val mergedStyle = remember(themeStyle, style) { themeStyle then style }
 
     BasicComponent(
         modifier = modifier,
         interactionSource = interactionSource,
-        insideMargin = insideMargin,
         title = title,
-        titleColor = titleColor,
         summary = summary,
-        summaryColor = summaryColor,
         startAction = startAction,
         endActions = {
             if (showValue && itemsNotEmpty) {
@@ -193,8 +171,8 @@ fun WindowDropdownPreference(
                     onDismiss = onDismissPopup,
                     onDismissFinished = onDismissFinishedPopup,
                     maxHeight = maxHeight,
-                    dropdownColors = dropdownColors,
                     collapseOnSelection = collapseOnSelection,
+                    dropdownStyle = dropdownStyle,
                 )
             }
         },
@@ -203,6 +181,7 @@ fun WindowDropdownPreference(
         role = Role.DropdownList,
         holdDownState = isHoldDown.value,
         enabled = actualEnabled,
+        style = mergedStyle,
     )
 }
 
@@ -211,17 +190,15 @@ fun WindowDropdownPreference(
     entries: List<DropdownEntry>,
     title: String,
     modifier: Modifier = Modifier,
-    titleColor: BasicComponentColors = BasicComponentDefaults.titleColor(),
     summary: String? = null,
-    summaryColor: BasicComponentColors = BasicComponentDefaults.summaryColor(),
-    dropdownColors: DropdownColors = DropdownDefaults.dropdownColors(),
     startAction: @Composable (() -> Unit)? = null,
     bottomAction: (@Composable () -> Unit)? = null,
-    insideMargin: PaddingValues = BasicComponentDefaults.InsideMargin,
     maxHeight: Dp? = null,
     enabled: Boolean = true,
     showValue: Boolean = true,
     collapseOnSelection: Boolean = entries.size <= 1,
+    style: MiuixStyle = MiuixStyle,
+    dropdownStyle: MiuixStyle = MiuixStyle,
     onExpandedChange: ((Boolean) -> Unit)? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -262,15 +239,14 @@ fun WindowDropdownPreference(
     }
     val onDismissPopup = remember { { setExpanded(false) } }
     val onDismissFinishedPopup = remember { { isHoldDown.value = false } }
+    val themeStyle = MiuixTheme.styles.dropdownPreference
+    val mergedStyle = remember(themeStyle, style) { themeStyle then style }
 
     BasicComponent(
         modifier = modifier,
         interactionSource = interactionSource,
-        insideMargin = insideMargin,
         title = title,
-        titleColor = titleColor,
         summary = summary,
-        summaryColor = summaryColor,
         startAction = startAction,
         endActions = {
             val selectedValueText = remember(nonEmptyEntries) {
@@ -302,8 +278,8 @@ fun WindowDropdownPreference(
                     onDismiss = onDismissPopup,
                     onDismissFinished = onDismissFinishedPopup,
                     maxHeight = maxHeight,
-                    dropdownColors = dropdownColors,
                     collapseOnSelection = collapseOnSelection,
+                    dropdownStyle = dropdownStyle,
                 )
             }
         },
@@ -312,5 +288,6 @@ fun WindowDropdownPreference(
         role = Role.DropdownList,
         holdDownState = isHoldDown.value,
         enabled = actualEnabled,
+        style = mergedStyle,
     )
 }

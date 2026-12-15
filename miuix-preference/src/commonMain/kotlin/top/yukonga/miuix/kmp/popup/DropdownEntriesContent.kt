@@ -10,10 +10,14 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.basic.DropdownColors
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownImpl
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.style.MiuixStyle
+
+private val DropdownEntryDividerStyle: MiuixStyle = MiuixStyle {
+    height(1.5.dp)
+}
 
 /**
  * Renders a list of [DropdownEntry] groups inside a popup container. Computes popup-global
@@ -23,7 +27,7 @@ import top.yukonga.miuix.kmp.basic.HorizontalDivider
 @Composable
 internal fun DropdownEntriesPopupContent(
     entries: List<DropdownEntry>,
-    dropdownColors: DropdownColors,
+    dropdownStyle: MiuixStyle = MiuixStyle,
     onItemClick: (entryIdx: Int, itemIdx: Int) -> Unit,
 ) {
     val lastEntryIdx = entries.lastIndex
@@ -41,10 +45,10 @@ internal fun DropdownEntriesPopupContent(
                     optionSize = entry.items.size,
                     isSelected = option.selected,
                     index = itemIdx,
-                    dropdownColors = dropdownColors,
                     enabled = entry.enabled && option.enabled,
                     isFirst = isFirstEntry && itemIdx == 0,
                     isLast = isLastEntry && itemIdx == lastItemIdx,
+                    style = dropdownStyle,
                     onSelectedIndexChange = onEntryClick,
                 )
             }
@@ -53,7 +57,7 @@ internal fun DropdownEntriesPopupContent(
             HorizontalDivider(
                 modifier = Modifier
                     .padding(horizontal = 20.dp, vertical = 4.dp),
-                thickness = 1.5.dp,
+                style = DropdownEntryDividerStyle,
             )
         }
     }
@@ -66,7 +70,7 @@ internal fun DropdownEntriesPopupContent(
  */
 internal fun LazyListScope.dropdownEntriesDialogItems(
     entries: List<DropdownEntry>,
-    dropdownColors: DropdownColors,
+    dropdownStyle: MiuixStyle = MiuixStyle,
     onItemClick: (entryIdx: Int, itemIdx: Int) -> Unit,
 ) {
     val lastEntryIdx = entries.lastIndex
@@ -85,9 +89,9 @@ internal fun LazyListScope.dropdownEntriesDialogItems(
                 optionSize = entry.items.size,
                 isSelected = item.selected,
                 index = itemIdx,
-                dropdownColors = dropdownColors,
                 enabled = entry.enabled && item.enabled,
                 dialogMode = true,
+                style = dropdownStyle,
                 onSelectedIndexChange = onEntryClick,
             )
         }
@@ -99,7 +103,7 @@ internal fun LazyListScope.dropdownEntriesDialogItems(
                 HorizontalDivider(
                     modifier = Modifier
                         .padding(horizontal = 20.dp, vertical = 4.dp),
-                    thickness = 1.5.dp,
+                    style = DropdownEntryDividerStyle,
                 )
             }
         }

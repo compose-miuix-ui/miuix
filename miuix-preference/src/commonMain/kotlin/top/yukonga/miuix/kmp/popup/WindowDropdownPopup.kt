@@ -16,18 +16,26 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.basic.DropdownColors
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.ListPopupColumn
 import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.verticalScrollBar
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.then
 import top.yukonga.miuix.kmp.theme.LocalDismissState
 import top.yukonga.miuix.kmp.window.WindowDialog
 import top.yukonga.miuix.kmp.window.WindowListPopup
+
+private val WindowDropdownDialogStyle: MiuixStyle = MiuixStyle {
+    contentPadding(horizontal = 0.dp, vertical = 24.dp)
+}
+
+private val WindowDropdownDialogButtonStyle: MiuixStyle = MiuixStyle {
+    minHeight(50.dp)
+}
 
 /**
  * Window-layer dropdown popup for a single [DropdownEntry].
@@ -41,19 +49,21 @@ fun WindowDropdownPopup(
     show: Boolean,
     onDismiss: () -> Unit,
     maxHeight: Dp?,
-    dropdownColors: DropdownColors,
     collapseOnSelection: Boolean = true,
     onDismissFinished: (() -> Unit)? = null,
+    style: MiuixStyle = MiuixStyle,
+    dropdownStyle: MiuixStyle = MiuixStyle,
 ) {
     val entries = remember(entry) { listOf(entry) }
     WindowDropdownPopup(
         entries = entries,
         show = show,
         onDismiss = onDismiss,
-        onDismissFinished = onDismissFinished,
         maxHeight = maxHeight,
-        dropdownColors = dropdownColors,
         collapseOnSelection = collapseOnSelection,
+        onDismissFinished = onDismissFinished,
+        style = style,
+        dropdownStyle = dropdownStyle,
     )
 }
 
@@ -68,9 +78,10 @@ fun WindowDropdownPopup(
     show: Boolean,
     onDismiss: () -> Unit,
     maxHeight: Dp?,
-    dropdownColors: DropdownColors,
     collapseOnSelection: Boolean = entries.size <= 1,
     onDismissFinished: (() -> Unit)? = null,
+    style: MiuixStyle = MiuixStyle,
+    dropdownStyle: MiuixStyle = MiuixStyle,
 ) {
     val hapticFeedback = LocalHapticFeedback.current
     val currentEntries by rememberUpdatedState(entries)
@@ -82,6 +93,7 @@ fun WindowDropdownPopup(
         onDismissRequest = onDismiss,
         onDismissFinished = onDismissFinished,
         maxHeight = maxHeight,
+        style = style,
     ) {
         val dismiss = LocalDismissState.current
         val currentDismiss by rememberUpdatedState(dismiss)
@@ -99,7 +111,7 @@ fun WindowDropdownPopup(
         ListPopupColumn {
             DropdownEntriesPopupContent(
                 entries = entries,
-                dropdownColors = dropdownColors,
+                dropdownStyle = dropdownStyle,
                 onItemClick = onItemClicked,
             )
         }
@@ -119,10 +131,11 @@ fun WindowDropdownDialog(
     dialogButtonString: String,
     show: Boolean,
     onDismiss: () -> Unit,
-    dropdownColors: DropdownColors,
     popupModifier: Modifier = Modifier,
     collapseOnSelection: Boolean = true,
     onDismissFinished: (() -> Unit)? = null,
+    style: MiuixStyle = MiuixStyle,
+    dropdownStyle: MiuixStyle = MiuixStyle,
 ) {
     val entries = remember(entry) { listOf(entry) }
     WindowDropdownDialog(
@@ -131,10 +144,11 @@ fun WindowDropdownDialog(
         dialogButtonString = dialogButtonString,
         show = show,
         onDismiss = onDismiss,
-        onDismissFinished = onDismissFinished,
-        dropdownColors = dropdownColors,
         popupModifier = popupModifier,
         collapseOnSelection = collapseOnSelection,
+        onDismissFinished = onDismissFinished,
+        style = style,
+        dropdownStyle = dropdownStyle,
     )
 }
 
@@ -152,22 +166,24 @@ fun WindowDropdownDialog(
     dialogButtonString: String,
     show: Boolean,
     onDismiss: () -> Unit,
-    dropdownColors: DropdownColors,
     popupModifier: Modifier = Modifier,
     collapseOnSelection: Boolean = entries.size <= 1,
     onDismissFinished: (() -> Unit)? = null,
+    style: MiuixStyle = MiuixStyle,
+    dropdownStyle: MiuixStyle = MiuixStyle,
 ) {
     val hapticFeedback = LocalHapticFeedback.current
     val currentEntries by rememberUpdatedState(entries)
     val currentCollapseOnSelection by rememberUpdatedState(collapseOnSelection)
     val currentHapticFeedback by rememberUpdatedState(hapticFeedback)
+    val dialogStyle = remember(style) { WindowDropdownDialogStyle then style }
     WindowDialog(
         show = show,
         modifier = popupModifier,
         title = title,
         onDismissRequest = onDismiss,
         onDismissFinished = onDismissFinished,
-        insideMargin = DpSize(0.dp, 24.dp),
+        style = dialogStyle,
         content = {
             val dismiss = LocalDismissState.current
             val currentDismiss by rememberUpdatedState(dismiss)
@@ -195,7 +211,7 @@ fun WindowDropdownDialog(
                     ) {
                         dropdownEntriesDialogItems(
                             entries = entries,
-                            dropdownColors = dropdownColors,
+                            dropdownStyle = dropdownStyle,
                             onItemClick = onItemClicked,
                         )
                     }
@@ -204,7 +220,7 @@ fun WindowDropdownDialog(
                             .padding(start = 24.dp, top = 12.dp, end = 24.dp)
                             .fillMaxWidth(),
                         text = dialogButtonString,
-                        minHeight = 50.dp,
+                        style = WindowDropdownDialogButtonStyle,
                         onClick = { dismiss?.invoke() },
                     )
                 },

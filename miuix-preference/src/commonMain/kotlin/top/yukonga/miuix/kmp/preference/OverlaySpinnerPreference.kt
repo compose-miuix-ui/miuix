@@ -4,7 +4,6 @@
 package top.yukonga.miuix.kmp.preference
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,40 +20,24 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.BasicComponentColors
-import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.DropdownArrowEndAction
-import top.yukonga.miuix.kmp.basic.DropdownColors
-import top.yukonga.miuix.kmp.basic.DropdownDefaults
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.popup.OverlayDropdownDialog
 import top.yukonga.miuix.kmp.popup.OverlayDropdownPopup
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.spinnerPreference
+import top.yukonga.miuix.kmp.style.then
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * A spinner component with Miuix style. (Popup Mode)
  *
- * @param items The list of [DropdownItem] to be shown in the [OverlaySpinnerPreference].
- * @param selectedIndex The index of the selected item in the [OverlaySpinnerPreference].
- * @param title The title of the [OverlaySpinnerPreference].
- * @param modifier The [Modifier] to be applied to the [OverlaySpinnerPreference].
- * @param titleColor The color of the title of the [OverlaySpinnerPreference].
- * @param summary The summary of the [OverlaySpinnerPreference].
- * @param summaryColor The color of the summary of the [OverlaySpinnerPreference].
- * @param spinnerColors The [SpinnerColors] of the [OverlaySpinnerPreference].
- * @param startAction The [Composable] content on the start side of the [OverlaySpinnerPreference].
- * @param bottomAction The [Composable] content at the bottom of the [OverlaySpinnerPreference].
- * @param insideMargin The [PaddingValues] to be applied inside the [OverlaySpinnerPreference].
- * @param maxHeight The maximum height of the dropdown popup.
- * @param enabled Whether the [OverlaySpinnerPreference] is enabled.
- * @param showValue Whether to show the value of the [OverlaySpinnerPreference].
- * @param renderInRootScaffold Whether to render the popup in the root (outermost) Scaffold.
- *   When true (default), the popup covers the full screen. When false, it renders within the
- *   current Scaffold's bounds with position compensation.
- * @param onExpandedChange The callback to be invoked when the expanded state of the [OverlaySpinnerPreference] changes.
- * @param onSelectedIndexChange The callback to be invoked when the selected index of the [OverlaySpinnerPreference] is changed.
+ * Row styles are merged from `BasicComponentDefaults.DefaultStyle` ->
+ * `MiuixTheme.styles.basicComponent` -> `MiuixTheme.styles.spinnerPreference` -> [style].
+ * Dropdown option rows merge `DropdownDefaults.DefaultStyle` -> `MiuixTheme.styles.dropdownItem`
+ * -> [dropdownStyle].
  */
 @Composable
 fun OverlaySpinnerPreference(
@@ -62,18 +45,16 @@ fun OverlaySpinnerPreference(
     selectedIndex: Int,
     title: String,
     modifier: Modifier = Modifier,
-    titleColor: BasicComponentColors = BasicComponentDefaults.titleColor(),
     summary: String? = null,
-    summaryColor: BasicComponentColors = BasicComponentDefaults.summaryColor(),
-    spinnerColors: DropdownColors = DropdownDefaults.dropdownColors(),
     startAction: @Composable (() -> Unit)? = null,
     bottomAction: (@Composable () -> Unit)? = null,
-    insideMargin: PaddingValues = BasicComponentDefaults.InsideMargin,
     maxHeight: Dp? = null,
     enabled: Boolean = true,
     showValue: Boolean = true,
     renderInRootScaffold: Boolean = true,
     onExpandedChange: ((Boolean) -> Unit)? = null,
+    style: MiuixStyle = MiuixStyle,
+    dropdownStyle: MiuixStyle = MiuixStyle,
     onSelectedIndexChange: ((Int) -> Unit)? = null,
 ) {
     val currentOnSelectedIndexChange by rememberUpdatedState(onSelectedIndexChange)
@@ -96,18 +77,16 @@ fun OverlaySpinnerPreference(
         entries = entries,
         title = title,
         modifier = modifier,
-        titleColor = titleColor,
         summary = summary,
-        summaryColor = summaryColor,
-        spinnerColors = spinnerColors,
         startAction = startAction,
         bottomAction = bottomAction,
-        insideMargin = insideMargin,
         maxHeight = maxHeight,
         enabled = enabled,
         showValue = showValue,
         renderInRootScaffold = renderInRootScaffold,
         collapseOnSelection = true,
+        style = style,
+        dropdownStyle = dropdownStyle,
         onExpandedChange = onExpandedChange,
     )
 }
@@ -117,18 +96,16 @@ fun OverlaySpinnerPreference(
     entry: DropdownEntry,
     title: String,
     modifier: Modifier = Modifier,
-    titleColor: BasicComponentColors = BasicComponentDefaults.titleColor(),
     summary: String? = null,
-    summaryColor: BasicComponentColors = BasicComponentDefaults.summaryColor(),
-    spinnerColors: DropdownColors = DropdownDefaults.dropdownColors(),
     startAction: @Composable (() -> Unit)? = null,
     bottomAction: (@Composable () -> Unit)? = null,
-    insideMargin: PaddingValues = BasicComponentDefaults.InsideMargin,
     maxHeight: Dp? = null,
     enabled: Boolean = true,
     showValue: Boolean = true,
     renderInRootScaffold: Boolean = true,
     collapseOnSelection: Boolean = true,
+    style: MiuixStyle = MiuixStyle,
+    dropdownStyle: MiuixStyle = MiuixStyle,
     onExpandedChange: ((Boolean) -> Unit)? = null,
 ) {
     val entries = remember(entry) { listOf(entry) }
@@ -136,18 +113,16 @@ fun OverlaySpinnerPreference(
         entries = entries,
         title = title,
         modifier = modifier,
-        titleColor = titleColor,
         summary = summary,
-        summaryColor = summaryColor,
-        spinnerColors = spinnerColors,
         startAction = startAction,
         bottomAction = bottomAction,
-        insideMargin = insideMargin,
         maxHeight = maxHeight,
         enabled = enabled,
         showValue = showValue,
         renderInRootScaffold = renderInRootScaffold,
         collapseOnSelection = collapseOnSelection,
+        style = style,
+        dropdownStyle = dropdownStyle,
         onExpandedChange = onExpandedChange,
     )
 }
@@ -157,18 +132,16 @@ fun OverlaySpinnerPreference(
     entries: List<DropdownEntry>,
     title: String,
     modifier: Modifier = Modifier,
-    titleColor: BasicComponentColors = BasicComponentDefaults.titleColor(),
     summary: String? = null,
-    summaryColor: BasicComponentColors = BasicComponentDefaults.summaryColor(),
-    spinnerColors: DropdownColors = DropdownDefaults.dropdownColors(),
     startAction: @Composable (() -> Unit)? = null,
     bottomAction: (@Composable () -> Unit)? = null,
-    insideMargin: PaddingValues = BasicComponentDefaults.InsideMargin,
     maxHeight: Dp? = null,
     enabled: Boolean = true,
     showValue: Boolean = true,
     renderInRootScaffold: Boolean = true,
     collapseOnSelection: Boolean = entries.size <= 1,
+    style: MiuixStyle = MiuixStyle,
+    dropdownStyle: MiuixStyle = MiuixStyle,
     onExpandedChange: ((Boolean) -> Unit)? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -209,15 +182,14 @@ fun OverlaySpinnerPreference(
     }
     val onDismissPopup = remember { { setExpanded(false) } }
     val onDismissFinishedPopup = remember { { isHoldDown.value = false } }
+    val themeStyle = MiuixTheme.styles.spinnerPreference
+    val mergedStyle = remember(themeStyle, style) { themeStyle then style }
 
     BasicComponent(
         modifier = modifier,
         interactionSource = interactionSource,
-        insideMargin = insideMargin,
         title = title,
-        titleColor = titleColor,
         summary = summary,
-        summaryColor = summaryColor,
         startAction = startAction,
         endActions = {
             val selectedValueText = remember(nonEmptyEntries) {
@@ -252,9 +224,9 @@ fun OverlaySpinnerPreference(
                     onDismiss = onDismissPopup,
                     onDismissFinished = onDismissFinishedPopup,
                     maxHeight = maxHeight,
-                    dropdownColors = spinnerColors,
                     renderInRootScaffold = renderInRootScaffold,
                     collapseOnSelection = collapseOnSelection,
+                    dropdownStyle = dropdownStyle,
                 )
             }
         },
@@ -263,31 +235,17 @@ fun OverlaySpinnerPreference(
         role = Role.DropdownList,
         holdDownState = isHoldDown.value,
         enabled = actualEnabled,
+        style = mergedStyle,
     )
 }
 
 /**
  * A [OverlaySpinnerPreference] component with Miuix style, show Spinner as dialog. (Dialog Mode)
  *
- * @param items the list of [DropdownItem] to be shown in the [OverlaySpinnerPreference].
- * @param selectedIndex the index of the selected item in the [OverlaySpinnerPreference].
- * @param title the title of the [OverlaySpinnerPreference].
- * @param dialogButtonString the string of the button in the dialog.
- * @param modifier the [Modifier] to be applied to the [OverlaySpinnerPreference].
- * @param popupModifier the [Modifier] to be applied to the popup of the [OverlaySpinnerPreference].
- * @param titleColor the color of the title of the [OverlaySpinnerPreference].
- * @param summary the summary of the [OverlaySpinnerPreference].
- * @param summaryColor the color of the summary of the [OverlaySpinnerPreference].
- * @param startAction the action to be shown at the start side of the [OverlaySpinnerPreference].
- * @param bottomAction the action to be shown at the bottom of the [OverlaySpinnerPreference].
- * @param insideMargin the [PaddingValues] to be applied inside the [OverlaySpinnerPreference].
- * @param enabled whether the [OverlaySpinnerPreference] is enabled.
- * @param showValue whether to show the value of the [OverlaySpinnerPreference].
- * @param renderInRootScaffold Whether to render the dialog in the root (outermost) Scaffold.
- *   When true (default), the dialog covers the full screen. When false, it renders within the
- *   current Scaffold's bounds.
- * @param onExpandedChange the callback to be invoked when the expanded state of the [OverlaySpinnerPreference] changes.
- * @param onSelectedIndexChange the callback to be invoked when the selected index of the [OverlaySpinnerPreference] is changed.
+ * Row styles are merged from `BasicComponentDefaults.DefaultStyle` ->
+ * `MiuixTheme.styles.basicComponent` -> `MiuixTheme.styles.spinnerPreference` -> [style].
+ * Dialog option rows merge `DropdownDefaults.DialogDefaultStyle` ->
+ * `MiuixTheme.styles.dropdownItem` -> [dropdownStyle].
  */
 @Composable
 fun OverlaySpinnerPreference(
@@ -297,18 +255,16 @@ fun OverlaySpinnerPreference(
     dialogButtonString: String,
     modifier: Modifier = Modifier,
     popupModifier: Modifier = Modifier,
-    titleColor: BasicComponentColors = BasicComponentDefaults.titleColor(),
     summary: String? = null,
-    summaryColor: BasicComponentColors = BasicComponentDefaults.summaryColor(),
-    spinnerColors: DropdownColors = DropdownDefaults.dialogDropdownColors(),
     startAction: @Composable (() -> Unit)? = null,
     bottomAction: (@Composable () -> Unit)? = null,
-    insideMargin: PaddingValues = BasicComponentDefaults.InsideMargin,
     enabled: Boolean = true,
     showValue: Boolean = true,
     renderInRootScaffold: Boolean = true,
     collapseOnSelection: Boolean = true,
     onExpandedChange: ((Boolean) -> Unit)? = null,
+    style: MiuixStyle = MiuixStyle,
+    dropdownStyle: MiuixStyle = MiuixStyle,
     onSelectedIndexChange: ((Int) -> Unit)? = null,
 ) {
     val currentOnSelectedIndexChange by rememberUpdatedState(onSelectedIndexChange)
@@ -331,17 +287,15 @@ fun OverlaySpinnerPreference(
         dialogButtonString = dialogButtonString,
         modifier = modifier,
         popupModifier = popupModifier,
-        titleColor = titleColor,
         summary = summary,
-        summaryColor = summaryColor,
-        spinnerColors = spinnerColors,
         startAction = startAction,
         bottomAction = bottomAction,
-        insideMargin = insideMargin,
         enabled = enabled,
         showValue = showValue,
         renderInRootScaffold = renderInRootScaffold,
         collapseOnSelection = collapseOnSelection,
+        style = style,
+        dropdownStyle = dropdownStyle,
         onExpandedChange = onExpandedChange,
     )
 }
@@ -353,17 +307,15 @@ fun OverlaySpinnerPreference(
     dialogButtonString: String,
     modifier: Modifier = Modifier,
     popupModifier: Modifier = Modifier,
-    titleColor: BasicComponentColors = BasicComponentDefaults.titleColor(),
     summary: String? = null,
-    summaryColor: BasicComponentColors = BasicComponentDefaults.summaryColor(),
-    spinnerColors: DropdownColors = DropdownDefaults.dialogDropdownColors(),
     startAction: @Composable (() -> Unit)? = null,
     bottomAction: (@Composable () -> Unit)? = null,
-    insideMargin: PaddingValues = BasicComponentDefaults.InsideMargin,
     enabled: Boolean = true,
     showValue: Boolean = true,
     renderInRootScaffold: Boolean = true,
     collapseOnSelection: Boolean = true,
+    style: MiuixStyle = MiuixStyle,
+    dropdownStyle: MiuixStyle = MiuixStyle,
     onExpandedChange: ((Boolean) -> Unit)? = null,
 ) {
     val entries = remember(entry) { listOf(entry) }
@@ -373,17 +325,15 @@ fun OverlaySpinnerPreference(
         dialogButtonString = dialogButtonString,
         modifier = modifier,
         popupModifier = popupModifier,
-        titleColor = titleColor,
         summary = summary,
-        summaryColor = summaryColor,
-        spinnerColors = spinnerColors,
         startAction = startAction,
         bottomAction = bottomAction,
-        insideMargin = insideMargin,
         enabled = enabled,
         showValue = showValue,
         renderInRootScaffold = renderInRootScaffold,
         collapseOnSelection = collapseOnSelection,
+        style = style,
+        dropdownStyle = dropdownStyle,
         onExpandedChange = onExpandedChange,
     )
 }
@@ -395,17 +345,15 @@ fun OverlaySpinnerPreference(
     dialogButtonString: String,
     modifier: Modifier = Modifier,
     popupModifier: Modifier = Modifier,
-    titleColor: BasicComponentColors = BasicComponentDefaults.titleColor(),
     summary: String? = null,
-    summaryColor: BasicComponentColors = BasicComponentDefaults.summaryColor(),
-    spinnerColors: DropdownColors = DropdownDefaults.dialogDropdownColors(),
     startAction: @Composable (() -> Unit)? = null,
     bottomAction: (@Composable () -> Unit)? = null,
-    insideMargin: PaddingValues = BasicComponentDefaults.InsideMargin,
     enabled: Boolean = true,
     showValue: Boolean = true,
     renderInRootScaffold: Boolean = true,
     collapseOnSelection: Boolean = entries.size <= 1,
+    style: MiuixStyle = MiuixStyle,
+    dropdownStyle: MiuixStyle = MiuixStyle,
     onExpandedChange: ((Boolean) -> Unit)? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -446,15 +394,14 @@ fun OverlaySpinnerPreference(
     }
     val onDismissPopup = remember { { setExpanded(false) } }
     val onDismissFinishedPopup = remember { { isHoldDown.value = false } }
+    val themeStyle = MiuixTheme.styles.spinnerPreference
+    val mergedStyle = remember(themeStyle, style) { themeStyle then style }
 
     BasicComponent(
         modifier = modifier,
         interactionSource = interactionSource,
-        insideMargin = insideMargin,
         title = title,
-        titleColor = titleColor,
         summary = summary,
-        summaryColor = summaryColor,
         startAction = startAction,
         endActions = {
             val selectedValueText = remember(nonEmptyEntries) {
@@ -490,10 +437,10 @@ fun OverlaySpinnerPreference(
                     show = isDropdownExpanded.value,
                     onDismiss = onDismissPopup,
                     onDismissFinished = onDismissFinishedPopup,
-                    dropdownColors = spinnerColors,
                     popupModifier = popupModifier,
                     renderInRootScaffold = renderInRootScaffold,
                     collapseOnSelection = collapseOnSelection,
+                    dropdownStyle = dropdownStyle,
                 )
             }
         },
@@ -502,5 +449,6 @@ fun OverlaySpinnerPreference(
         role = Role.DropdownList,
         holdDownState = isHoldDown.value,
         enabled = actualEnabled,
+        style = mergedStyle,
     )
 }

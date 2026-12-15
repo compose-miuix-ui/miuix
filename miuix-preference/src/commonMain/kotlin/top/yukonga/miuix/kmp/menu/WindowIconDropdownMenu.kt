@@ -10,16 +10,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Dp
-import top.yukonga.miuix.kmp.basic.DropdownColors
-import top.yukonga.miuix.kmp.basic.DropdownDefaults
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.IconButtonDefaults
 import top.yukonga.miuix.kmp.popup.WindowDropdownPopup
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.iconDropdownMenu
+import top.yukonga.miuix.kmp.style.then
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * An [IconButton] wrapper that opens a [WindowDropdownPopup] for a single [DropdownEntry].
@@ -30,13 +30,10 @@ fun WindowIconDropdownMenu(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     maxHeight: Dp? = null,
-    dropdownColors: DropdownColors = DropdownDefaults.dropdownColors(),
     collapseOnSelection: Boolean = true,
     onExpandedChange: ((Boolean) -> Unit)? = null,
-    backgroundColor: Color = Color.Unspecified,
-    cornerRadius: Dp = IconButtonDefaults.CornerRadius,
-    minHeight: Dp = IconButtonDefaults.MinHeight,
-    minWidth: Dp = IconButtonDefaults.MinWidth,
+    style: MiuixStyle = MiuixStyle,
+    dropdownStyle: MiuixStyle = MiuixStyle,
     content: @Composable () -> Unit,
 ) {
     val entries = remember(entry) { listOf(entry) }
@@ -45,13 +42,10 @@ fun WindowIconDropdownMenu(
         modifier = modifier,
         enabled = enabled,
         maxHeight = maxHeight,
-        dropdownColors = dropdownColors,
         collapseOnSelection = collapseOnSelection,
         onExpandedChange = onExpandedChange,
-        backgroundColor = backgroundColor,
-        cornerRadius = cornerRadius,
-        minHeight = minHeight,
-        minWidth = minWidth,
+        style = style,
+        dropdownStyle = dropdownStyle,
         content = content,
     )
 }
@@ -65,13 +59,10 @@ fun WindowIconDropdownMenu(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     maxHeight: Dp? = null,
-    dropdownColors: DropdownColors = DropdownDefaults.dropdownColors(),
     collapseOnSelection: Boolean = entries.size <= 1,
     onExpandedChange: ((Boolean) -> Unit)? = null,
-    backgroundColor: Color = Color.Unspecified,
-    cornerRadius: Dp = IconButtonDefaults.CornerRadius,
-    minHeight: Dp = IconButtonDefaults.MinHeight,
-    minWidth: Dp = IconButtonDefaults.MinWidth,
+    style: MiuixStyle = MiuixStyle,
+    dropdownStyle: MiuixStyle = MiuixStyle,
     content: @Composable () -> Unit,
 ) {
     val isDropdownExpanded = remember { mutableStateOf(false) }
@@ -103,16 +94,15 @@ fun WindowIconDropdownMenu(
     }
     val onDismissPopup = remember { { setExpanded(false) } }
     val onDismissFinishedPopup = remember { { isHoldDown.value = false } }
+    val themeStyle = MiuixTheme.styles.iconDropdownMenu
+    val mergedButtonStyle = remember(themeStyle, style) { themeStyle then style }
 
     Box(modifier = modifier) {
         IconButton(
             onClick = handleClick,
             enabled = actualEnabled,
             holdDownState = isHoldDown.value,
-            backgroundColor = backgroundColor,
-            cornerRadius = cornerRadius,
-            minHeight = minHeight,
-            minWidth = minWidth,
+            style = mergedButtonStyle,
             content = content,
         )
         if (nonEmptyEntries.isNotEmpty()) {
@@ -122,8 +112,8 @@ fun WindowIconDropdownMenu(
                 onDismiss = onDismissPopup,
                 onDismissFinished = onDismissFinishedPopup,
                 maxHeight = maxHeight,
-                dropdownColors = dropdownColors,
                 collapseOnSelection = collapseOnSelection,
+                dropdownStyle = dropdownStyle,
             )
         }
     }

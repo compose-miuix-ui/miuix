@@ -623,6 +623,80 @@ fun Card(
 // region Switch, Checkbox & RadioButton
 
 @Deprecated(message = SWITCH_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+fun SwitchColors.toMiuixStyle(): MiuixStyle = MiuixStyle {
+    animate(TrackColorStyleSpring) {
+        background(uncheckedTrackColor(enabled = true))
+    }
+    checked {
+        animate(TrackColorStyleSpring) {
+            background(checkedTrackColor(enabled = true))
+        }
+    }
+    disabled {
+        background(uncheckedTrackColor(enabled = false))
+        checked {
+            background(checkedTrackColor(enabled = false))
+        }
+    }
+    part(SwitchDefaults.ThumbPart) {
+        animate {
+            background(uncheckedThumbColor(enabled = true))
+        }
+        checked {
+            animate {
+                background(checkedThumbColor(enabled = true))
+            }
+        }
+        disabled {
+            background(uncheckedThumbColor(enabled = false))
+            checked {
+                background(checkedThumbColor(enabled = false))
+            }
+        }
+    }
+}
+
+@Deprecated(message = CHECKBOX_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+fun CheckboxColors.toMiuixStyle(): MiuixStyle = MiuixStyle {
+    animate(CheckboxColorAnimationSpec) {
+        background(uncheckedBackgroundColor(enabled = true))
+        contentColor(uncheckedForegroundColor(enabled = true))
+    }
+    triStateToggleOn {
+        animate(CheckboxColorAnimationSpec) {
+            background(checkedBackgroundColor(enabled = true))
+            contentColor(checkedForegroundColor(enabled = true))
+        }
+    }
+    triStateToggleIndeterminate {
+        animate(CheckboxColorAnimationSpec) {
+            background(checkedBackgroundColor(enabled = true))
+            contentColor(checkedForegroundColor(enabled = true))
+        }
+    }
+    disabled {
+        background(uncheckedBackgroundColor(enabled = false))
+        contentColor(uncheckedForegroundColor(enabled = false))
+        triStateToggleOn {
+            background(checkedBackgroundColor(enabled = false))
+            contentColor(checkedForegroundColor(enabled = false))
+        }
+        triStateToggleIndeterminate {
+            background(checkedBackgroundColor(enabled = false))
+            contentColor(checkedForegroundColor(enabled = false))
+        }
+    }
+}
+
+@Deprecated(message = RADIO_BUTTON_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+fun RadioButtonColors.toMiuixStyle(): MiuixStyle = MiuixStyle {
+    contentColor(color(enabled = true))
+    disabled {
+        contentColor(color(enabled = false))
+    }
+}
+
+@Deprecated(message = SWITCH_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
 @Composable
 fun Switch(
     checked: Boolean,
@@ -631,40 +705,7 @@ fun Switch(
     colors: SwitchColors,
     enabled: Boolean = true,
 ) {
-    val legacyStyle = remember(colors) {
-        MiuixStyle {
-            animate(TrackColorStyleSpring) {
-                background(colors.uncheckedTrackColor(enabled = true))
-            }
-            checked {
-                animate(TrackColorStyleSpring) {
-                    background(colors.checkedTrackColor(enabled = true))
-                }
-            }
-            disabled {
-                background(colors.uncheckedTrackColor(enabled = false))
-                checked {
-                    background(colors.checkedTrackColor(enabled = false))
-                }
-            }
-            part(SwitchDefaults.ThumbPart) {
-                animate {
-                    background(colors.uncheckedThumbColor(enabled = true))
-                }
-                checked {
-                    animate {
-                        background(colors.checkedThumbColor(enabled = true))
-                    }
-                }
-                disabled {
-                    background(colors.uncheckedThumbColor(enabled = false))
-                    checked {
-                        background(colors.checkedThumbColor(enabled = false))
-                    }
-                }
-            }
-        }
-    }
+    val legacyStyle = remember(colors) { colors.toMiuixStyle() }
     Switch(
         checked = checked,
         onCheckedChange = onCheckedChange,
@@ -683,38 +724,7 @@ fun Checkbox(
     colors: CheckboxColors,
     enabled: Boolean = true,
 ) {
-    val legacyStyle = remember(colors) {
-        MiuixStyle {
-            animate(CheckboxColorAnimationSpec) {
-                background(colors.uncheckedBackgroundColor(enabled = true))
-                contentColor(colors.uncheckedForegroundColor(enabled = true))
-            }
-            triStateToggleOn {
-                animate(CheckboxColorAnimationSpec) {
-                    background(colors.checkedBackgroundColor(enabled = true))
-                    contentColor(colors.checkedForegroundColor(enabled = true))
-                }
-            }
-            triStateToggleIndeterminate {
-                animate(CheckboxColorAnimationSpec) {
-                    background(colors.checkedBackgroundColor(enabled = true))
-                    contentColor(colors.checkedForegroundColor(enabled = true))
-                }
-            }
-            disabled {
-                background(colors.uncheckedBackgroundColor(enabled = false))
-                contentColor(colors.uncheckedForegroundColor(enabled = false))
-                triStateToggleOn {
-                    background(colors.checkedBackgroundColor(enabled = false))
-                    contentColor(colors.checkedForegroundColor(enabled = false))
-                }
-                triStateToggleIndeterminate {
-                    background(colors.checkedBackgroundColor(enabled = false))
-                    contentColor(colors.checkedForegroundColor(enabled = false))
-                }
-            }
-        }
-    }
+    val legacyStyle = remember(colors) { colors.toMiuixStyle() }
     Checkbox(
         state = state,
         onClick = onClick,
@@ -733,14 +743,7 @@ fun RadioButton(
     colors: RadioButtonColors,
     enabled: Boolean = true,
 ) {
-    val legacyStyle = remember(colors) {
-        MiuixStyle {
-            contentColor(colors.color(enabled = true))
-            disabled {
-                contentColor(colors.color(enabled = false))
-            }
-        }
-    }
+    val legacyStyle = remember(colors) { colors.toMiuixStyle() }
     RadioButton(
         selected = selected,
         onClick = onClick,
@@ -2228,6 +2231,9 @@ fun Snackbar(
 // endregion
 
 // region Slider, VerticalSlider & RangeSlider
+
+@Deprecated(message = SLIDER_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+fun SliderColors.toMiuixStyle(): MiuixStyle = legacySliderColorsStyle(this)
 
 private fun legacySliderColorsStyle(colors: SliderColors): MiuixStyle = MiuixStyle {
     background(colors.backgroundColor(enabled = true))
@@ -3820,6 +3826,9 @@ fun RichTooltipBox(
 // endregion
 
 // region DropdownImpl
+
+@Deprecated(message = DROPDOWN_IMPL_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+fun DropdownColors.toMiuixStyle(): MiuixStyle = legacyDropdownColorsStyle(this)
 
 internal fun legacyDropdownColorsStyle(dropdownColors: DropdownColors): MiuixStyle = MiuixStyle {
     background(dropdownColors.containerColor)

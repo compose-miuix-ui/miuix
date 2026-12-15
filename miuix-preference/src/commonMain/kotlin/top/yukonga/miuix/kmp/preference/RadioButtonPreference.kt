@@ -3,7 +3,6 @@
 
 package top.yukonga.miuix.kmp.preference
 
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
@@ -23,28 +22,34 @@ import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.BasicComponentColors
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.RadioButton
-import top.yukonga.miuix.kmp.basic.RadioButtonColors
-import top.yukonga.miuix.kmp.basic.RadioButtonDefaults
 import top.yukonga.miuix.kmp.preference.internal.StartActionSlot
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.radioButtonPreference
+import top.yukonga.miuix.kmp.style.then
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * A radio button with a title and a summary.
+ *
+ * Row styles are merged from `BasicComponentDefaults.DefaultStyle` ->
+ * `MiuixTheme.styles.basicComponent` -> ([RadioButtonPreferenceDefaults.SelectedStyle] when
+ * [selected]) -> `MiuixTheme.styles.radioButtonPreference` -> [style]. The embedded [RadioButton]
+ * merges `RadioButtonDefaults.DefaultStyle` -> `MiuixTheme.styles.radioButton` ->
+ * [radioButtonStyle].
  *
  * @param title The title of the [RadioButtonPreference].
  * @param selected The selected state of the [RadioButtonPreference].
  * @param onClick The callback when the [RadioButtonPreference] is clicked.
  * @param modifier The modifier to be applied to the [RadioButtonPreference].
  * @param summary The summary of the [RadioButtonPreference].
- * @param colors The [RadioButtonPreferenceColors] of the title and summary.
- * @param radioButtonColors The [RadioButtonColors] of the [RadioButtonPreference].
  * @param startAction The [Composable] content on the start side of the [RadioButtonPreference].
  * @param endActions The [Composable] content on the end side of the [RadioButtonPreference].
  * @param radioButtonLocation The location of radio button, [RadioButtonLocation.Start] or [RadioButtonLocation.End].
  * @param bottomAction The [Composable] content at the bottom of the [RadioButtonPreference].
- * @param insideMargin The margin inside the [RadioButtonPreference].
  * @param holdDownState Used to determine whether it is in the pressed state.
  * @param enabled Whether the [RadioButtonPreference] is clickable.
+ * @param style [MiuixStyle] overrides applied to the underlying [BasicComponent] row.
+ * @param radioButtonStyle [MiuixStyle] overrides applied to the embedded [RadioButton].
  */
 @Composable
 fun RadioButtonPreference(
@@ -53,15 +58,14 @@ fun RadioButtonPreference(
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     summary: String? = null,
-    colors: RadioButtonPreferenceColors = RadioButtonPreferenceDefaults.radioButtonPreferenceColors(),
-    radioButtonColors: RadioButtonColors = RadioButtonDefaults.radioButtonColors(),
     startAction: @Composable (() -> Unit)? = null,
     endActions: @Composable (RowScope.() -> Unit)? = null,
     radioButtonLocation: RadioButtonLocation = RadioButtonLocation.Start,
     bottomAction: (@Composable () -> Unit)? = null,
-    insideMargin: PaddingValues = BasicComponentDefaults.InsideMargin,
     holdDownState: Boolean = false,
     enabled: Boolean = true,
+    style: MiuixStyle = MiuixStyle,
+    radioButtonStyle: MiuixStyle = MiuixStyle,
 ) {
     val currentOnClick by rememberUpdatedState(onClick)
     val hapticFeedback = LocalHapticFeedback.current
@@ -83,14 +87,16 @@ fun RadioButtonPreference(
             null
         }
     }
+    val themeStyle = MiuixTheme.styles.radioButtonPreference
+    val mergedStyle = remember(selected, themeStyle, style) {
+        val base = if (selected) RadioButtonPreferenceDefaults.SelectedStyle else MiuixStyle
+        base then themeStyle then style
+    }
 
     BasicComponent(
         modifier = modifier,
-        insideMargin = insideMargin,
         title = title,
-        titleColor = colors.titleColor(selected),
         summary = summary,
-        summaryColor = colors.summaryColor(selected),
         startAction = if (radioButtonLocation == RadioButtonLocation.Start || startAction != null) {
             {
                 Row {
@@ -100,7 +106,7 @@ fun RadioButtonPreference(
                             selected = selected,
                             onClick = null,
                             enabled = enabled,
-                            colors = radioButtonColors,
+                            style = radioButtonStyle,
                         )
                     }
 
@@ -135,7 +141,7 @@ fun RadioButtonPreference(
                     selected = selected,
                     onClick = null,
                     enabled = enabled,
-                    colors = radioButtonColors,
+                    style = radioButtonStyle,
                 )
             }
         },
@@ -144,13 +150,35 @@ fun RadioButtonPreference(
         role = Role.RadioButton,
         holdDownState = holdDownState,
         enabled = enabled,
+        style = mergedStyle,
     )
 }
 
 object RadioButtonPreferenceDefaults {
+    /** Built-in selected-row accent style applied to title and summary when [RadioButtonPreference] is selected. */
+    val SelectedStyle: MiuixStyle = MiuixStyle {
+        part(BasicComponentDefaults.TitlePart) {
+            contentColor(colors.primary)
+            disabled {
+                contentColor(colors.disabledOnSecondaryVariant)
+            }
+        }
+        part(BasicComponentDefaults.SummaryPart) {
+            contentColor(colors.primary)
+            disabled {
+                contentColor(colors.disabledOnSecondaryVariant)
+            }
+        }
+    }
+
     /**
      * The default colors of the title and summary.
      */
+    @Deprecated(
+        message = "Use RadioButtonPreferenceDefaults.SelectedStyle and BasicComponentDefaults.TitlePart/SummaryPart with RadioButtonPreference(style = ...) instead.",
+        level = DeprecationLevel.WARNING,
+    )
+    @Suppress("DEPRECATION")
     @Composable
     fun radioButtonPreferenceColors(
         titleColor: BasicComponentColors = BasicComponentDefaults.titleColor(),
@@ -167,6 +195,11 @@ object RadioButtonPreferenceDefaults {
     }
 }
 
+@Deprecated(
+    message = "Use MiuixStyle with RadioButtonPreference(style = ...) instead.",
+    level = DeprecationLevel.WARNING,
+)
+@Suppress("DEPRECATION")
 @Immutable
 data class RadioButtonPreferenceColors(
     private val titleColor: BasicComponentColors,
