@@ -70,20 +70,33 @@ internal class MiuixStyleResolver(
 internal class MiuixStyledContentScope(
     val resolver: MiuixStyleResolver,
     val baselineContentColor: Color,
+    private val fallbackResolver: MiuixStyleResolver? = null,
 ) {
     private var lastResolvedColor: Color = Color.Unspecified
+    private var lastFallbackColor: Color = Color.Unspecified
 
     fun resolveContentColor(fallback: Color): Color {
         val color = resolver.resolve(lastResolvedColor) { MiuixStyleProperties.ContentColor.value }
         lastResolvedColor = color
-        return color.takeOrElse { fallback }
+        if (color != Color.Unspecified) return color
+        val inherited = fallbackResolver?.let { parent ->
+            parent.resolve(lastFallbackColor) { MiuixStyleProperties.ContentColor.value }
+                .also { lastFallbackColor = it }
+        } ?: Color.Unspecified
+        return inherited.takeOrElse { fallback }
     }
 
     override fun equals(other: Any?): Boolean = other is MiuixStyledContentScope &&
         resolver == other.resolver &&
-        baselineContentColor == other.baselineContentColor
+        baselineContentColor == other.baselineContentColor &&
+        fallbackResolver == other.fallbackResolver
 
-    override fun hashCode(): Int = 31 * resolver.hashCode() + baselineContentColor.hashCode()
+    override fun hashCode(): Int {
+        var result = resolver.hashCode()
+        result = 31 * result + baselineContentColor.hashCode()
+        result = 31 * result + (fallbackResolver?.hashCode() ?: 0)
+        return result
+    }
 }
 
 internal val LocalMiuixStyledContentScope = compositionLocalOf<MiuixStyledContentScope?> { null }
@@ -293,10 +306,13 @@ internal fun rememberMiuixStyleModifiers(resolver: MiuixStyleResolver): MiuixSty
 @Composable
 internal fun ProvideMiuixStyleContent(
     resolver: MiuixStyleResolver,
+    fallbackResolver: MiuixStyleResolver? = null,
     content: @Composable () -> Unit,
 ) {
     val baseline = LocalContentColor.current
-    val scope = remember(resolver, baseline) { MiuixStyledContentScope(resolver, baseline) }
+    val scope = remember(resolver, baseline, fallbackResolver) {
+        MiuixStyledContentScope(resolver, baseline, fallbackResolver)
+    }
     CompositionLocalProvider(
         LocalMiuixStyledContentScope provides scope,
         content = content,

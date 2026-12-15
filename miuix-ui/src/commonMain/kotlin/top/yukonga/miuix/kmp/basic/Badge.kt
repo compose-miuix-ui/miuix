@@ -263,7 +263,7 @@ private fun ProvideBadgeContentStyle(
         LocalContentColor provides baselineContentColor,
         LocalTextStyles provides badgeTextStyles,
     ) {
-        ProvideMiuixStyleContent(resolver, content)
+        ProvideMiuixStyleContent(resolver, content = content)
     }
 }
 

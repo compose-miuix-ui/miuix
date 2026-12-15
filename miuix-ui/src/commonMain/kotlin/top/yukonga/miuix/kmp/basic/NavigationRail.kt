@@ -5,10 +5,8 @@ package top.yukonga.miuix.kmp.basic
 
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -32,7 +30,9 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
+import androidx.compose.foundation.style.MutableStyleState
+import androidx.compose.foundation.style.rememberUpdatedStyleState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -47,9 +47,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
@@ -69,21 +66,30 @@ import androidx.compose.ui.util.lerp
 import top.yukonga.miuix.kmp.anim.folmeSpring
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Sidebar
-import top.yukonga.miuix.kmp.squircle.squircleBackground
 import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.MiuixStyleModifierSet
+import top.yukonga.miuix.kmp.style.MiuixStylePartKey
+import top.yukonga.miuix.kmp.style.ProvideMiuixStyleContent
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleModifiers
+import top.yukonga.miuix.kmp.style.rememberMiuixStylePartResolver
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleResolver
+import top.yukonga.miuix.kmp.style.then
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * A non-expandable [NavigationRail] for wide screens.
  *
+ * Styles are merged from [NavigationRailDefaults.DefaultStyle] -> `MiuixTheme.styles.navigationRail`
+ * -> [style].
  *
  * @param modifier The modifier to be applied to the [NavigationRail].
  * @param expanded Whether the rail uses its expanded layout.
  * @param header The header of the [NavigationRail], usually a [FloatingActionButton] or a logo.
- * @param color The color of the [NavigationRail].
  * @param showDivider Whether to show the divider line between the [NavigationRail] and the content.
- * @param defaultWindowInsetsPadding whether to apply default window insets padding to the [NavigationRail].
+ * @param defaultWindowInsetsPadding Whether to apply default window insets padding to the [NavigationRail].
+ * @param style [MiuixStyle] overrides applied on top of default and theme navigation rail styles.
  * @param minWidth The minimum width of the [NavigationRail], used for the collapsed state.
  * @param expandedWidth The width of the [NavigationRail] when [expanded] is true.
  * @param scrollState The [ScrollState] of the rail's scrollable content column.
@@ -94,9 +100,9 @@ fun NavigationRail(
     modifier: Modifier = Modifier,
     expanded: Boolean = false,
     header: @Composable (ColumnScope.() -> Unit)? = null,
-    color: Color = MiuixTheme.colorScheme.surface,
     showDivider: Boolean = true,
     defaultWindowInsetsPadding: Boolean = true,
+    style: MiuixStyle = MiuixStyle,
     minWidth: Dp = NavigationRailDefaults.MinWidth,
     expandedWidth: Dp = NavigationRailDefaults.ExpandedWidth,
     scrollState: ScrollState = rememberScrollState(),
@@ -107,9 +113,9 @@ fun NavigationRail(
         state = null,
         expanded = expanded,
         header = header,
-        color = color,
         showDivider = showDivider,
         defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+        style = style,
         minWidth = minWidth,
         expandedWidth = expandedWidth,
         expandContentDescription = NavigationRailDefaults.ExpandContentDescription,
@@ -123,14 +129,15 @@ fun NavigationRail(
  * An expandable [NavigationRail] for wide screens.
  *
  * The rail shows a built-in toggle and animates between [minWidth] and [expandedWidth] according
- * to [state].
+ * to [state]. Styles are merged from [NavigationRailDefaults.DefaultStyle] ->
+ * `MiuixTheme.styles.navigationRail` -> [style].
  *
- * @param modifier The modifier to be applied to the [NavigationRail].
  * @param state Controls the expanded/collapsed state.
+ * @param modifier The modifier to be applied to the [NavigationRail].
  * @param header The header of the [NavigationRail], usually a [FloatingActionButton] or a logo.
- * @param color The color of the [NavigationRail].
  * @param showDivider Whether to show the divider line between the [NavigationRail] and the content.
- * @param defaultWindowInsetsPadding whether to apply default window insets padding to the [NavigationRail].
+ * @param defaultWindowInsetsPadding Whether to apply default window insets padding to the [NavigationRail].
+ * @param style [MiuixStyle] overrides applied on top of default and theme navigation rail styles.
  * @param minWidth The minimum width of the [NavigationRail], used for the collapsed state.
  * @param expandedWidth The width of the [NavigationRail] when expanded.
  * @param expandContentDescription The accessible description of the built-in toggle while the rail
@@ -145,9 +152,9 @@ fun NavigationRail(
     state: NavigationRailState,
     modifier: Modifier = Modifier,
     header: @Composable (ColumnScope.() -> Unit)? = null,
-    color: Color = MiuixTheme.colorScheme.surface,
     showDivider: Boolean = true,
     defaultWindowInsetsPadding: Boolean = true,
+    style: MiuixStyle = MiuixStyle,
     minWidth: Dp = NavigationRailDefaults.MinWidth,
     expandedWidth: Dp = NavigationRailDefaults.ExpandedWidth,
     expandContentDescription: String = NavigationRailDefaults.ExpandContentDescription,
@@ -160,9 +167,9 @@ fun NavigationRail(
         state = state,
         expanded = false,
         header = header,
-        color = color,
         showDivider = showDivider,
         defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+        style = style,
         minWidth = minWidth,
         expandedWidth = expandedWidth,
         expandContentDescription = expandContentDescription,
@@ -172,14 +179,15 @@ fun NavigationRail(
     )
 }
 
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
 private fun NavigationRailImpl(
     state: NavigationRailState?,
     expanded: Boolean,
     header: @Composable (ColumnScope.() -> Unit)?,
-    color: Color,
     showDivider: Boolean,
     defaultWindowInsetsPadding: Boolean,
+    style: MiuixStyle,
     minWidth: Dp,
     expandedWidth: Dp,
     expandContentDescription: String,
@@ -207,12 +215,22 @@ private fun NavigationRailImpl(
     val expandInfo = remember(expandProgress, minWidth) {
         NavigationRailExpandInfo(progress = expandProgress, collapsedWidth = minWidth)
     }
+
+    val themeStyle = MiuixTheme.styles.navigationRail
+    val mergedStyle = remember(themeStyle, style) {
+        NavigationRailDefaults.DefaultStyle then themeStyle then style
+    }
+    val styleState = remember { MutableStyleState(null) }
+    val resolver = rememberMiuixStyleResolver(mergedStyle, styleState)
+    val modifiers = rememberMiuixStyleModifiers(resolver)
+
     Row(
         // Background is painted before the insets padding so the rail color extends under the
         // start cutout / side navigation bar instead of exposing the window background.
         modifier = modifier
             .fillMaxHeight()
-            .background(color)
+            .then(modifiers.outer)
+            .then(modifiers.overlay)
             .then(
                 if (defaultWindowInsetsPadding) {
                     Modifier
@@ -249,6 +267,7 @@ private fun NavigationRailImpl(
                     },
                 )
                 .selectableGroup()
+                .then(modifiers.contentPadding)
                 .padding(vertical = NavigationRailDefaults.VerticalPadding),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Top,
@@ -325,14 +344,20 @@ private fun NavigationRailExpandToggle(
 /**
  * A [NavigationRailItem] that is suitable for [NavigationRail].
  *
+ * Styles are merged from [NavigationRailDefaults.ItemDefaultStyle] ->
+ * `MiuixTheme.styles.navigationRailItem` -> [style]. The root scope styles item content color
+ * (`contentColor`), and [NavigationRailDefaults.IndicatorPart] styles the selection indicator pill.
+ *
  * @param selected Whether the item is selected.
  * @param onClick The callback when the item is clicked.
  * @param icon The icon of the item.
  * @param label The label of the item.
  * @param modifier The modifier to be applied to the [NavigationRailItem].
  * @param enabled Whether the item is enabled.
+ * @param style [MiuixStyle] overrides applied on top of default and theme rail item styles.
  * @param badge The optional badge shown on the item's icon, typically a [Badge].
  */
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
 fun NavigationRailItem(
     selected: Boolean,
@@ -341,85 +366,95 @@ fun NavigationRailItem(
     label: String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    style: MiuixStyle = MiuixStyle,
     badge: (@Composable () -> Unit)? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-
-    val tint = MiuixTheme.colorScheme.onSurfaceContainer
-    val indicatorColor = MiuixTheme.colorScheme.surfaceContainerHigh
-    val fontWeight = FontWeight.Medium
-    val iconColorFilter = remember(tint) { ColorFilter.tint(tint) }
-
-    val expandInfo = LocalNavigationRailExpandInfo.current
-    if (expandInfo != null) {
-        NavigationRailItemExpandable(
-            info = expandInfo,
-            selected = selected,
-            onClick = onClick,
-            icon = icon,
-            label = label,
-            enabled = enabled,
-            tint = tint,
-            fontWeight = fontWeight,
-            iconColorFilter = iconColorFilter,
-            interactionSource = interactionSource,
-            badge = badge,
-            modifier = modifier,
-        )
-        return
+    val themeStyle = MiuixTheme.styles.navigationRailItem
+    val mergedStyle = remember(themeStyle, style) {
+        NavigationRailDefaults.ItemDefaultStyle then themeStyle then style
     }
+    val styleState = rememberUpdatedStyleState(interactionSource) { s ->
+        s.isSelected = selected
+        s.isEnabled = enabled
+    }
+    val itemResolver = rememberMiuixStyleResolver(mergedStyle, styleState)
+    val itemModifiers = rememberMiuixStyleModifiers(itemResolver)
+    val indicatorResolver = rememberMiuixStylePartResolver(
+        style = mergedStyle,
+        partKey = NavigationRailDefaults.IndicatorPart,
+        styleState = styleState,
+    )
+    val indicatorModifiers = rememberMiuixStyleModifiers(indicatorResolver)
 
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .selectable(
-                selected = selected,
-                onClick = onClick,
-                enabled = enabled,
-                role = Role.Tab,
-                interactionSource = interactionSource,
-                indication = LocalIndication.current,
-            )
-            .padding(vertical = NavigationRailDefaults.ItemVerticalPadding)
-            .then(if (badge != null) Modifier.badgeBounds() else Modifier),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Box(
-            modifier = Modifier
-                .then(
-                    if (selected) {
-                        Modifier.squircleBackground(
-                            color = indicatorColor,
-                            cornerRadius = NavigationRailDefaults.ExpandedItemCornerRadius,
+    val fontWeight = FontWeight.Medium
+    val expandInfo = LocalNavigationRailExpandInfo.current
+
+    CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onSurfaceContainer) {
+        ProvideMiuixStyleContent(itemResolver) {
+            if (expandInfo != null) {
+                NavigationRailItemExpandable(
+                    info = expandInfo,
+                    selected = selected,
+                    onClick = onClick,
+                    icon = icon,
+                    label = label,
+                    enabled = enabled,
+                    fontWeight = fontWeight,
+                    interactionSource = interactionSource,
+                    itemModifiers = itemModifiers,
+                    indicatorModifiers = indicatorModifiers,
+                    badge = badge,
+                    modifier = modifier,
+                )
+            } else {
+                Column(
+                    modifier = modifier
+                        .fillMaxWidth()
+                        .then(itemModifiers.outer)
+                        .selectable(
+                            selected = selected,
+                            onClick = onClick,
+                            enabled = enabled,
+                            role = Role.Tab,
+                            interactionSource = interactionSource,
+                            indication = LocalIndication.current,
                         )
-                    } else {
-                        Modifier
-                    },
-                )
-                .padding(
-                    horizontal = NavigationRailDefaults.ExpandedItemContentHorizontalPadding,
-                    vertical = NavigationRailDefaults.CollapsedIndicatorVerticalPadding,
-                ),
-        ) {
-            NavigationItemIcon(badge = badge, modifier = Modifier) { iconModifier ->
-                Image(
-                    modifier = iconModifier.size(NavigationRailDefaults.IconSize),
-                    imageVector = icon,
-                    // Decorative: the adjacent label already names the item; avoids TalkBack double-read.
-                    contentDescription = null,
-                    colorFilter = iconColorFilter,
-                )
+                        .then(itemModifiers.overlay)
+                        .then(itemModifiers.contentPadding)
+                        .padding(vertical = NavigationRailDefaults.ItemVerticalPadding)
+                        .then(if (badge != null) Modifier.badgeBounds() else Modifier),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .then(indicatorModifiers.outer)
+                            .then(indicatorModifiers.overlay)
+                            .padding(
+                                horizontal = NavigationRailDefaults.ExpandedItemContentHorizontalPadding,
+                                vertical = NavigationRailDefaults.CollapsedIndicatorVerticalPadding,
+                            ),
+                    ) {
+                        NavigationItemIcon(badge = badge, modifier = Modifier) { iconModifier ->
+                            Icon(
+                                modifier = iconModifier.size(NavigationRailDefaults.IconSize),
+                                imageVector = icon,
+                                // Decorative: the adjacent label already names the item; avoids TalkBack double-read.
+                                contentDescription = null,
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(NavigationRailDefaults.IconTextSpacing))
+                    Text(
+                        text = label,
+                        textAlign = TextAlign.Center,
+                        fontSize = NavigationRailDefaults.LabelFontSize,
+                        fontWeight = fontWeight,
+                    )
+                }
             }
         }
-        Spacer(modifier = Modifier.height(NavigationRailDefaults.IconTextSpacing))
-        Text(
-            text = label,
-            color = tint,
-            textAlign = TextAlign.Center,
-            fontSize = NavigationRailDefaults.LabelFontSize,
-            fontWeight = fontWeight,
-        )
     }
 }
 
@@ -440,19 +475,19 @@ private fun NavigationRailItemExpandable(
     icon: ImageVector,
     label: String,
     enabled: Boolean,
-    tint: Color,
     fontWeight: FontWeight,
-    iconColorFilter: ColorFilter,
     interactionSource: MutableInteractionSource,
+    itemModifiers: MiuixStyleModifierSet,
+    indicatorModifiers: MiuixStyleModifierSet,
     badge: (@Composable () -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    val indicatorColor = MiuixTheme.colorScheme.surfaceContainerHigh
     val indication = LocalIndication.current
     val progress = info.progress
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .then(itemModifiers.outer)
             .selectable(
                 selected = selected,
                 onClick = onClick,
@@ -461,6 +496,7 @@ private fun NavigationRailItemExpandable(
                 interactionSource = interactionSource,
                 indication = null,
             )
+            .then(itemModifiers.overlay)
             .then(if (badge != null) Modifier.badgeBounds() else Modifier),
     ) {
         Layout(
@@ -471,32 +507,21 @@ private fun NavigationRailItemExpandable(
                 Box(
                     modifier = Modifier
                         .layoutId("indicator")
-                        .clip(ExpandedItemShape)
-                        .then(
-                            if (selected) {
-                                Modifier.squircleBackground(
-                                    color = indicatorColor,
-                                    cornerRadius = NavigationRailDefaults.ExpandedItemCornerRadius,
-                                )
-                            } else {
-                                Modifier
-                            },
-                        )
-                        .indication(interactionSource, indication),
+                        .then(indicatorModifiers.outer)
+                        .indication(interactionSource, indication)
+                        .then(indicatorModifiers.overlay),
                 )
                 NavigationItemIcon(badge = badge, modifier = Modifier.layoutId("icon")) { iconModifier ->
-                    Image(
+                    Icon(
                         modifier = iconModifier.size(NavigationRailDefaults.IconSize),
                         imageVector = icon,
                         // Decorative: the always-present label names the item; avoids double-read.
                         contentDescription = null,
-                        colorFilter = iconColorFilter,
                     )
                 }
                 NavigationRailItemLabel(
                     info = info,
                     label = label,
-                    tint = tint,
                     fontWeight = fontWeight,
                     modifier = Modifier.layoutId("label"),
                 )
@@ -580,7 +605,6 @@ private fun NavigationRailItemExpandable(
 private fun NavigationRailItemLabel(
     info: NavigationRailExpandInfo,
     label: String,
-    tint: Color,
     fontWeight: FontWeight,
     modifier: Modifier = Modifier,
 ) {
@@ -623,7 +647,6 @@ private fun NavigationRailItemLabel(
                 }
             }
         },
-        color = tint,
         fontSize = NavigationRailDefaults.ExpandedLabelFontSize,
         fontWeight = fontWeight,
         maxLines = 1,
@@ -635,11 +658,11 @@ private fun NavigationRailItemLabel(
 private val RailExpandSpring: SpringSpec<Float> =
     folmeSpring(damping = 1f, response = 0.35f, visibilityThreshold = 0.001f)
 
-/** Shared clip shape of the expanded item pill and its selection indicator. */
-private val ExpandedItemShape = RoundedCornerShape(NavigationRailDefaults.ExpandedItemCornerRadius)
-
 /** Contains default values used by [NavigationRail] and [NavigationRailItem]. */
 object NavigationRailDefaults {
+    /** Sub-part key targeting the selection indicator pill inside [NavigationRailItem]. */
+    val IndicatorPart = MiuixStylePartKey("NavigationRailItem.Indicator")
+
     /** The default minimum width of the [NavigationRail], used for the collapsed state. */
     val MinWidth = 80.dp
 
@@ -690,6 +713,23 @@ object NavigationRailDefaults {
 
     /** The default content description of the built-in toggle while the rail is expanded. */
     val CollapseContentDescription = "Collapse navigation rail"
+
+    /** Built-in default [MiuixStyle] for [NavigationRail]. */
+    val DefaultStyle: MiuixStyle = MiuixStyle {
+        background(colors.surface)
+    }
+
+    /** Built-in default [MiuixStyle] for [NavigationRailItem]. */
+    val ItemDefaultStyle: MiuixStyle = MiuixStyle {
+        contentColor(colors.onSurfaceContainer)
+        part(IndicatorPart) {
+            cornerRadius(ExpandedItemCornerRadius)
+            clip(true)
+            selected {
+                background(colors.surfaceContainerHigh)
+            }
+        }
+    }
 }
 
 /**

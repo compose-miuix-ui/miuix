@@ -29,10 +29,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.platform.LocalDensity
@@ -54,6 +57,11 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Badge
+import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
+import top.yukonga.miuix.kmp.basic.BreadcrumbBar
+import top.yukonga.miuix.kmp.basic.BreadcrumbBarDefaults
+import top.yukonga.miuix.kmp.basic.BreadcrumbItem
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
@@ -62,19 +70,32 @@ import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.CheckboxDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.FloatingActionButton
+import top.yukonga.miuix.kmp.basic.FloatingNavigationBar
+import top.yukonga.miuix.kmp.basic.FloatingNavigationBarItem
+import top.yukonga.miuix.kmp.basic.FloatingToolbar
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
+import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.basic.NavigationBar
+import top.yukonga.miuix.kmp.basic.NavigationBarDefaults
+import top.yukonga.miuix.kmp.basic.NavigationBarItem
+import top.yukonga.miuix.kmp.basic.NavigationRail
+import top.yukonga.miuix.kmp.basic.NavigationRailDefaults
+import top.yukonga.miuix.kmp.basic.NavigationRailItem
 import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
 import top.yukonga.miuix.kmp.basic.RadioButton
 import top.yukonga.miuix.kmp.basic.RadioButtonDefaults
 import top.yukonga.miuix.kmp.basic.RangeSlider
 import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.SearchBar
+import top.yukonga.miuix.kmp.basic.SearchClearButton
 import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.Snackbar
 import top.yukonga.miuix.kmp.basic.SnackbarData
 import top.yukonga.miuix.kmp.basic.SnackbarDefaults
@@ -90,8 +111,11 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
+import top.yukonga.miuix.kmp.basic.TopAppBar
+import top.yukonga.miuix.kmp.basic.TopAppBarDefaults
 import top.yukonga.miuix.kmp.basic.VerticalDivider
 import top.yukonga.miuix.kmp.basic.VerticalSlider
+import top.yukonga.miuix.kmp.basic.rememberNavigationRailState
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.darkColorScheme
@@ -582,6 +606,84 @@ class MiuixStyleTest {
                     VerticalSlider(value = 0.5f, onValueChange = {}, modifier = Modifier.size(28.dp, 80.dp), width = 24.dp)
                     RangeSlider(value = 0.2f..0.8f, onValueChange = {})
                     RangeSlider(value = 0.2f..0.8f, onValueChange = {}, colors = SliderDefaults.sliderColors())
+                    // Batch 4 primary & deprecated compatibility overloads.
+                    val testVector = SolidSquareVector
+                    val railState = rememberNavigationRailState()
+                    BasicComponent(title = "T", summary = "S")
+                    BasicComponent(title = "T", titleColor = BasicComponentDefaults.titleColor())
+                    BasicComponent(title = "T", summaryColor = BasicComponentDefaults.summaryColor())
+                    BasicComponent(title = "T", insideMargin = PaddingValues(8.dp))
+                    BasicComponent(insideMargin = PaddingValues(8.dp)) { Text("Custom") }
+                    BreadcrumbBar(items = listOf(BreadcrumbItem("a")), onItemClick = {})
+                    BreadcrumbBar(
+                        items = listOf(BreadcrumbItem("a")),
+                        onItemClick = {},
+                        colors = BreadcrumbBarDefaults.breadcrumbBarColors(),
+                    )
+                    BreadcrumbBar(items = listOf(BreadcrumbItem("a")), onItemClick = {}, insideMargin = PaddingValues(4.dp))
+                    FloatingToolbar { Text("Tool") }
+                    FloatingToolbar(color = Color.Blue, cornerRadius = 12.dp) { Text("Tool") }
+                    FloatingToolbar(shadowElevation = 0.dp) { Text("Tool") }
+                    SearchBar(
+                        inputField = {
+                            InputField(
+                                query = "",
+                                onQueryChange = {},
+                                onSearch = {},
+                                expanded = false,
+                                onExpandedChange = {},
+                            )
+                        },
+                        onExpandedChange = {},
+                    ) {}
+                    SearchBar(
+                        inputField = {
+                            InputField(
+                                query = "",
+                                onQueryChange = {},
+                                onSearch = {},
+                                expanded = false,
+                                onExpandedChange = {},
+                                color = Color.LightGray,
+                            )
+                        },
+                        onExpandedChange = {},
+                        insideMargin = DpSize(8.dp, 4.dp),
+                    ) {}
+                    SearchClearButton(onClick = {})
+                    TopAppBar(title = "Top", defaultWindowInsetsPadding = false)
+                    TopAppBar(title = "Top", color = Color.Transparent, titleColor = Color.Black, defaultWindowInsetsPadding = false)
+                    TopAppBar(title = "Top", subtitleColor = Color.Gray, defaultWindowInsetsPadding = false)
+                    SmallTopAppBar(title = "Small", defaultWindowInsetsPadding = false)
+                    SmallTopAppBar(title = "Small", color = Color.White, defaultWindowInsetsPadding = false)
+                    NavigationBar(defaultWindowInsetsPadding = false) {
+                        NavigationBarItem(selected = true, onClick = {}, icon = testVector, label = "A")
+                        NavigationBarItem(
+                            selected = false,
+                            onClick = {},
+                            icon = testVector,
+                            label = "B",
+                            colors = NavigationBarDefaults.navigationBarItemColors(),
+                        )
+                    }
+                    NavigationBar(color = Color.White, defaultWindowInsetsPadding = false) {}
+                    FloatingNavigationBar(defaultWindowInsetsPadding = false) {
+                        FloatingNavigationBarItem(selected = true, onClick = {}, icon = testVector, label = "A")
+                        FloatingNavigationBarItem(
+                            selected = false,
+                            onClick = {},
+                            icon = testVector,
+                            label = "B",
+                            colors = NavigationBarDefaults.navigationBarItemColors(),
+                        )
+                    }
+                    FloatingNavigationBar(color = Color.White, shadowElevation = 0.dp, defaultWindowInsetsPadding = false) {}
+                    NavigationRail(defaultWindowInsetsPadding = false) {
+                        NavigationRailItem(selected = true, onClick = {}, icon = testVector, label = "A")
+                    }
+                    NavigationRail(color = Color.White, defaultWindowInsetsPadding = false) {}
+                    NavigationRail(state = railState, defaultWindowInsetsPadding = false) {}
+                    NavigationRail(state = railState, color = Color.White, defaultWindowInsetsPadding = false) {}
                 }
             }
         }
@@ -1339,7 +1441,292 @@ class MiuixStyleTest {
         waitForIdle()
         assertEquals(1, dismissClicks, "Snackbar dismiss click must invoke dismiss()")
     }
+
+    @Test
+    fun basicComponentAndBreadcrumbBarApplyThemePartAndStateStyles() = runComposeUiTest {
+        val held = mutableStateOf(false)
+        val breadcrumbSelected = mutableIntStateOf(0)
+        val styles = MiuixStyles {
+            basicComponent = MiuixStyle {
+                background(Color.LightGray)
+                holdDown {
+                    background(Color.Yellow)
+                }
+            }
+            breadcrumbBar = MiuixStyle {
+                part(BreadcrumbBarDefaults.ItemPart) {
+                    cornerRadius(0.dp)
+                    background(Color.DarkGray)
+                    contentColor(Color.White)
+                    selected {
+                        background(Color.Blue)
+                        contentColor(Color.Yellow)
+                    }
+                }
+            }
+        }
+
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                MiuixTheme(colors = lightColorScheme(), styles = styles) {
+                    Column(Modifier.size(220.dp, 130.dp).background(Color.White)) {
+                        CompositionLocalProvider(LocalIndication provides NoOpIndication) {
+                            BasicComponent(
+                                title = "Title",
+                                summary = "Summary",
+                                startAction = { Box(Modifier.size(12.dp).background(Color.Green)) },
+                                endActions = { Box(Modifier.size(12.dp).background(Color.Red)) },
+                                holdDownState = held.value,
+                                modifier = Modifier.testTag("styled_basic"),
+                            )
+                        }
+                        BreadcrumbBar(
+                            items = listOf(BreadcrumbItem("a", "Root"), BreadcrumbItem("b", "Leaf")),
+                            highlightIndex = breadcrumbSelected.intValue,
+                            onItemClick = { breadcrumbSelected.intValue = it },
+                            indication = null,
+                            modifier = Modifier.testTag("styled_breadcrumb"),
+                        )
+                    }
+                }
+            }
+        }
+
+        val basicIdle = onNodeWithTag("styled_basic").captureToImage().toPixelMap()
+        assertEquals(Color.LightGray, basicIdle[2, 2], "BasicComponent must render theme background")
+        runOnIdle { held.value = true }
+        waitForIdle()
+        val basicHeld = onNodeWithTag("styled_basic").captureToImage().toPixelMap()
+        assertEquals(Color.Yellow, basicHeld[2, 2], "BasicComponent holdDown state must update background")
+
+        val rootPill = onNodeWithText("Root").captureToImage().toPixelMap()
+        val leafPill = onNodeWithText("Leaf").captureToImage().toPixelMap()
+        assertEquals(Color.Blue, rootPill[0, 0], "Highlighted BreadcrumbBar segment must use selected Blue background")
+        assertEquals(Color.DarkGray, leafPill[0, 0], "Unselected BreadcrumbBar segment must use DarkGray background")
+
+        onNodeWithText("Leaf").performClick()
+        waitForIdle()
+        assertEquals(1, breadcrumbSelected.intValue)
+        val leafSelected = onNodeWithText("Leaf").captureToImage().toPixelMap()
+        assertEquals(Color.Blue, leafSelected[0, 0], "Clicking BreadcrumbBar segment must move selected Blue style")
+    }
+
+    @Test
+    fun floatingToolbarAndSearchBarInputFieldApplyThemeAndFocusStyles() = runComposeUiTest {
+        val interactionSource = MutableInteractionSource()
+        lateinit var scope: CoroutineScope
+        var cleared = false
+        val styles = MiuixStyles {
+            floatingToolbar = MiuixStyle {
+                cornerRadius(0.dp)
+                background(Color.Magenta)
+                border(3.dp, Color.Cyan)
+                dropShadow()
+            }
+            searchBar = MiuixStyle {
+                cornerRadius(0.dp)
+                background(Color.DarkGray)
+                border(2.dp, Color.LightGray)
+                focused {
+                    border(3.dp, Color.Red)
+                }
+            }
+        }
+
+        setContent {
+            scope = rememberCoroutineScope()
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                MiuixTheme(colors = lightColorScheme(), styles = styles) {
+                    Column(Modifier.size(220.dp, 140.dp).background(Color.White)) {
+                        FloatingToolbar(
+                            outSidePadding = PaddingValues(0.dp),
+                            modifier = Modifier.size(120.dp, 40.dp).testTag("styled_toolbar"),
+                        ) {
+                            Box(Modifier.size(10.dp))
+                        }
+                        InputField(
+                            query = "abc",
+                            onQueryChange = { if (it.isEmpty()) cleared = true },
+                            onSearch = {},
+                            expanded = false,
+                            onExpandedChange = {},
+                            interactionSource = interactionSource,
+                            modifier = Modifier.size(200.dp, 48.dp).testTag("styled_search_input"),
+                        )
+                    }
+                }
+            }
+        }
+
+        val toolbar = onNodeWithTag("styled_toolbar").captureToImage().toPixelMap()
+        assertEquals(Color.Cyan, toolbar[60, 1], "FloatingToolbar must draw Cyan border")
+        assertEquals(Color.Magenta, toolbar[60, 20], "FloatingToolbar must draw Magenta background")
+
+        val searchUnfocused = onNodeWithTag("styled_search_input").captureToImage().toPixelMap()
+        assertEquals(Color.LightGray, searchUnfocused[100, 1], "Unfocused InputField must draw LightGray border")
+        assertEquals(Color.DarkGray, searchUnfocused[100, 10], "InputField must draw DarkGray background")
+
+        val focus = FocusInteraction.Focus()
+        runOnIdle { scope.launch { interactionSource.emit(focus) } }
+        waitForIdle()
+        val searchFocused = onNodeWithTag("styled_search_input").captureToImage().toPixelMap()
+        assertEquals(Color.Red, searchFocused[100, 1], "Focused InputField must switch border to Red")
+
+        onNodeWithContentDescription("Search Cleanup").performClick()
+        waitForIdle()
+        assertTrue(cleared, "SearchClearButton inside InputField must clear query")
+    }
+
+    @Test
+    fun topAppBarAndNavigationComponentsApplyThemePartAndStateStyles() = runComposeUiTest {
+        val navSelected = mutableIntStateOf(0)
+        val railSelected = mutableIntStateOf(0)
+        val styles = MiuixStyles {
+            topAppBar = MiuixStyle {
+                background(Color.Black)
+                contentColor(Color.Cyan)
+                border(2.dp, Color.Red)
+                part(TopAppBarDefaults.SubtitlePart) {
+                    contentColor(Color.Yellow)
+                }
+            }
+            navigationBar = MiuixStyle {
+                background(Color.DarkGray)
+            }
+            floatingNavigationBar = MiuixStyle {
+                cornerRadius(0.dp)
+                background(Color.Black)
+                border(3.dp, Color.Green)
+                dropShadow()
+            }
+            navigationBarItem = MiuixStyle {
+                contentColor(Color.Red)
+                selected {
+                    contentColor(Color.Blue)
+                }
+            }
+            navigationRail = MiuixStyle {
+                background(Color.DarkGray)
+            }
+            navigationRailItem = MiuixStyle {
+                contentColor(Color.White)
+                selected {
+                    contentColor(Color.Yellow)
+                }
+                part(NavigationRailDefaults.IndicatorPart) {
+                    cornerRadius(0.dp)
+                    selected {
+                        background(Color.Blue)
+                    }
+                }
+            }
+        }
+
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                MiuixTheme(colors = lightColorScheme(), styles = styles) {
+                    Column(Modifier.size(260.dp, 320.dp).background(Color.White)) {
+                        SmallTopAppBar(
+                            title = "Bar",
+                            subtitle = "Sub",
+                            defaultWindowInsetsPadding = false,
+                            modifier = Modifier.size(260.dp, 56.dp).testTag("styled_top_bar"),
+                        )
+                        NavigationBar(
+                            showDivider = false,
+                            defaultWindowInsetsPadding = false,
+                            modifier = Modifier.size(260.dp, 56.dp).testTag("styled_nav_bar"),
+                        ) {
+                            NavigationBarItem(
+                                selected = navSelected.intValue == 0,
+                                onClick = { navSelected.intValue = 0 },
+                                icon = SolidSquareVector,
+                                label = "Tab0",
+                                modifier = Modifier.testTag("styled_nav_item_0"),
+                            )
+                            NavigationBarItem(
+                                selected = navSelected.intValue == 1,
+                                onClick = { navSelected.intValue = 1 },
+                                icon = SolidSquareVector,
+                                label = "Tab1",
+                                modifier = Modifier.testTag("styled_nav_item_1"),
+                            )
+                        }
+                        FloatingNavigationBar(
+                            defaultWindowInsetsPadding = false,
+                            modifier = Modifier.testTag("styled_floating_nav"),
+                        ) {
+                            FloatingNavigationBarItem(
+                                selected = true,
+                                onClick = {},
+                                icon = SolidSquareVector,
+                                label = "Float0",
+                            )
+                        }
+                        Row(Modifier.size(260.dp, 130.dp)) {
+                            NavigationRail(
+                                showDivider = false,
+                                defaultWindowInsetsPadding = false,
+                                modifier = Modifier.testTag("styled_rail"),
+                            ) {
+                                NavigationRailItem(
+                                    selected = railSelected.intValue == 0,
+                                    onClick = { railSelected.intValue = 0 },
+                                    icon = SolidSquareVector,
+                                    label = "R0",
+                                    modifier = Modifier.testTag("styled_rail_item_0"),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        val topBar = onNodeWithTag("styled_top_bar").captureToImage().toPixelMap()
+        assertEquals(Color.Red, topBar[130, 0], "SmallTopAppBar must render themed Red border")
+        assertEquals(Color.Black, topBar[10, 10], "SmallTopAppBar must render themed Black background")
+
+        val navBar = onNodeWithTag("styled_nav_bar").captureToImage().toPixelMap()
+        assertEquals(Color.DarkGray, navBar[2, 2], "NavigationBar must render themed DarkGray background")
+
+        val nav0 = onNodeWithTag("styled_nav_item_0").captureToImage().toPixelMap()
+        val nav1 = onNodeWithTag("styled_nav_item_1").captureToImage().toPixelMap()
+        assertEquals(Color.Blue, nav0[nav0.width / 2, 16], "Selected NavigationBarItem icon must be Blue")
+        assertEquals(Color.Red, nav1[nav1.width / 2, 16], "Unselected NavigationBarItem icon must be Red")
+
+        onNodeWithTag("styled_nav_item_1").performClick()
+        waitForIdle()
+        assertEquals(1, navSelected.intValue)
+        val nav1Selected = onNodeWithTag("styled_nav_item_1").captureToImage().toPixelMap()
+        assertEquals(Color.Blue, nav1Selected[nav1Selected.width / 2, 16], "Clicked NavigationBarItem must switch to Blue")
+
+        val floatNav = onNodeWithTag("styled_floating_nav").captureToImage().toPixelMap()
+        assertEquals(Color.Green, floatNav[floatNav.width / 2, 1], "FloatingNavigationBar must render Green border")
+
+        val rail = onNodeWithTag("styled_rail").captureToImage().toPixelMap()
+        assertEquals(Color.DarkGray, rail[2, 2], "NavigationRail must render themed DarkGray background")
+        val railItem0 = onNodeWithTag("styled_rail_item_0").captureToImage().toPixelMap()
+        assertEquals(Color.Blue, railItem0[railItem0.width / 2 - 20, 26], "Selected NavigationRailItem IndicatorPart must render Blue")
+        assertEquals(Color.Yellow, railItem0[railItem0.width / 2, 26], "Selected NavigationRailItem icon must render Yellow")
+    }
 }
+
+private val SolidSquareVector: ImageVector = ImageVector.Builder(
+    name = "SolidSquare",
+    defaultWidth = 24.dp,
+    defaultHeight = 24.dp,
+    viewportWidth = 24f,
+    viewportHeight = 24f,
+).apply {
+    path(fill = SolidColor(Color.White)) {
+        moveTo(0f, 0f)
+        lineTo(24f, 0f)
+        lineTo(24f, 24f)
+        lineTo(0f, 24f)
+        close()
+    }
+}.build()
 
 private object AlwaysRedIndication : IndicationNodeFactory {
     override fun create(interactionSource: InteractionSource): DelegatableNode = object : Modifier.Node(), DrawModifierNode {

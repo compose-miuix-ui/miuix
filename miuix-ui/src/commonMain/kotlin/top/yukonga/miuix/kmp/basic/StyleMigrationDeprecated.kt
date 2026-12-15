@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.isTraversalGroup
@@ -135,6 +136,34 @@ private const val SNACKBAR_DEPRECATION_MESSAGE =
 
 private const val SLIDER_DEPRECATION_MESSAGE =
     "Use the style-based Slider / VerticalSlider / RangeSlider overload with style = MiuixStyle { ... } instead. " +
+        "This compatibility overload will be removed in a future release."
+
+private const val BASIC_COMPONENT_DEPRECATION_MESSAGE =
+    "Use the style-based BasicComponent(..., style = MiuixStyle { ... }) overload instead. " +
+        "This compatibility overload will be removed in a future release."
+
+private const val BREADCRUMB_BAR_DEPRECATION_MESSAGE =
+    "Use the style-based BreadcrumbBar(items, onItemClick, modifier, highlightIndex, enabled, style, ...) overload instead. " +
+        "This compatibility overload will be removed in a future release."
+
+private const val FLOATING_TOOLBAR_DEPRECATION_MESSAGE =
+    "Use the style-based FloatingToolbar(modifier, showDivider, outSidePadding, style, content) overload instead. " +
+        "This compatibility overload will be removed in a future release."
+
+private const val SEARCH_BAR_DEPRECATION_MESSAGE =
+    "Use the style-based SearchBar / InputField overload with style = MiuixStyle { ... } instead. " +
+        "This compatibility overload will be removed in a future release."
+
+private const val TOP_APP_BAR_DEPRECATION_MESSAGE =
+    "Use the style-based TopAppBar / SmallTopAppBar overload with style = MiuixStyle { ... } instead. " +
+        "This compatibility overload will be removed in a future release."
+
+private const val NAVIGATION_BAR_DEPRECATION_MESSAGE =
+    "Use the style-based NavigationBar / FloatingNavigationBar / NavigationBarItem / FloatingNavigationBarItem overload instead. " +
+        "This compatibility overload will be removed in a future release."
+
+private const val NAVIGATION_RAIL_DEPRECATION_MESSAGE =
+    "Use the style-based NavigationRail(..., style = MiuixStyle { ... }) overload instead. " +
         "This compatibility overload will be removed in a future release."
 
 // region Button & TextButton
@@ -2434,6 +2463,1049 @@ fun RangeSlider(
         showKeyPoints = showKeyPoints,
         keyPoints = keyPoints,
         magnetThreshold = magnetThreshold,
+    )
+}
+
+// endregion
+
+// region BasicComponent
+
+private fun legacyBasicComponentStyle(
+    titleColor: BasicComponentColors? = null,
+    summaryColor: BasicComponentColors? = null,
+    insideMargin: PaddingValues? = null,
+): MiuixStyle = MiuixStyle {
+    if (insideMargin != null) {
+        contentPadding(insideMargin)
+    }
+    if (titleColor != null) {
+        part(BasicComponentDefaults.TitlePart) {
+            contentColor(titleColor.color)
+            disabled {
+                contentColor(titleColor.disabledColor)
+            }
+        }
+    }
+    if (summaryColor != null) {
+        part(BasicComponentDefaults.SummaryPart) {
+            contentColor(summaryColor.color)
+            disabled {
+                contentColor(summaryColor.disabledColor)
+            }
+        }
+    }
+}
+
+@Deprecated(message = BASIC_COMPONENT_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun BasicComponent(
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    titleColor: BasicComponentColors,
+    summary: String? = null,
+    summaryColor: BasicComponentColors? = null,
+    startAction: @Composable (() -> Unit)? = null,
+    endActions: @Composable (RowScope.() -> Unit)? = null,
+    bottomAction: (@Composable () -> Unit)? = null,
+    insideMargin: PaddingValues? = null,
+    onClick: (() -> Unit)? = null,
+    onClickLabel: String? = null,
+    role: Role? = null,
+    holdDownState: Boolean = false,
+    enabled: Boolean = true,
+    interactionSource: MutableInteractionSource? = null,
+) {
+    val legacyStyle = remember(titleColor, summaryColor, insideMargin) {
+        legacyBasicComponentStyle(
+            titleColor = titleColor,
+            summaryColor = summaryColor,
+            insideMargin = insideMargin,
+        )
+    }
+    BasicComponent(
+        modifier = modifier,
+        title = title,
+        summary = summary,
+        startAction = startAction,
+        endActions = endActions,
+        bottomAction = bottomAction,
+        onClick = onClick,
+        onClickLabel = onClickLabel,
+        role = role,
+        holdDownState = holdDownState,
+        enabled = enabled,
+        style = legacyStyle,
+        interactionSource = interactionSource,
+    )
+}
+
+@Deprecated(message = BASIC_COMPONENT_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun BasicComponent(
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    summary: String? = null,
+    summaryColor: BasicComponentColors,
+    startAction: @Composable (() -> Unit)? = null,
+    endActions: @Composable (RowScope.() -> Unit)? = null,
+    bottomAction: (@Composable () -> Unit)? = null,
+    insideMargin: PaddingValues? = null,
+    onClick: (() -> Unit)? = null,
+    onClickLabel: String? = null,
+    role: Role? = null,
+    holdDownState: Boolean = false,
+    enabled: Boolean = true,
+    interactionSource: MutableInteractionSource? = null,
+) {
+    val legacyStyle = remember(summaryColor, insideMargin) {
+        legacyBasicComponentStyle(
+            summaryColor = summaryColor,
+            insideMargin = insideMargin,
+        )
+    }
+    BasicComponent(
+        modifier = modifier,
+        title = title,
+        summary = summary,
+        startAction = startAction,
+        endActions = endActions,
+        bottomAction = bottomAction,
+        onClick = onClick,
+        onClickLabel = onClickLabel,
+        role = role,
+        holdDownState = holdDownState,
+        enabled = enabled,
+        style = legacyStyle,
+        interactionSource = interactionSource,
+    )
+}
+
+@Deprecated(message = BASIC_COMPONENT_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun BasicComponent(
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    summary: String? = null,
+    startAction: @Composable (() -> Unit)? = null,
+    endActions: @Composable (RowScope.() -> Unit)? = null,
+    bottomAction: (@Composable () -> Unit)? = null,
+    insideMargin: PaddingValues,
+    onClick: (() -> Unit)? = null,
+    onClickLabel: String? = null,
+    role: Role? = null,
+    holdDownState: Boolean = false,
+    enabled: Boolean = true,
+    interactionSource: MutableInteractionSource? = null,
+) {
+    val legacyStyle = remember(insideMargin) {
+        legacyBasicComponentStyle(insideMargin = insideMargin)
+    }
+    BasicComponent(
+        modifier = modifier,
+        title = title,
+        summary = summary,
+        startAction = startAction,
+        endActions = endActions,
+        bottomAction = bottomAction,
+        onClick = onClick,
+        onClickLabel = onClickLabel,
+        role = role,
+        holdDownState = holdDownState,
+        enabled = enabled,
+        style = legacyStyle,
+        interactionSource = interactionSource,
+    )
+}
+
+@Deprecated(message = BASIC_COMPONENT_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun BasicComponent(
+    modifier: Modifier = Modifier,
+    startAction: @Composable (() -> Unit)? = null,
+    endActions: @Composable (RowScope.() -> Unit)? = null,
+    bottomAction: (@Composable () -> Unit)? = null,
+    insideMargin: PaddingValues,
+    onClick: (() -> Unit)? = null,
+    onClickLabel: String? = null,
+    role: Role? = null,
+    holdDownState: Boolean = false,
+    enabled: Boolean = true,
+    interactionSource: MutableInteractionSource? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val legacyStyle = remember(insideMargin) {
+        legacyBasicComponentStyle(insideMargin = insideMargin)
+    }
+    BasicComponent(
+        modifier = modifier,
+        startAction = startAction,
+        endActions = endActions,
+        bottomAction = bottomAction,
+        onClick = onClick,
+        onClickLabel = onClickLabel,
+        role = role,
+        holdDownState = holdDownState,
+        enabled = enabled,
+        style = legacyStyle,
+        interactionSource = interactionSource,
+        content = content,
+    )
+}
+
+// endregion
+
+// region BreadcrumbBar
+
+private fun legacyBreadcrumbBarStyle(
+    colors: BreadcrumbBarColors? = null,
+    insideMargin: PaddingValues? = null,
+): MiuixStyle = MiuixStyle {
+    if (insideMargin != null) {
+        contentPadding(insideMargin)
+    }
+    if (colors != null) {
+        part(BreadcrumbBarDefaults.ItemPart) {
+            background(colors.backgroundColor)
+            contentColor(colors.color)
+            selected {
+                background(colors.highlightBackgroundColor)
+                contentColor(colors.highlightColor)
+            }
+            disabled {
+                background(colors.disabledBackgroundColor)
+                contentColor(colors.disabledColor)
+            }
+        }
+        part(BreadcrumbBarDefaults.SeparatorPart) {
+            contentColor(colors.separatorColor)
+            disabled {
+                contentColor(colors.disabledColor)
+            }
+        }
+    }
+}
+
+@Deprecated(message = BREADCRUMB_BAR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun BreadcrumbBar(
+    items: List<BreadcrumbItem>,
+    onItemClick: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    highlightIndex: Int = items.lastIndex,
+    enabled: Boolean = true,
+    colors: BreadcrumbBarColors,
+    insideMargin: PaddingValues? = null,
+    itemMaxWidth: Dp = BreadcrumbBarDefaults.ItemMaxWidth,
+    listState: LazyListState? = null,
+    interactionSource: MutableInteractionSource? = null,
+    indication: Indication? = LocalIndication.current,
+) {
+    val legacyStyle = remember(colors, insideMargin) {
+        legacyBreadcrumbBarStyle(colors = colors, insideMargin = insideMargin)
+    }
+    BreadcrumbBar(
+        items = items,
+        onItemClick = onItemClick,
+        modifier = modifier,
+        highlightIndex = highlightIndex,
+        enabled = enabled,
+        style = legacyStyle,
+        itemMaxWidth = itemMaxWidth,
+        listState = listState,
+        interactionSource = interactionSource,
+        indication = indication,
+    )
+}
+
+@Deprecated(message = BREADCRUMB_BAR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun BreadcrumbBar(
+    items: List<BreadcrumbItem>,
+    onItemClick: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    highlightIndex: Int = items.lastIndex,
+    enabled: Boolean = true,
+    insideMargin: PaddingValues,
+    itemMaxWidth: Dp = BreadcrumbBarDefaults.ItemMaxWidth,
+    listState: LazyListState? = null,
+    interactionSource: MutableInteractionSource? = null,
+    indication: Indication? = LocalIndication.current,
+) {
+    val legacyStyle = remember(insideMargin) {
+        legacyBreadcrumbBarStyle(insideMargin = insideMargin)
+    }
+    BreadcrumbBar(
+        items = items,
+        onItemClick = onItemClick,
+        modifier = modifier,
+        highlightIndex = highlightIndex,
+        enabled = enabled,
+        style = legacyStyle,
+        itemMaxWidth = itemMaxWidth,
+        listState = listState,
+        interactionSource = interactionSource,
+        indication = indication,
+    )
+}
+
+// endregion
+
+// region FloatingToolbar
+
+private fun legacyFloatingToolbarStyle(
+    color: Color = Color.Unspecified,
+    cornerRadius: Dp = Dp.Unspecified,
+    shadowElevation: Dp = Dp.Unspecified,
+): MiuixStyle = MiuixStyle {
+    if (color.isSpecified) {
+        background(color)
+    }
+    if (cornerRadius != Dp.Unspecified) {
+        cornerRadius(cornerRadius)
+    }
+    if (shadowElevation != Dp.Unspecified && shadowElevation <= 0.dp) {
+        dropShadow()
+    }
+}
+
+@Deprecated(message = FLOATING_TOOLBAR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun FloatingToolbar(
+    modifier: Modifier = Modifier,
+    color: Color,
+    cornerRadius: Dp = Dp.Unspecified,
+    outSidePadding: PaddingValues = FloatingToolbarDefaults.OutSidePadding,
+    shadowElevation: Dp = Dp.Unspecified,
+    showDivider: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    val legacyStyle = remember(color, cornerRadius, shadowElevation) {
+        legacyFloatingToolbarStyle(
+            color = color,
+            cornerRadius = cornerRadius,
+            shadowElevation = shadowElevation,
+        )
+    }
+    FloatingToolbar(
+        modifier = modifier,
+        showDivider = showDivider,
+        outSidePadding = outSidePadding,
+        style = legacyStyle,
+        content = content,
+    )
+}
+
+@Deprecated(message = FLOATING_TOOLBAR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun FloatingToolbar(
+    modifier: Modifier = Modifier,
+    cornerRadius: Dp,
+    outSidePadding: PaddingValues = FloatingToolbarDefaults.OutSidePadding,
+    shadowElevation: Dp = Dp.Unspecified,
+    showDivider: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    val legacyStyle = remember(cornerRadius, shadowElevation) {
+        legacyFloatingToolbarStyle(
+            cornerRadius = cornerRadius,
+            shadowElevation = shadowElevation,
+        )
+    }
+    FloatingToolbar(
+        modifier = modifier,
+        showDivider = showDivider,
+        outSidePadding = outSidePadding,
+        style = legacyStyle,
+        content = content,
+    )
+}
+
+@Deprecated(message = FLOATING_TOOLBAR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun FloatingToolbar(
+    modifier: Modifier = Modifier,
+    outSidePadding: PaddingValues = FloatingToolbarDefaults.OutSidePadding,
+    shadowElevation: Dp,
+    showDivider: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    val legacyStyle = remember(shadowElevation) {
+        legacyFloatingToolbarStyle(shadowElevation = shadowElevation)
+    }
+    FloatingToolbar(
+        modifier = modifier,
+        showDivider = showDivider,
+        outSidePadding = outSidePadding,
+        style = legacyStyle,
+        content = content,
+    )
+}
+
+// endregion
+
+// region SearchBar & InputField
+
+@Deprecated(message = SEARCH_BAR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun SearchBar(
+    inputField: @Composable () -> Unit,
+    onExpandedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    insideMargin: DpSize,
+    expanded: Boolean = false,
+    outsideEndAction: @Composable (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val legacyStyle = remember(insideMargin) {
+        MiuixStyle {
+            contentPadding(horizontal = insideMargin.width, vertical = insideMargin.height)
+        }
+    }
+    SearchBar(
+        inputField = inputField,
+        onExpandedChange = onExpandedChange,
+        modifier = modifier,
+        expanded = expanded,
+        style = legacyStyle,
+        outsideEndAction = outsideEndAction,
+        content = content,
+    )
+}
+
+@Deprecated(message = SEARCH_BAR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun InputField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onSearch: (String) -> Unit,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    label: String = "",
+    enabled: Boolean = true,
+    textStyle: TextStyle? = null,
+    color: Color,
+    leadingIcon: @Composable (() -> Unit)? = null,
+    trailingIcon: @Composable (() -> Unit)? = null,
+    interactionSource: MutableInteractionSource? = null,
+) {
+    val legacyStyle = remember(color) {
+        MiuixStyle {
+            background(color)
+        }
+    }
+    InputField(
+        query = query,
+        onQueryChange = onQueryChange,
+        onSearch = onSearch,
+        expanded = expanded,
+        onExpandedChange = onExpandedChange,
+        modifier = modifier,
+        label = label,
+        enabled = enabled,
+        textStyle = textStyle,
+        style = legacyStyle,
+        leadingIcon = leadingIcon,
+        trailingIcon = trailingIcon,
+        interactionSource = interactionSource,
+    )
+}
+
+// endregion
+
+// region TopAppBar & SmallTopAppBar
+
+private fun legacyTopAppBarStyle(
+    color: Color = Color.Unspecified,
+    titleColor: Color = Color.Unspecified,
+    largeTitleColor: Color = Color.Unspecified,
+    subtitleColor: Color = Color.Unspecified,
+): MiuixStyle = MiuixStyle {
+    if (color.isSpecified) {
+        background(color)
+    }
+    if (titleColor.isSpecified) {
+        contentColor(titleColor)
+    }
+    if (largeTitleColor.isSpecified) {
+        part(TopAppBarDefaults.LargeTitlePart) {
+            contentColor(largeTitleColor)
+        }
+    }
+    if (subtitleColor.isSpecified) {
+        part(TopAppBarDefaults.SubtitlePart) {
+            contentColor(subtitleColor)
+        }
+    }
+}
+
+@Deprecated(message = TOP_APP_BAR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun TopAppBar(
+    title: String,
+    modifier: Modifier = Modifier,
+    expandable: Boolean = true,
+    color: Color,
+    titleColor: Color = Color.Unspecified,
+    largeTitle: String = title,
+    largeTitleColor: Color = Color.Unspecified,
+    subtitle: String = "",
+    subtitleColor: Color = Color.Unspecified,
+    navigationIcon: @Composable () -> Unit = {},
+    actions: @Composable RowScope.() -> Unit = {},
+    scrollBehavior: ScrollBehavior? = null,
+    defaultWindowInsetsPadding: Boolean = true,
+    titlePadding: Dp = TopAppBarDefaults.TitlePadding,
+    navigationIconPadding: Dp = TopAppBarDefaults.NavigationIconPadding,
+    actionIconPadding: Dp = TopAppBarDefaults.ActionIconPadding,
+    centerObstructionStart: Dp = Dp.Unspecified,
+    bottomContent: @Composable () -> Unit = {},
+) {
+    val legacyStyle = remember(color, titleColor, largeTitleColor, subtitleColor) {
+        legacyTopAppBarStyle(
+            color = color,
+            titleColor = titleColor,
+            largeTitleColor = largeTitleColor,
+            subtitleColor = subtitleColor,
+        )
+    }
+    TopAppBar(
+        title = title,
+        modifier = modifier,
+        expandable = expandable,
+        largeTitle = largeTitle,
+        subtitle = subtitle,
+        navigationIcon = navigationIcon,
+        actions = actions,
+        scrollBehavior = scrollBehavior,
+        defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+        style = legacyStyle,
+        titlePadding = titlePadding,
+        navigationIconPadding = navigationIconPadding,
+        actionIconPadding = actionIconPadding,
+        centerObstructionStart = centerObstructionStart,
+        bottomContent = bottomContent,
+    )
+}
+
+@Deprecated(message = TOP_APP_BAR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun TopAppBar(
+    title: String,
+    modifier: Modifier = Modifier,
+    expandable: Boolean = true,
+    titleColor: Color,
+    largeTitle: String = title,
+    largeTitleColor: Color = Color.Unspecified,
+    subtitle: String = "",
+    subtitleColor: Color = Color.Unspecified,
+    navigationIcon: @Composable () -> Unit = {},
+    actions: @Composable RowScope.() -> Unit = {},
+    scrollBehavior: ScrollBehavior? = null,
+    defaultWindowInsetsPadding: Boolean = true,
+    titlePadding: Dp = TopAppBarDefaults.TitlePadding,
+    navigationIconPadding: Dp = TopAppBarDefaults.NavigationIconPadding,
+    actionIconPadding: Dp = TopAppBarDefaults.ActionIconPadding,
+    centerObstructionStart: Dp = Dp.Unspecified,
+    bottomContent: @Composable () -> Unit = {},
+) {
+    val legacyStyle = remember(titleColor, largeTitleColor, subtitleColor) {
+        legacyTopAppBarStyle(
+            titleColor = titleColor,
+            largeTitleColor = largeTitleColor,
+            subtitleColor = subtitleColor,
+        )
+    }
+    TopAppBar(
+        title = title,
+        modifier = modifier,
+        expandable = expandable,
+        largeTitle = largeTitle,
+        subtitle = subtitle,
+        navigationIcon = navigationIcon,
+        actions = actions,
+        scrollBehavior = scrollBehavior,
+        defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+        style = legacyStyle,
+        titlePadding = titlePadding,
+        navigationIconPadding = navigationIconPadding,
+        actionIconPadding = actionIconPadding,
+        centerObstructionStart = centerObstructionStart,
+        bottomContent = bottomContent,
+    )
+}
+
+@Deprecated(message = TOP_APP_BAR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun TopAppBar(
+    title: String,
+    modifier: Modifier = Modifier,
+    expandable: Boolean = true,
+    largeTitle: String = title,
+    largeTitleColor: Color,
+    subtitle: String = "",
+    subtitleColor: Color = Color.Unspecified,
+    navigationIcon: @Composable () -> Unit = {},
+    actions: @Composable RowScope.() -> Unit = {},
+    scrollBehavior: ScrollBehavior? = null,
+    defaultWindowInsetsPadding: Boolean = true,
+    titlePadding: Dp = TopAppBarDefaults.TitlePadding,
+    navigationIconPadding: Dp = TopAppBarDefaults.NavigationIconPadding,
+    actionIconPadding: Dp = TopAppBarDefaults.ActionIconPadding,
+    centerObstructionStart: Dp = Dp.Unspecified,
+    bottomContent: @Composable () -> Unit = {},
+) {
+    val legacyStyle = remember(largeTitleColor, subtitleColor) {
+        legacyTopAppBarStyle(
+            largeTitleColor = largeTitleColor,
+            subtitleColor = subtitleColor,
+        )
+    }
+    TopAppBar(
+        title = title,
+        modifier = modifier,
+        expandable = expandable,
+        largeTitle = largeTitle,
+        subtitle = subtitle,
+        navigationIcon = navigationIcon,
+        actions = actions,
+        scrollBehavior = scrollBehavior,
+        defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+        style = legacyStyle,
+        titlePadding = titlePadding,
+        navigationIconPadding = navigationIconPadding,
+        actionIconPadding = actionIconPadding,
+        centerObstructionStart = centerObstructionStart,
+        bottomContent = bottomContent,
+    )
+}
+
+@Deprecated(message = TOP_APP_BAR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun TopAppBar(
+    title: String,
+    modifier: Modifier = Modifier,
+    expandable: Boolean = true,
+    largeTitle: String = title,
+    subtitle: String = "",
+    subtitleColor: Color,
+    navigationIcon: @Composable () -> Unit = {},
+    actions: @Composable RowScope.() -> Unit = {},
+    scrollBehavior: ScrollBehavior? = null,
+    defaultWindowInsetsPadding: Boolean = true,
+    titlePadding: Dp = TopAppBarDefaults.TitlePadding,
+    navigationIconPadding: Dp = TopAppBarDefaults.NavigationIconPadding,
+    actionIconPadding: Dp = TopAppBarDefaults.ActionIconPadding,
+    centerObstructionStart: Dp = Dp.Unspecified,
+    bottomContent: @Composable () -> Unit = {},
+) {
+    val legacyStyle = remember(subtitleColor) {
+        legacyTopAppBarStyle(subtitleColor = subtitleColor)
+    }
+    TopAppBar(
+        title = title,
+        modifier = modifier,
+        expandable = expandable,
+        largeTitle = largeTitle,
+        subtitle = subtitle,
+        navigationIcon = navigationIcon,
+        actions = actions,
+        scrollBehavior = scrollBehavior,
+        defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+        style = legacyStyle,
+        titlePadding = titlePadding,
+        navigationIconPadding = navigationIconPadding,
+        actionIconPadding = actionIconPadding,
+        centerObstructionStart = centerObstructionStart,
+        bottomContent = bottomContent,
+    )
+}
+
+@Deprecated(message = TOP_APP_BAR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun SmallTopAppBar(
+    title: String,
+    modifier: Modifier = Modifier,
+    color: Color,
+    titleColor: Color = Color.Unspecified,
+    subtitle: String = "",
+    subtitleColor: Color = Color.Unspecified,
+    navigationIcon: @Composable () -> Unit = {},
+    actions: @Composable RowScope.() -> Unit = {},
+    scrollBehavior: ScrollBehavior? = null,
+    defaultWindowInsetsPadding: Boolean = true,
+    titlePadding: Dp = TopAppBarDefaults.TitlePadding,
+    navigationIconPadding: Dp = TopAppBarDefaults.NavigationIconPadding,
+    actionIconPadding: Dp = TopAppBarDefaults.ActionIconPadding,
+    centerObstructionStart: Dp = Dp.Unspecified,
+    bottomContent: @Composable () -> Unit = {},
+) {
+    val legacyStyle = remember(color, titleColor, subtitleColor) {
+        legacyTopAppBarStyle(
+            color = color,
+            titleColor = titleColor,
+            subtitleColor = subtitleColor,
+        )
+    }
+    SmallTopAppBar(
+        title = title,
+        modifier = modifier,
+        subtitle = subtitle,
+        navigationIcon = navigationIcon,
+        actions = actions,
+        scrollBehavior = scrollBehavior,
+        defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+        style = legacyStyle,
+        titlePadding = titlePadding,
+        navigationIconPadding = navigationIconPadding,
+        actionIconPadding = actionIconPadding,
+        centerObstructionStart = centerObstructionStart,
+        bottomContent = bottomContent,
+    )
+}
+
+@Deprecated(message = TOP_APP_BAR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun SmallTopAppBar(
+    title: String,
+    modifier: Modifier = Modifier,
+    titleColor: Color,
+    subtitle: String = "",
+    subtitleColor: Color = Color.Unspecified,
+    navigationIcon: @Composable () -> Unit = {},
+    actions: @Composable RowScope.() -> Unit = {},
+    scrollBehavior: ScrollBehavior? = null,
+    defaultWindowInsetsPadding: Boolean = true,
+    titlePadding: Dp = TopAppBarDefaults.TitlePadding,
+    navigationIconPadding: Dp = TopAppBarDefaults.NavigationIconPadding,
+    actionIconPadding: Dp = TopAppBarDefaults.ActionIconPadding,
+    centerObstructionStart: Dp = Dp.Unspecified,
+    bottomContent: @Composable () -> Unit = {},
+) {
+    val legacyStyle = remember(titleColor, subtitleColor) {
+        legacyTopAppBarStyle(
+            titleColor = titleColor,
+            subtitleColor = subtitleColor,
+        )
+    }
+    SmallTopAppBar(
+        title = title,
+        modifier = modifier,
+        subtitle = subtitle,
+        navigationIcon = navigationIcon,
+        actions = actions,
+        scrollBehavior = scrollBehavior,
+        defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+        style = legacyStyle,
+        titlePadding = titlePadding,
+        navigationIconPadding = navigationIconPadding,
+        actionIconPadding = actionIconPadding,
+        centerObstructionStart = centerObstructionStart,
+        bottomContent = bottomContent,
+    )
+}
+
+@Deprecated(message = TOP_APP_BAR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun SmallTopAppBar(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String = "",
+    subtitleColor: Color,
+    navigationIcon: @Composable () -> Unit = {},
+    actions: @Composable RowScope.() -> Unit = {},
+    scrollBehavior: ScrollBehavior? = null,
+    defaultWindowInsetsPadding: Boolean = true,
+    titlePadding: Dp = TopAppBarDefaults.TitlePadding,
+    navigationIconPadding: Dp = TopAppBarDefaults.NavigationIconPadding,
+    actionIconPadding: Dp = TopAppBarDefaults.ActionIconPadding,
+    centerObstructionStart: Dp = Dp.Unspecified,
+    bottomContent: @Composable () -> Unit = {},
+) {
+    val legacyStyle = remember(subtitleColor) {
+        legacyTopAppBarStyle(subtitleColor = subtitleColor)
+    }
+    SmallTopAppBar(
+        title = title,
+        modifier = modifier,
+        subtitle = subtitle,
+        navigationIcon = navigationIcon,
+        actions = actions,
+        scrollBehavior = scrollBehavior,
+        defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+        style = legacyStyle,
+        titlePadding = titlePadding,
+        navigationIconPadding = navigationIconPadding,
+        actionIconPadding = actionIconPadding,
+        centerObstructionStart = centerObstructionStart,
+        bottomContent = bottomContent,
+    )
+}
+
+// endregion
+
+// region NavigationBar & FloatingNavigationBar
+
+private fun legacyNavigationBarItemStyle(colors: NavigationBarItemColors): MiuixStyle = MiuixStyle {
+    contentColor(colors.contentColor(selected = false, isPressed = false))
+    pressed {
+        contentColor(colors.contentColor(selected = false, isPressed = true))
+    }
+    selected {
+        contentColor(colors.contentColor(selected = true, isPressed = false))
+        pressed {
+            contentColor(colors.contentColor(selected = true, isPressed = true))
+        }
+    }
+}
+
+private fun legacyFloatingNavigationBarStyle(
+    color: Color = Color.Unspecified,
+    cornerRadius: Dp = Dp.Unspecified,
+    shadowElevation: Dp = Dp.Unspecified,
+): MiuixStyle = MiuixStyle {
+    if (color.isSpecified) {
+        background(color)
+    }
+    if (cornerRadius != Dp.Unspecified) {
+        cornerRadius(cornerRadius)
+    }
+    if (shadowElevation != Dp.Unspecified && shadowElevation <= 0.dp) {
+        dropShadow()
+    }
+}
+
+@Deprecated(message = NAVIGATION_BAR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun NavigationBar(
+    modifier: Modifier = Modifier,
+    color: Color,
+    showDivider: Boolean = true,
+    defaultWindowInsetsPadding: Boolean = true,
+    mode: NavigationBarDisplayMode = NavigationBarDisplayMode.IconAndText,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val legacyStyle = remember(color) {
+        MiuixStyle {
+            background(color)
+        }
+    }
+    NavigationBar(
+        modifier = modifier,
+        showDivider = showDivider,
+        defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+        mode = mode,
+        style = legacyStyle,
+        content = content,
+    )
+}
+
+@Deprecated(message = NAVIGATION_BAR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun RowScope.NavigationBarItem(
+    selected: Boolean,
+    onClick: () -> Unit,
+    icon: ImageVector,
+    label: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    colors: NavigationBarItemColors,
+    badge: (@Composable () -> Unit)? = null,
+) {
+    val legacyStyle = remember(colors) { legacyNavigationBarItemStyle(colors) }
+    NavigationBarItem(
+        selected = selected,
+        onClick = onClick,
+        icon = icon,
+        label = label,
+        modifier = modifier,
+        enabled = enabled,
+        style = legacyStyle,
+        badge = badge,
+    )
+}
+
+@Deprecated(message = NAVIGATION_BAR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun FloatingNavigationBar(
+    modifier: Modifier = Modifier,
+    color: Color,
+    cornerRadius: Dp = Dp.Unspecified,
+    horizontalAlignment: Alignment.Horizontal = Alignment.CenterHorizontally,
+    horizontalOutSidePadding: Dp = FloatingNavigationBarDefaults.HorizontalOutSidePadding,
+    shadowElevation: Dp = Dp.Unspecified,
+    showDivider: Boolean = false,
+    defaultWindowInsetsPadding: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    val legacyStyle = remember(color, cornerRadius, shadowElevation) {
+        legacyFloatingNavigationBarStyle(
+            color = color,
+            cornerRadius = cornerRadius,
+            shadowElevation = shadowElevation,
+        )
+    }
+    FloatingNavigationBar(
+        modifier = modifier,
+        horizontalAlignment = horizontalAlignment,
+        horizontalOutSidePadding = horizontalOutSidePadding,
+        showDivider = showDivider,
+        defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+        style = legacyStyle,
+        content = content,
+    )
+}
+
+@Deprecated(message = NAVIGATION_BAR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun FloatingNavigationBar(
+    modifier: Modifier = Modifier,
+    cornerRadius: Dp,
+    horizontalAlignment: Alignment.Horizontal = Alignment.CenterHorizontally,
+    horizontalOutSidePadding: Dp = FloatingNavigationBarDefaults.HorizontalOutSidePadding,
+    shadowElevation: Dp = Dp.Unspecified,
+    showDivider: Boolean = false,
+    defaultWindowInsetsPadding: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    val legacyStyle = remember(cornerRadius, shadowElevation) {
+        legacyFloatingNavigationBarStyle(
+            cornerRadius = cornerRadius,
+            shadowElevation = shadowElevation,
+        )
+    }
+    FloatingNavigationBar(
+        modifier = modifier,
+        horizontalAlignment = horizontalAlignment,
+        horizontalOutSidePadding = horizontalOutSidePadding,
+        showDivider = showDivider,
+        defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+        style = legacyStyle,
+        content = content,
+    )
+}
+
+@Deprecated(message = NAVIGATION_BAR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun FloatingNavigationBar(
+    modifier: Modifier = Modifier,
+    horizontalAlignment: Alignment.Horizontal = Alignment.CenterHorizontally,
+    horizontalOutSidePadding: Dp = FloatingNavigationBarDefaults.HorizontalOutSidePadding,
+    shadowElevation: Dp,
+    showDivider: Boolean = false,
+    defaultWindowInsetsPadding: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    val legacyStyle = remember(shadowElevation) {
+        legacyFloatingNavigationBarStyle(shadowElevation = shadowElevation)
+    }
+    FloatingNavigationBar(
+        modifier = modifier,
+        horizontalAlignment = horizontalAlignment,
+        horizontalOutSidePadding = horizontalOutSidePadding,
+        showDivider = showDivider,
+        defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+        style = legacyStyle,
+        content = content,
+    )
+}
+
+@Deprecated(message = NAVIGATION_BAR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun FloatingNavigationBarItem(
+    selected: Boolean,
+    onClick: () -> Unit,
+    icon: ImageVector,
+    label: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    colors: NavigationBarItemColors,
+    badge: (@Composable () -> Unit)? = null,
+) {
+    val legacyStyle = remember(colors) { legacyNavigationBarItemStyle(colors) }
+    FloatingNavigationBarItem(
+        selected = selected,
+        onClick = onClick,
+        icon = icon,
+        label = label,
+        modifier = modifier,
+        enabled = enabled,
+        style = legacyStyle,
+        badge = badge,
+    )
+}
+
+// endregion
+
+// region NavigationRail
+
+@Deprecated(message = NAVIGATION_RAIL_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun NavigationRail(
+    modifier: Modifier = Modifier,
+    expanded: Boolean = false,
+    header: @Composable (ColumnScope.() -> Unit)? = null,
+    color: Color,
+    showDivider: Boolean = true,
+    defaultWindowInsetsPadding: Boolean = true,
+    minWidth: Dp = NavigationRailDefaults.MinWidth,
+    expandedWidth: Dp = NavigationRailDefaults.ExpandedWidth,
+    scrollState: ScrollState = rememberScrollState(),
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val legacyStyle = remember(color) {
+        MiuixStyle {
+            background(color)
+        }
+    }
+    NavigationRail(
+        modifier = modifier,
+        expanded = expanded,
+        header = header,
+        showDivider = showDivider,
+        defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+        style = legacyStyle,
+        minWidth = minWidth,
+        expandedWidth = expandedWidth,
+        scrollState = scrollState,
+        content = content,
+    )
+}
+
+@Deprecated(message = NAVIGATION_RAIL_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun NavigationRail(
+    state: NavigationRailState,
+    modifier: Modifier = Modifier,
+    header: @Composable (ColumnScope.() -> Unit)? = null,
+    color: Color,
+    showDivider: Boolean = true,
+    defaultWindowInsetsPadding: Boolean = true,
+    minWidth: Dp = NavigationRailDefaults.MinWidth,
+    expandedWidth: Dp = NavigationRailDefaults.ExpandedWidth,
+    expandContentDescription: String = NavigationRailDefaults.ExpandContentDescription,
+    collapseContentDescription: String = NavigationRailDefaults.CollapseContentDescription,
+    scrollState: ScrollState = rememberScrollState(),
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val legacyStyle = remember(color) {
+        MiuixStyle {
+            background(color)
+        }
+    }
+    NavigationRail(
+        state = state,
+        modifier = modifier,
+        header = header,
+        showDivider = showDivider,
+        defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+        style = legacyStyle,
+        minWidth = minWidth,
+        expandedWidth = expandedWidth,
+        expandContentDescription = expandContentDescription,
+        collapseContentDescription = collapseContentDescription,
+        scrollState = scrollState,
+        content = content,
     )
 }
 

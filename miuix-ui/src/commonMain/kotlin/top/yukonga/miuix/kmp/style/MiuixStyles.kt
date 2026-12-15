@@ -43,6 +43,16 @@ object MiuixStyleSlots {
     val InfiniteProgressIndicator = MiuixStyleSlotKey("Miuix.InfiniteProgressIndicator")
     val Snackbar = MiuixStyleSlotKey("Miuix.Snackbar")
     val Slider = MiuixStyleSlotKey("Miuix.Slider")
+    val BasicComponent = MiuixStyleSlotKey("Miuix.BasicComponent")
+    val BreadcrumbBar = MiuixStyleSlotKey("Miuix.BreadcrumbBar")
+    val FloatingToolbar = MiuixStyleSlotKey("Miuix.FloatingToolbar")
+    val SearchBar = MiuixStyleSlotKey("Miuix.SearchBar")
+    val TopAppBar = MiuixStyleSlotKey("Miuix.TopAppBar")
+    val NavigationBar = MiuixStyleSlotKey("Miuix.NavigationBar")
+    val FloatingNavigationBar = MiuixStyleSlotKey("Miuix.FloatingNavigationBar")
+    val NavigationBarItem = MiuixStyleSlotKey("Miuix.NavigationBarItem")
+    val NavigationRail = MiuixStyleSlotKey("Miuix.NavigationRail")
+    val NavigationRailItem = MiuixStyleSlotKey("Miuix.NavigationRailItem")
 }
 
 /**
@@ -78,6 +88,16 @@ class MiuixStyles private constructor(
     val infiniteProgressIndicator: MiuixStyle get() = this[MiuixStyleSlots.InfiniteProgressIndicator]
     val snackbar: MiuixStyle get() = this[MiuixStyleSlots.Snackbar]
     val slider: MiuixStyle get() = this[MiuixStyleSlots.Slider]
+    val basicComponent: MiuixStyle get() = this[MiuixStyleSlots.BasicComponent]
+    val breadcrumbBar: MiuixStyle get() = this[MiuixStyleSlots.BreadcrumbBar]
+    val floatingToolbar: MiuixStyle get() = this[MiuixStyleSlots.FloatingToolbar]
+    val searchBar: MiuixStyle get() = this[MiuixStyleSlots.SearchBar]
+    val topAppBar: MiuixStyle get() = this[MiuixStyleSlots.TopAppBar]
+    val navigationBar: MiuixStyle get() = this[MiuixStyleSlots.NavigationBar]
+    val floatingNavigationBar: MiuixStyle get() = this[MiuixStyleSlots.FloatingNavigationBar]
+    val navigationBarItem: MiuixStyle get() = this[MiuixStyleSlots.NavigationBarItem]
+    val navigationRail: MiuixStyle get() = this[MiuixStyleSlots.NavigationRail]
+    val navigationRailItem: MiuixStyle get() = this[MiuixStyleSlots.NavigationRailItem]
 
     /**
      * Merges [other] on top of [this]. Slots present in both are combined via [MiuixStyle.then].
@@ -234,6 +254,66 @@ class MiuixStyles private constructor(
             get() = this[MiuixStyleSlots.Slider]
             set(value) {
                 this[MiuixStyleSlots.Slider] = value
+            }
+
+        var basicComponent: MiuixStyle
+            get() = this[MiuixStyleSlots.BasicComponent]
+            set(value) {
+                this[MiuixStyleSlots.BasicComponent] = value
+            }
+
+        var breadcrumbBar: MiuixStyle
+            get() = this[MiuixStyleSlots.BreadcrumbBar]
+            set(value) {
+                this[MiuixStyleSlots.BreadcrumbBar] = value
+            }
+
+        var floatingToolbar: MiuixStyle
+            get() = this[MiuixStyleSlots.FloatingToolbar]
+            set(value) {
+                this[MiuixStyleSlots.FloatingToolbar] = value
+            }
+
+        var searchBar: MiuixStyle
+            get() = this[MiuixStyleSlots.SearchBar]
+            set(value) {
+                this[MiuixStyleSlots.SearchBar] = value
+            }
+
+        var topAppBar: MiuixStyle
+            get() = this[MiuixStyleSlots.TopAppBar]
+            set(value) {
+                this[MiuixStyleSlots.TopAppBar] = value
+            }
+
+        var navigationBar: MiuixStyle
+            get() = this[MiuixStyleSlots.NavigationBar]
+            set(value) {
+                this[MiuixStyleSlots.NavigationBar] = value
+            }
+
+        var floatingNavigationBar: MiuixStyle
+            get() = this[MiuixStyleSlots.FloatingNavigationBar]
+            set(value) {
+                this[MiuixStyleSlots.FloatingNavigationBar] = value
+            }
+
+        var navigationBarItem: MiuixStyle
+            get() = this[MiuixStyleSlots.NavigationBarItem]
+            set(value) {
+                this[MiuixStyleSlots.NavigationBarItem] = value
+            }
+
+        var navigationRail: MiuixStyle
+            get() = this[MiuixStyleSlots.NavigationRail]
+            set(value) {
+                this[MiuixStyleSlots.NavigationRail] = value
+            }
+
+        var navigationRailItem: MiuixStyle
+            get() = this[MiuixStyleSlots.NavigationRailItem]
+            set(value) {
+                this[MiuixStyleSlots.NavigationRailItem] = value
             }
 
         fun build(): MiuixStyles = if (map.isEmpty()) Default else MiuixStyles(map.toMap())

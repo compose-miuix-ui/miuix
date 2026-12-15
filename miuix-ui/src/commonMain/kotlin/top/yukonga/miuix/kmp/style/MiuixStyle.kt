@@ -243,7 +243,9 @@ interface MiuixStyleScope :
     }
 
     fun dropShadow(vararg shadows: Shadow) {
-        MiuixStyleProperties.DropShadow.provide(Shadows(*shadows))
+        MiuixStyleProperties.DropShadow.provide(
+            if (shadows.isEmpty()) Shadows.None else Shadows(*shadows),
+        )
     }
 
     // Padding
