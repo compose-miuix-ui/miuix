@@ -50,6 +50,8 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
+import top.yukonga.miuix.kmp.basic.DropdownDefaults
+import top.yukonga.miuix.kmp.basic.DropdownImpl
 import top.yukonga.miuix.kmp.basic.FloatingActionButton
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBar
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBarItem
@@ -60,14 +62,17 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.basic.ListPopupColumn
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.NavigationBar
 import top.yukonga.miuix.kmp.basic.NavigationBarItem
 import top.yukonga.miuix.kmp.basic.NavigationRail
 import top.yukonga.miuix.kmp.basic.NavigationRailDefaults
 import top.yukonga.miuix.kmp.basic.NavigationRailItem
+import top.yukonga.miuix.kmp.basic.NumberPicker
 import top.yukonga.miuix.kmp.basic.RadioButton
 import top.yukonga.miuix.kmp.basic.RangeSlider
+import top.yukonga.miuix.kmp.basic.RichTooltipBox
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SearchBar
 import top.yukonga.miuix.kmp.basic.Slider
@@ -87,9 +92,12 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
+import top.yukonga.miuix.kmp.basic.TooltipBox
+import top.yukonga.miuix.kmp.basic.TooltipDefaults
 import top.yukonga.miuix.kmp.basic.VerticalDivider
 import top.yukonga.miuix.kmp.basic.VerticalScrollBar
 import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
+import top.yukonga.miuix.kmp.basic.rememberTooltipState
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.AppSettings
@@ -98,6 +106,11 @@ import top.yukonga.miuix.kmp.icon.symbol.Favorites
 import top.yukonga.miuix.kmp.icon.symbol.HomeScreen
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.icon.symbol.Search
+import top.yukonga.miuix.kmp.layout.BottomSheetDefaults
+import top.yukonga.miuix.kmp.layout.DialogDefaults
+import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
+import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import top.yukonga.miuix.kmp.overlay.OverlayListPopup
 import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.style.MiuixStyleMotion
 import top.yukonga.miuix.kmp.style.MiuixStyles
@@ -106,6 +119,7 @@ import top.yukonga.miuix.kmp.style.then
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.MiuixPopupHost
 import utils.AdaptiveTopAppBar
 import utils.BlurredBar
 import utils.LocalAppPageInsets
@@ -331,6 +345,52 @@ private val OutlinedDesignStyles = MiuixStyles {
             }
         }
     }
+    plainTooltip = MiuixStyle {
+        cornerRadius(6.dp)
+        border(1.dp, colors.outline)
+    }
+    richTooltip = MiuixStyle {
+        cornerRadius(10.dp)
+        border(1.dp, colors.outline)
+        part(TooltipDefaults.TitlePart) {
+            contentColor(colors.primary)
+        }
+    }
+    dropdownItem = MiuixStyle {
+        selected {
+            contentColor(colors.primary)
+        }
+    }
+    listPopup = MiuixStyle {
+        cornerRadius(10.dp)
+        border(1.dp, colors.outline)
+    }
+    dialog = MiuixStyle {
+        cornerRadius(14.dp)
+        border(1.5.dp, colors.outline)
+        part(DialogDefaults.TitlePart) {
+            contentColor(colors.primary)
+        }
+    }
+    bottomSheet = MiuixStyle {
+        cornerRadius(topStart = 14.dp, topEnd = 14.dp)
+        border(1.dp, colors.outline)
+        part(BottomSheetDefaults.DragHandlePart) {
+            contentColor(colors.primary.copy(alpha = 0.35f))
+        }
+    }
+    numberPicker = MiuixStyle {
+        selected {
+            contentColor(colors.primary)
+        }
+    }
+    pullToRefresh = MiuixStyle {
+        contentColor(colors.primary)
+    }
+    scrollBar = MiuixStyle {
+        contentColor(colors.primary.copy(alpha = 0.35f))
+        width(4.dp)
+    }
 }
 
 private val SoftPillDesignStyles = MiuixStyles {
@@ -532,6 +592,61 @@ private val SoftPillDesignStyles = MiuixStyles {
             }
         }
     }
+    plainTooltip = MiuixStyle {
+        cornerRadius(16.dp)
+        background(colors.tertiaryContainer)
+        contentColor(colors.onTertiaryContainer)
+    }
+    richTooltip = MiuixStyle {
+        cornerRadius(22.dp)
+        background(colors.tertiaryContainer)
+        contentColor(colors.onTertiaryContainer)
+        part(TooltipDefaults.TitlePart) {
+            contentColor(colors.onTertiaryContainer)
+        }
+        part(TooltipDefaults.ActionPart) {
+            contentColor(colors.primary)
+        }
+    }
+    dropdownItem = MiuixStyle {
+        selected {
+            background(colors.tertiaryContainer)
+            contentColor(colors.onTertiaryContainer)
+        }
+        part(DropdownDefaults.IndicatorPart) {
+            selected {
+                contentColor(colors.onTertiaryContainer)
+            }
+        }
+    }
+    listPopup = MiuixStyle {
+        cornerRadius(22.dp)
+    }
+    dialog = MiuixStyle {
+        cornerRadius(28.dp)
+        background(colors.surfaceContainerHigh)
+        part(DialogDefaults.TitlePart) {
+            contentColor(colors.onTertiaryContainer)
+        }
+    }
+    bottomSheet = MiuixStyle {
+        cornerRadius(topStart = 32.dp, topEnd = 32.dp)
+        part(BottomSheetDefaults.DragHandlePart) {
+            contentColor(colors.onTertiaryContainer.copy(alpha = 0.35f))
+        }
+    }
+    numberPicker = MiuixStyle {
+        selected {
+            contentColor(colors.onTertiaryContainer)
+        }
+    }
+    pullToRefresh = MiuixStyle {
+        contentColor(colors.onTertiaryContainer)
+    }
+    scrollBar = MiuixStyle {
+        contentColor(colors.onTertiaryContainer.copy(alpha = 0.35f))
+        width(5.dp)
+    }
 }
 
 private val PaddedCardStyle = MiuixStyle {
@@ -622,6 +737,13 @@ fun StylesPage(
     var searchExpanded by rememberSaveable { mutableStateOf(false) }
     var previewNavIndex by rememberSaveable { mutableIntStateOf(0) }
     var previewRailIndex by rememberSaveable { mutableIntStateOf(0) }
+    var pickerValue by rememberSaveable { mutableIntStateOf(5) }
+    var showDemoDialog by remember { mutableStateOf(false) }
+    var showDemoSheet by remember { mutableStateOf(false) }
+    var showDemoPopup by remember { mutableStateOf(false) }
+    var selectedPopupOption by rememberSaveable { mutableIntStateOf(0) }
+    val plainTooltipState = rememberTooltipState(isPersistent = false)
+    val richTooltipState = rememberTooltipState(isPersistent = true)
     val textFieldState = rememberTextFieldState(initialText = "")
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
@@ -662,7 +784,11 @@ fun StylesPage(
                 SnackbarHost(snackbarHostState)
             }
         },
-        popupHost = {},
+        popupHost = {
+            ProvideMiuixStyles(activeStyles) {
+                MiuixPopupHost()
+            }
+        },
         contentWindowInsets = LocalAppPageInsets.current.contentInsets,
     ) { innerPadding ->
         val contentPadding = pageContentPadding(
@@ -1256,16 +1382,164 @@ fun StylesPage(
                         }
                         Spacer(Modifier.height(12.dp))
                     }
+
+                    item(key = "overlays_pickers") {
+                        SmallTitle(text = "Overlays, Tooltips & NumberPicker")
+                        Card(
+                            style = PaddedCardStyle,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                TextButton(
+                                    text = "Dialog",
+                                    onClick = { showDemoDialog = true },
+                                    enabled = controlsEnabled,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                TextButton(
+                                    text = "Sheet",
+                                    onClick = { showDemoSheet = true },
+                                    enabled = controlsEnabled,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Box(modifier = Modifier.weight(1f)) {
+                                    TextButton(
+                                        text = "Popup",
+                                        onClick = { showDemoPopup = true },
+                                        enabled = controlsEnabled,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                    OverlayListPopup(
+                                        show = showDemoPopup,
+                                        onDismissRequest = { showDemoPopup = false },
+                                        renderInRootScaffold = false,
+                                    ) {
+                                        ListPopupColumn {
+                                            PresetTabs.forEachIndexed { idx, label ->
+                                                DropdownImpl(
+                                                    text = label,
+                                                    optionSize = PresetTabs.size,
+                                                    isSelected = selectedPopupOption == idx,
+                                                    index = idx,
+                                                    onSelectedIndexChange = {
+                                                        selectedPopupOption = it
+                                                        showDemoPopup = false
+                                                    },
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            Spacer(Modifier.height(10.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                TooltipBox(
+                                    text = "PlainTooltip (${PresetTabs[selectedPreset]})",
+                                    state = plainTooltipState,
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    TextButton(
+                                        text = "Plain Tip",
+                                        onClick = { coroutineScope.launch { plainTooltipState.show() } },
+                                        enabled = controlsEnabled,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
+                                RichTooltipBox(
+                                    title = "Rich Tooltip",
+                                    text = "Styled via MiuixTheme.styles.richTooltip.",
+                                    actionText = "Got it",
+                                    state = richTooltipState,
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    TextButton(
+                                        text = "Rich Tip",
+                                        onClick = { coroutineScope.launch { richTooltipState.show() } },
+                                        enabled = controlsEnabled,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(12.dp))
+                            HorizontalDivider()
+                            Spacer(Modifier.height(8.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text(
+                                    text = "NumberPicker: $pickerValue",
+                                    style = MiuixTheme.textStyles.body2,
+                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                )
+                                NumberPicker(
+                                    value = pickerValue,
+                                    onValueChange = { pickerValue = it },
+                                    range = 0..10,
+                                    visibleItemCount = 3,
+                                    enabled = controlsEnabled,
+                                    modifier = Modifier.width(96.dp),
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(12.dp))
+                    }
+                }
+                VerticalScrollBar(
+                    adapter = rememberScrollBarAdapter(lazyListState),
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .fillMaxHeight(),
+                    trackPadding = contentPadding,
+                    topAppBarScrollBehavior = topAppBarScrollBehavior.takeIf { appState.showTopAppBar },
+                )
+            }
+            OverlayDialog(
+                show = showDemoDialog,
+                title = "Styled OverlayDialog",
+                summary = "Preset: ${PresetTabs[selectedPreset]}",
+                onDismissRequest = { showDemoDialog = false },
+                renderInRootScaffold = false,
+            ) {
+                TextButton(
+                    text = "Dismiss",
+                    onClick = { showDemoDialog = false },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            OverlayBottomSheet(
+                show = showDemoSheet,
+                title = "Styled OverlayBottomSheet",
+                onDismissRequest = { showDemoSheet = false },
+                renderInRootScaffold = false,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        text = "Surface, border, title, and drag handle follow MiuixTheme.styles.bottomSheet.",
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
+                    TextButton(
+                        text = "Close Sheet",
+                        onClick = { showDemoSheet = false },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             }
-            VerticalScrollBar(
-                adapter = rememberScrollBarAdapter(lazyListState),
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .fillMaxHeight(),
-                trackPadding = contentPadding,
-                topAppBarScrollBehavior = topAppBarScrollBehavior.takeIf { appState.showTopAppBar },
-            )
         }
     }
 }
