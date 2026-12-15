@@ -10,6 +10,9 @@
 
 ```kotlin
 import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## 基本用法
@@ -33,7 +36,7 @@ Miuix 提供了多种类型的按钮，适用于不同的场景和重要程度�
 ```kotlin
 Button(
     onClick = { /* 处理点击事件 */ },
-    colors = ButtonDefaults.buttonColorsPrimary()
+    style = ButtonDefaults.PrimaryStyle,
 ) {
     Text("主要按钮")
 }
@@ -44,7 +47,7 @@ Button(
 ```kotlin
 Button(
     onClick = { /* 处理点击事件 */ },
-    colors = ButtonDefaults.buttonColors()
+    style = ButtonDefaults.DefaultStyle,
 ) {
     Text("次要按钮")
 }
@@ -76,58 +79,58 @@ Button(
 
 ### Button 属性
 
-| 属性名            | 类型                            | 说明                     | 默认值                        | 是否必须 |
-| ----------------- | ------------------------------- | ------------------------ | ----------------------------- | -------- |
-| onClick           | () -> Unit                      | 点击按钮时触发的回调     | -                             | 是       |
-| modifier          | Modifier                        | 应用于按钮的修饰符       | Modifier                      | 否       |
-| enabled           | Boolean                         | 按钮是否可点击           | true                          | 否       |
-| cornerRadius      | Dp                              | 按钮圆角半径             | ButtonDefaults.CornerRadius   | 否       |
-| minWidth          | Dp                              | 按钮最小宽度             | ButtonDefaults.MinWidth       | 否       |
-| minHeight         | Dp                              | 按钮最小高度             | ButtonDefaults.MinHeight      | 否       |
-| colors            | ButtonColors                    | 按钮颜色配置             | ButtonDefaults.buttonColors() | 否       |
-| insideMargin      | PaddingValues                   | 按钮内部边距             | ButtonDefaults.InsideMargin   | 否       |
-| interactionSource | MutableInteractionSource?       | 按钮的交互源             | null                          | 否       |
-| indication        | Indication?                     | 点击交互的反馈效果       | LocalIndication.current       | 否       |
-| content           | @Composable RowScope.() -> Unit | 按钮内容区域的可组合函数 | -                             | 是       |
+| 属性名            | 类型                            | 说明                                                                         | 默认值                  | 是否必须 |
+| ----------------- | ------------------------------- | ---------------------------------------------------------------------------- | ----------------------- | -------- |
+| onClick           | () -> Unit                      | 点击按钮时触发的回调                                                         | -                       | 是       |
+| modifier          | Modifier                        | 应用于按钮的修饰符                                                           | Modifier                | 否       |
+| enabled           | Boolean                         | 按钮是否可点击                                                               | true                    | 否       |
+| style             | MiuixStyle                      | 样式覆盖，合并在 `ButtonDefaults.DefaultStyle` 与 `MiuixTheme.styles.button` 之上 | MiuixStyle              | 否       |
+| interactionSource | MutableInteractionSource?       | 按钮的交互源                                                                 | null                    | 否       |
+| indication        | Indication?                     | 点击交互的反馈效果                                                           | LocalIndication.current | 否       |
+| content           | @Composable RowScope.() -> Unit | 按钮内容区域的可组合函数                                                     | -                       | 是       |
 
 ### TextButton 属性
 
-| 属性名            | 类型                      | 说明                 | 默认值                            | 是否必须 |
-| ----------------- | ------------------------- | -------------------- | --------------------------------- | -------- |
-| text              | String                    | 按钮显示的文本       | -                                 | 是       |
-| onClick           | () -> Unit                | 点击按钮时触发的回调 | -                                 | 是       |
-| modifier          | Modifier                  | 应用于按钮的修饰符   | Modifier                          | 否       |
-| enabled           | Boolean                   | 按钮是否可点击       | true                              | 否       |
-| cornerRadius      | Dp                        | 按钮圆角半径         | ButtonDefaults.CornerRadius       | 否       |
-| minWidth          | Dp                        | 按钮最小宽度         | ButtonDefaults.MinWidth           | 否       |
-| minHeight         | Dp                        | 按钮最小高度         | ButtonDefaults.MinHeight          | 否       |
-| colors            | TextButtonColors          | 文本按钮颜色配置     | ButtonDefaults.textButtonColors() | 否       |
-| insideMargin      | PaddingValues             | 按钮内部边距         | ButtonDefaults.InsideMargin       | 否       |
-| textStyle         | TextStyle?                | 按钮文本的文本样式   | null（MiuixTheme.textStyles.button）| 否     |
-| interactionSource | MutableInteractionSource? | 按钮的交互源         | null                              | 否       |
-| indication        | Indication?               | 点击交互的反馈效果   | LocalIndication.current           | 否       |
+| 属性名            | 类型                      | 说明                                                                         | 默认值                               | 是否必须 |
+| ----------------- | ------------------------- | ---------------------------------------------------------------------------- | ------------------------------------ | -------- |
+| text              | String                    | 按钮显示的文本                                                               | -                                    | 是       |
+| onClick           | () -> Unit                | 点击按钮时触发的回调                                                         | -                                    | 是       |
+| modifier          | Modifier                  | 应用于按钮的修饰符                                                           | Modifier                             | 否       |
+| enabled           | Boolean                   | 按钮是否可点击                                                               | true                                 | 否       |
+| style             | MiuixStyle                | 样式覆盖，合并在 `ButtonDefaults.DefaultStyle` 与 `MiuixTheme.styles.button` 之上 | MiuixStyle                           | 否       |
+| textStyle         | TextStyle?                | 按钮文本的可选覆盖样式                                                       | null（MiuixTheme.textStyles.button） | 否       |
+| interactionSource | MutableInteractionSource? | 按钮的交互源                                                                 | null                                 | 否       |
+| indication        | Indication?               | 点击交互的反馈效果                                                           | LocalIndication.current              | 否       |
+
+::: tip 样式系统
+`Button` 与 `TextButton` 已接入统一的[样式系统](/zh_CN/guide/styles)（主题插槽：`MiuixTheme.styles.button`）。主要按钮可直接传入 `ButtonDefaults.PrimaryStyle`，也可以通过 `style = MiuixStyle { ... }` 定制背景、内容颜色、圆角、最小尺寸、内边距及交互态（`pressed`、`hovered`、`focused`、`disabled`）。旧版 `colors`、`cornerRadius`、`minWidth`、`minHeight` 与 `insideMargin` 重载已标记为 `@Deprecated`，并将在一个过渡版本内保持兼容。
+:::
 
 ### ButtonDefaults 对象
 
-ButtonDefaults 对象提供了按钮组件的默认值和颜色配置。
+`ButtonDefaults` 对象提供了按钮组件的默认尺寸与内置样式。
 
 #### 常量
 
-| 常量名       | 类型          | 说明           | 默认值               |
-| ------------ | ------------- | -------------- | -------------------- |
-| MinWidth     | Dp            | 按钮的最小宽度 | 58.dp                |
-| MinHeight    | Dp            | 按钮的最小高度 | 40.dp                |
-| CornerRadius | Dp            | 按钮的圆角半径 | 16.dp                |
-| InsideMargin | PaddingValues | 按钮的内部边距 | PaddingValues(horizontal = 16.dp, vertical = 13.dp) |
+| 常量名       | 类型          | 说明                             | 默认值                                              |
+| ------------ | ------------- | -------------------------------- | --------------------------------------------------- |
+| MinWidth     | Dp            | 按钮默认最小宽度                 | 58.dp                                               |
+| MinHeight    | Dp            | 按钮默认最小高度                 | 40.dp                                               |
+| CornerRadius | Dp            | 按钮默认圆角半径                 | 16.dp                                               |
+| InsideMargin | PaddingValues | 按钮默认内部边距                 | PaddingValues(horizontal = 16.dp, vertical = 13.dp) |
+| DefaultStyle | MiuixStyle    | 标准次要按钮内置默认样式         | `ButtonDefaults.DefaultStyle`                       |
+| PrimaryStyle | MiuixStyle    | 强调色主要按钮预设样式           | `ButtonDefaults.PrimaryStyle`                       |
 
-#### 方法
+#### 方法（已废弃）
 
-| 方法名                    | 类型             | 说明                       |
-| ------------------------- | ---------------- | -------------------------- |
-| buttonColors()            | ButtonColors     | 创建次要按钮的颜色配置     |
-| buttonColorsPrimary()     | ButtonColors     | 创建主要按钮的颜色配置     |
-| textButtonColors()        | TextButtonColors | 创建次要文本按钮的颜色配置 |
-| textButtonColorsPrimary() | TextButtonColors | 创建主要文本按钮的颜色配置 |
+| 方法名                    | 类型             | 说明                                                                   |
+| ------------------------- | ---------------- | ---------------------------------------------------------------------- |
+| buttonColors()            | ButtonColors     | *（已废弃）* 请改用 `ButtonDefaults.DefaultStyle` 搭配 `Button(style = ...)` |
+| buttonColorsPrimary()     | ButtonColors     | *（已废弃）* 请改用 `ButtonDefaults.PrimaryStyle` 搭配 `Button(style = ...)` |
+| textButtonColors()        | TextButtonColors | *（已废弃）* 请改用 `ButtonDefaults.DefaultStyle` 搭配 `TextButton(style = ...)` |
+| textButtonColorsPrimary() | TextButtonColors | *（已废弃）* 请改用 `ButtonDefaults.PrimaryStyle` 搭配 `TextButton(style = ...)` |
+
+`ButtonColors` 与 `TextButtonColors` 同样已标记为 `@Deprecated`，请改用 `MiuixStyle`。
 
 ## 进阶用法
 
@@ -135,15 +138,15 @@ ButtonDefaults 对象提供了按钮组件的默认值和颜色配置。
 
 ```kotlin
 Button(
-    onClick = { /* 处理点击事件 */ }
+    onClick = { /* 处理点击事件 */ },
 ) {
     Icon(
         imageVector = MiuixIcons.Favorites,
-        contentDescription = "Favorites"
+        contentDescription = "Favorites",
     )
     Spacer(modifier = Modifier.width(8.dp))
     Text("带图标按钮")
-    }
+}
 ```
 
 ### 自定义样式按钮
@@ -151,10 +154,10 @@ Button(
 ```kotlin
 Button(
     onClick = { /* 处理点击事件 */ },
-    colors = ButtonDefaults.buttonColors(
-        color = Color.Red.copy(alpha = 0.7f)
-    ),
-    cornerRadius = 8.dp
+    style = MiuixStyle {
+        background(Color.Red.copy(alpha = 0.7f))
+        cornerRadius(8.dp)
+    },
 ) {
     Text("自定义按钮")
 }
@@ -175,15 +178,17 @@ Button(
             isLoading = false
         }
     },
-    enabled = !isLoading
+    enabled = !isLoading,
 ) {
-     AnimatedVisibility(
-        visible = isLoading
+    AnimatedVisibility(
+        visible = isLoading,
     ) {
         CircularProgressIndicator(
             modifier = Modifier.padding(end = 8.dp),
-            size = 20.dp,
-            strokeWidth = 4.dp
+            style = MiuixStyle {
+                size(20.dp)
+                borderWidth(4.dp)
+            },
         )
     }
     Text("提交")

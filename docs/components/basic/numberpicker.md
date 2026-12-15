@@ -10,6 +10,8 @@
 
 ```kotlin
 import top.yukonga.miuix.kmp.basic.NumberPicker
+import top.yukonga.miuix.kmp.basic.NumberPickerDefaults
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## Basic Usage
@@ -58,44 +60,51 @@ NumberPicker(
 
 ### NumberPicker Properties
 
-| Property Name    | Type               | Description                                                              | Default Value              | Required |
-| ---------------- | ------------------ | ------------------------------------------------------------------------ | -------------------------- | -------- |
-| value            | Int                | Current selected value. If outside range, it will be coerced             | -                          | Yes      |
-| onValueChange    | (Int) -> Unit      | Callback invoked when the selected value changes                         | -                          | Yes      |
-| modifier         | Modifier           | Modifier applied to the picker                                           | Modifier                   | No       |
-| enabled          | Boolean            | Whether the picker is enabled for user interaction                       | true                       | No       |
-| range            | IntRange           | The range of selectable values                                           | 0..10                      | No       |
-| label            | (Int) -> String    | Converts a value to its display string                                   | { it.toString() }          | No       |
-| visibleItemCount | Int                | Number of visible items. Must be odd and at least 3                      | 5                          | No       |
-| wrapAround       | Boolean            | Whether the picker wraps around (infinite scrolling)                     | false                      | No       |
-| colors           | NumberPickerColors | Color configuration of the picker                                        | NumberPickerDefaults.colors() | No       |
-| textStyle        | TextStyle          | Text style for picker items                                              | MiuixTheme.textStyles.title1 | No       |
-| itemHeight       | Dp                 | The height of each item in the picker                                    | NumberPickerDefaults.ItemHeight | No       |
+| Property Name    | Type            | Description                                                                                               | Default Value                   | Required |
+| ---------------- | --------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------- | -------- |
+| value            | Int             | Current selected value. If outside range, it will be coerced                                              | -                               | Yes      |
+| onValueChange    | (Int) -> Unit   | Callback invoked when the selected value changes                                                          | -                               | Yes      |
+| modifier         | Modifier        | Modifier applied to the picker                                                                            | Modifier                        | No       |
+| enabled          | Boolean         | Whether the picker is enabled for user interaction                                                        | true                            | No       |
+| range            | IntRange        | The range of selectable values                                                                            | 0..10                           | No       |
+| label            | (Int) -> String | Converts a value to its display string                                                                    | { it.toString() }               | No       |
+| visibleItemCount | Int             | Number of visible items. Must be odd and at least 3                                                       | 5                               | No       |
+| wrapAround       | Boolean         | Whether the picker wraps around (infinite scrolling)                                                      | false                           | No       |
+| style            | MiuixStyle      | Style overrides merged on top of `NumberPickerDefaults.DefaultStyle` and `MiuixTheme.styles.numberPicker` | MiuixStyle                      | No       |
+| textStyle        | TextStyle       | Text style for picker items                                                                               | MiuixTheme.textStyles.title1    | No       |
+| itemHeight       | Dp              | The height of each item in the picker                                                                     | NumberPickerDefaults.ItemHeight | No       |
+
+::: tip Styles System
+`NumberPicker` uses the unified [Styles System](/guide/styles) (`MiuixTheme.styles.numberPicker`). Root `contentColor` styles unselected items, `selected { contentColor(...) }` styles the centered item, and `disabled { ... }` styles disabled states. Legacy `colors` overloads remain `@Deprecated` for one release.
+:::
 
 ### NumberPickerDefaults Object
 
-The NumberPickerDefaults object provides default configurations for the NumberPicker component.
+The `NumberPickerDefaults` object provides default height and built-in style for `NumberPicker`.
 
 #### Properties
 
-| Property Name | Type | Description                     | Default Value |
-| ------------- | ---- | ------------------------------- | ------------- |
-| ItemHeight    | Dp   | Default height of each item     | 45.dp         |
+| Property Name | Type       | Description                                                                             | Default Value                       |
+| ------------- | ---------- | --------------------------------------------------------------------------------------- | ----------------------------------- |
+| ItemHeight    | Dp         | Default height of each item                                                             | 45.dp                               |
+| DefaultStyle  | MiuixStyle | Built-in default style (`contentColor` with `selected` and `disabled` state overrides)  | `NumberPickerDefaults.DefaultStyle` |
 
-#### Methods
+#### Methods *(Deprecated)*
 
-| Method Name | Return Type        | Description                         |
-| ----------- | ------------------ | ----------------------------------- |
-| colors()    | NumberPickerColors | Creates default color configuration |
+| Method Name | Return Type        | Description                                                             |
+| ----------- | ------------------ | ----------------------------------------------------------------------- |
+| colors()    | NumberPickerColors | *(Deprecated)* Use `MiuixStyle` with `NumberPicker(style = ...)` instead |
 
-### NumberPickerColors Class
+### NumberPickerColors Class *(Deprecated)*
 
-| Property Name              | Type  | Description                                  |
-| -------------------------- | ----- | -------------------------------------------- |
-| selectedTextColor          | Color | Text color for the selected (center) item    |
-| unselectedTextColor        | Color | Text color for unselected items              |
-| disabledSelectedTextColor  | Color | Selected text color when disabled            |
-| disabledUnselectedTextColor| Color | Unselected text color when disabled          |
+*(Deprecated)* Use `MiuixStyle` with `NumberPicker(style = ...)` instead.
+
+| Property Name               | Type  | Description                               |
+| --------------------------- | ----- | ----------------------------------------- |
+| selectedTextColor           | Color | Text color for the selected (center) item |
+| unselectedTextColor         | Color | Text color for unselected items           |
+| disabledSelectedTextColor   | Color | Selected text color when disabled         |
+| disabledUnselectedTextColor | Color | Unselected text color when disabled       |
 
 ## Advanced Usage
 
@@ -169,9 +178,11 @@ NumberPicker(
     value = value,
     onValueChange = { value = it },
     range = 0..10,
-    colors = NumberPickerDefaults.colors(
-        selectedTextColor = Color.Red,
-        unselectedTextColor = Color.Gray
-    )
+    style = MiuixStyle {
+        contentColor(Color.Gray)
+        selected {
+            contentColor(Color.Red)
+        }
+    },
 )
 ```

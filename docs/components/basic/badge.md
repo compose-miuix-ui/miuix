@@ -14,6 +14,7 @@
 import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.BadgedBox
 import top.yukonga.miuix.kmp.basic.BadgeDefaults
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## Basic Usage
@@ -34,6 +35,25 @@ BadgedBox(badge = { Badge { Text("99+") } }) {
 }
 ```
 
+Customize badge appearance with `MiuixStyle`:
+
+```kotlin
+BadgedBox(
+    badge = {
+        Badge(
+            style = MiuixStyle {
+                background(colors.primary)
+                contentColor(colors.onPrimary)
+            },
+        ) {
+            Text("3")
+        }
+    },
+) {
+    Icon(imageVector = MiuixIcons.Settings, contentDescription = "Settings")
+}
+```
+
 ## Badge
 
 `Badge` draws the badge container. With no `content` it is a small dot; with `content` it grows to fit a short label.
@@ -42,18 +62,20 @@ BadgedBox(badge = { Badge { Text("99+") } }) {
 @Composable
 fun Badge(
     modifier: Modifier = Modifier,
-    containerColor: Color = BadgeDefaults.containerColor,
-    contentColor: Color = BadgeDefaults.contentColor,
+    style: MiuixStyle = MiuixStyle,
     content: @Composable (RowScope.() -> Unit)? = null,
 )
 ```
 
-| Parameter Name | Type                              | Description                                       | Default Value               | Required |
-| -------------- | --------------------------------- | ------------------------------------------------ | --------------------------- | -------- |
-| modifier       | Modifier                          | Modifier applied to this badge                   | Modifier                    | No       |
-| containerColor | Color                             | Background color of the badge                    | BadgeDefaults.containerColor | No      |
-| contentColor   | Color                             | Preferred color for content inside the badge     | BadgeDefaults.contentColor  | No       |
-| content        | @Composable (RowScope.() -> Unit)? | Optional content rendered inside the badge       | null                        | No       |
+| Parameter Name | Type                               | Description                                                                                             | Default Value | Required |
+| -------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------- | -------- |
+| modifier       | Modifier                           | Modifier applied to this badge                                                                          | Modifier      | No       |
+| style          | MiuixStyle                         | Style overrides merged on top of `BadgeDefaults.DefaultStyle` and `MiuixTheme.styles.badge`             | MiuixStyle    | No       |
+| content        | @Composable (RowScope.() -> Unit)? | Optional content rendered inside the badge; descendant Miuix `Text` and `Icon` inherit `contentColor`   | null          | No       |
+
+::: tip Styles System
+`Badge` uses the unified [Styles System](/guide/styles) (`MiuixTheme.styles.badge`). Customize colors, corner radius, size, and padding via `style = MiuixStyle { ... }`. Legacy `containerColor` / `contentColor` overloads remain `@Deprecated` for one release.
+:::
 
 ## BadgedBox
 
@@ -68,32 +90,34 @@ fun BadgedBox(
 )
 ```
 
-| Parameter Name | Type                          | Description                                       | Default Value | Required |
-| -------------- | ----------------------------- | ------------------------------------------------- | ------------- | -------- |
-| badge          | @Composable BoxScope.() -> Unit | The badge to display - typically a `Badge`        | -             | Yes      |
-| modifier       | Modifier                      | Modifier applied to this BadgedBox                | Modifier      | No       |
-| content        | @Composable BoxScope.() -> Unit | The anchor to which the badge will be positioned  | -             | Yes      |
+| Parameter Name | Type                            | Description                                      | Default Value | Required |
+| -------------- | ------------------------------- | ------------------------------------------------ | ------------- | -------- |
+| badge          | @Composable BoxScope.() -> Unit | The badge to display - typically a `Badge`       | -             | Yes      |
+| modifier       | Modifier                        | Modifier applied to this BadgedBox               | Modifier      | No       |
+| content        | @Composable BoxScope.() -> Unit | The anchor to which the badge will be positioned | -             | Yes      |
 
 ## BadgeDefaults
 
-`BadgeDefaults` provides the default sizes and colors for a badge.
+`BadgeDefaults` provides the default sizes and style for a badge.
 
 ```kotlin
 object BadgeDefaults {
     val Size = 6.dp
     val LargeSize = 16.dp
 
-    val containerColor: Color
-        @Composable get() = MiuixTheme.colorScheme.error
-
-    val contentColor: Color
-        @Composable get() = MiuixTheme.colorScheme.onError
+    val DefaultStyle: MiuixStyle = MiuixStyle {
+        background(colors.error)
+        contentColor(colors.onError)
+        cornerRadius(50.dp)
+        squircleExtension(1f)
+    }
 }
 ```
 
-| Name           | Type  | Description                                  | Default Value                  |
-| -------------- | ----- | -------------------------------------------- | ------------------------------ |
-| Size           | Dp    | Size of an icon-only badge (no content)      | 6.dp                           |
-| LargeSize      | Dp    | Size of a badge containing content           | 16.dp                          |
-| containerColor | Color | Default background color of a badge          | MiuixTheme.colorScheme.error   |
-| contentColor   | Color | Default content color of a badge             | MiuixTheme.colorScheme.onError |
+| Name           | Type       | Description                                                                             | Default Value                  |
+| -------------- | ---------- | --------------------------------------------------------------------------------------- | ------------------------------ |
+| Size           | Dp         | Size of an icon-only badge (no content)                                                 | 6.dp                           |
+| LargeSize      | Dp         | Size of a badge containing content                                                      | 16.dp                          |
+| DefaultStyle   | MiuixStyle | Built-in default style (`background`, `contentColor`, `cornerRadius`, `squircleExtension`) | `BadgeDefaults.DefaultStyle` |
+| containerColor | Color      | *(Deprecated)* Default background color of a badge; use `MiuixStyle { background(...) }` | MiuixTheme.colorScheme.error   |
+| contentColor   | Color      | *(Deprecated)* Default content color of a badge; use `MiuixStyle { contentColor(...) }` | MiuixTheme.colorScheme.onError |

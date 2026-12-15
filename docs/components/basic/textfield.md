@@ -11,6 +11,9 @@
 ```kotlin
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.basic.TextFieldDefaults
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.rememberMiuixStyle
 ```
 
 ## Basic Usage
@@ -82,50 +85,54 @@ TextField(
 
 ## Properties
 
-| Property Name         | Type                                           | Description                                        | Default Value                              | Required |
-| --------------------- | ---------------------------------------------- | -------------------------------------------------- | ------------------------------------------ | -------- |
-| state                 | TextFieldState                                 | State object holding text and selection            | -                                          | Yes      |
-| modifier              | Modifier                                       | Modifier applied to the input field                | Modifier                                   | No       |
-| insideMargin          | DpSize                                         | Internal padding of input field                    | TextFieldDefaults.InsideMargin              | No       |
-| colors                | TextFieldColors                                | Colors used by the field                           | TextFieldDefaults.textFieldColors()        | No       |
-| cornerRadius          | Dp                                             | Corner radius                                      | TextFieldDefaults.CornerRadius              | No       |
-| label                 | String                                         | Label text                                         | ""                                         | No       |
-| useLabelAsPlaceholder | Boolean                                        | Use label as placeholder                           | false                                      | No       |
-| enabled               | Boolean                                        | Whether input field is enabled                     | true                                       | No       |
-| readOnly              | Boolean                                        | Whether input field is read-only                   | false                                      | No       |
-| inputTransformation   | InputTransformation?                           | Input transformation                               | null                                       | No       |
-| textStyle             | TextStyle                                      | Text style                                         | MiuixTheme.textStyles.main                 | No       |
-| keyboardOptions       | KeyboardOptions                                | Keyboard options                                   | KeyboardOptions.Default                    | No       |
-| onKeyboardAction      | KeyboardActionHandler?                         | Keyboard action handler                            | null                                       | No       |
-| lineLimits            | TextFieldLineLimits                            | Line limits                                        | TextFieldLineLimits.Default                | No       |
-| leadingIcon           | @Composable (() -> Unit)?                      | Leading icon                                       | null                                       | No       |
-| trailingIcon          | @Composable (() -> Unit)?                      | Trailing icon                                      | null                                       | No       |
-| onTextLayout          | Density.(getResult: () -> TextLayoutResult?) -> Unit | Text layout callback with density receiver    | null                                       | No       |
-| interactionSource     | MutableInteractionSource?                      | Interaction source                                 | null                                       | No       |
-| cursorBrush           | Brush                                          | Cursor brush                                       | SolidColor(colors.borderColor)             | No       |
-| outputTransformation  | OutputTransformation?                          | Output transformation                              | null                                       | No       |
-| scrollState           | ScrollState                                    | Scroll state                                       | rememberScrollState()                       | No       |
+::: tip Styles System
+`TextField` resolves visual styling through the unified [Styles System](/guide/styles) (`TextFieldDefaults.DefaultStyle` → `MiuixTheme.styles.textField` → `style`). Focus border animations run in the draw phase via `focused { animate { border(...) } }`, `contentColor` styles leading/trailing Miuix icons, and `part(TextFieldDefaults.LabelPart)` styles the floating or placeholder label. Typed text color continues to follow `textStyle` / `LocalContentColor`, and the caret uses `cursorBrush`. Legacy `insideMargin`, `colors`, and `cornerRadius` overloads remain `@Deprecated` for one release.
+:::
+
+| Property Name         | Type                                                  | Description                                                                                      | Default Value               | Required |
+| --------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------- | -------- |
+| state                 | TextFieldState                                        | State object holding text and selection                                                          | -                           | Yes      |
+| modifier              | Modifier                                              | Modifier applied to the input field                                                              | Modifier                    | No       |
+| style                 | MiuixStyle                                            | Style overrides merged on top of `TextFieldDefaults.DefaultStyle` and `MiuixTheme.styles.textField` | MiuixStyle                  | No       |
+| label                 | String                                                | Label text                                                                                       | ""                          | No       |
+| useLabelAsPlaceholder | Boolean                                               | Use label as placeholder                                                                         | false                       | No       |
+| enabled               | Boolean                                               | Whether input field is enabled                                                                   | true                        | No       |
+| readOnly              | Boolean                                               | Whether input field is read-only                                                                 | false                       | No       |
+| inputTransformation   | InputTransformation?                                  | Input transformation                                                                             | null                        | No       |
+| textStyle             | TextStyle                                             | Text style                                                                                       | MiuixTheme.textStyles.main  | No       |
+| keyboardOptions       | KeyboardOptions                                       | Keyboard options                                                                                 | KeyboardOptions.Default     | No       |
+| onKeyboardAction      | KeyboardActionHandler?                                | Keyboard action handler                                                                          | null                        | No       |
+| lineLimits            | TextFieldLineLimits                                   | Line limits                                                                                      | TextFieldLineLimits.Default | No       |
+| leadingIcon           | @Composable (() -> Unit)?                             | Leading icon                                                                                     | null                        | No       |
+| trailingIcon          | @Composable (() -> Unit)?                             | Trailing icon                                                                                    | null                        | No       |
+| onTextLayout          | (Density.(getResult: () -> TextLayoutResult?) -> Unit)? | Text layout callback with density receiver                                                       | null                        | No       |
+| interactionSource     | MutableInteractionSource?                             | Interaction source                                                                               | null                        | No       |
+| cursorBrush           | Brush?                                                | Cursor brush; `null` defaults to `SolidColor(MiuixTheme.colorScheme.primary)`                    | null                        | No       |
+| outputTransformation  | OutputTransformation?                                 | Output transformation                                                                            | null                        | No       |
+| scrollState           | ScrollState                                           | Scroll state                                                                                     | rememberScrollState()       | No       |
 
 ### TextFieldDefaults Object
 
-The TextFieldDefaults object provides default values for TextField components.
+The TextFieldDefaults object provides default styles, sub-part keys, and layout constants for TextField components.
 
 #### Constants
 
-| Constant Name | Type   | Description                  | Default Value          |
-| ------------- | ------ | ---------------------------- | ---------------------- |
-| CornerRadius  | Dp     | Corner radius of the field   | 16.dp                  |
-| InsideMargin  | DpSize | Internal padding of the field| DpSize(16.dp, 16.dp)  |
+| Constant Name | Type              | Description                                                                                  | Default Value                           |
+| ------------- | ----------------- | -------------------------------------------------------------------------------------------- | --------------------------------------- |
+| DefaultStyle  | MiuixStyle        | Default style including background, corner radius, content padding, focus border, and `LabelPart` | `MiuixStyle { ... }`                    |
+| LabelPart     | MiuixStylePartKey | Sub-part key targeting the floating / placeholder label (`contentColor` and layer transforms) | `MiuixStylePartKey("TextField.Label")`  |
+| CornerRadius  | Dp                | Corner radius of the field                                                                   | 16.dp                                   |
+| InsideMargin  | DpSize            | Internal padding of the field                                                                | DpSize(16.dp, 16.dp)                    |
 
-#### `textFieldColors()` factory
+#### `textFieldColors()` factory (Deprecated)
 
-Builds a [TextFieldColors] instance. Override any subset; unspecified params fall back to the Miuix theme defaults.
+> Deprecated. Use `TextFieldDefaults.DefaultStyle` with `TextField(style = ...)` instead. `TextFieldColors` is also deprecated.
 
-| Parameter        | Type  | Default                                          |
-| ---------------- | ----- | ------------------------------------------------ |
-| backgroundColor  | Color | MiuixTheme.colorScheme.secondaryContainer        |
-| labelColor       | Color | MiuixTheme.colorScheme.onSecondaryContainer      |
-| borderColor      | Color | MiuixTheme.colorScheme.primary                   |
+| Parameter       | Type  | Default                                     |
+| --------------- | ----- | ------------------------------------------- |
+| backgroundColor | Color | MiuixTheme.colorScheme.secondaryContainer   |
+| labelColor      | Color | MiuixTheme.colorScheme.onSecondaryContainer |
+| borderColor     | Color | MiuixTheme.colorScheme.primary              |
 
 ## Advanced Usage
 
@@ -195,14 +202,17 @@ val email = emailState.text
 val errorColor = MiuixTheme.colorScheme.error
 val emailPattern = remember { Regex("[a-zA-Z0-9._-]+@[a-z]+\\.+[a-z]+") }
 val isError = email.isNotEmpty() && !emailPattern.matches(email)
+val fieldStyle = rememberMiuixStyle(isError) {
+    part(TextFieldDefaults.LabelPart) {
+        contentColor(if (isError) colors.error else colors.onSecondaryContainer)
+    }
+}
 
 Column {
     TextField(
         state = emailState,
         label = "Email",
-        colors = TextFieldDefaults.textFieldColors(
-            labelColor = if (isError) errorColor else MiuixTheme.colorScheme.onSecondaryContainer,
-        ),
+        style = fieldStyle,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
     )
     if (isError) {
@@ -224,10 +234,10 @@ val textState = rememberTextFieldState()
 TextField(
     state = textState,
     label = "Custom Input Field",
-    cornerRadius = 8.dp,
-    colors = TextFieldDefaults.textFieldColors(
-        backgroundColor = MiuixTheme.colorScheme.primary.copy(alpha = 0.1f),
-    ),
+    style = MiuixStyle {
+        cornerRadius(8.dp)
+        background(colors.primary.copy(alpha = 0.1f))
+    },
     textStyle = TextStyle(
         fontWeight = FontWeight.Medium,
         fontSize = 16.sp,

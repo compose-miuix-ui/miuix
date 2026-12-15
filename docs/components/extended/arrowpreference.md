@@ -73,22 +73,24 @@ Scaffold {
 
 ## Properties
 
+::: tip Styling & Theme Slots
+Row styles merge `BasicComponentDefaults.DefaultStyle` → `MiuixTheme.styles.basicComponent` → `MiuixTheme.styles.arrowPreference` → `style`. See the [Styles System](/guide/styles) guide for DSL details; legacy color and margin overloads remain `@Deprecated` for one release.
+:::
+
 ### ArrowPreference Properties
 
-| Property Name | Type                            | Description                      | Default Value                         | Required |
-| ------------- | ------------------------------- | -------------------------------- | ------------------------------------- | -------- |
-| title         | String                          | Arrow item title                 | -                                     | Yes      |
-| modifier      | Modifier                        | Modifier applied to component    | Modifier                              | No       |
-| titleColor    | BasicComponentColors            | Title text color configuration   | BasicComponentDefaults.titleColor()   | No       |
-| summary       | String?                         | Arrow item summary description   | null                                  | No       |
-| summaryColor  | BasicComponentColors            | Summary text color configuration | BasicComponentDefaults.summaryColor() | No       |
-| startAction   | @Composable (() -> Unit)?       | Custom start side content        | null                                  | No       |
-| endActions    | @Composable RowScope.() -> Unit | Custom end side content (slot)   | {}                                    | No       |
-| bottomAction  | @Composable (() -> Unit)?       | Custom bottom content            | null                                  | No       |
-| insideMargin  | PaddingValues                   | Internal content padding         | BasicComponentDefaults.InsideMargin   | No       |
-| onClick       | (() -> Unit)?                   | Callback triggered on click      | null                                  | No       |
-| holdDownState | Boolean                         | Whether component is held down   | false                                 | No       |
-| enabled       | Boolean                         | Whether component is interactive | true                                  | No       |
+| Property Name | Type                            | Description                                                    | Default Value | Required |
+| ------------- | ------------------------------- | -------------------------------------------------------------- | ------------- | -------- |
+| title         | String                          | Arrow item title                                               | -             | Yes      |
+| modifier      | Modifier                        | Modifier applied to component                                  | Modifier      | No       |
+| summary       | String?                         | Arrow item summary description                                 | null          | No       |
+| startAction   | @Composable (() -> Unit)?       | Custom start side content                                      | null          | No       |
+| endActions    | @Composable RowScope.() -> Unit | Custom end side content (slot)                                 | {}            | No       |
+| bottomAction  | @Composable (() -> Unit)?       | Custom bottom content                                          | null          | No       |
+| onClick       | (() -> Unit)?                   | Callback triggered on click                                    | null          | No       |
+| holdDownState | Boolean                         | Whether component is held down                                 | false         | No       |
+| enabled       | Boolean                         | Whether component is interactive                               | true          | No       |
+| style         | MiuixStyle                      | Style overrides applied to the underlying `BasicComponent` row | MiuixStyle    | No       |
 
 ### ArrowPreferenceDefaults Object
 
@@ -139,6 +141,25 @@ ArrowPreference(
 )
 ```
 
+### Custom Style
+
+```kotlin
+ArrowPreference(
+    title = "Custom Style",
+    summary = "Custom title, summary, and padding via MiuixStyle",
+    onClick = { /* Handle click event */ },
+    style = MiuixStyle {
+        contentPadding(horizontal = 20.dp, vertical = 14.dp)
+        part(BasicComponentDefaults.TitlePart) {
+            contentColor(colors.primary)
+        }
+        part(BasicComponentDefaults.SummaryPart) {
+            contentColor(colors.secondary)
+        }
+    }
+)
+```
+
 ### Using with Dialog
 
 ```kotlin
@@ -146,15 +167,15 @@ var showDialog by remember { mutableStateOf(false) }
 var language by remember { mutableStateOf("Simplified Chinese") }
 
 Scaffold {
-ArrowPreference(
-    title = "Language Settings",
-    summary = "Select app display language",
-    endActions = {
-        Text(language)
-    },
-    onClick = { showDialog = true },
-    holdDownState = showDialog
-)
+    ArrowPreference(
+        title = "Language Settings",
+        summary = "Select app display language",
+        endActions = {
+            Text(language)
+        },
+        onClick = { showDialog = true },
+        holdDownState = showDialog
+    )
     OverlayDialog(
         title = "Select Language",
         show = showDialog,

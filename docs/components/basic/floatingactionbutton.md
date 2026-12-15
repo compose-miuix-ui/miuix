@@ -12,6 +12,9 @@ This component is typically used in conjunction with the `Scaffold` component to
 
 ```kotlin
 import top.yukonga.miuix.kmp.basic.FloatingActionButton
+import top.yukonga.miuix.kmp.basic.FloatingActionButtonDefaults
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.rememberMiuixStyle
 ```
 
 ## Basic Usage
@@ -31,34 +34,51 @@ FloatingActionButton(
 
 ## Component States
 
-Since this component is typically used for the most common actions, it does not have built-in state variations.
+### Disabled State
+
+```kotlin
+FloatingActionButton(
+    onClick = { /* Handle click event */ },
+    enabled = false,
+) {
+    Icon(
+        imageVector = MiuixIcons.Add,
+        contentDescription = "Add",
+    )
+}
+```
 
 ## Properties
 
 ### FloatingActionButton Properties
 
-| Property Name              | Type                   | Description                         | Default Value                  | Required |
-| -------------------------- | ---------------------- | ----------------------------------- |--------------------------------| -------- |
-| onClick                    | () -> Unit             | Callback triggered when clicked     | -                              | Yes      |
-| modifier                   | Modifier               | Modifier applied to the button      | Modifier                       | No       |
-| shape                      | Shape                  | Shape of the button                 | CircleShape           | No       |
-| containerColor             | Color                  | Background color of the button      | MiuixTheme.colorScheme.primary | No       |
-| shadowElevation            | Dp                     | Shadow elevation of the button      | FloatingActionButtonDefaults.ShadowElevation | No       |
-| minWidth                   | Dp                     | Minimum width of the button         | FloatingActionButtonDefaults.MinWidth  | No       |
-| minHeight                  | Dp                     | Minimum height of the button        | FloatingActionButtonDefaults.MinHeight | No       |
-| content                    | @Composable () -> Unit | Composable content of the button    | -                              | Yes      |
+| Property Name     | Type                      | Description                                                                                                       | Default Value           | Required |
+| ----------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------- | ----------------------- | -------- |
+| onClick           | () -> Unit                | Callback triggered when clicked                                                                                   | -                       | Yes      |
+| modifier          | Modifier                  | Modifier applied to the button                                                                                    | Modifier                | No       |
+| enabled           | Boolean                   | Whether the button is clickable                                                                                   | true                    | No       |
+| style             | MiuixStyle                | Style overrides merged on top of `FloatingActionButtonDefaults.DefaultStyle` and `MiuixTheme.styles.floatingActionButton` | MiuixStyle              | No       |
+| interactionSource | MutableInteractionSource? | Optional hoisted interaction source for observing interactions                                                    | null                    | No       |
+| indication        | Indication?               | Indication shown when interacted with                                                                             | LocalIndication.current | No       |
+| content           | @Composable () -> Unit    | Composable content of the button; descendant Miuix `Icon` and `Text` inherit `contentColor`                       | -                       | Yes      |
+
+::: tip Styles System
+`FloatingActionButton` uses the unified [Styles System](/guide/styles) (`MiuixTheme.styles.floatingActionButton`). Customize background, content color, corner radius, minimum size, shadow (`dropShadow`), padding, and interactive states (`pressed`, `hovered`, `focused`, `disabled`) via `style = MiuixStyle { ... }`. Legacy `shape`, `containerColor`, `shadowElevation`, `minWidth`, and `minHeight` overloads remain `@Deprecated` for one release.
+:::
 
 ### FloatingActionButtonDefaults Object
 
-The FloatingActionButtonDefaults object provides default values for FloatingActionButton components.
+The `FloatingActionButtonDefaults` object provides default dimensions and built-in style for `FloatingActionButton`.
 
 #### Constants
 
-| Constant Name   | Type | Description                    | Default Value |
-| --------------- | ---- | ------------------------------ | ------------- |
-| MinWidth        | Dp   | Minimum width of the button    | 60.dp         |
-| MinHeight       | Dp   | Minimum height of the button   | 60.dp         |
-| ShadowElevation | Dp   | Shadow elevation of the button | 4.dp          |
+| Constant Name   | Type       | Description                                                                        | Default Value                               |
+| --------------- | ---------- | ---------------------------------------------------------------------------------- | ------------------------------------------- |
+| MinWidth        | Dp         | Default minimum width of the button                                                | 60.dp                                       |
+| MinHeight       | Dp         | Default minimum height of the button                                               | 60.dp                                       |
+| CornerRadius    | Dp         | Default corner radius of the button (circular at default bounds)                   | 30.dp                                       |
+| ShadowElevation | Dp         | Default shadow elevation of the button                                             | 4.dp                                        |
+| DefaultStyle    | MiuixStyle | Built-in default style (size, circular corner radius, primary colors, shadow, disabled state) | `FloatingActionButtonDefaults.DefaultStyle` |
 
 ## Advanced Usage
 
@@ -67,12 +87,14 @@ The FloatingActionButtonDefaults object provides default values for FloatingActi
 ```kotlin
 FloatingActionButton(
     onClick = { /* Handle click event */ },
-    containerColor = Color.Red
+    style = MiuixStyle {
+        background(Color.Red)
+        contentColor(Color.White)
+    },
 ) {
     Icon(
         imageVector = MiuixIcons.Favorites,
         contentDescription = "Favorites",
-        tint = Color.White
     )
 }
 ```
@@ -82,21 +104,22 @@ FloatingActionButton(
 ```kotlin
 FloatingActionButton(
     onClick = { /* Handle click event */ },
-    shape = RoundedCornerShape(16.dp),
-    minWidth = 120.dp
+    style = MiuixStyle {
+        cornerRadius(16.dp)
+        minWidth(120.dp)
+        contentPadding(horizontal = 16.dp)
+    },
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
-        modifier = Modifier.padding(horizontal = 16.dp)
     ) {
         Icon(
             imageVector = MiuixIcons.Add,
             contentDescription = "Add",
-            tint = Color.White
         )
         Spacer(modifier = Modifier.width(8.dp))
-        Text("Add", color = Color.White)
+        Text("Add")
     }
 }
 ```
@@ -139,13 +162,13 @@ val animatedSize by animateDpAsState(
 
 FloatingActionButton(
     onClick = { expanded = !expanded },
-    minWidth = animatedSize,
-    minHeight = animatedSize
+    style = rememberMiuixStyle(animatedSize) {
+        minSize(width = animatedSize, height = animatedSize)
+    },
 ) {
     Icon(
         imageVector = if (expanded) MiuixIcons.Remove else MiuixIcons.Add,
         contentDescription = if (expanded) "Remove" else "Add",
-        tint = Color.White
     )
 }
 ```

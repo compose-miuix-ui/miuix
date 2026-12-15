@@ -10,6 +10,8 @@
 
 ```kotlin
 import top.yukonga.miuix.kmp.basic.RadioButton
+import top.yukonga.miuix.kmp.basic.RadioButtonDefaults
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## Basic Usage
@@ -49,30 +51,42 @@ RadioButton(
 
 ### RadioButton Properties
 
-| Property Name | Type                | Description                                                        | Default Value                             | Required |
-| ------------- | ------------------- | ------------------------------------------------------------------ | ----------------------------------------- | -------- |
-| selected      | Boolean             | Whether the RadioButton is currently selected                      | -                                         | Yes      |
-| onClick       | (() -> Unit)?       | Callback when the RadioButton is clicked; `null` = non-interactive | -                                         | Yes      |
-| modifier      | Modifier            | Modifier applied to the RadioButton                                | Modifier                                  | No       |
-| colors        | RadioButtonColors   | Color configuration for the RadioButton                            | RadioButtonDefaults.radioButtonColors()   | No       |
-| enabled       | Boolean             | Whether the RadioButton is interactive                             | true                                      | No       |
+| Property Name | Type          | Description                                                                                     | Default Value | Required |
+| ------------- | ------------- | ----------------------------------------------------------------------------------------------- | ------------- | -------- |
+| selected      | Boolean       | Whether the RadioButton is currently selected                                                   | -             | Yes      |
+| onClick       | (() -> Unit)? | Callback when the RadioButton is clicked; `null` = non-interactive                              | -             | Yes      |
+| modifier      | Modifier      | Modifier applied to the RadioButton                                                             | Modifier      | No       |
+| enabled       | Boolean       | Whether the RadioButton is interactive                                                          | true          | No       |
+| style         | MiuixStyle    | Style overrides merged on top of `RadioButtonDefaults.DefaultStyle` and `MiuixTheme.styles.radioButton` | MiuixStyle    | No       |
+
+::: tip Styles System
+`RadioButton` uses the unified [Styles System](/guide/styles) (`MiuixTheme.styles.radioButton`). Customize the checkmark tint via `contentColor(...)` (reacting to `selected` and `disabled` states), as well as container `size(...)`, `cornerRadius(...)`, `background(...)`, and `border(...)`. Legacy `colors` overloads remain `@Deprecated` for one release.
+:::
 
 ### RadioButtonDefaults Object
 
-The RadioButtonDefaults object provides default color configurations for the RadioButton component.
+The `RadioButtonDefaults` object provides the built-in default style for `RadioButton`.
 
-#### Methods
+#### Constants
 
-| Method Name         | Type              | Description                                  |
-| ------------------- | ----------------- | -------------------------------------------- |
-| radioButtonColors() | RadioButtonColors | Creates default color config for radio button |
+| Constant Name | Type       | Description                                                                                    | Default Value                      |
+| ------------- | ---------- | ---------------------------------------------------------------------------------------------- | ---------------------------------- |
+| DefaultStyle  | MiuixStyle | Built-in default style (26.dp circular bounds, `colors.primary` checkmark, disabled override)  | `RadioButtonDefaults.DefaultStyle` |
 
-### RadioButtonColors Class
+#### Methods *(Deprecated)*
 
-| Property Name         | Type  | Description                                     |
-| --------------------- | ----- | ----------------------------------------------- |
-| selectedColor         | Color | Checkmark color when selected                   |
-| disabledSelectedColor | Color | Checkmark color when disabled and selected      |
+| Method Name         | Type              | Description                                                                        |
+| ------------------- | ----------------- | ---------------------------------------------------------------------------------- |
+| radioButtonColors() | RadioButtonColors | *(Deprecated)* Use `RadioButtonDefaults.DefaultStyle` with `RadioButton(style = ...)` |
+
+### RadioButtonColors Class *(Deprecated)*
+
+*(Deprecated)* Use `MiuixStyle` with `RadioButton(style = ...)` instead.
+
+| Property Name         | Type  | Description                                |
+| --------------------- | ----- | ------------------------------------------ |
+| selectedColor         | Color | Checkmark color when selected              |
+| disabledSelectedColor | Color | Checkmark color when disabled and selected |
 
 ## Advanced Usage
 
@@ -84,9 +98,9 @@ var selected by remember { mutableStateOf(false) }
 RadioButton(
     selected = selected,
     onClick = { selected = !selected },
-    colors = RadioButtonDefaults.radioButtonColors(
-        selectedColor = Color.Red
-    )
+    style = MiuixStyle {
+        contentColor(Color.Red)
+    },
 )
 ```
 

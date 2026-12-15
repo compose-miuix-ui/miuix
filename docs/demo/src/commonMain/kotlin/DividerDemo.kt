@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +21,11 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.VerticalDivider
+import top.yukonga.miuix.kmp.style.MiuixStyle
+
+private val DividerCardStyle = MiuixStyle {
+    contentPadding(16.dp)
+}
 
 @Composable
 fun DividerDemo() {
@@ -45,7 +49,7 @@ fun DividerDemo() {
             ) {
                 Card(
                     modifier = Modifier.weight(0.5f),
-                    insideMargin = PaddingValues(16.dp),
+                    style = DividerCardStyle,
                 ) {
                     Text(
                         text = "Content Above",
@@ -63,7 +67,7 @@ fun DividerDemo() {
                 }
                 Card(
                     modifier = Modifier.weight(0.5f),
-                    insideMargin = PaddingValues(16.dp),
+                    style = DividerCardStyle,
                 ) {
                     Row(
                         modifier = Modifier.height(IntrinsicSize.Min),

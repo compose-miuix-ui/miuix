@@ -55,24 +55,26 @@ SwitchPreference(
 
 ## Properties
 
+::: tip Styling & Theme Slots
+Row styles merge `BasicComponentDefaults.DefaultStyle` → `MiuixTheme.styles.basicComponent` → `MiuixTheme.styles.switchPreference` → `style`, while the trailing `Switch` merges `SwitchDefaults.DefaultStyle` → `MiuixTheme.styles.switch` → `switchStyle`. See the [Styles System](/guide/styles) guide for DSL details; legacy color and margin overloads remain `@Deprecated` for one release.
+:::
+
 ### SwitchPreference Properties
 
-| Property Name   | Type                            | Description                             | Default Value                         | Required |
-| --------------- | ------------------------------- | --------------------------------------- | ------------------------------------- | -------- |
-| checked         | Boolean                         | Switch checked state                    | -                                     | Yes      |
-| onCheckedChange | (Boolean) -> Unit               | Switch state change callback            | -                                     | Yes      |
-| title           | String                          | Switch item title                       | -                                     | Yes      |
-| modifier        | Modifier                        | Component modifier                      | Modifier                              | No       |
-| titleColor      | BasicComponentColors            | Title text color configuration          | BasicComponentDefaults.titleColor()   | No       |
-| summary         | String?                         | Switch item summary                     | null                                  | No       |
-| summaryColor    | BasicComponentColors            | Summary text color configuration        | BasicComponentDefaults.summaryColor() | No       |
-| startAction     | @Composable (() -> Unit)?       | Custom start side content               | null                                  | No       |
-| endActions      | @Composable RowScope.() -> Unit | Custom end side content (before switch) | {}                                    | No       |
-| bottomAction    | @Composable (() -> Unit)?       | Custom bottom side content              | null                                  | No       |
-| switchColors    | SwitchColors                    | Switch control color configuration      | SwitchDefaults.switchColors()         | No       |
-| insideMargin    | PaddingValues                   | Component internal content padding      | BasicComponentDefaults.InsideMargin   | No       |
-| holdDownState   | Boolean                         | Whether the component is held down      | false                                 | No       |
-| enabled         | Boolean                         | Component interactive state             | true                                  | No       |
+| Property Name   | Type                            | Description                                                    | Default Value | Required |
+| --------------- | ------------------------------- | -------------------------------------------------------------- | ------------- | -------- |
+| checked         | Boolean                         | Switch checked state                                           | -             | Yes      |
+| onCheckedChange | (Boolean) -> Unit               | Switch state change callback                                   | -             | Yes      |
+| title           | String                          | Switch item title                                              | -             | Yes      |
+| modifier        | Modifier                        | Component modifier                                             | Modifier      | No       |
+| summary         | String?                         | Switch item summary                                            | null          | No       |
+| startAction     | @Composable (() -> Unit)?       | Custom start side content                                      | null          | No       |
+| endActions      | @Composable RowScope.() -> Unit | Custom end side content (before switch)                        | {}            | No       |
+| bottomAction    | @Composable (() -> Unit)?       | Custom bottom side content                                     | null          | No       |
+| holdDownState   | Boolean                         | Whether the component is held down                             | false         | No       |
+| enabled         | Boolean                         | Component interactive state                                    | true          | No       |
+| style           | MiuixStyle                      | Style overrides applied to the underlying `BasicComponent` row | MiuixStyle    | No       |
+| switchStyle     | MiuixStyle                      | Style overrides applied to the trailing `Switch`               | MiuixStyle    | No       |
 
 ## Advanced Usage
 
@@ -143,26 +145,34 @@ Column {
 }
 ```
 
-### Custom Colors
+### Custom Style
 
 ```kotlin
 var customEnabled by remember { mutableStateOf(false) }
 
 SwitchPreference(
-    title = "Custom Colors",
-    titleColor = BasicComponentDefaults.titleColor(
-        color = MiuixTheme.colorScheme.primary
-    ),
-    summary = "Switch with custom colors",
-    summaryColor = BasicComponentDefaults.summaryColor(
-        color = MiuixTheme.colorScheme.secondary
-    ),
+    title = "Custom Style",
+    summary = "Switch with custom row and control styles",
     checked = customEnabled,
     onCheckedChange = { customEnabled = it },
-    switchColors = SwitchDefaults.switchColors(
-        checkedThumbColor = MiuixTheme.colorScheme.primary,
-        checkedTrackColor = MiuixTheme.colorScheme.primary.copy(alpha = 0.2f)
-    )
+    style = MiuixStyle {
+        part(BasicComponentDefaults.TitlePart) {
+            contentColor(colors.primary)
+        }
+        part(BasicComponentDefaults.SummaryPart) {
+            contentColor(colors.secondary)
+        }
+    },
+    switchStyle = MiuixStyle {
+        checked {
+            background(colors.primary.copy(alpha = 0.2f))
+        }
+        part(SwitchDefaults.ThumbPart) {
+            checked {
+                background(colors.primary)
+            }
+        }
+    }
 )
 ```
 
@@ -205,7 +215,7 @@ Scaffold {
                 text = "Confirm",
                 onClick = { showDialog = false },
                 modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.textButtonColorsPrimary()
+                style = ButtonDefaults.PrimaryStyle
             )
         }
     }

@@ -12,7 +12,9 @@
 
 ```kotlin
 import top.yukonga.miuix.kmp.basic.PullToRefresh
+import top.yukonga.miuix.kmp.basic.PullToRefreshDefaults
 import top.yukonga.miuix.kmp.basic.rememberPullToRefreshState
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## 基本用法
@@ -71,20 +73,23 @@ PullToRefresh 组件有以下几种状态：
 
 ### PullToRefresh 属性
 
-| 属性名                  | 类型                   | 说明                     | 默认值                                 | 是否必须 |
-| ----------------------- | ---------------------- | ------------------------ | -------------------------------------- | -------- |
-| isRefreshing            | Boolean                | 是否正在刷新             | 无                                     | 是       |
-| onRefresh               | () -> Unit             | 刷新触发时的回调函数     | 无                                     | 是       |
-| modifier                | Modifier               | 应用于容器的修饰符       | Modifier                               | 否       |
-| pullToRefreshState      | PullToRefreshState     | 下拉刷新状态控制器       | rememberPullToRefreshState()           | 否       |
-| contentPadding          | PaddingValues          | 内容区的内边距           | PaddingValues(0.dp)                    | 否       |
-| topAppBarScrollBehavior | ScrollBehavior         | 顶部应用栏滚动行为       | null                                   | 否       |
-| color                   | Color                  | 刷新指示器的颜色         | PullToRefreshDefaults.color            | 否       |
-| circleSize              | Dp                     | 刷新指示器圆圈的大小     | PullToRefreshDefaults.circleSize       | 否       |
-| refreshTexts            | List\<String>          | 不同状态下显示的文本列表 | PullToRefreshDefaults.refreshTexts     | 否       |
-| refreshTextStyle        | TextStyle              | 刷新文本的样式           | PullToRefreshDefaults.refreshTextStyle | 否       |
-| onPullProgress          | ((Float) -> Unit)?     | 实时全范围下拉进度（0-1）回调 | null                         | 否       |
-| content                 | @Composable () -> Unit | 可滚动内容的可组合函数   | 无                                     | 是       |
+| 属性名                  | 类型                   | 说明                                                                                                 | 默认值                                 | 是否必须 |
+| ----------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------- | -------- |
+| isRefreshing            | Boolean                | 是否正在刷新                                                                                         | -                                      | 是       |
+| onRefresh               | () -> Unit             | 刷新触发时的回调函数                                                                                 | -                                      | 是       |
+| modifier                | Modifier               | 应用于容器的修饰符                                                                                   | Modifier                               | 否       |
+| pullToRefreshState      | PullToRefreshState     | 下拉刷新状态控制器                                                                                   | rememberPullToRefreshState()           | 否       |
+| contentPadding          | PaddingValues          | 内容区的内边距                                                                                       | PaddingValues(0.dp)                    | 否       |
+| topAppBarScrollBehavior | ScrollBehavior?        | 顶部应用栏滚动行为                                                                                   | null                                   | 否       |
+| style                   | MiuixStyle             | 样式覆盖，合并在 `PullToRefreshDefaults.DefaultStyle` 与 `MiuixTheme.styles.pullToRefresh` 之上      | MiuixStyle                             | 否       |
+| refreshTexts            | List\<String>          | 不同状态下显示的文本列表                                                                             | PullToRefreshDefaults.refreshTexts     | 否       |
+| refreshTextStyle        | TextStyle              | 刷新文本的样式                                                                                       | PullToRefreshDefaults.refreshTextStyle | 否       |
+| onPullProgress          | ((Float) -> Unit)?     | 实时全范围下拉进度（0-1）回调                                                                        | null                                   | 否       |
+| content                 | @Composable () -> Unit | 可滚动内容的可组合函数                                                                               | -                                      | 是       |
+
+::: tip 样式系统
+`PullToRefresh` 已接入统一的[样式系统](/zh_CN/guide/styles)（主题插槽：`MiuixTheme.styles.pullToRefresh`）。通过 `contentColor(...)` 自定义指示器（及默认刷新文本）颜色，通过 `size(...)` 或 `width(...)` 调整指示器圆圈直径。旧版 `color` 与 `circleSize` 重载已标记为 `@Deprecated`，并将在一个过渡版本内保持兼容。
+:::
 
 ### PullToRefreshState 类
 
@@ -107,14 +112,15 @@ PullToRefreshState 用于管理刷新指示器的 UI 状态，可通过 `remembe
 
 ### PullToRefreshDefaults 对象
 
-PullToRefreshDefaults 提供下拉刷新组件的默认值。
+`PullToRefreshDefaults` 提供下拉刷新组件的默认值与内置样式。
 
-| 属性名           | 类型          | 说明                 | 默认值                                                                                    |
-| ---------------- | ------------- | -------------------- | ----------------------------------------------------------------------------------------- |
-| color            | Color         | 刷新指示器的默认颜色 | Color.Gray                                                                                |
-| circleSize       | Dp            | 指示器圆圈的默认大小 | 20.dp                                                                                     |
-| refreshTexts     | List\<String> | 默认的刷新文本列表   | ["Pull down to refresh", "Release to refresh", "Refreshing...", "Refreshed successfully"] |
-| refreshTextStyle | TextStyle     | 默认的文本样式       | TextStyle(fontSize = 14.sp, fontWeight = Bold, color = color)                             |
+| 属性名           | 类型          | 说明                                                        | 默认值                                                                                    |
+| ---------------- | ------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| color            | Color         | 刷新指示器的默认颜色                                        | Color.Gray                                                                                |
+| circleSize       | Dp            | 指示器圆圈的默认直径                                        | 20.dp                                                                                     |
+| refreshTexts     | List\<String> | 默认的刷新文本列表                                          | ["Pull down to refresh", "Release to refresh", "Refreshing...", "Refreshed successfully"] |
+| refreshTextStyle | TextStyle     | 默认的文本样式                                              | TextStyle(fontSize = 14.sp, fontWeight = Bold, color = color)                             |
+| DefaultStyle     | MiuixStyle    | 内置默认样式（`contentColor(color)`、`size(circleSize)`）   | `PullToRefreshDefaults.DefaultStyle`                                                      |
 
 ## 进阶用法
 
@@ -134,10 +140,12 @@ LaunchedEffect(Unit) {
 
 ```kotlin
 PullToRefresh(
-    color = Color.Blue,
     isRefreshing = isRefreshing,
     onRefresh = { isRefreshing = true },
-    pullToRefreshState = pullToRefreshState
+    pullToRefreshState = pullToRefreshState,
+    style = MiuixStyle {
+        contentColor(Color.Blue)
+    },
 ) {
     // 内容
 }

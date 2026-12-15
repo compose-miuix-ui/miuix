@@ -24,7 +24,9 @@ This component depends on `Scaffold` providing `MiuixPopupHost` to render popup 
 ## Import
 
 ```kotlin
+import top.yukonga.miuix.kmp.layout.BottomSheetDefaults
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
+import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.theme.LocalDismissState
 ```
 
@@ -53,52 +55,56 @@ Scaffold {
 
 ## Properties
 
+::: tip Styles System
+`OverlayBottomSheet` resolves visual styling through the unified [Styles System](/guide/styles) (`BottomSheetDefaults.DefaultStyle` → `MiuixTheme.styles.bottomSheet` → `style`). Root `background`, `cornerRadius`, `border`, and `contentPadding` style the sheet panel, while `BottomSheetDefaults.TitlePart` and `BottomSheetDefaults.DragHandlePart` style the header title and top drag handle. Legacy `backgroundColor`, `cornerRadius`, `insideMargin`, and `dragHandleColor` overloads remain `@Deprecated` for one release.
+:::
+
 ### OverlayBottomSheet Properties
 
-| Property Name              | Type                      | Description                                                    | Default Value                              | Required |
-| -------------------------- | ------------------------- |----------------------------------------------------------------| ------------------------------------------ |----------|
-| show                       | Boolean                   | Whether to show the bottom sheet                               | -                                          | Yes      |
-| modifier                   | Modifier                  | Modifier applied to the bottom sheet                           | Modifier                                   | No       |
-| title | String? | Optional title. The header takes up space if any of `title`, `startAction`, or `endAction` is non-null (including `title = ""`). The drag handle is unaffected. | null | No |
-| startAction                | @Composable (() -> Unit)? | Optional composable for start action (e.g., close button)      | null                                       | No       |
-| endAction                  | @Composable (() -> Unit)? | Optional composable for end action (e.g., submit button)       | null                                       | No       |
-| backgroundColor            | Color                     | Bottom sheet background color                                  | BottomSheetDefaults.backgroundColor() | No       |
-| enableWindowDim            | Boolean                   | Whether to enable dimming layer                                | true                                       | No       |
-| cornerRadius               | Dp                        | Corner radius of the top corners                               | BottomSheetDefaults.cornerRadius      | No       |
-| sheetMaxWidth              | Dp                        | Maximum width of the bottom sheet                              | BottomSheetDefaults.maxWidth          | No       |
-| onDismissRequest           | (() -> Unit)?             | Called when the user requests dismissal (outside tap or back)  | null                                       | No       |
-| onDismissFinished          | (() -> Unit)?             | Invoked after the hide animation completes; not invoked if the hide is cancelled mid-flight (e.g., `show` toggled back to true) | null      | No       |
-| outsideMargin              | DpSize                    | Bottom sheet external margin                                   | BottomSheetDefaults.outsideMargin     | No       |
-| insideMargin               | DpSize                    | Bottom sheet internal content margin                           | BottomSheetDefaults.insideMargin      | No       |
-| defaultWindowInsetsPadding | Boolean                   | Whether to apply default window insets padding                 | true                                       | No       |
-| dragHandleColor            | Color                     | Drag indicator color                                           | BottomSheetDefaults.dragHandleColor() | No       |
-| allowDismiss               | Boolean                   | Whether to allow dismissing the sheet via drag or back gesture | true                                       | No       |
-| enableNestedScroll         | Boolean                   | Whether to enable nested scrolling for the content             | true                                       | No       |
-| renderInRootScaffold       | Boolean                   | Whether to render the bottom sheet in the root (outermost) Scaffold. When true, it covers the full screen. When false, it renders within the current Scaffold's bounds | true | No |
-| content                    | @Composable () -> Unit    | Bottom sheet content                                           | -                                          | Yes      |
-| dimColor                   | Color                     | Dimming color before opening, closing and drag progress are applied | MiuixTheme.colorScheme.windowDimming | No |
-| motion                     | SheetMotion              | Enter, exit and drag-settle motion; see SheetMotion           | SheetMotion.Default                       | No       |
-| surface                    | (@Composable BottomSheetSurfaceScope.() -> Modifier)? | Replaces the background and clipping, including the elastic bottom extension | null | No |
+| Property Name              | Type                                                  | Description                                                                                                                                                           | Default Value                         | Required |
+| -------------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | -------- |
+| show                       | Boolean                                               | Whether to show the bottom sheet                                                                                                                                      | -                                     | Yes      |
+| modifier                   | Modifier                                              | Modifier applied to the bottom sheet                                                                                                                                  | Modifier                              | No       |
+| title                      | String?                                               | Optional title. The header takes up space if any of `title`, `startAction`, or `endAction` is non-null (including `title = ""`). The drag handle is unaffected.       | null                                  | No       |
+| startAction                | @Composable (() -> Unit)?                             | Optional composable for start action (e.g., close button)                                                                                                             | null                                  | No       |
+| endAction                  | @Composable (() -> Unit)?                             | Optional composable for end action (e.g., submit button)                                                                                                              | null                                  | No       |
+| enableWindowDim            | Boolean                                               | Whether to enable dimming layer                                                                                                                                       | true                                  | No       |
+| sheetMaxWidth              | Dp                                                    | Maximum width of the bottom sheet                                                                                                                                     | BottomSheetDefaults.maxWidth          | No       |
+| onDismissRequest           | (() -> Unit)?                                         | Called when the user requests dismissal (outside tap or back)                                                                                                         | null                                  | No       |
+| onDismissFinished          | (() -> Unit)?                                         | Invoked after the hide animation completes; not invoked if the hide is cancelled mid-flight (e.g., `show` toggled back to true)                                       | null                                  | No       |
+| outsideMargin              | DpSize                                                | Bottom sheet external margin                                                                                                                                          | BottomSheetDefaults.outsideMargin     | No       |
+| defaultWindowInsetsPadding | Boolean                                               | Whether to apply default window insets padding                                                                                                                        | true                                  | No       |
+| allowDismiss               | Boolean                                               | Whether to allow dismissing the sheet via drag or back gesture                                                                                                        | true                                  | No       |
+| enableNestedScroll         | Boolean                                               | Whether to enable nested scrolling for the content                                                                                                                    | true                                  | No       |
+| renderInRootScaffold       | Boolean                                               | Whether to render the bottom sheet in the root (outermost) Scaffold. When true, it covers the full screen. When false, it renders within the current Scaffold's bounds | true                                  | No       |
+| dimColor                   | Color                                                 | Dimming color before opening, closing and drag progress are applied                                                                                                   | MiuixTheme.colorScheme.windowDimming  | No       |
+| motion                     | SheetMotion                                           | Enter, exit and drag-settle motion; see SheetMotion                                                                                                                   | SheetMotion.Default                   | No       |
+| surface                    | (@Composable BottomSheetSurfaceScope.() -> Modifier)? | Replaces the background and clipping, including the elastic bottom extension                                                                                          | null                                  | No       |
+| style                      | MiuixStyle                                            | Style overrides merged on top of `BottomSheetDefaults.DefaultStyle` and `MiuixTheme.styles.bottomSheet`                                                               | MiuixStyle                            | No       |
+| content                    | @Composable () -> Unit                                | Bottom sheet content                                                                                                                                                  | -                                     | Yes      |
 
 ### BottomSheetDefaults Object
 
-The BottomSheetDefaults object provides default settings for the OverlayBottomSheet component.
+The BottomSheetDefaults object provides default styles, sub-part keys, and layout constants for bottom sheet components.
 
 #### BottomSheetDefaults Properties
 
-| Property Name | Type   | Description                          |
-| ------------- | ------ | ------------------------------------ |
-| cornerRadius  | Dp     | Default corner radius (28.dp)        |
-| maxWidth      | Dp     | Default maximum width (640.dp)       |
-| outsideMargin | DpSize | Default bottom sheet external margin |
-| insideMargin  | DpSize | Default bottom sheet internal margin |
+| Property Name  | Type              | Description                                                                                                       |
+| -------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------- |
+| DefaultStyle   | MiuixStyle        | Built-in default style for bottom sheets, including `TitlePart` and `DragHandlePart`                              |
+| TitlePart      | MiuixStylePartKey | Sub-part key targeting the header title text (`MiuixStylePartKey("BottomSheet.Title")`)                           |
+| DragHandlePart | MiuixStylePartKey | Sub-part key targeting the top drag handle bar (`MiuixStylePartKey("BottomSheet.DragHandle")`; uses `contentColor`) |
+| cornerRadius   | Dp                | Default corner radius (28.dp)                                                                                     |
+| maxWidth       | Dp                | Default maximum width (640.dp)                                                                                    |
+| outsideMargin  | DpSize            | Default bottom sheet external margin                                                                              |
+| insideMargin   | DpSize            | Default bottom sheet internal margin                                                                              |
 
-#### BottomSheetDefaults Functions
+#### BottomSheetDefaults Functions (Deprecated)
 
-| Function Name     | Return Type | Description                      |
-| ----------------- | ----------- | -------------------------------- |
-| backgroundColor() | Color       | Get default background color     |
-| dragHandleColor() | Color       | Get default drag indicator color |
+| Function Name     | Return Type | Description                                                                                                     |
+| ----------------- | ----------- | --------------------------------------------------------------------------------------------------------------- |
+| backgroundColor() | Color       | **Deprecated.** Use `BottomSheetDefaults.DefaultStyle` with `style = ...` instead                               |
+| dragHandleColor() | Color       | **Deprecated.** Use `BottomSheetDefaults.DefaultStyle` and `BottomSheetDefaults.DragHandlePart` instead         |
 
 ### SheetMotion
 
@@ -113,7 +119,7 @@ Presets for how the sheet opens, closes and settles after a drag.
 
 ### Custom Surface
 
-The optional `surface` slot replaces `backgroundColor` and the default clipping while preserving the handle, content layout, insets, slide animation, nested scrolling and dismissal. Its receiver is `BottomSheetSurfaceScope`:
+The optional `surface` slot replaces the default `style` background and clipping while preserving the handle, content layout, insets, slide animation, nested scrolling and dismissal. Its receiver is `BottomSheetSurfaceScope`:
 
 | Property | Type | Description |
 | --- | --- | --- |
@@ -137,10 +143,14 @@ Scaffold {
     OverlayBottomSheet(
         show = showBottomSheet,
         title = "Custom Style",
-        backgroundColor = MiuixTheme.colorScheme.surfaceVariant,
-        dragHandleColor = MiuixTheme.colorScheme.primary,
         outsideMargin = DpSize(16.dp, 0.dp),
-        insideMargin = DpSize(32.dp, 16.dp),
+        style = MiuixStyle {
+            background(colors.surfaceVariant)
+            contentPadding(start = 32.dp, top = 0.dp, end = 32.dp, bottom = 16.dp)
+            part(BottomSheetDefaults.DragHandlePart) {
+                contentColor(colors.primary)
+            }
+        },
         onDismissRequest = { showBottomSheet = false }
     ) {
         Column {
@@ -249,7 +259,7 @@ Scaffold {
             TextButton(
                 text = "Confirm",
                 onClick = { dismiss?.invoke() },
-                colors = ButtonDefaults.textButtonColorsPrimary()
+                style = ButtonDefaults.PrimaryStyle
             )
         },
         onDismissRequest = { showBottomSheet = false }
@@ -283,9 +293,9 @@ Scaffold {
         onDismissRequest = { showBottomSheet = false }
     ) {
         Card(
-            colors = CardDefaults.defaultColors(
-                color = MiuixTheme.colorScheme.secondaryContainer,
-            ),
+            style = MiuixStyle {
+                background(colors.secondaryContainer)
+            },
         ) {
             TextField(
                 state = textFieldState,
@@ -316,7 +326,7 @@ Scaffold {
                 text = "Confirm",
                 onClick = { showBottomSheet = false },
                 modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.textButtonColorsPrimary()
+                style = ButtonDefaults.PrimaryStyle
             )
         }
     }

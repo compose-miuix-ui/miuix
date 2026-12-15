@@ -10,6 +10,9 @@
 
 ```kotlin
 import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## Basic Usage
@@ -33,7 +36,7 @@ Miuix provides various types of buttons suitable for different scenarios and lev
 ```kotlin
 Button(
     onClick = { /* Handle click event */ },
-    colors = ButtonDefaults.buttonColorsPrimary()
+    style = ButtonDefaults.PrimaryStyle,
 ) {
     Text("Primary Button")
 }
@@ -44,7 +47,7 @@ Button(
 ```kotlin
 Button(
     onClick = { /* Handle click event */ },
-    colors = ButtonDefaults.buttonColors()
+    style = ButtonDefaults.DefaultStyle,
 ) {
     Text("Secondary Button")
 }
@@ -76,58 +79,58 @@ Button(
 
 ### Button Properties
 
-| Property Name     | Type                            | Description                            | Default Value                 | Required |
-| ----------------- | ------------------------------- | -------------------------------------- | ----------------------------- | -------- |
-| onClick           | () -> Unit                      | Callback triggered on click            | -                             | Yes      |
-| modifier          | Modifier                        | Modifier applied to the button         | Modifier                      | No       |
-| enabled           | Boolean                         | Whether the button is clickable        | true                          | No       |
-| cornerRadius      | Dp                              | Corner radius of the button            | ButtonDefaults.CornerRadius   | No       |
-| minWidth          | Dp                              | Minimum width of the button            | ButtonDefaults.MinWidth       | No       |
-| minHeight         | Dp                              | Minimum height of the button           | ButtonDefaults.MinHeight      | No       |
-| colors            | ButtonColors                    | Button color configuration             | ButtonDefaults.buttonColors() | No       |
-| insideMargin      | PaddingValues                   | Internal padding of the button         | ButtonDefaults.InsideMargin   | No       |
-| interactionSource | MutableInteractionSource?       | Interaction source for the button      | null                          | No       |
-| indication        | Indication?                     | Indication for click interactions      | LocalIndication.current       | No       |
-| content           | @Composable RowScope.() -> Unit | Composable function for button content | -                             | Yes      |
+| Property Name     | Type                            | Description                                                                             | Default Value           | Required |
+| ----------------- | ------------------------------- | --------------------------------------------------------------------------------------- | ----------------------- | -------- |
+| onClick           | () -> Unit                      | Callback triggered on click                                                             | -                       | Yes      |
+| modifier          | Modifier                        | Modifier applied to the button                                                          | Modifier                | No       |
+| enabled           | Boolean                         | Whether the button is clickable                                                         | true                    | No       |
+| style             | MiuixStyle                      | Style overrides merged on top of `ButtonDefaults.DefaultStyle` and `MiuixTheme.styles.button` | MiuixStyle              | No       |
+| interactionSource | MutableInteractionSource?       | Interaction source for the button                                                       | null                    | No       |
+| indication        | Indication?                     | Indication for click interactions                                                       | LocalIndication.current | No       |
+| content           | @Composable RowScope.() -> Unit | Composable function for button content                                                  | -                       | Yes      |
 
 ### TextButton Properties
 
-| Property Name     | Type                      | Description                       | Default Value                     | Required |
-| ----------------- | ------------------------- | --------------------------------- | --------------------------------- | -------- |
-| text              | String                    | Text displayed on the button      | -                                 | Yes      |
-| onClick           | () -> Unit                | Callback triggered on click       | -                                 | Yes      |
-| modifier          | Modifier                  | Modifier applied to the button    | Modifier                          | No       |
-| enabled           | Boolean                   | Whether the button is clickable   | true                              | No       |
-| cornerRadius      | Dp                        | Corner radius of the button       | ButtonDefaults.CornerRadius       | No       |
-| minWidth          | Dp                        | Minimum width of the button       | ButtonDefaults.MinWidth           | No       |
-| minHeight         | Dp                        | Minimum height of the button      | ButtonDefaults.MinHeight          | No       |
-| colors            | TextButtonColors          | Text button color configuration   | ButtonDefaults.textButtonColors() | No       |
-| insideMargin      | PaddingValues             | Internal padding of the button    | ButtonDefaults.InsideMargin       | No       |
-| textStyle         | TextStyle?                | Text style of the button text     | null (MiuixTheme.textStyles.button)| No      |
-| interactionSource | MutableInteractionSource? | Interaction source for the button | null                              | No       |
-| indication        | Indication?               | Indication for click interactions | LocalIndication.current           | No       |
+| Property Name     | Type                      | Description                                                                             | Default Value                       | Required |
+| ----------------- | ------------------------- | --------------------------------------------------------------------------------------- | ----------------------------------- | -------- |
+| text              | String                    | Text displayed on the button                                                            | -                                   | Yes      |
+| onClick           | () -> Unit                | Callback triggered on click                                                             | -                                   | Yes      |
+| modifier          | Modifier                  | Modifier applied to the button                                                          | Modifier                            | No       |
+| enabled           | Boolean                   | Whether the button is clickable                                                         | true                                | No       |
+| style             | MiuixStyle                | Style overrides merged on top of `ButtonDefaults.DefaultStyle` and `MiuixTheme.styles.button` | MiuixStyle                          | No       |
+| textStyle         | TextStyle?                | Optional override text style for the button label                                       | null (MiuixTheme.textStyles.button) | No       |
+| interactionSource | MutableInteractionSource? | Interaction source for the button                                                       | null                                | No       |
+| indication        | Indication?               | Indication for click interactions                                                       | LocalIndication.current             | No       |
+
+::: tip Styles System
+`Button` and `TextButton` use the unified [Styles System](/guide/styles) (`MiuixTheme.styles.button`). Pass `ButtonDefaults.PrimaryStyle` for primary buttons or customize colors, corner radius, size, padding, and interactive states (`pressed`, `hovered`, `focused`, `disabled`) via `style = MiuixStyle { ... }`. Legacy `colors`, `cornerRadius`, `minWidth`, `minHeight`, and `insideMargin` overloads remain `@Deprecated` for one release.
+:::
 
 ### ButtonDefaults Object
 
-The ButtonDefaults object provides default values and color configurations for button components.
+The `ButtonDefaults` object provides default dimensions and preset styles for button components.
 
 #### Constants
 
-| Constant Name | Type          | Description                    | Default Value        |
-| ------------- | ------------- | ------------------------------ | -------------------- |
-| MinWidth      | Dp            | Minimum width of the button    | 58.dp                |
-| MinHeight     | Dp            | Minimum height of the button   | 40.dp                |
-| CornerRadius  | Dp            | Corner radius of the button    | 16.dp                |
-| InsideMargin  | PaddingValues | Internal padding of the button | PaddingValues(horizontal = 16.dp, vertical = 13.dp) |
+| Constant Name | Type          | Description                                                 | Default Value                                       |
+| ------------- | ------------- | ----------------------------------------------------------- | --------------------------------------------------- |
+| MinWidth      | Dp            | Default minimum width of the button                         | 58.dp                                               |
+| MinHeight     | Dp            | Default minimum height of the button                        | 40.dp                                               |
+| CornerRadius  | Dp            | Default corner radius of the button                         | 16.dp                                               |
+| InsideMargin  | PaddingValues | Default internal padding of the button                      | PaddingValues(horizontal = 16.dp, vertical = 13.dp) |
+| DefaultStyle  | MiuixStyle    | Built-in default style matching standard secondary buttons  | `ButtonDefaults.DefaultStyle`                       |
+| PrimaryStyle  | MiuixStyle    | Primary-accent preset style matching Miuix primary buttons  | `ButtonDefaults.PrimaryStyle`                       |
 
-#### Methods
+#### Methods *(Deprecated)*
 
-| Method Name               | Type             | Description                                            |
-| ------------------------- | ---------------- | ------------------------------------------------------ |
-| buttonColors()            | ButtonColors     | Creates color configuration for secondary buttons      |
-| buttonColorsPrimary()     | ButtonColors     | Creates color configuration for primary buttons        |
-| textButtonColors()        | TextButtonColors | Creates color configuration for secondary text buttons |
-| textButtonColorsPrimary() | TextButtonColors | Creates color configuration for primary text buttons   |
+| Method Name               | Type             | Description                                                                        |
+| ------------------------- | ---------------- | ---------------------------------------------------------------------------------- |
+| buttonColors()            | ButtonColors     | *(Deprecated)* Use `ButtonDefaults.DefaultStyle` with `Button(style = ...)`        |
+| buttonColorsPrimary()     | ButtonColors     | *(Deprecated)* Use `ButtonDefaults.PrimaryStyle` with `Button(style = ...)`        |
+| textButtonColors()        | TextButtonColors | *(Deprecated)* Use `ButtonDefaults.DefaultStyle` with `TextButton(style = ...)`    |
+| textButtonColorsPrimary() | TextButtonColors | *(Deprecated)* Use `ButtonDefaults.PrimaryStyle` with `TextButton(style = ...)`    |
+
+`ButtonColors` and `TextButtonColors` are also `@Deprecated`; use `MiuixStyle` instead.
 
 ## Advanced Usage
 
@@ -151,10 +154,10 @@ Button(
 ```kotlin
 Button(
     onClick = { /* Handle click event */ },
-    colors = ButtonDefaults.buttonColors(
-        color = Color.Red.copy(alpha = 0.7f)
-    ),
-    cornerRadius = 8.dp
+    style = MiuixStyle {
+        background(Color.Red.copy(alpha = 0.7f))
+        cornerRadius(8.dp)
+    },
 ) {
     Text("Custom Button")
 }
@@ -175,15 +178,17 @@ Button(
             isLoading = false
         }
     },
-    enabled = !isLoading
+    enabled = !isLoading,
 ) {
-     AnimatedVisibility(
-        visible = isLoading
+    AnimatedVisibility(
+        visible = isLoading,
     ) {
         CircularProgressIndicator(
             modifier = Modifier.padding(end = 8.dp),
-            size = 20.dp,
-            strokeWidth = 4.dp
+            style = MiuixStyle {
+                size(20.dp)
+                borderWidth(4.dp)
+            },
         )
     }
     Text("Submit")

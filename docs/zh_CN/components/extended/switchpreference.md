@@ -55,24 +55,26 @@ SwitchPreference(
 
 ## 属性
 
+::: tip 样式与主题插槽
+行样式按 `BasicComponentDefaults.DefaultStyle` → `MiuixTheme.styles.basicComponent` → `MiuixTheme.styles.switchPreference` → `style` 顺序合并，右侧 `Switch` 按 `SwitchDefaults.DefaultStyle` → `MiuixTheme.styles.switch` → `switchStyle` 顺序合并。详见[样式系统](/zh_CN/guide/styles)；旧版颜色与边距参数重载在当前过渡版本中保留为 `@Deprecated`。
+:::
+
 ### SwitchPreference 属性
 
-| 属性名          | 类型                            | 说明                          | 默认值                                | 是否必须 |
-| --------------- | ------------------------------- | ----------------------------- | ------------------------------------- | -------- |
-| checked         | Boolean                         | 开关的选中状态                | -                                     | 是       |
-| onCheckedChange | Yes                             | 开关状态变化时的回调          | -                                     | 是       |
-| title           | String                          | 开关项的标题                  | -                                     | 是       |
-| modifier        | Modifier                        | 应用于组件的修饰符            | Modifier                              | 否       |
-| titleColor      | BasicComponentColors            | 标题文本的颜色配置            | BasicComponentDefaults.titleColor()   | 否       |
-| summary         | String?                         | 开关项的摘要说明              | null                                  | 否       |
-| summaryColor    | BasicComponentColors            | 摘要文本的颜色配置            | BasicComponentDefaults.summaryColor() | 否       |
-| startAction     | @Composable (() -> Unit)?       | 左侧显示的自定义内容          | null                                  | 否       |
-| endActions      | @Composable RowScope.() -> Unit | 右侧显示的自定义内容（开关前）| {}                                    | 否       |
-| bottomAction    | @Composable (() -> Unit)?       | 底部显示的自定义内容          | null                                  | 否       |
-| switchColors    | SwitchColors                    | 开关控件的颜色配置            | SwitchDefaults.switchColors()         | 否       |
-| insideMargin    | PaddingValues                   | 组件内部内容的边距            | BasicComponentDefaults.InsideMargin   | 否       |
-| holdDownState   | Boolean                         | 组件是否处于按下状态          | false                                 | 否       |
-| enabled         | Boolean                         | 组件是否可交互                | true                                  | 否       |
+| 属性名          | 类型                            | 说明                                 | 默认值     | 是否必须 |
+| --------------- | ------------------------------- | ------------------------------------ | ---------- | -------- |
+| checked         | Boolean                         | 开关的选中状态                       | -          | 是       |
+| onCheckedChange | (Boolean) -> Unit               | 开关状态变化时的回调                 | -          | 是       |
+| title           | String                          | 开关项的标题                         | -          | 是       |
+| modifier        | Modifier                        | 应用于组件的修饰符                   | Modifier   | 否       |
+| summary         | String?                         | 开关项的摘要说明                     | null       | 否       |
+| startAction     | @Composable (() -> Unit)?       | 左侧显示的自定义内容                 | null       | 否       |
+| endActions      | @Composable RowScope.() -> Unit | 右侧显示的自定义内容（开关前）       | {}         | 否       |
+| bottomAction    | @Composable (() -> Unit)?       | 底部显示的自定义内容                 | null       | 否       |
+| holdDownState   | Boolean                         | 组件是否处于按下状态                 | false      | 否       |
+| enabled         | Boolean                         | 组件是否可交互                       | true       | 否       |
+| style           | MiuixStyle                      | 应用于底层 `BasicComponent` 行的样式 | MiuixStyle | 否       |
+| switchStyle     | MiuixStyle                      | 应用于右侧 `Switch` 控件的样式       | MiuixStyle | 否       |
 
 ## 进阶用法
 
@@ -142,26 +144,34 @@ Column {
 }
 ```
 
-### 自定义颜色
+### 自定义样式
 
 ```kotlin
 var customEnabled by remember { mutableStateOf(false) }
 
 SwitchPreference(
-    title = "自定义颜色",
-    titleColor = BasicComponentDefaults.titleColor(
-        color = MiuixTheme.colorScheme.primary
-    ),
-    summary = "使用自定义颜色的开关",
-    summaryColor = BasicComponentDefaults.summaryColor(
-        color = MiuixTheme.colorScheme.secondary
-    ),
+    title = "自定义样式",
+    summary = "使用自定义行样式与开关样式",
     checked = customEnabled,
     onCheckedChange = { customEnabled = it },
-    switchColors = SwitchDefaults.switchColors(
-        checkedThumbColor = MiuixTheme.colorScheme.primary,
-        checkedTrackColor = MiuixTheme.colorScheme.primary.copy(alpha = 0.2f)
-    )
+    style = MiuixStyle {
+        part(BasicComponentDefaults.TitlePart) {
+            contentColor(colors.primary)
+        }
+        part(BasicComponentDefaults.SummaryPart) {
+            contentColor(colors.secondary)
+        }
+    },
+    switchStyle = MiuixStyle {
+        checked {
+            background(colors.primary.copy(alpha = 0.2f))
+        }
+        part(SwitchDefaults.ThumbPart) {
+            checked {
+                background(colors.primary)
+            }
+        }
+    }
 )
 ```
 
@@ -204,7 +214,7 @@ Scaffold {
                 text = "确认",
                 onClick = { showDialog = false }, // 关闭对话框
                 modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.textButtonColorsPrimary() // 使用主题颜色
+                style = ButtonDefaults.PrimaryStyle
             )
         }
     }

@@ -10,6 +10,8 @@
 
 ```kotlin
 import top.yukonga.miuix.kmp.basic.Switch
+import top.yukonga.miuix.kmp.basic.SwitchDefaults
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## 基本用法
@@ -42,27 +44,40 @@ Switch(
 
 ## 属性
 
+::: tip 样式系统
+`Switch` 统一通过[样式系统](/zh_CN/guide/styles)解析视觉外观（`SwitchDefaults.DefaultStyle` → `MiuixTheme.styles.switch` → `style`）。根作用域控制轨道样式（含 `checked` 与 `disabled` 状态），`part(SwitchDefaults.ThumbPart)` 控制滑块圆点（尺寸、圆角、颜色以及 `pressed` / `hovered` / `dragging` 缩放）。原有的 `colors` 重载已标为 `@Deprecated`，保留一个过渡版本。
+:::
+
 ### Switch 属性
 
-| 属性名          | 类型                 | 说明                     | 默认值                        | 是否必须 |
-| --------------- | -------------------- | ------------------------ | ----------------------------- | -------- |
-| checked         | Boolean              | 开关是否处于选中状态     | -                             | 是       |
-| onCheckedChange | ((Boolean) -> Unit)? | 开关状态变化时的回调函数 | -                             | 否       |
-| modifier        | Modifier             | 应用于开关的修饰符       | Modifier                      | 否       |
-| colors          | SwitchColors         | 开关的颜色配置           | SwitchDefaults.switchColors() | 否       |
-| enabled         | Boolean              | 开关是否可交互           | true                          | 否       |
+| 属性名          | 类型                 | 说明                                                                             | 默认值     | 是否必须 |
+| --------------- | -------------------- | -------------------------------------------------------------------------------- | ---------- | -------- |
+| checked         | Boolean              | 开关是否处于选中状态                                                             | -          | 是       |
+| onCheckedChange | ((Boolean) -> Unit)? | 开关状态变化时的回调函数（传 `null` 表示仅展示状态）                             | -          | 是       |
+| modifier        | Modifier             | 应用于开关的修饰符                                                               | Modifier   | 否       |
+| enabled         | Boolean              | 开关是否可交互                                                                   | true       | 否       |
+| style           | MiuixStyle           | 覆盖在 `SwitchDefaults.DefaultStyle` 与 `MiuixTheme.styles.switch` 之上的样式定义 | MiuixStyle | 否       |
 
 ### SwitchDefaults 对象
 
-SwitchDefaults 对象提供了 Switch 组件的默认颜色配置。
+SwitchDefaults 对象提供了 Switch 组件的默认样式与子部位键。
+
+#### 常量
+
+| 常量名       | 类型              | 说明                                                              | 默认值                              |
+| ------------ | ----------------- | ----------------------------------------------------------------- | ----------------------------------- |
+| DefaultStyle | MiuixStyle        | 符合 Miuix 标准开关外观的默认样式，包含轨道与 `ThumbPart` 定义    | `MiuixStyle { ... }`                |
+| ThumbPart    | MiuixStylePartKey | 滑块圆点的子部位键（通过 `part(SwitchDefaults.ThumbPart) { ... }` 使用） | `MiuixStylePartKey("Switch.Thumb")` |
 
 #### 方法
 
-| 方法名         | 类型         | 说明                   |
-| -------------- | ------------ | ---------------------- |
-| switchColors() | SwitchColors | 创建开关的默认颜色配置 |
+| 方法名         | 类型         | 说明                                                                    |
+| -------------- | ------------ | ----------------------------------------------------------------------- |
+| switchColors() | SwitchColors | **已弃用。** 请改用 `SwitchDefaults.DefaultStyle` 搭配 `Switch(style = ...)` |
 
-### SwitchColors 类
+### SwitchColors 类（已弃用）
+
+> 已弃用。请改用 `MiuixStyle` 搭配 `Switch(style = ...)`。
 
 | 属性名                      | 类型  | 说明                         | 默认值 | 是否必须 |
 | --------------------------- | ----- | ---------------------------- | ------ | -------- |
@@ -85,10 +100,16 @@ var checked by remember { mutableStateOf(false) }
 Switch(
     checked = checked,
     onCheckedChange = { checked = it },
-    colors = SwitchDefaults.switchColors(
-        checkedTrackColor = Color.Red,
-        checkedThumbColor = Color.White
-    )
+    style = MiuixStyle {
+        checked {
+            background(Color.Red)
+        }
+        part(SwitchDefaults.ThumbPart) {
+            checked {
+                background(Color.White)
+            }
+        }
+    }
 )
 ```
 
@@ -171,4 +192,4 @@ LazyColumn {
         }
     }
 }
-````
+```

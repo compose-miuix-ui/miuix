@@ -11,6 +11,8 @@
 ```kotlin
 import top.yukonga.miuix.kmp.basic.HorizontalDivider // Horizontal divider
 import top.yukonga.miuix.kmp.basic.VerticalDivider   // Vertical divider
+import top.yukonga.miuix.kmp.basic.DividerDefaults
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## Basic Usage
@@ -43,30 +45,33 @@ Row {
 
 ### HorizontalDivider Properties
 
-| Property Name | Type     | Description                     | Default Value                | Required |
-| ------------- | -------- | ------------------------------- | ---------------------------- | -------- |
-| modifier      | Modifier | Modifier applied to the divider | Modifier                     | No       |
-| thickness     | Dp       | Thickness of the divider        | DividerDefaults.Thickness    | No       |
-| color         | Color    | Color of the divider            | DividerDefaults.DividerColor | No       |
+| Property Name | Type       | Description                                                                             | Default Value | Required |
+| ------------- | ---------- | --------------------------------------------------------------------------------------- | ------------- | -------- |
+| modifier      | Modifier   | Modifier applied to the divider                                                         | Modifier      | No       |
+| style         | MiuixStyle | Style overrides merged on top of `DividerDefaults.DefaultStyle` and `MiuixTheme.styles.divider` | MiuixStyle    | No       |
 
 ### VerticalDivider Properties
 
-| Property Name | Type     | Description                     | Default Value                | Required |
-| ------------- | -------- | ------------------------------- | ---------------------------- | -------- |
-| modifier      | Modifier | Modifier applied to the divider | Modifier                     | No       |
-| thickness     | Dp       | Thickness of the divider        | DividerDefaults.Thickness    | No       |
-| color         | Color    | Color of the divider            | DividerDefaults.DividerColor | No       |
+| Property Name | Type       | Description                                                                             | Default Value | Required |
+| ------------- | ---------- | --------------------------------------------------------------------------------------- | ------------- | -------- |
+| modifier      | Modifier   | Modifier applied to the divider                                                         | Modifier      | No       |
+| style         | MiuixStyle | Style overrides merged on top of `DividerDefaults.DefaultStyle` and `MiuixTheme.styles.divider` | MiuixStyle    | No       |
+
+::: tip Styles System
+`HorizontalDivider` and `VerticalDivider` use the unified [Styles System](/guide/styles) (`MiuixTheme.styles.divider`). Use `background(...)` to set the line color or brush, and `height(...)` (for `HorizontalDivider`) or `width(...)` (for `VerticalDivider`) to customize thickness. Legacy `thickness` / `color` overloads remain `@Deprecated` for one release.
+:::
 
 ### DividerDefaults Object
 
-The DividerDefaults object provides default values for the divider components.
+The `DividerDefaults` object provides default thickness and built-in style for divider components.
 
 #### Constants
 
-| Constant Name | Type  | Description                  | Default Value                      |
-| ------------- | ----- | ---------------------------- | ---------------------------------- |
-| Thickness     | Dp    | Default thickness of divider | 0.75.dp                            |
-| DividerColor  | Color | Default color of divider     | MiuixTheme.colorScheme.dividerLine |
+| Constant Name | Type       | Description                                                                                | Default Value                      |
+| ------------- | ---------- | ------------------------------------------------------------------------------------------ | ---------------------------------- |
+| Thickness     | Dp         | Default thickness of the divider                                                           | 0.75.dp                            |
+| DefaultStyle  | MiuixStyle | Built-in default style (`background(colors.dividerLine)`)                                  | `DividerDefaults.DefaultStyle`     |
+| DividerColor  | Color      | *(Deprecated)* Default color of divider; use `DividerDefaults.DefaultStyle` / `MiuixStyle` | MiuixTheme.colorScheme.dividerLine |
 
 ## Advanced Usage
 
@@ -76,7 +81,9 @@ The DividerDefaults object provides default values for the divider components.
 Column {
     Text("Content Above")
     HorizontalDivider(
-        thickness = 2.dp
+        style = MiuixStyle {
+            height(2.dp)
+        },
     )
     Text("Content Below")
 }
@@ -88,7 +95,9 @@ Column {
 Column {
     Text("Content Above")
     HorizontalDivider(
-        color = Color.Red
+        style = MiuixStyle {
+            background(Color.Red)
+        },
     )
     Text("Content Below")
 }

@@ -10,7 +10,9 @@
 
 ```kotlin
 import top.yukonga.miuix.kmp.basic.SearchBar
+import top.yukonga.miuix.kmp.basic.SearchBarDefaults
 import top.yukonga.miuix.kmp.basic.InputField
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## 基本用法
@@ -43,49 +45,61 @@ SearchBar(
 
 ### SearchBar 属性
 
-| 属性名               | 类型                                 | 说明            | 默认值                 | 是否必须 |
-|-------------------|------------------------------------|---------------|---------------------|------|
-| inputField        | @Composable () -> Unit             | 搜索输入框组件       | -                   | 是    |
-| onExpandedChange  | (Boolean) -> Unit                  | 展开状态变化的回调     | -                   | 是    |
-| modifier          | Modifier                           | 应用于搜索栏的修饰符    | Modifier            | 否    |
-| insideMargin      | DpSize                             | 内部边距          | SearchBarDefaults.InsideMargin | 否    |
-| expanded          | Boolean                            | 是否展开显示搜索结果    | false               | 否    |
-| outsideEndAction. | @Composable (() -> Unit)?          | 展开时显示在右侧的操作组件 | null                | 否    |
-| content           | @Composable ColumnScope.() -> Unit | 展开时显示的内容      | -                   | 是    |
+| 属性名           | 类型                               | 说明                                                                                 | 默认值     | 是否必须 |
+| ---------------- | ---------------------------------- | ------------------------------------------------------------------------------------ | ---------- | -------- |
+| inputField       | @Composable () -> Unit             | 搜索输入框组件                                                                       | -          | 是       |
+| onExpandedChange | (Boolean) -> Unit                  | 展开状态变化的回调                                                                   | -          | 是       |
+| modifier         | Modifier                           | 应用于搜索栏的修饰符                                                                 | Modifier   | 否       |
+| expanded         | Boolean                            | 是否展开显示搜索结果                                                                 | false      | 否       |
+| style            | MiuixStyle                         | 样式覆盖，合并在 `SearchBarDefaults.DefaultStyle` 之上（外层容器边距与背景装饰）     | MiuixStyle | 否       |
+| outsideEndAction | @Composable (() -> Unit)?          | 展开时显示在右侧的操作组件                                                           | null       | 否       |
+| content          | @Composable ColumnScope.() -> Unit | 展开时显示的内容                                                                     | -          | 是       |
 
 ### InputField 属性
 
-| 属性名               | 类型                        | 说明            | 默认值      | 是否必须 |
-|-------------------|---------------------------|---------------|----------|------|
-| query             | String                    | 搜索框中的文本内容     | -        | 是    |
-| onQueryChange     | (String) -> Unit          | 文本内容变化时的回调    | -        | 是    |
-| onSearch          | (String) -> Unit          | 执行搜索操作时的回调    | -        | 是    |
-| expanded          | Boolean                   | 是否处于展开状态      | -        | 是    |
-| onExpandedChange  | (Boolean) -> Unit         | 展开状态变化的回调     | -        | 是    |
-| modifier          | Modifier                  | 应用于输入框的修饰符    | Modifier | 否    |
-| label             | String                    | 搜索框为空时显示的提示文本 | ""       | 否    |
-| enabled           | Boolean                   | 是否启用搜索框       | true     | 否    |
-| textStyle         | TextStyle                 | 搜索框中文本的样式     | null     | 否    |
-| color             | Color                     | 输入框胶囊的背景色，自绘背景（如背景模糊）时可传 Color.Transparent | surfaceContainerHigh | 否    |
-| leadingIcon       | @Composable (() -> Unit)? | 前置图标          | 默认放大镜    | 否    |
-| trailingIcon      | @Composable (() -> Unit)? | 后置图标          | 默认清除按钮   | 否    |
-| interactionSource | MutableInteractionSource? | 交互源           | null     | 否    |
+| 属性名            | 类型                      | 说明                                                                                                     | 默认值       | 是否必须 |
+| ----------------- | ------------------------- | -------------------------------------------------------------------------------------------------------- | ------------ | -------- |
+| query             | String                    | 搜索框中的文本内容                                                                                       | -            | 是       |
+| onQueryChange     | (String) -> Unit          | 文本内容变化时的回调                                                                                     | -            | 是       |
+| onSearch          | (String) -> Unit          | 执行搜索操作时的回调                                                                                     | -            | 是       |
+| expanded          | Boolean                   | 是否处于展开状态                                                                                         | -            | 是       |
+| onExpandedChange  | (Boolean) -> Unit         | 展开状态变化的回调                                                                                       | -            | 是       |
+| modifier          | Modifier                  | 应用于输入框的修饰符                                                                                     | Modifier     | 否       |
+| label             | String                    | 搜索框为空时显示的提示文本                                                                               | ""           | 否       |
+| enabled           | Boolean                   | 是否启用搜索框                                                                                           | true         | 否       |
+| textStyle         | TextStyle?                | 搜索框中文本的样式                                                                                       | null         | 否       |
+| style             | MiuixStyle                | 样式覆盖，合并在 `SearchBarDefaults.InputFieldDefaultStyle` 与 `MiuixTheme.styles.searchBar` 之上        | MiuixStyle   | 否       |
+| leadingIcon       | @Composable (() -> Unit)? | 前置图标                                                                                                 | 默认放大镜   | 否       |
+| trailingIcon      | @Composable (() -> Unit)? | 后置图标                                                                                                 | 默认清除按钮 | 否       |
+| interactionSource | MutableInteractionSource? | 交互源                                                                                                   | null         | 否       |
+
+::: tip 样式系统
+`SearchBar` 与 `InputField` 已接入统一的[样式系统](/zh_CN/guide/styles)：
+- `SearchBar` 合并 `SearchBarDefaults.DefaultStyle -> style`，控制输入框外层间距（`contentPadding`）与容器装饰。
+- `InputField` 合并 `SearchBarDefaults.InputFieldDefaultStyle -> MiuixTheme.styles.searchBar -> style`，控制输入胶囊的外观（`background`、`cornerRadius`、`border`、`minHeight`、`focused`、`disabled`），并通过 `part(SearchBarDefaults.LabelPart)` 与 `part(SearchBarDefaults.LeadingIconPart)` 定制占位标签和默认搜索图标。若需要自绘背景（如背景模糊），可设置 `background(Color.Transparent)`。
+
+旧版 `insideMargin`（`SearchBar`）与 `color`（`InputField`）重载已标记为 `@Deprecated`，并将在一个过渡版本内保持兼容。
+:::
 
 ### SearchBarDefaults 对象
 
-SearchBarDefaults 对象提供了 SearchBar 和 InputField 组件的默认值。
+`SearchBarDefaults` 对象提供了 `SearchBar` 和 `InputField` 的默认尺寸、子部位键和内置样式。
 
 #### 常量
 
-| 常量名                   | 类型     | 说明                        | 默认值              |
-| ------------------------ | -------- | --------------------------- | ------------------- |
-| InsideMargin             | DpSize   | SearchBar 的内部边距        | DpSize(12.dp, 0.dp) |
-| InputFieldMinHeight      | Dp       | InputField 的最小高度       | 45.dp               |
-| InputFieldFontSize       | TextUnit | InputField 标签字号         | 17.sp               |
-| LeadingIconStartPadding  | Dp       | 默认前置图标的起始内边距    | 16.dp               |
-| LeadingIconEndPadding    | Dp       | 默认前置图标的结束内边距    | 8.dp                |
-| TrailingIconStartPadding | Dp       | 默认后置图标的起始内边距    | 8.dp                |
-| TrailingIconEndPadding   | Dp       | 默认后置图标的结束内边距    | 16.dp               |
+| 常量名                   | 类型              | 说明                                                                    | 默认值                                      |
+| ------------------------ | ----------------- | ----------------------------------------------------------------------- | ------------------------------------------- |
+| LabelPart                | MiuixStylePartKey | `InputField` 内占位标签的子部位键                                       | `MiuixStylePartKey("SearchBar.Label")`      |
+| LeadingIconPart          | MiuixStylePartKey | `InputField` 内默认前置搜索图标的子部位键                               | `MiuixStylePartKey("SearchBar.LeadingIcon")` |
+| InsideMargin             | DpSize            | `SearchBar` 的内部边距                                                  | DpSize(12.dp, 0.dp)                         |
+| InputFieldMinHeight      | Dp                | `InputField` 的最小高度                                                 | 45.dp                                       |
+| InputFieldFontSize       | TextUnit          | `InputField` 标签字号                                                   | 17.sp                                       |
+| LeadingIconStartPadding  | Dp                | 默认前置图标的起始内边距                                                | 16.dp                                       |
+| LeadingIconEndPadding    | Dp                | 默认前置图标的结束内边距                                                | 8.dp                                        |
+| TrailingIconStartPadding | Dp                | 默认后置图标的起始内边距                                                | 8.dp                                        |
+| TrailingIconEndPadding   | Dp                | 默认后置图标的结束内边距                                                | 16.dp                                       |
+| DefaultStyle             | MiuixStyle        | `SearchBar` 外层包装的内置默认样式（`contentPadding`）                  | `SearchBarDefaults.DefaultStyle`            |
+| InputFieldDefaultStyle   | MiuixStyle        | `InputField` 内置默认样式（胶囊背景、圆角、`LabelPart`、`LeadingIconPart`） | `SearchBarDefaults.InputFieldDefaultStyle`  |
 
 ## 进阶用法
 
@@ -179,15 +193,50 @@ SearchBar(
                 .padding(start = 12.dp)
                 .clickable(
                     interactionSource = null,
-                    indication = null
+                    indication = null,
                 ) {
                     expanded = false
                     searchText = ""
                 },
             text = "取消",
-            color = MiuixTheme.colorScheme.primary
+            color = MiuixTheme.colorScheme.primary,
         )
-    }
+    },
+) {
+    // 搜索结果内容
+}
+```
+
+### 自定义样式
+
+```kotlin
+SearchBar(
+    inputField = {
+        InputField(
+            query = searchText,
+            onQueryChange = { searchText = it },
+            onSearch = { /* 处理搜索操作 */ },
+            expanded = expanded,
+            onExpandedChange = { expanded = it },
+            label = "搜索",
+            style = MiuixStyle {
+                background(colors.surfaceContainer)
+                cornerRadius(16.dp)
+                border(1.dp, colors.outline)
+                part(SearchBarDefaults.LabelPart) {
+                    contentColor(colors.onSurfaceVariantSummary)
+                }
+                part(SearchBarDefaults.LeadingIconPart) {
+                    contentColor(colors.primary)
+                }
+            },
+        )
+    },
+    expanded = expanded,
+    onExpandedChange = { expanded = it },
+    style = MiuixStyle {
+        contentPadding(horizontal = 16.dp, vertical = 4.dp)
+    },
 ) {
     // 搜索结果内容
 }

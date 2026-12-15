@@ -35,11 +35,16 @@ import top.yukonga.miuix.kmp.nav.core.navBackStackOf
 import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
 import top.yukonga.miuix.kmp.nav.transition.NavTransitions
 import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
+import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
+
+private val DemoSquareCardStyle = MiuixStyle {
+    cornerRadius(0.dp)
+}
 
 private data object ExpandDemoHome : NavKey
 
@@ -74,7 +79,7 @@ fun NavExpandDemo() {
                             modifier = Modifier.weight(1f).aspectRatio(1f)
                                 .navTransitionSource(circleRoute, cornerRadius = 0.dp, containerColor = sourceColor, shape = CircleShape)
                                 .clip(CircleShape),
-                            cornerRadius = 0.dp,
+                            style = DemoSquareCardStyle,
                             onClick = { if (circleRoute !in stack) stack.add(circleRoute) },
                         ) {
                             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -86,7 +91,7 @@ fun NavExpandDemo() {
                             modifier = Modifier.weight(1f).aspectRatio(1f)
                                 .navTransitionSource(starRoute, cornerRadius = 0.dp, containerColor = sourceColor, shape = DemoStarShape)
                                 .clip(DemoStarShape),
-                            cornerRadius = 0.dp,
+                            style = DemoSquareCardStyle,
                             onClick = { if (starRoute !in stack) stack.add(starRoute) },
                         ) {
                             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

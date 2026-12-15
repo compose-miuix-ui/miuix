@@ -212,28 +212,73 @@ WindowSpinnerPreference(
 )
 ```
 
+## 自定义样式
+
+通过 `style` 定制选择器行样式，通过 `dropdownStyle` 定制选项行样式：
+
+```kotlin
+var selectedIndex by remember { mutableStateOf(0) }
+val options = listOf(
+    DropdownItem(text = "选项 1", summary = "第一个选项"),
+    DropdownItem(text = "选项 2", summary = "第二个选项"),
+    DropdownItem(text = "选项 3", summary = "第三个选项"),
+)
+
+WindowSpinnerPreference(
+    title = "自定义样式",
+    summary = "自定义行样式与选项样式",
+    items = options,
+    selectedIndex = selectedIndex,
+    style = MiuixStyle {
+        contentPadding(horizontal = 20.dp, vertical = 14.dp)
+        part(BasicComponentDefaults.TitlePart) {
+            contentColor(colors.primary)
+        }
+    },
+    dropdownStyle = MiuixStyle {
+        selected {
+            background(colors.tertiaryContainer)
+            contentColor(colors.onTertiaryContainer)
+        }
+        part(DropdownDefaults.SummaryPart) {
+            selected {
+                contentColor(colors.onTertiaryContainer)
+            }
+        }
+        part(DropdownDefaults.IndicatorPart) {
+            selected {
+                contentColor(colors.onTertiaryContainer)
+            }
+        }
+    },
+    onSelectedIndexChange = { selectedIndex = it }
+)
+```
+
 ## 属性
+
+::: tip 样式与主题插槽
+行样式按 `BasicComponentDefaults.DefaultStyle` → `MiuixTheme.styles.basicComponent` → `MiuixTheme.styles.spinnerPreference` → `style` 顺序合并；选项行按 `DropdownDefaults.DefaultStyle`（下拉模式）或 `DropdownDefaults.DialogDefaultStyle`（对话框模式）→ `MiuixTheme.styles.dropdownItem` → `dropdownStyle` 顺序合并。详见[样式系统](/zh_CN/guide/styles)；旧版颜色与边距参数重载在当前过渡版本中保留为 `@Deprecated`。
+:::
 
 ### WindowSpinnerPreference 属性（下拉列表模式）
 
-| 属性名                | 类型                      | 说明                 | 默认值                                | 是否必须 |
-| --------------------- | ------------------------- | -------------------- | ------------------------------------- | -------- |
-| items                 | List\<DropdownItem>       | 选项列表             | -                                     | 是       |
-| selectedIndex         | Int                       | 当前选中项的索引     | -                                     | 是       |
-| title                 | String                    | 选择器的标题         | -                                     | 是       |
-| modifier              | Modifier                  | 应用于组件的修饰符   | Modifier                              | 否       |
-| titleColor            | BasicComponentColors      | 标题文本的颜色配置   | BasicComponentDefaults.titleColor()   | 否       |
-| summary               | String?                   | 摘要说明             | null                                  | 否       |
-| summaryColor          | BasicComponentColors      | 摘要文本的颜色配置   | BasicComponentDefaults.summaryColor() | 否       |
-| spinnerColors         | DropdownColors            | 选择器的颜色配置     | DropdownDefaults.dropdownColors()     | 否       |
-| startAction           | @Composable (() -> Unit)? | 左侧显示的自定义内容 | null                                  | 否       |
-| bottomAction          | @Composable (() -> Unit)? | 底部自定义内容       | null                                  | 否       |
-| insideMargin          | PaddingValues             | 组件内部内容的边距   | BasicComponentDefaults.InsideMargin   | 否       |
-| maxHeight             | Dp?                       | 弹出框的最大高度     | null                                  | 否       |
-| enabled               | Boolean                   | 组件是否可交互       | true                                  | 否       |
-| showValue             | Boolean                   | 是否显示当前选中值   | true                                  | 否       |
-| onExpandedChange      | ((Boolean) -> Unit)?      | 展开状态变化时的回调 | null                                  | 否       |
-| onSelectedIndexChange | ((Int) -> Unit)?          | 选中项变化时的回调   | -                                     | 否       |
+| 属性名                | 类型                      | 说明                                         | 默认值     | 是否必须 |
+| --------------------- | ------------------------- | -------------------------------------------- | ---------- | -------- |
+| items                 | List\<DropdownItem>       | 选项列表                                     | -          | 是       |
+| selectedIndex         | Int                       | 当前选中项的索引                             | -          | 是       |
+| title                 | String                    | 选择器的标题                                 | -          | 是       |
+| modifier              | Modifier                  | 应用于组件的修饰符                           | Modifier   | 否       |
+| summary               | String?                   | 摘要说明                                     | null       | 否       |
+| startAction           | @Composable (() -> Unit)? | 左侧显示的自定义内容                         | null       | 否       |
+| bottomAction          | @Composable (() -> Unit)? | 底部自定义内容                               | null       | 否       |
+| maxHeight             | Dp?                       | 弹出框的最大高度                             | null       | 否       |
+| enabled               | Boolean                   | 组件是否可交互                               | true       | 否       |
+| showValue             | Boolean                   | 是否显示当前选中值                           | true       | 否       |
+| onExpandedChange      | ((Boolean) -> Unit)?      | 展开状态变化时的回调                         | null       | 否       |
+| style                 | MiuixStyle                | 应用于底层 `BasicComponent` 行的样式         | MiuixStyle | 否       |
+| dropdownStyle         | MiuixStyle                | 应用于每个下拉选项行（`DropdownImpl`）的样式 | MiuixStyle | 否       |
+| onSelectedIndexChange | ((Int) -> Unit)?          | 选中项变化时的回调                           | null       | 否       |
 
 ### Entry 重载属性
 
@@ -249,27 +294,26 @@ WindowSpinnerPreference(
 | entries             | List\<DropdownEntry> | 由分割线隔开的下拉选项分组 | -                 | 是       |
 | collapseOnSelection | Boolean              | 每次选中后是否关闭弹出框   | entries.size <= 1 | 否       |
 
-### WindowSpinnerPreference 属性 (对话框模式)
+### WindowSpinnerPreference 属性（对话框模式）
 
-| 属性名                | 类型                      | 说明                 | 默认值                                  | 是否必须 |
-| --------------------- | ------------------------- | -------------------- | --------------------------------------- | -------- |
-| items                 | List\<DropdownItem>       | 选项列表             | -                                       | 是       |
-| selectedIndex         | Int                       | 当前选中项的索引     | -                                       | 是       |
-| title                 | String                    | 选择器的标题         | -                                       | 是       |
-| dialogButtonString    | String                    | 对话框按钮的文本     | -                                       | 是       |
-| modifier              | Modifier                  | 应用于组件的修饰符   | Modifier                                | 否       |
-| popupModifier         | Modifier                  | 对话框弹出的修饰符   | Modifier                                | 否       |
-| titleColor            | BasicComponentColors      | 标题文本的颜色配置   | BasicComponentDefaults.titleColor()     | 否       |
-| summary               | String?                   | 摘要说明             | null                                    | 否       |
-| summaryColor          | BasicComponentColors      | 摘要文本的颜色配置   | BasicComponentDefaults.summaryColor()   | 否       |
-| spinnerColors         | DropdownColors            | 选择器的颜色配置     | DropdownDefaults.dialogDropdownColors() | 否       |
-| startAction           | @Composable (() -> Unit)? | 左侧显示的自定义内容 | null                                    | 否       |
-| bottomAction          | @Composable (() -> Unit)? | 底部自定义内容       | null                                    | 否       |
-| insideMargin          | PaddingValues             | 组件内部内容的边距   | BasicComponentDefaults.InsideMargin     | 否       |
-| enabled               | Boolean                   | 组件是否可交互       | true                                    | 否       |
-| showValue             | Boolean                   | 是否显示当前选中值   | true                                    | 否       |
-| onExpandedChange      | ((Boolean) -> Unit)?      | 展开状态变化时的回调 | null                                    | 否       |
-| onSelectedIndexChange | ((Int) -> Unit)?          | 选中项变化时的回调   | -                                       | 否       |
+| 属性名                | 类型                      | 说明                                           | 默认值     | 是否必须 |
+| --------------------- | ------------------------- | ---------------------------------------------- | ---------- | -------- |
+| items                 | List\<DropdownItem>       | 选项列表                                       | -          | 是       |
+| selectedIndex         | Int                       | 当前选中项的索引                               | -          | 是       |
+| title                 | String                    | 选择器的标题                                   | -          | 是       |
+| dialogButtonString    | String                    | 对话框按钮的文本                               | -          | 是       |
+| modifier              | Modifier                  | 应用于组件的修饰符                             | Modifier   | 否       |
+| popupModifier         | Modifier                  | 对话框弹出的修饰符                             | Modifier   | 否       |
+| summary               | String?                   | 摘要说明                                       | null       | 否       |
+| startAction           | @Composable (() -> Unit)? | 左侧显示的自定义内容                           | null       | 否       |
+| bottomAction          | @Composable (() -> Unit)? | 底部自定义内容                                 | null       | 否       |
+| enabled               | Boolean                   | 组件是否可交互                                 | true       | 否       |
+| showValue             | Boolean                   | 是否显示当前选中值                             | true       | 否       |
+| collapseOnSelection   | Boolean                   | 选中后是否关闭对话框                           | true       | 否       |
+| onExpandedChange      | ((Boolean) -> Unit)?      | 展开状态变化时的回调                           | null       | 否       |
+| style                 | MiuixStyle                | 应用于底层 `BasicComponent` 行的样式           | MiuixStyle | 否       |
+| dropdownStyle         | MiuixStyle                | 应用于每个对话框选项行（`DropdownImpl`）的样式 | MiuixStyle | 否       |
+| onSelectedIndexChange | ((Int) -> Unit)?          | 选中项变化时的回调                             | null       | 否       |
 
 ### 对话框 Entry 重载属性
 
@@ -307,15 +351,3 @@ WindowSpinnerPreference(
 | icon     | @Composable ((Modifier) -> Unit)? | 显示在选项文本前的图标       | null   | 否       |
 | summary  | String?                           | 显示在选项文本下方的摘要文本 | null   | 否       |
 | children | List\<DropdownItem>?              | 可选的子菜单项；仅级联变体   | null   | 否       |
-
-### DropdownColors 属性
-
-| 属性名                 | 类型  | 说明             |
-| ---------------------- | ----- | ---------------- |
-| contentColor           | Color | 选项标题颜色     |
-| summaryColor           | Color | 选项摘要颜色     |
-| containerColor         | Color | 选项背景颜色     |
-| selectedContentColor   | Color | 选中项标题颜色   |
-| selectedSummaryColor   | Color | 选中项摘要颜色   |
-| selectedContainerColor | Color | 选中项背景颜色   |
-| selectedIndicatorColor | Color | 选中指示图标颜色 |

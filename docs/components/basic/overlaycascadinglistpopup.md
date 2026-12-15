@@ -25,8 +25,11 @@ This component depends on `Scaffold` providing `MiuixPopupHost` to render popup 
 
 ```kotlin
 import top.yukonga.miuix.kmp.overlay.OverlayCascadingListPopup
+import top.yukonga.miuix.kmp.basic.DropdownDefaults
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
+import top.yukonga.miuix.kmp.basic.ListPopupDefaults
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## Basic Usage
@@ -124,23 +127,30 @@ OverlayCascadingListPopup(
 
 ## Properties
 
+::: tip Styles System
+`OverlayCascadingListPopup` resolves visual styling through the unified [Styles System](/guide/styles): `style` customizes the popup container (`ListPopupDefaults.DefaultStyle` → `MiuixTheme.styles.listPopup` → `style`), and `dropdownStyle` customizes every dropdown row (`DropdownDefaults.DefaultStyle` → `MiuixTheme.styles.dropdownItem` → `dropdownStyle`, including `DropdownDefaults.SummaryPart` and `DropdownDefaults.IndicatorPart`). Legacy `dropdownColors` overloads remain `@Deprecated` for one release.
+:::
+
 ### OverlayCascadingListPopup
 
-| Property Name         | Type                        | Description                                                                                                                                                                  | Default Value                              |
-| --------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| show                  | Boolean                     | Whether to show the popup.                                                                                                                                                   | -                                          |
-| entries               | List\<DropdownEntry>        | Grouped dropdown entries; top-level items with non-empty `children` become submenu triggers.                                                                                 | -                                          |
-| onDismissRequest      | () -> Unit                  | Called when the user requests dismissal (e.g., clicking outside, tapping the back button).                                                                                   | -                                          |
-| popupModifier         | Modifier                    | Modifier applied to the popup body.                                                                                                                                          | Modifier                                   |
-| onDismissFinished     | (() -> Unit)?               | Called after the exit animation finishes.                                                                                                                                    | null                                       |
-| popupPositionProvider | PopupPositionProvider       | Position strategy for the primary popup relative to its anchor.                                                                                                              | ListPopupDefaults.DropdownPositionProvider |
-| alignment             | PopupPositionProvider.Align | Alignment of the primary popup.                                                                                                                                              | PopupPositionProvider.Align.End            |
-| enableWindowDim       | Boolean                     | Whether to dim the rest of the window while the popup is shown.                                                                                                              | true                                       |
-| maxHeight             | Dp?                         | Maximum height of either menu, capped by the available safe area.                                                                                                            | null                                       |
-| minWidth              | Dp                          | Minimum width of the popup.                                                                                                                                                  | 200.dp                                     |
-| renderInRootScaffold  | Boolean                     | Whether to render the popup in the root (outermost) Scaffold. When true, the popup covers the full screen. When false, it renders within the current Scaffold's bounds with position compensation. | true |
-| dropdownColors        | DropdownColors              | Colors used by every row.                                                                                                                                                    | DropdownDefaults.dropdownColors()          |
-| collapseOnSelection   | Boolean                     | When true, selecting any leaf dismisses the popup.                                                                                                                           | true                                       |
+| Property Name         | Type                        | Description                                                                                                                                                                     | Default Value                              |
+| --------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| show                  | Boolean                     | Whether to show the popup.                                                                                                                                                      | -                                          |
+| entries               | List\<DropdownEntry>        | Grouped dropdown entries; top-level items with non-empty `children` become submenu triggers.                                                                                    | -                                          |
+| onDismissRequest      | () -> Unit                  | Called when the user requests dismissal (e.g., clicking outside, tapping the back button).                                                                                      | -                                          |
+| popupModifier         | Modifier                    | Modifier applied to the popup body.                                                                                                                                             | Modifier                                   |
+| onDismissFinished     | (() -> Unit)?               | Called after the exit animation finishes.                                                                                                                                       | null                                       |
+| popupPositionProvider | PopupPositionProvider       | Position strategy for the primary popup relative to its anchor.                                                                                                                 | ListPopupDefaults.DropdownPositionProvider |
+| alignment             | PopupPositionProvider.Align | Alignment of the primary popup.                                                                                                                                                 | PopupPositionProvider.Align.End            |
+| enableWindowDim       | Boolean                     | Whether to dim the rest of the window while the popup is shown.                                                                                                                 | true                                       |
+| maxHeight             | Dp?                         | Maximum height of either menu, capped by the available safe area.                                                                                                               | null                                       |
+| minWidth              | Dp                          | Minimum width of the popup.                                                                                                                                                     | 200.dp                                     |
+| renderInRootScaffold  | Boolean                     | Whether to render the popup in the root (outermost) Scaffold. When true, the popup covers the full screen. When false, it renders within the current Scaffold's bounds with position compensation. | true                                       |
+| collapseOnSelection   | Boolean                     | When true, selecting any leaf dismisses the popup.                                                                                                                              | true                                       |
+| style                 | MiuixStyle                  | Style overrides applied to the popup container (`ListPopupDefaults.DefaultStyle` → `MiuixTheme.styles.listPopup`).                                                              | MiuixStyle                                 |
+| dropdownStyle         | MiuixStyle                  | Style overrides applied to every dropdown row (`DropdownDefaults.DefaultStyle` → `MiuixTheme.styles.dropdownItem`).                                                             | MiuixStyle                                 |
+
+An additional overload accepts `surface: (@Composable (Shape) -> Modifier)?` after `onDismissRequest` to replace the solid panel background and shadow with a custom surface (such as `glassSurface(...)` from `miuix-glass`).
 
 ### DropdownEntry
 
@@ -161,7 +171,19 @@ OverlayCascadingListPopup(
 | summary       | String?                           | Summary text shown below the item text                                                                                            | null          | No       |
 | children      | List\<DropdownItem>?              | Optional submenu items; only the cascading variants render these as a submenu (depth limited to 2)                                | null          | No       |
 
-### DropdownColors
+### ListPopupDefaults & DropdownDefaults
+
+| Constant Name                       | Type              | Description                                                                                               |
+| ----------------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------- |
+| `ListPopupDefaults.DefaultStyle`    | MiuixStyle        | Built-in default style for popup containers (`surfaceContainer` background, `16.dp` corner radius)        |
+| `DropdownDefaults.DefaultStyle`     | MiuixStyle        | Built-in default style for popup-mode dropdown rows                                                       |
+| `DropdownDefaults.DialogDefaultStyle` | MiuixStyle      | Built-in default style for dialog-mode dropdown rows                                                      |
+| `DropdownDefaults.SummaryPart`      | MiuixStylePartKey | Sub-part key targeting the summary text and submenu chevron (`MiuixStylePartKey("DropdownItem.Summary")`) |
+| `DropdownDefaults.IndicatorPart`    | MiuixStylePartKey | Sub-part key targeting the trailing selection checkmark (`MiuixStylePartKey("DropdownItem.Indicator")`)   |
+
+### DropdownColors (Deprecated)
+
+> Deprecated. Use `dropdownStyle: MiuixStyle` with `OverlayCascadingListPopup` instead. `DropdownDefaults.dropdownColors()` and `DropdownDefaults.dialogDropdownColors()` are also deprecated.
 
 | Property Name          | Type  | Description                             |
 | ---------------------- | ----- | --------------------------------------- |

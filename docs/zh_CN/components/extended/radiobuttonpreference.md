@@ -62,67 +62,61 @@ RadioButtonPreference(
 
 ## 属性
 
+::: tip 样式与主题插槽
+行样式按 `BasicComponentDefaults.DefaultStyle` → `MiuixTheme.styles.basicComponent` →（选中时叠加 `RadioButtonPreferenceDefaults.SelectedStyle`）→ `MiuixTheme.styles.radioButtonPreference` → `style` 顺序合并，内嵌 `RadioButton` 按 `RadioButtonDefaults.DefaultStyle` → `MiuixTheme.styles.radioButton` → `radioButtonStyle` 顺序合并。详见[样式系统](/zh_CN/guide/styles)；旧版颜色与边距参数重载在当前过渡版本中保留为 `@Deprecated`。
+:::
+
 ### RadioButtonPreference 属性
 
-| 属性名            | 类型                            | 说明                         | 默认值                                    | 是否必须 |
-| ----------------- | ------------------------------- | ---------------------------- | ----------------------------------------- | -------- |
-| title             | String                          | 单选按钮项的标题             | -                                         | 是       |
-| selected          | Boolean                         | 单选按钮的选中状态           | -                                         | 是       |
-| onClick           | (() -> Unit)?                   | 点击单选按钮时的回调         | -                                         | 是       |
-| modifier          | Modifier                        | 应用于组件的修饰符           | Modifier                                  | 否       |
-| summary           | String?                         | 摘要描述                     | null                                      | 否       |
-| colors            | RadioButtonPreferenceColors     | 标题与摘要颜色配置           | RadioButtonPreferenceDefaults.radioButtonPreferenceColors() | 否 |
-| radioButtonColors | RadioButtonColors               | 单选按钮控件颜色配置         | RadioButtonDefaults.radioButtonColors()   | 否       |
-| startAction       | @Composable (() -> Unit)?       | 自定义起始内容               | null                                      | 否       |
-| endActions        | @Composable (RowScope.() -> Unit)? | 自定义末尾内容            | null                                      | 否       |
-| radioButtonLocation | RadioButtonLocation           | 单选按钮位置（Start 或 End） | RadioButtonLocation.Start                 | 否       |
-| bottomAction      | @Composable (() -> Unit)?       | 自定义底部内容               | null                                      | 否       |
-| insideMargin      | PaddingValues                   | 内部内容边距                 | BasicComponentDefaults.InsideMargin       | 否       |
-| holdDownState     | Boolean                         | 组件是否处于按下状态         | false                                     | 否       |
-| enabled           | Boolean                         | 组件是否可交互               | true                                      | 否       |
+| 属性名              | 类型                               | 说明                                 | 默认值                    | 是否必须 |
+| ------------------- | ---------------------------------- | ------------------------------------ | ------------------------- | -------- |
+| title               | String                             | 单选按钮项的标题                     | -                         | 是       |
+| selected            | Boolean                            | 单选按钮的选中状态                   | -                         | 是       |
+| onClick             | (() -> Unit)?                      | 点击单选按钮时的回调                 | -                         | 是       |
+| modifier            | Modifier                           | 应用于组件的修饰符                   | Modifier                  | 否       |
+| summary             | String?                            | 摘要描述                             | null                      | 否       |
+| startAction         | @Composable (() -> Unit)?          | 自定义起始内容                       | null                      | 否       |
+| endActions          | @Composable (RowScope.() -> Unit)? | 自定义末尾内容                       | null                      | 否       |
+| radioButtonLocation | RadioButtonLocation                | 单选按钮位置（`Start` 或 `End`）     | RadioButtonLocation.Start | 否       |
+| bottomAction        | @Composable (() -> Unit)?          | 自定义底部内容                       | null                      | 否       |
+| holdDownState       | Boolean                            | 组件是否处于按下状态                 | false                     | 否       |
+| enabled             | Boolean                            | 组件是否可交互                       | true                      | 否       |
+| style               | MiuixStyle                         | 应用于底层 `BasicComponent` 行的样式 | MiuixStyle                | 否       |
+| radioButtonStyle    | MiuixStyle                         | 应用于内嵌 `RadioButton` 控件的样式  | MiuixStyle                | 否       |
 
 ### RadioButtonPreferenceDefaults 对象
 
-RadioButtonPreferenceDefaults 对象提供了 RadioButtonPreference 组件的默认颜色配置。
+`RadioButtonPreferenceDefaults` 对象提供 `RadioButtonPreference` 选中状态下的内置强调样式。
 
-#### 方法
+#### 常量
 
-| 方法名                        | 类型                        | 说明                           |
-| ----------------------------- | --------------------------- | ------------------------------ |
-| radioButtonPreferenceColors() | RadioButtonPreferenceColors | 创建标题与摘要的默认颜色配置   |
-
-### RadioButtonPreferenceColors 类
-
-| 属性名               | 类型                 | 说明                   |
-| -------------------- | -------------------- | ---------------------- |
-| titleColor           | BasicComponentColors | 标题文本颜色           |
-| selectedTitleColor   | BasicComponentColors | 选中状态时标题文本颜色 |
-| summaryColor         | BasicComponentColors | 摘要文本颜色           |
-| selectedSummaryColor | BasicComponentColors | 选中状态时摘要文本颜色 |
+| 常量名        | 类型       | 说明                                                                                           |
+| ------------- | ---------- | ---------------------------------------------------------------------------------------------- |
+| SelectedStyle | MiuixStyle | 当 `selected = true` 时应用于 `BasicComponentDefaults.TitlePart` 与 `SummaryPart` 的选中强调样式 |
 
 ## 进阶用法
 
-### 自定义颜色
+### 自定义样式
 
 ```kotlin
 var selected by remember { mutableStateOf(false) }
 
 RadioButtonPreference(
-    title = "自定义颜色",
-    summary = "带自定义颜色的单选按钮",
-    colors = RadioButtonPreferenceDefaults.radioButtonPreferenceColors(
-        titleColor = BasicComponentDefaults.titleColor(
-            color = MiuixTheme.colorScheme.primary
-        ),
-        summaryColor = BasicComponentDefaults.summaryColor(
-            color = MiuixTheme.colorScheme.secondary
-        )
-    ),
+    title = "自定义样式",
+    summary = "使用自定义行样式与单选按钮样式",
     selected = selected,
     onClick = { selected = !selected },
-    radioButtonColors = RadioButtonDefaults.radioButtonColors(
-        selectedColor = Color.Red
-    )
+    style = MiuixStyle {
+        part(BasicComponentDefaults.TitlePart) {
+            contentColor(colors.primary)
+        }
+        part(BasicComponentDefaults.SummaryPart) {
+            contentColor(colors.secondary)
+        }
+    },
+    radioButtonStyle = MiuixStyle {
+        contentColor(Color.Red)
+    }
 )
 ```
 
@@ -169,7 +163,7 @@ Scaffold {
                 text = "确认",
                 onClick = { showDialog = false },
                 modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.textButtonColorsPrimary()
+                style = ButtonDefaults.PrimaryStyle
             )
         }
     }

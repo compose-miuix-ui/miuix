@@ -10,6 +10,7 @@
 
 ```kotlin
 import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## 基本用法
@@ -29,7 +30,9 @@ SmallTitle(
 ```kotlin
 SmallTitle(
     text = "自定义颜色的小标题",
-    textColor = Color.Red
+    style = MiuixStyle {
+        contentColor(Color.Red)
+    }
 )
 ```
 
@@ -38,30 +41,36 @@ SmallTitle(
 ```kotlin
 SmallTitle(
     text = "自定义内边距的小标题",
-    insideMargin = PaddingValues(16.dp, 4.dp)
+    style = MiuixStyle {
+        contentPadding(horizontal = 16.dp, vertical = 4.dp)
+    }
 )
 ```
 
 ## 属性
 
+::: tip 样式系统
+`SmallTitle` 统一通过[样式系统](/zh_CN/guide/styles)解析视觉外观（`SmallTitleDefaults.DefaultStyle` → `MiuixTheme.styles.smallTitle` → `style`）。原有的 `textColor` 与 `insideMargin` 重载已标为 `@Deprecated`，保留一个过渡版本。
+:::
+
 ### SmallTitle 属性
 
-| 属性名       | 类型          | 说明               | 默认值                                     | 是否必须 |
-| ------------ | ------------- | ------------------ | ------------------------------------------ | -------- |
-| text         | String        | 要显示的文本内容   | -                                          | 是       |
-| modifier     | Modifier      | 应用于组件的修饰符 | Modifier                                   | 否       |
-| textColor    | Color         | 标题文本颜色       | MiuixTheme.colorScheme.onBackgroundVariant | 否       |
-| insideMargin | PaddingValues | 组件内部边距       | SmallTitleDefaults.InsideMargin             | 否       |
+| 属性名   | 类型       | 说明                                                                                   | 默认值     | 是否必须 |
+| -------- | ---------- | -------------------------------------------------------------------------------------- | ---------- | -------- |
+| text     | String     | 要显示的文本内容                                                                       | -          | 是       |
+| modifier | Modifier   | 应用于组件的修饰符                                                                     | Modifier   | 否       |
+| style    | MiuixStyle | 覆盖在 `SmallTitleDefaults.DefaultStyle` 与 `MiuixTheme.styles.smallTitle` 之上的样式定义 | MiuixStyle | 否       |
 
 ### SmallTitleDefaults 对象
 
-SmallTitleDefaults 对象提供了 SmallTitle 组件的默认值。
+SmallTitleDefaults 对象提供了 SmallTitle 组件的默认样式与内边距常量。
 
 #### 常量
 
-| 常量名       | 类型          | 说明           | 默认值                   |
-| ------------ | ------------- | -------------- | ------------------------ |
-| InsideMargin | PaddingValues | 组件内部边距   | PaddingValues(28.dp, 8.dp)|
+| 常量名       | 类型          | 说明                                         | 默认值                     |
+| ------------ | ------------- | -------------------------------------------- | -------------------------- |
+| DefaultStyle | MiuixStyle    | 默认样式，包含 `onBackgroundVariant` 文字色与内边距 | `MiuixStyle { ... }`       |
+| InsideMargin | PaddingValues | 组件内部边距                                 | PaddingValues(28.dp, 8.dp) |
 
 ## 进阶用法
 
@@ -94,10 +103,11 @@ Column {
 ```kotlin
 SmallTitle(
     text = "完全自定义样式",
-    modifier = Modifier
-        .fillMaxWidth()
-        .background(Color.LightGray),
-    textColor = Color.Blue,
-    insideMargin = PaddingValues(32.dp, 12.dp)
+    modifier = Modifier.fillMaxWidth(),
+    style = MiuixStyle {
+        background(Color.LightGray)
+        contentColor(Color.Blue)
+        contentPadding(horizontal = 32.dp, vertical = 12.dp)
+    }
 )
 ```

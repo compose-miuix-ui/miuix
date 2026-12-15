@@ -9,7 +9,9 @@
 ## Import
 
 ```kotlin
+import androidx.compose.ui.graphics.shadow.Shadow
 import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## Basic Usage
@@ -21,9 +23,11 @@ Surface(
     modifier = Modifier
         .size(200.dp)
         .padding(16.dp),
-    color = MiuixTheme.colorScheme.background,
-    shape = RoundedCornerShape(16.dp),
-    shadowElevation = 4.dp
+    style = MiuixStyle {
+        background(colors.background)
+        cornerRadius(16.dp)
+        dropShadow(Shadow(radius = 4.dp, color = Color.Black, alpha = 0.1f))
+    }
 ) {
     Text(
         text = "Surface Example",
@@ -34,17 +38,17 @@ Surface(
 
 ## Properties
 
+::: tip Styles System
+`Surface` resolves visual styling through the unified [Styles System](/guide/styles) (`SurfaceDefaults.DefaultStyle` → `MiuixTheme.styles.surface` → `style`). Descendant Miuix `Text` and `Icon` components inherit `contentColor` in the draw phase without recomposing. Legacy `shape`, `color`, `contentColor`, `border`, and `shadowElevation` overloads remain `@Deprecated` for one release.
+:::
+
 ### Basic Surface Properties
 
-| Property Name   | Type                   | Description                                      | Default Value                     | Required |
-| --------------- | ---------------------- | ------------------------------------------------ | --------------------------------- | -------- |
-| modifier        | Modifier               | Modifiers applied to Surface                     | Modifier                          | No       |
-| shape           | Shape                  | Shape of the Surface                             | SurfaceDefaults.Shape             | No       |
-| color           | Color                  | Background color of Surface                      | MiuixTheme.colorScheme.surface    | No       |
-| contentColor    | Color                  | Content color of Surface                         | MiuixTheme.colorScheme.onSurface  | No       |
-| border          | BorderStroke?          | Border style of Surface                          | null                              | No       |
-| shadowElevation | Dp                     | Shadow elevation of Surface                      | SurfaceDefaults.ShadowElevation   | No       |
-| content         | @Composable () -> Unit | Composable function for the Surface content area | -                                 | Yes      |
+| Property Name | Type                   | Description                                                                                    | Default Value | Required |
+| ------------- | ---------------------- | ---------------------------------------------------------------------------------------------- | ------------- | -------- |
+| modifier      | Modifier               | Modifiers applied to Surface                                                                   | Modifier      | No       |
+| style         | MiuixStyle             | Style overrides merged on top of `SurfaceDefaults.DefaultStyle` and `MiuixTheme.styles.surface` | MiuixStyle    | No       |
+| content       | @Composable () -> Unit | Composable function for the Surface content area                                               | -             | Yes      |
 
 ### Additional Properties for Clickable Surface
 
@@ -57,14 +61,15 @@ Surface(
 
 ### SurfaceDefaults Object
 
-The SurfaceDefaults object provides default values for Surface components.
+The SurfaceDefaults object provides default values and styles for Surface components.
 
 #### Constants
 
-| Constant Name   | Type  | Description                    | Default Value  |
-| --------------- | ----- | ------------------------------ | -------------- |
-| Shape           | Shape | Default shape of the Surface   | RectangleShape |
-| ShadowElevation | Dp    | Default shadow elevation       | 0.dp           |
+| Constant Name   | Type       | Description                                                                   | Default Value        |
+| --------------- | ---------- | ----------------------------------------------------------------------------- | -------------------- |
+| DefaultStyle    | MiuixStyle | Default style (`surface` background, `onSurface` contentColor, clipped)       | `MiuixStyle { ... }` |
+| Shape           | Shape      | Default shape of the Surface (used by legacy overloads)                       | RectangleShape       |
+| ShadowElevation | Dp         | Default shadow elevation (used by legacy overloads)                           | 0.dp                 |
 
 ## Advanced Usage
 
@@ -76,9 +81,11 @@ Create an interactive Surface to respond to user clicks:
 Surface(
     onClick = { /* Handle click event */ },
     modifier = Modifier.size(200.dp).padding(16.dp),
-    shape = RoundedCornerShape(16.dp),
-    color = MiuixTheme.colorScheme.primaryContainer,
-    shadowElevation = 4.dp
+    style = MiuixStyle {
+        background(colors.primaryContainer)
+        cornerRadius(16.dp)
+        dropShadow(Shadow(radius = 4.dp, color = Color.Black, alpha = 0.1f))
+    }
 ) {
     Box(
         modifier = Modifier.fillMaxSize(),
@@ -95,15 +102,17 @@ Surface(
 
 ### Custom Styles
 
-Create custom styles with different shapes, colors, and borders:
+Create custom styles with different corner radii, colors, and borders:
 
 ```kotlin
 Surface(
     modifier = Modifier.size(200.dp).padding(16.dp),
-    shape = CircleShape,
-    color = MiuixTheme.colorScheme.secondaryContainer,
-    border = BorderStroke(2.dp, MiuixTheme.colorScheme.secondary),
-    shadowElevation = 8.dp
+    style = MiuixStyle {
+        background(colors.secondaryContainer)
+        cornerRadius(100.dp)
+        border(2.dp, colors.secondary)
+        dropShadow(Shadow(radius = 8.dp, color = Color.Black, alpha = 0.12f))
+    }
 ) {
     Box(
         modifier = Modifier.fillMaxSize(),
@@ -125,14 +134,15 @@ Combine Surface with other components to create card-like layouts:
 ```kotlin
 Surface(
     modifier = Modifier.fillMaxWidth().padding(16.dp),
-    shape = RoundedCornerShape(16.dp),
-    color = MiuixTheme.colorScheme.surface,
-    border = BorderStroke(1.dp, MiuixTheme.colorScheme.outline.copy(alpha = 0.2f)),
-    shadowElevation = 4.dp
+    style = MiuixStyle {
+        background(colors.surface)
+        cornerRadius(16.dp)
+        border(1.dp, colors.outline.copy(alpha = 0.2f))
+        dropShadow(Shadow(radius = 4.dp, color = Color.Black, alpha = 0.1f))
+        contentPadding(16.dp)
+    }
 ) {
-    Column(
-        modifier = Modifier.padding(16.dp)
-    ) {
+    Column {
         Text(
             text = "Card Title",
             style = MiuixTheme.textStyles.headline1
@@ -163,9 +173,14 @@ Surface(
     onClick = { /* Handle click event */ },
     enabled = isEnabled,
     modifier = Modifier.size(200.dp).padding(16.dp),
-    shape = RoundedCornerShape(16.dp),
-    color = MiuixTheme.colorScheme.surface.copy(alpha = 0.6f),
-    shadowElevation = 1.dp
+    style = MiuixStyle {
+        cornerRadius(16.dp)
+        dropShadow(Shadow(radius = 4.dp, color = Color.Black, alpha = 0.1f))
+        disabled {
+            background(colors.surface.copy(alpha = 0.6f))
+            dropShadow(Shadow(radius = 1.dp, color = Color.Black, alpha = 0.08f))
+        }
+    }
 ) {
     Box(
         modifier = Modifier.fillMaxSize(),

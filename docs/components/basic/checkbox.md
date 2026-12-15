@@ -10,6 +10,8 @@
 
 ```kotlin
 import top.yukonga.miuix.kmp.basic.Checkbox
+import top.yukonga.miuix.kmp.basic.CheckboxDefaults
+import top.yukonga.miuix.kmp.style.MiuixStyle
 import androidx.compose.ui.state.ToggleableState
 ```
 
@@ -63,25 +65,37 @@ Checkbox(
 
 ### Checkbox Properties
 
-| Property Name | Type                | Description                                                    | Default Value                     | Required |
-| ------------- | ------------------- | -------------------------------------------------------------- | --------------------------------- | -------- |
-| state         | ToggleableState     | The current state of the Checkbox (On, Off, or Indeterminate)  | -                                 | Yes      |
-| onClick       | (() -> Unit)?       | Callback when the Checkbox is clicked; `null` = non-interactive | -                                | Yes      |
-| modifier      | Modifier            | Modifier applied to the Checkbox                               | Modifier                          | No       |
-| colors        | CheckboxColors      | Color configuration for the Checkbox                           | CheckboxDefaults.checkboxColors() | No       |
-| enabled       | Boolean             | Whether the Checkbox is interactive                            | true                              | No       |
+| Property Name | Type            | Description                                                                                 | Default Value | Required |
+| ------------- | --------------- | ------------------------------------------------------------------------------------------- | ------------- | -------- |
+| state         | ToggleableState | The current state of the Checkbox (On, Off, or Indeterminate)                               | -             | Yes      |
+| onClick       | (() -> Unit)?   | Callback when the Checkbox is clicked; `null` = non-interactive                             | -             | Yes      |
+| modifier      | Modifier        | Modifier applied to the Checkbox                                                            | Modifier      | No       |
+| enabled       | Boolean         | Whether the Checkbox is interactive                                                         | true          | No       |
+| style         | MiuixStyle      | Style overrides merged on top of `CheckboxDefaults.DefaultStyle` and `MiuixTheme.styles.checkbox` | MiuixStyle    | No       |
+
+::: tip Styles System
+`Checkbox` uses the unified [Styles System](/guide/styles) (`MiuixTheme.styles.checkbox`). Customize box fill (`background`), checkmark/dash tint (`contentColor`), size, corner radius, and border across `triStateToggleOn`, `triStateToggleOff`, `triStateToggleIndeterminate`, and `disabled` states. Legacy `colors` overloads remain `@Deprecated` for one release.
+:::
 
 ### CheckboxDefaults Object
 
-The CheckboxDefaults object provides default color configurations for the Checkbox component.
+The `CheckboxDefaults` object provides the built-in default style for `Checkbox`.
 
-#### Methods
+#### Constants
 
-| Method Name      | Type           | Description                               |
-| ---------------- | -------------- | ----------------------------------------- |
-| checkboxColors() | CheckboxColors | Creates default color config for checkbox |
+| Constant Name | Type       | Description                                                                                             | Default Value                   |
+| ------------- | ---------- | ------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| DefaultStyle  | MiuixStyle | Built-in default style (26.dp circular box with animated colors for checked, indeterminate, and disabled states) | `CheckboxDefaults.DefaultStyle` |
 
-### CheckboxColors Class
+#### Methods *(Deprecated)*
+
+| Method Name      | Type           | Description                                                                      |
+| ---------------- | -------------- | -------------------------------------------------------------------------------- |
+| checkboxColors() | CheckboxColors | *(Deprecated)* Use `CheckboxDefaults.DefaultStyle` with `Checkbox(style = ...)`  |
+
+### CheckboxColors Class *(Deprecated)*
+
+*(Deprecated)* Use `MiuixStyle` with `Checkbox(style = ...)` instead.
 
 | Property Name                    | Type  | Description                                  |
 | -------------------------------- | ----- | -------------------------------------------- |
@@ -94,7 +108,7 @@ The CheckboxDefaults object provides default color configurations for the Checkb
 | disabledCheckedBackgroundColor   | Color | Background color when disabled and checked   |
 | disabledUncheckedBackgroundColor | Color | Background color when disabled and unchecked |
 
-> The indeterminate state shares the same colors as the checked state.
+> The indeterminate state shares the same colors as the checked state in `CheckboxDefaults.DefaultStyle`.
 
 ## Advanced Usage
 
@@ -106,10 +120,16 @@ var state by remember { mutableStateOf(ToggleableState.Off) }
 Checkbox(
     state = state,
     onClick = { state = if (state == ToggleableState.On) ToggleableState.Off else ToggleableState.On },
-    colors = CheckboxDefaults.checkboxColors(
-        checkedBackgroundColor = Color.Red,
-        checkedForegroundColor = Color.White
-    )
+    style = MiuixStyle {
+        triStateToggleOn {
+            background(Color.Red)
+            contentColor(Color.White)
+        }
+        triStateToggleIndeterminate {
+            background(Color.Red)
+            contentColor(Color.White)
+        }
+    },
 )
 ```
 

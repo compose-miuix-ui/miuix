@@ -10,8 +10,10 @@
 
 ```kotlin
 import top.yukonga.miuix.kmp.basic.NavigationRail
+import top.yukonga.miuix.kmp.basic.NavigationRailDefaults
 import top.yukonga.miuix.kmp.basic.NavigationRailItem
 import top.yukonga.miuix.kmp.basic.rememberNavigationRailState
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## 基本用法
@@ -83,55 +85,63 @@ NavigationRail(state = railState) {
 
 ### NavigationRail 公共参数
 
-| 属性名                     | 类型                                   | 说明                                          | 默认值                            | 是否必须 |
-| -------------------------- | -------------------------------------- | --------------------------------------------- | --------------------------------- | -------- |
-| modifier                   | Modifier                               | 应用于 NavigationRail 的修饰符                | Modifier                          | 否       |
-| header                     | @Composable (ColumnScope.() -> Unit)?  | 头部内容（通常是 FAB 或 Logo）                | null                              | 否       |
-| color                      | Color                                  | NavigationRail 的背景颜色                     | MiuixTheme.colorScheme.surface    | 否       |
-| showDivider                | Boolean                                | 是否在 NavigationRail 和内容之间显示分割线    | true                              | 否       |
-| defaultWindowInsetsPadding | Boolean                                | 是否对 NavigationRail 应用默认的窗口边距      | true                              | 否       |
-| minWidth                   | Dp                                     | NavigationRail 收起时的最小宽度               | NavigationRailDefaults.MinWidth   | 否       |
-| expandedWidth              | Dp                                     | NavigationRail 展开时的宽度                   | NavigationRailDefaults.ExpandedWidth | 否    |
-| scrollState                | ScrollState                            | 内容列的滚动状态                              | rememberScrollState()             | 否       |
-| content                    | @Composable ColumnScope.()             | NavigationRail 的内容                         | -                                 | 是       |
+| 属性名                     | 类型                                  | 说明                                                                                                 | 默认值                               | 是否必须 |
+| -------------------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------ | -------- |
+| modifier                   | Modifier                              | 应用于 NavigationRail 的修饰符                                                                       | Modifier                             | 否       |
+| header                     | @Composable (ColumnScope.() -> Unit)? | 头部内容（通常是 FAB 或 Logo）                                                                       | null                                 | 否       |
+| showDivider                | Boolean                               | 是否在 NavigationRail 和内容之间显示分割线                                                           | true                                 | 否       |
+| defaultWindowInsetsPadding | Boolean                               | 是否对 NavigationRail 应用默认的窗口边距                                                             | true                                 | 否       |
+| style                      | MiuixStyle                            | 样式覆盖，合并在 `NavigationRailDefaults.DefaultStyle` 与 `MiuixTheme.styles.navigationRail` 之上    | MiuixStyle                           | 否       |
+| minWidth                   | Dp                                    | NavigationRail 收起时的最小宽度                                                                      | NavigationRailDefaults.MinWidth      | 否       |
+| expandedWidth              | Dp                                    | NavigationRail 展开时的宽度                                                                          | NavigationRailDefaults.ExpandedWidth | 否       |
+| scrollState                | ScrollState                           | 内容列的滚动状态                                                                                     | rememberScrollState()                | 否       |
+| content                    | @Composable ColumnScope.() -> Unit    | NavigationRail 的内容                                                                                | -                                    | 是       |
 
 ### NavigationRailItem 属性
 
-| 属性名 | 类型        | 说明             | 默认值 | 是否必须 |
-| ------ | ----------- | ---------------- | ------ | -------- |
-| selected | Boolean     | 是否选中         | -      | 是       |
-| onClick  | () -> Unit  | 点击时的回调     | -      | 是       |
-| icon     | ImageVector | 该项的图标       | -      | 是       |
-| label    | String      | 该项的标签文本   | -      | 是       |
-| modifier | Modifier    | 应用于 NavigationRailItem 的修饰符 | Modifier | 否       |
-| enabled  | Boolean     | 是否启用该项     | true     | 否       |
-| badge    | (@Composable () -> Unit)? | 显示在该项图标上的可选徽章，通常是一个 `Badge` | null | 否 |
+| 属性名   | 类型                      | 说明                                                                                                         | 默认值     | 是否必须 |
+| -------- | ------------------------- | ------------------------------------------------------------------------------------------------------------ | ---------- | -------- |
+| selected | Boolean                   | 是否选中                                                                                                     | -          | 是       |
+| onClick  | () -> Unit                | 点击时的回调                                                                                                 | -          | 是       |
+| icon     | ImageVector               | 该项的图标                                                                                                   | -          | 是       |
+| label    | String                    | 该项的标签文本                                                                                               | -          | 是       |
+| modifier | Modifier                  | 应用于 NavigationRailItem 的修饰符                                                                           | Modifier   | 否       |
+| enabled  | Boolean                   | 是否启用该项                                                                                                 | true       | 否       |
+| style    | MiuixStyle                | 样式覆盖，合并在 `NavigationRailDefaults.ItemDefaultStyle` 与 `MiuixTheme.styles.navigationRailItem` 之上    | MiuixStyle | 否       |
+| badge    | (@Composable () -> Unit)? | 显示在该项图标上的可选徽章，通常是一个 `Badge`                                                               | null       | 否       |
+
+::: tip 样式系统
+`NavigationRail`（`MiuixTheme.styles.navigationRail`）与 `NavigationRailItem`（`MiuixTheme.styles.navigationRailItem`）已接入统一的[样式系统](/zh_CN/guide/styles)。在 `NavigationRailItem` 中，根作用域控制图标与文本的 `contentColor`，选中指示药丸则通过 `part(NavigationRailDefaults.IndicatorPart)` 定制（支持 `selected` 状态）。`NavigationRail` 的旧版 `color` 重载已标记为 `@Deprecated`，并将在一个过渡版本内保持兼容。
+:::
 
 ### NavigationRailDefaults 对象
 
-NavigationRailDefaults 对象提供了 NavigationRail 和 NavigationRailItem 组件的默认值。
+`NavigationRailDefaults` 对象提供了 `NavigationRail` 和 `NavigationRailItem` 的默认尺寸、子部位键与内置样式。
 
 #### 常量
 
-| 常量名                             | 类型     | 说明                         | 默认值 |
-| ---------------------------------- | -------- | ---------------------------- | ------ |
-| MinWidth                           | Dp       | 导航栏收起时的最小宽度       | 80.dp  |
-| ExpandedWidth                      | Dp       | 导航栏展开时的宽度           | 240.dp |
-| VerticalPadding                    | Dp       | 内容垂直内边距               | 24.dp  |
-| HeaderSpacing                      | Dp       | 头部后的间距                 | 24.dp  |
-| IconSize                           | Dp       | 图标尺寸                     | 28.dp  |
-| IconTextSpacing                    | Dp       | 图标与文字间距               | 4.dp   |
-| ItemVerticalPadding                | Dp       | 每个项目的垂直内边距         | 12.dp  |
-| LabelFontSize                      | TextUnit | 标签字号                     | 12.sp  |
-| ExpandedLabelFontSize              | TextUnit | 展开时的标签字号             | 16.sp  |
-| ExpandedItemHorizontalMargin       | Dp       | 展开项与边缘之间的外边距     | 12.dp  |
-| ExpandedItemCornerRadius           | Dp       | 选中药丸的圆角半径           | 16.dp  |
-| CollapsedIndicatorVerticalPadding  | Dp       | 收起项指示器围绕图标的内边距 | 4.dp   |
-| ExpandedItemContentHorizontalPadding | Dp     | 展开项内部的水平内边距       | 14.dp  |
-| ExpandedItemContentVerticalPadding | Dp       | 展开项内部的垂直内边距       | 14.dp  |
-| ExpandedItemIconTextSpacing        | Dp       | 展开项图标与文字间距         | 16.dp  |
-| ExpandContentDescription           | String   | 收起时切换按钮的无障碍描述   | "Expand navigation rail" |
-| CollapseContentDescription         | String   | 展开时切换按钮的无障碍描述   | "Collapse navigation rail" |
+| 常量名                               | 类型              | 说明                                                                 | 默认值                                              |
+| ------------------------------------ | ----------------- | -------------------------------------------------------------------- | --------------------------------------------------- |
+| IndicatorPart                        | MiuixStylePartKey | `NavigationRailItem` 内选中指示药丸的子部位键                        | `MiuixStylePartKey("NavigationRailItem.Indicator")` |
+| MinWidth                             | Dp                | 导航栏收起时的最小宽度                                               | 80.dp                                               |
+| ExpandedWidth                        | Dp                | 导航栏展开时的宽度                                                   | 240.dp                                              |
+| VerticalPadding                      | Dp                | 内容垂直内边距                                                       | 24.dp                                               |
+| HeaderSpacing                        | Dp                | 头部后的间距                                                         | 24.dp                                               |
+| IconSize                             | Dp                | 图标尺寸                                                             | 28.dp                                               |
+| IconTextSpacing                      | Dp                | 图标与文字间距                                                       | 4.dp                                                |
+| ItemVerticalPadding                  | Dp                | 每个项目的垂直内边距                                                 | 12.dp                                               |
+| LabelFontSize                        | TextUnit          | 标签字号                                                             | 12.sp                                               |
+| ExpandedLabelFontSize                | TextUnit          | 展开时的标签字号                                                     | 16.sp                                               |
+| ExpandedItemHorizontalMargin         | Dp                | 展开项与边缘之间的外边距                                             | 12.dp                                               |
+| ExpandedItemCornerRadius             | Dp                | 选中药丸的圆角半径                                                   | 16.dp                                               |
+| CollapsedIndicatorVerticalPadding    | Dp                | 收起项指示器围绕图标的内边距                                         | 4.dp                                                |
+| ExpandedItemContentHorizontalPadding | Dp                | 展开项内部的水平内边距                                               | 14.dp                                               |
+| ExpandedItemContentVerticalPadding   | Dp                | 展开项内部的垂直内边距                                               | 14.dp                                               |
+| ExpandedItemIconTextSpacing          | Dp                | 展开项图标与文字间距                                                 | 16.dp                                               |
+| ExpandContentDescription             | String            | 收起时切换按钮的无障碍描述                                           | "Expand navigation rail"                            |
+| CollapseContentDescription           | String            | 展开时切换按钮的无障碍描述                                           | "Collapse navigation rail"                          |
+| DefaultStyle                         | MiuixStyle        | `NavigationRail` 内置默认样式（`background(colors.surface)`）        | `NavigationRailDefaults.DefaultStyle`               |
+| ItemDefaultStyle                     | MiuixStyle        | `NavigationRailItem` 内置默认样式（`contentColor` 与 `IndicatorPart`） | `NavigationRailDefaults.ItemDefaultStyle`           |
 
 ### NavigationRailState
 
@@ -147,7 +157,41 @@ NavigationRailDefaults 对象提供了 NavigationRail 和 NavigationRailItem 组
 
 ### NavigationRailValue
 
-| 值        | 描述                              |
-| --------- | --------------------------------- |
-| Collapsed | 导航栏收起到 `MinWidth`。         |
-| Expanded  | 导航栏展开到 `ExpandedWidth`。    |
+| 值        | 描述                           |
+| --------- | ------------------------------ |
+| Collapsed | 导航栏收起到 `MinWidth`。      |
+| Expanded  | 导航栏展开到 `ExpandedWidth`。 |
+
+## 自定义样式
+
+通过 `MiuixStyle` 自定义导航栏背景及导航项的选中指示药丸：
+
+```kotlin
+val railItemStyle = MiuixStyle {
+    selected {
+        contentColor(colors.primary)
+    }
+    part(NavigationRailDefaults.IndicatorPart) {
+        cornerRadius(12.dp)
+        selected {
+            background(colors.primaryContainer)
+        }
+    }
+}
+
+NavigationRail(
+    style = MiuixStyle {
+        background(colors.surfaceContainer)
+    },
+) {
+    items.forEachIndexed { index, label ->
+        NavigationRailItem(
+            selected = selectedIndex == index,
+            onClick = { selectedIndex = index },
+            icon = icons[index],
+            label = label,
+            style = railItemStyle,
+        )
+    }
+}
+```

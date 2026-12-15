@@ -10,7 +10,9 @@
 
 ```kotlin
 import top.yukonga.miuix.kmp.basic.HorizontalDivider // 水平分割线
-import top.yukonga.miuix.kmp.basic.VerticalDivider  // 垂直分割线
+import top.yukonga.miuix.kmp.basic.VerticalDivider   // 垂直分割线
+import top.yukonga.miuix.kmp.basic.DividerDefaults
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## 基本用法
@@ -43,30 +45,33 @@ Row {
 
 ### HorizontalDivider 属性
 
-| 属性名    | 类型     | 说明                 | 默认值                       | 是否必须 |
-| --------- | -------- | -------------------- | ---------------------------- | -------- |
-| modifier  | Modifier | 应用于分割线的修饰符 | Modifier                     | 否       |
-| thickness | Dp       | 分割线的厚度         | DividerDefaults.Thickness    | 否       |
-| color     | Color    | 分割线的颜色         | DividerDefaults.DividerColor | 否       |
+| 属性名   | 类型       | 说明                                                                               | 默认值     | 是否必须 |
+| -------- | ---------- | ---------------------------------------------------------------------------------- | ---------- | -------- |
+| modifier | Modifier   | 应用于分割线的修饰符                                                               | Modifier   | 否       |
+| style    | MiuixStyle | 样式覆盖，合并在 `DividerDefaults.DefaultStyle` 与 `MiuixTheme.styles.divider` 之上 | MiuixStyle | 否       |
 
 ### VerticalDivider 属性
 
-| 属性名    | 类型     | 说明                 | 默认值                       | 是否必须 |
-| --------- | -------- | -------------------- | ---------------------------- | -------- |
-| modifier  | Modifier | 应用于分割线的修饰符 | Modifier                     | 否       |
-| thickness | Dp       | 分割线的厚度         | DividerDefaults.Thickness    | 否       |
-| color     | Color    | 分割线的颜色         | DividerDefaults.DividerColor | 否       |
+| 属性名   | 类型       | 说明                                                                               | 默认值     | 是否必须 |
+| -------- | ---------- | ---------------------------------------------------------------------------------- | ---------- | -------- |
+| modifier | Modifier   | 应用于分割线的修饰符                                                               | Modifier   | 否       |
+| style    | MiuixStyle | 样式覆盖，合并在 `DividerDefaults.DefaultStyle` 与 `MiuixTheme.styles.divider` 之上 | MiuixStyle | 否       |
+
+::: tip 样式系统
+`HorizontalDivider` 与 `VerticalDivider` 已接入统一的[样式系统](/zh_CN/guide/styles)（主题插槽：`MiuixTheme.styles.divider`）。通过 `background(...)` 设置颜色或画刷，水平分割线用 `height(...)`、垂直分割线用 `width(...)` 调整粗细。旧版 `thickness` / `color` 重载已标记为 `@Deprecated`，并将在一个过渡版本内保持兼容。
+:::
 
 ### DividerDefaults 对象
 
-DividerDefaults 对象提供了分割线组件的默认值。
+`DividerDefaults` 对象提供了分割线组件的默认厚度与内置样式。
 
 #### 常量
 
-| 常量名       | 类型  | 说明             | 默认值                             |
-| ------------ | ----- | ---------------- | ---------------------------------- |
-| Thickness    | Dp    | 分割线的默认厚度 | 0.75.dp                            |
-| DividerColor | Color | 分割线的默认颜色 | MiuixTheme.colorScheme.dividerLine |
+| 常量名       | 类型       | 说明                                                                            | 默认值                             |
+| ------------ | ---------- | ------------------------------------------------------------------------------- | ---------------------------------- |
+| Thickness    | Dp         | 分割线的默认厚度                                                                | 0.75.dp                            |
+| DefaultStyle | MiuixStyle | 内置默认样式（`background(colors.dividerLine)`）                                | `DividerDefaults.DefaultStyle`     |
+| DividerColor | Color      | *（已废弃）* 分割线默认颜色，请改用 `DividerDefaults.DefaultStyle` / `MiuixStyle` | MiuixTheme.colorScheme.dividerLine |
 
 ## 进阶用法
 
@@ -76,7 +81,9 @@ DividerDefaults 对象提供了分割线组件的默认值。
 Column {
     Text("上方内容")
     HorizontalDivider(
-        thickness = 2.dp
+        style = MiuixStyle {
+            height(2.dp)
+        },
     )
     Text("下方内容")
 }
@@ -88,7 +95,9 @@ Column {
 Column {
     Text("上方内容")
     HorizontalDivider(
-        color = Color.Red
+        style = MiuixStyle {
+            background(Color.Red)
+        },
     )
     Text("下方内容")
 }

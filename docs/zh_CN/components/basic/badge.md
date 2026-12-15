@@ -14,6 +14,7 @@
 import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.BadgedBox
 import top.yukonga.miuix.kmp.basic.BadgeDefaults
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## 基本用法
@@ -34,6 +35,25 @@ BadgedBox(badge = { Badge { Text("99+") } }) {
 }
 ```
 
+通过 `MiuixStyle` 自定义徽章外观：
+
+```kotlin
+BadgedBox(
+    badge = {
+        Badge(
+            style = MiuixStyle {
+                background(colors.primary)
+                contentColor(colors.onPrimary)
+            },
+        ) {
+            Text("3")
+        }
+    },
+) {
+    Icon(imageVector = MiuixIcons.Settings, contentDescription = "设置")
+}
+```
+
 ## Badge
 
 `Badge` 绘制徽章容器。不带 `content` 时是一个小圆点；带 `content` 时会扩大以容纳简短标签。
@@ -42,18 +62,20 @@ BadgedBox(badge = { Badge { Text("99+") } }) {
 @Composable
 fun Badge(
     modifier: Modifier = Modifier,
-    containerColor: Color = BadgeDefaults.containerColor,
-    contentColor: Color = BadgeDefaults.contentColor,
+    style: MiuixStyle = MiuixStyle,
     content: @Composable (RowScope.() -> Unit)? = null,
 )
 ```
 
-| 参数名         | 类型                               | 说明                             | 默认值                       | 是否必须 |
-| -------------- | ---------------------------------- | -------------------------------- | ---------------------------- | -------- |
-| modifier       | Modifier                           | 应用于该徽章的修饰符             | Modifier                     | 否       |
-| containerColor | Color                              | 徽章的背景颜色                   | BadgeDefaults.containerColor | 否       |
-| contentColor   | Color                              | 徽章内部内容的首选颜色           | BadgeDefaults.contentColor   | 否       |
-| content        | @Composable (RowScope.() -> Unit)? | 渲染在徽章内部的可选内容         | null                         | 否       |
+| 参数名   | 类型                               | 说明                                                                                       | 默认值     | 是否必须 |
+| -------- | ---------------------------------- | ------------------------------------------------------------------------------------------ | ---------- | -------- |
+| modifier | Modifier                           | 应用于该徽章的修饰符                                                                       | Modifier   | 否       |
+| style    | MiuixStyle                         | 样式覆盖，合并在 `BadgeDefaults.DefaultStyle` 与 `MiuixTheme.styles.badge` 之上            | MiuixStyle | 否       |
+| content  | @Composable (RowScope.() -> Unit)? | 渲染在徽章内部的可选内容；内部的 Miuix `Text` 和 `Icon` 会在绘制阶段继承 `contentColor`    | null       | 否       |
+
+::: tip 样式系统
+`Badge` 已接入统一的[样式系统](/zh_CN/guide/styles)（主题插槽：`MiuixTheme.styles.badge`），可通过 `style = MiuixStyle { ... }` 定制背景、内容颜色、圆角、尺寸与内边距。旧版 `containerColor` / `contentColor` 参数重载已标记为 `@Deprecated`，并将在一个过渡版本内保持兼容。
+:::
 
 ## BadgedBox
 
@@ -76,24 +98,26 @@ fun BadgedBox(
 
 ## BadgeDefaults
 
-`BadgeDefaults` 提供徽章的默认尺寸与颜色。
+`BadgeDefaults` 提供徽章的默认尺寸与默认样式。
 
 ```kotlin
 object BadgeDefaults {
     val Size = 6.dp
     val LargeSize = 16.dp
 
-    val containerColor: Color
-        @Composable get() = MiuixTheme.colorScheme.error
-
-    val contentColor: Color
-        @Composable get() = MiuixTheme.colorScheme.onError
+    val DefaultStyle: MiuixStyle = MiuixStyle {
+        background(colors.error)
+        contentColor(colors.onError)
+        cornerRadius(50.dp)
+        squircleExtension(1f)
+    }
 }
 ```
 
-| 名称           | 类型  | 说明                       | 默认值                         |
-| -------------- | ----- | -------------------------- | ------------------------------ |
-| Size           | Dp    | 仅图标徽章（无内容）的尺寸 | 6.dp                           |
-| LargeSize      | Dp    | 带内容徽章的尺寸           | 16.dp                          |
-| containerColor | Color | 徽章的默认背景颜色         | MiuixTheme.colorScheme.error   |
-| contentColor   | Color | 徽章的默认内容颜色         | MiuixTheme.colorScheme.onError |
+| 名称           | 类型       | 说明                                                                         | 默认值                         |
+| -------------- | ---------- | ---------------------------------------------------------------------------- | ------------------------------ |
+| Size           | Dp         | 仅图标徽章（无内容）的尺寸                                                   | 6.dp                           |
+| LargeSize      | Dp         | 带内容徽章的尺寸                                                             | 16.dp                          |
+| DefaultStyle   | MiuixStyle | 徽章内置默认样式（`background`、`contentColor`、`cornerRadius`、`squircleExtension`） | `BadgeDefaults.DefaultStyle`   |
+| containerColor | Color      | *（已废弃）* 徽章默认背景颜色，请改用 `MiuixStyle { background(...) }`       | MiuixTheme.colorScheme.error   |
+| contentColor   | Color      | *（已废弃）* 徽章默认内容颜色，请改用 `MiuixStyle { contentColor(...) }`     | MiuixTheme.colorScheme.onError |

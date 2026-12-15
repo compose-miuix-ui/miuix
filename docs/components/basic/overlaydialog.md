@@ -24,7 +24,9 @@ This component depends on `Scaffold` providing `MiuixPopupHost` to render popup 
 ## Import
 
 ```kotlin
+import top.yukonga.miuix.kmp.layout.DialogDefaults
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## Basic Usage
@@ -57,52 +59,55 @@ Scaffold {
 
 ## Properties
 
+::: tip Styles System
+`OverlayDialog` resolves visual styling through the unified [Styles System](/guide/styles) (`DialogDefaults.DefaultStyle` → `MiuixTheme.styles.dialog` → `style`). Root `background`, `cornerRadius`, `border`, and `contentPadding` style the dialog surface, while `DialogDefaults.TitlePart` and `DialogDefaults.SummaryPart` style the header texts. Corner radius is left unset in `DialogDefaults.DefaultStyle` so the dialog preserves its presentation-dependent default radius (`DialogDefaults.CornerRadius` when centered on large screens, or derived from the screen corner radius clamped to `32.dp..48.dp` when bottom-attached) unless overridden in theme or caller `style`. Legacy `titleColor`, `summaryColor`, `backgroundColor`, `insideMargin`, and `cornerRadius` overloads remain `@Deprecated` for one release.
+:::
+
 ### OverlayDialog Properties
 
-| Property Name              | Type                   | Description                                                   | Default Value                         | Required |
-| -------------------------- | ---------------------- | ------------------------------------------------------------- | ------------------------------------- | -------- |
-| show                       | Boolean                | Whether to show the dialog                                    | -                                     | Yes      |
-| modifier                   | Modifier               | Modifier applied to the dialog                                | Modifier                              | No       |
-| title                      | String?                | Dialog title                                                  | null                                  | No       |
-| titleColor                 | Color                  | Title text color                                              | DialogDefaults.titleColor()      | No       |
-| summary                    | String?                | Dialog summary text                                           | null                                  | No       |
-| summaryColor               | Color                  | Summary text color                                            | DialogDefaults.summaryColor()    | No       |
-| backgroundColor            | Color                  | Dialog background color                                       | DialogDefaults.backgroundColor() | No       |
-| enableWindowDim            | Boolean                | Whether to enable dimming layer                               | true                                  | No       |
-| onDismissRequest           | (() -> Unit)?          | Called when the user requests dismissal (outside tap or back) | null                                  | No       |
-| onDismissFinished          | (() -> Unit)?          | Invoked after the hide animation completes; not invoked if the hide is cancelled mid-flight (e.g., `show` toggled back to true) | null              | No       |
-| outsideMargin              | DpSize                 | Dialog external margin                                        | DialogDefaults.outsideMargin     | No       |
-| insideMargin               | DpSize                 | Dialog internal content margin                                | DialogDefaults.insideMargin      | No       |
-| defaultWindowInsetsPadding | Boolean                | Whether to apply default window insets padding                | true                                  | No       |
-| renderInRootScaffold       | Boolean                | Whether to render the dialog in the root (outermost) Scaffold. When true, the dialog covers the full screen. When false, it renders within the current Scaffold's bounds | true | No |
-| maxWidth                   | Dp                     | Maximum width of the dialog                                   | DialogDefaults.MaxWidth          | No       |
-| largeScreen                | Boolean?               | Overrides the large-screen presentation (centered scale/fade instead of bottom slide-in). When null, detected from the window size | null | No |
-| cornerRadius               | Dp?                    | Overrides the dialog corner radius. When null, DialogDefaults.CornerRadius for the centered presentation, or derived from the screen corner radius (clamped to 32dp..48dp) when bottom-attached | null | No |
-| dimColor                   | Color                  | Dimming color before opening/closing and predictive-back progress are applied | MiuixTheme.colorScheme.windowDimming | No |
-| motion                     | DialogMotion           | Enter and exit motion; see DialogMotion                       | DialogMotion.Default             | No       |
-| surface                    | (@Composable DialogSurfaceScope.() -> Modifier)? | Replaces the default background and clip, before content padding | null | No |
-| content                    | @Composable () -> Unit | Dialog content                                                | -                                     | Yes      |
+| Property Name              | Type                                            | Description                                                                                                                                                     | Default Value                        | Required |
+| -------------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ | -------- |
+| show                       | Boolean                                         | Whether to show the dialog                                                                                                                                      | -                                    | Yes      |
+| modifier                   | Modifier                                        | Modifier applied to the dialog                                                                                                                                  | Modifier                             | No       |
+| title                      | String?                                         | Dialog title                                                                                                                                                    | null                                 | No       |
+| summary                    | String?                                         | Dialog summary text                                                                                                                                             | null                                 | No       |
+| enableWindowDim            | Boolean                                         | Whether to enable dimming layer                                                                                                                                 | true                                 | No       |
+| onDismissRequest           | (() -> Unit)?                                   | Called when the user requests dismissal (outside tap or back)                                                                                                   | null                                 | No       |
+| onDismissFinished          | (() -> Unit)?                                   | Invoked after the hide animation completes; not invoked if the hide is cancelled mid-flight (e.g., `show` toggled back to true)                                 | null                                 | No       |
+| outsideMargin              | DpSize                                          | Dialog external margin                                                                                                                                          | DialogDefaults.outsideMargin         | No       |
+| defaultWindowInsetsPadding | Boolean                                         | Whether to apply default window insets padding                                                                                                                  | true                                 | No       |
+| renderInRootScaffold       | Boolean                                         | Whether to render the dialog in the root (outermost) Scaffold. When true, the dialog covers the full screen. When false, it renders within the current Scaffold's bounds | true                                 | No       |
+| maxWidth                   | Dp                                              | Maximum width of the dialog                                                                                                                                     | DialogDefaults.MaxWidth              | No       |
+| largeScreen                | Boolean?                                        | Overrides the large-screen presentation (centered scale/fade instead of bottom slide-in). When null, detected from the window size                              | null                                 | No       |
+| dimColor                   | Color                                           | Dimming color before opening/closing and predictive-back progress are applied                                                                                   | MiuixTheme.colorScheme.windowDimming | No       |
+| motion                     | DialogMotion                                    | Enter and exit motion; see DialogMotion                                                                                                                         | DialogMotion.Default                 | No       |
+| surface                    | (@Composable DialogSurfaceScope.() -> Modifier)? | Replaces the default background and clip, before content padding                                                                                                | null                                 | No       |
+| style                      | MiuixStyle                                      | Style overrides merged on top of `DialogDefaults.DefaultStyle` and `MiuixTheme.styles.dialog`                                                                   | MiuixStyle                           | No       |
+| content                    | @Composable () -> Unit                          | Dialog content                                                                                                                                                  | -                                    | Yes      |
 
 ### DialogDefaults Object
 
-The DialogDefaults object provides default settings for the OverlayDialog component.
+The DialogDefaults object provides default styles, sub-part keys, and layout constants for dialog components.
 
 #### Properties
 
-| Property Name | Type   | Description                    |
-| ------------- | ------ | ------------------------------ |
-| MaxWidth      | Dp     | Default maximum dialog width   |
-| CornerRadius  | Dp     | Default corner radius of the centered (large-screen) presentation |
-| outsideMargin | DpSize | Default dialog external margin |
-| insideMargin  | DpSize | Default dialog internal margin |
+| Property Name | Type              | Description                                                                                             |
+| ------------- | ----------------- | ------------------------------------------------------------------------------------------------------- |
+| DefaultStyle  | MiuixStyle        | Built-in default style for dialogs, including `TitlePart` and `SummaryPart` (leaves corner radius adaptive) |
+| TitlePart     | MiuixStylePartKey | Sub-part key targeting the title text (`MiuixStylePartKey("Dialog.Title")`)                             |
+| SummaryPart   | MiuixStylePartKey | Sub-part key targeting the summary text (`MiuixStylePartKey("Dialog.Summary")`)                         |
+| MaxWidth      | Dp                | Default maximum dialog width (`420.dp`)                                                                 |
+| CornerRadius  | Dp                | Default corner radius of the centered (large-screen) presentation (`32.dp`)                             |
+| outsideMargin | DpSize            | Default dialog external margin (`DpSize(12.dp, 12.dp)`)                                                 |
+| insideMargin  | DpSize            | Default dialog internal margin (`DpSize(24.dp, 24.dp)`)                                                 |
 
-#### Functions
+#### Functions (Deprecated)
 
-| Function Name     | Return Type | Description                         |
-| ----------------- | ----------- | ----------------------------------- |
-| titleColor()      | Color       | Get default title color             |
-| summaryColor()    | Color       | Get default summary color           |
-| backgroundColor() | Color       | Get default dialog background color |
+| Function Name     | Return Type | Description                                                                                             |
+| ----------------- | ----------- | ------------------------------------------------------------------------------------------------------- |
+| titleColor()      | Color       | **Deprecated.** Use `DialogDefaults.DefaultStyle` and `DialogDefaults.TitlePart` instead                |
+| summaryColor()    | Color       | **Deprecated.** Use `DialogDefaults.DefaultStyle` and `DialogDefaults.SummaryPart` instead              |
+| backgroundColor() | Color       | **Deprecated.** Use `DialogDefaults.DefaultStyle` with `style = ...` instead                            |
 
 ### DialogMotion
 
@@ -117,7 +122,7 @@ Presets for how the dialog opens and closes. Both cover the bottom-attached and 
 
 ### Custom Surface
 
-The optional `surface` slot replaces the dialog background and clipping while retaining the host's layout, animation, insets and dismissal behavior. `backgroundColor` applies only when `surface` is null. The slot receives a `DialogSurfaceScope`:
+The optional `surface` slot replaces the dialog background and clipping while retaining the host's layout, animation, insets and dismissal behavior. The default `style` background and clipping apply only when `surface` is null. The slot receives a `DialogSurfaceScope`:
 
 | Property | Type | Description |
 | --- | --- | --- |
@@ -143,11 +148,17 @@ Scaffold {
         summary = "This dialog uses custom colors and margins",
         show = showDialog,
         onDismissRequest = { showDialog = false }, // Close dialog
-        titleColor = Color.Blue,
-        summaryColor = Color.Gray,
-        backgroundColor = Color(0xFFF5F5F5),
         outsideMargin = DpSize(20.dp, 20.dp),
-        insideMargin = DpSize(30.dp, 30.dp)
+        style = MiuixStyle {
+            background(Color(0xFFF5F5F5))
+            contentPadding(30.dp)
+            part(DialogDefaults.TitlePart) {
+                contentColor(Color.Blue)
+            }
+            part(DialogDefaults.SummaryPart) {
+                contentColor(Color.Gray)
+            }
+        }
     ) {
         Text(
             text = "Custom Content Area",
@@ -204,7 +215,7 @@ Scaffold {
                     showConfirmDialog = false // Close dialog 
                 },
                 modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.textButtonColorsPrimary()
+                style = ButtonDefaults.PrimaryStyle
             )
         }
     }
@@ -250,7 +261,7 @@ Scaffold {
                 text = "Confirm",
                 onClick = { showDialog = false }, // Close dialog
                 modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.textButtonColorsPrimary() // Use theme color
+                style = ButtonDefaults.PrimaryStyle // Use theme color
             )
         }
     }
@@ -277,9 +288,9 @@ Scaffold {
         onDismissRequest = { showDialog = false } // Close dialog
     ) {
         Card(
-            colors = CardDefaults.defaultColors(
-                color = MiuixTheme.colorScheme.secondaryContainer,
-            ),
+            style = MiuixStyle {
+                background(colors.secondaryContainer)
+            },
         ) {
             OverlayDropdownPreference(
                 title = "Dropdown Selection",
@@ -310,7 +321,7 @@ Scaffold {
                 text = "Confirm",
                 onClick = { showDialog = false }, // Close dialog
                 modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.textButtonColorsPrimary() // Use theme color
+                style = ButtonDefaults.PrimaryStyle // Use theme color
             )
         }
     }
@@ -352,7 +363,7 @@ Scaffold {
                 TextButton(
                     modifier = Modifier.weight(1f),
                     text = "Confirm",
-                    colors = ButtonDefaults.textButtonColorsPrimary(), // Use theme color
+                    style = ButtonDefaults.PrimaryStyle, // Use theme color
                     onClick = {
                         showColorDialog = false // Close dialog
                         // Handle confirm logic
