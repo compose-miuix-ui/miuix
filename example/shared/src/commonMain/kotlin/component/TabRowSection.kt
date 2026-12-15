@@ -3,7 +3,6 @@
 
 package component
 
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
@@ -24,8 +23,13 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
 import top.yukonga.miuix.kmp.utils.springAnimateToPage
+
+private val TabRowCardStyle = MiuixStyle {
+    contentPadding(16.dp)
+}
 
 fun LazyListScope.tabRowSection() {
     item(key = "tabRow") {
@@ -50,7 +54,7 @@ fun LazyListScope.tabRowSection() {
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp)
                 .padding(bottom = 12.dp),
-            insideMargin = PaddingValues(16.dp),
+            style = TabRowCardStyle,
         ) {
             val scope = rememberCoroutineScope()
             val pagerState = rememberPagerState(pageCount = { tabTexts1.size })

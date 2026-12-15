@@ -25,7 +25,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -35,12 +34,17 @@ import top.yukonga.miuix.kmp.basic.VerticalScrollBar
 import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
+import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import utils.AdaptiveTopAppBar
 import utils.BlurredBar
 import utils.pageContentPadding
 import utils.pageScrollModifiers
 import utils.rememberBlurBackdrop
+
+private val TextStyleCardStyle = MiuixStyle {
+    contentPadding(horizontal = 16.dp)
+}
 
 @Immutable
 private data class TextStyleEntry(
@@ -120,9 +124,7 @@ fun TextStylePage(
                 item(key = "title_card", contentType = "card") {
                     Card(
                         modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
-                        colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceContainer),
-                        cornerRadius = 16.dp,
-                        insideMargin = PaddingValues(horizontal = 16.dp),
+                        style = TextStyleCardStyle,
                     ) {
                         styleEntries.subList(0, 4).forEachIndexed { index, entry ->
                             if (index > 0) {
@@ -138,9 +140,7 @@ fun TextStylePage(
                 item(key = "headline_card", contentType = "card") {
                     Card(
                         modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
-                        colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceContainer),
-                        cornerRadius = 16.dp,
-                        insideMargin = PaddingValues(horizontal = 16.dp),
+                        style = TextStyleCardStyle,
                     ) {
                         styleEntries.subList(4, 6).forEachIndexed { index, entry ->
                             if (index > 0) {
@@ -156,9 +156,7 @@ fun TextStylePage(
                 item(key = "body_card", contentType = "card") {
                     Card(
                         modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
-                        colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceContainer),
-                        cornerRadius = 16.dp,
-                        insideMargin = PaddingValues(horizontal = 16.dp),
+                        style = TextStyleCardStyle,
                     ) {
                         styleEntries.subList(6, 12).forEachIndexed { index, entry ->
                             if (index > 0) {
@@ -174,9 +172,7 @@ fun TextStylePage(
                 item(key = "footnote_card", contentType = "card") {
                     Card(
                         modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
-                        colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceContainer),
-                        cornerRadius = 16.dp,
-                        insideMargin = PaddingValues(horizontal = 16.dp),
+                        style = TextStyleCardStyle,
                     ) {
                         styleEntries.subList(12, 14).forEachIndexed { index, entry ->
                             if (index > 0) {
@@ -192,9 +188,7 @@ fun TextStylePage(
                 item(key = "all_card", contentType = "card") {
                     Card(
                         modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
-                        colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceContainer),
-                        cornerRadius = 16.dp,
-                        insideMargin = PaddingValues(horizontal = 16.dp),
+                        style = TextStyleCardStyle,
                     ) {
                         styleEntries.forEachIndexed { index, entry ->
                             if (index > 0) {

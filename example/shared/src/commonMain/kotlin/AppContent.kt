@@ -141,6 +141,7 @@ import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
 import top.yukonga.miuix.kmp.nav.transition.NavTransition
 import top.yukonga.miuix.kmp.nav.transition.NavTransitions
 import top.yukonga.miuix.kmp.nav.transition.navGraphicsTransition
+import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -776,9 +777,10 @@ private fun NavigationBar(
                         onClick = {},
                     ),
             ) {
+                val navBarStyle = remember(barColor) { MiuixStyle { background(barColor) } }
                 NavigationBar(
                     modifier = Modifier,
-                    color = barColor,
+                    style = navBarStyle,
                     mode = NavigationBarDisplayMode.entries[appState.navigationBarMode],
                 ) {
                     navigationItems.forEachIndexed { index, item ->
@@ -824,6 +826,7 @@ private fun NavigationBar(
                     }
 
                     else -> {
+                        val floatingNavBarStyle = remember(floatingBarColor) { MiuixStyle { background(floatingBarColor) } }
                         FloatingNavigationBar(
                             modifier = if (blurActive) {
                                 Modifier
@@ -844,7 +847,7 @@ private fun NavigationBar(
                             } else {
                                 Modifier
                             },
-                            color = floatingBarColor,
+                            style = floatingNavBarStyle,
                             horizontalAlignment = FloatingNavigationBarAlignment.fromInt(appState.floatingNavigationBarPosition)
                                 .toAlignment(),
                         ) {
@@ -968,13 +971,17 @@ private fun FloatingToolbar(
             }
         } else {
             FloatingToolbar(
-                color = MiuixTheme.colorScheme.primary,
-                cornerRadius = 20.dp,
+                style = PrimaryFloatingToolbarStyle,
             ) {
                 toolbarContent()
             }
         }
     }
+}
+
+private val PrimaryFloatingToolbarStyle = MiuixStyle {
+    background(colors.primary)
+    cornerRadius(20.dp)
 }
 
 private fun Int.toFabPosition(): FabPosition = when (this) {

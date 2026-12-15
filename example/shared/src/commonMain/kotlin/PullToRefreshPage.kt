@@ -36,7 +36,6 @@ import component.BackNavigationIcon
 import component.liquid.rememberCombinedBackdrop
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
@@ -57,6 +56,7 @@ import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SliderPreference
 import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
 import top.yukonga.miuix.kmp.squircle.squircleClip
+import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -67,6 +67,14 @@ import utils.pageContentPadding
 import utils.pageScrollModifiers
 import utils.rememberBlurBackdrop
 import kotlin.time.Duration.Companion.milliseconds
+
+private val PullToRefreshCardStyle = MiuixStyle {
+    contentPadding(16.dp)
+}
+
+private val PullToRefreshSheetCardStyle = MiuixStyle {
+    background(colors.secondaryContainer)
+}
 
 @Composable
 fun PullToRefreshPage(
@@ -178,10 +186,7 @@ fun PullToRefreshPage(
                                     .fillMaxWidth()
                                     .padding(horizontal = 12.dp)
                                     .padding(bottom = 8.dp),
-                                insideMargin = PaddingValues(16.dp),
-                                colors = CardDefaults.defaultColors(
-                                    color = MiuixTheme.colorScheme.surfaceContainer,
-                                ),
+                                style = PullToRefreshCardStyle,
                                 pressFeedbackType = PressFeedbackType.Sink,
                                 showIndication = true,
                                 onClick = { showSettings = true },
@@ -253,10 +258,7 @@ fun PullToRefreshPage(
         ) { innerPadding ->
             Column(modifier = Modifier.padding(innerPadding)) {
                 Card(
-                    insideMargin = PaddingValues(),
-                    colors = CardDefaults.defaultColors(
-                        color = MiuixTheme.colorScheme.secondaryContainer,
-                    ),
+                    style = PullToRefreshSheetCardStyle,
                 ) {
                     SliderPreference(
                         title = "Refresh Threshold",

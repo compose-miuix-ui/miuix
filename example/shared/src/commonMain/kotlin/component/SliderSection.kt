@@ -30,10 +30,17 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.VerticalSlider
 import top.yukonga.miuix.kmp.preference.RangeSliderPreference
 import top.yukonga.miuix.kmp.preference.SliderPreference
+import top.yukonga.miuix.kmp.style.MiuixStyle
 import kotlin.math.roundToInt
 
 private val CustomKeyPoints = listOf(0f, 25f, 50f, 75f, 100f)
 private val CustomRangeKeyPoints = listOf(0f, 20f, 40f, 60f, 80f, 100f)
+private val SliderCardStyle = MiuixStyle {
+    contentPadding(16.dp)
+}
+private val CompactSliderPreferenceStyle = MiuixStyle {
+    contentPadding(PaddingValues(16.dp, 16.dp, 16.dp, 0.dp))
+}
 
 /** Keeps standalone sliders' label and row spacing consistent with the preference demos. */
 fun LazyListScope.basicSliderSection() {
@@ -41,7 +48,7 @@ fun LazyListScope.basicSliderSection() {
         SmallTitle(text = "Slider")
         Card(
             modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
-            insideMargin = PaddingValues(16.dp),
+            style = SliderCardStyle,
         ) {
             var value by remember { mutableFloatStateOf(0.3f) }
             Text(text = "Value: ${(value * 100).roundToInt()}%")
@@ -75,7 +82,7 @@ fun LazyListScope.basicSliderSection() {
         SmallTitle(text = "RangeSlider")
         Card(
             modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
-            insideMargin = PaddingValues(16.dp),
+            style = SliderCardStyle,
         ) {
             var value by remember { mutableStateOf(0.2f..0.8f) }
             Text(text = "Range: ${(value.start * 100).toInt()}% - ${(value.endInclusive * 100).toInt()}%")
@@ -119,7 +126,7 @@ fun LazyListScope.sliderSection() {
                 onValueChange = { sliderValue = it },
                 title = "Normal",
                 valueText = "${(sliderValue * 100).roundToInt()}%",
-                insideMargin = PaddingValues(16.dp, 16.dp, 16.dp, 0.dp),
+                style = CompactSliderPreferenceStyle,
             )
             var stepsValue by remember { mutableFloatStateOf(100f) }
             SliderPreference(
@@ -130,7 +137,7 @@ fun LazyListScope.sliderSection() {
                 valueRange = 0f..200f,
                 steps = 199,
                 hapticEffect = SliderDefaults.SliderHapticEffect.Step,
-                insideMargin = PaddingValues(16.dp, 16.dp, 16.dp, 0.dp),
+                style = CompactSliderPreferenceStyle,
             )
             var stepsWithKeyPointsValue by remember { mutableFloatStateOf(5f) }
             SliderPreference(
@@ -142,7 +149,7 @@ fun LazyListScope.sliderSection() {
                 steps = 7,
                 hapticEffect = SliderDefaults.SliderHapticEffect.Step,
                 showKeyPoints = true,
-                insideMargin = PaddingValues(16.dp, 16.dp, 16.dp, 0.dp),
+                style = CompactSliderPreferenceStyle,
             )
             var customKeyPointsValue by remember { mutableFloatStateOf(25f) }
             SliderPreference(
@@ -154,7 +161,7 @@ fun LazyListScope.sliderSection() {
                 showKeyPoints = true,
                 hapticEffect = SliderDefaults.SliderHapticEffect.Step,
                 keyPoints = CustomKeyPoints,
-                insideMargin = PaddingValues(16.dp, 16.dp, 16.dp, 0.dp),
+                style = CompactSliderPreferenceStyle,
             )
             val disabledValue = 0.7f
             SliderPreference(
@@ -182,7 +189,7 @@ fun LazyListScope.rangeSliderSection() {
                 onValueChange = { rangeValue = it },
                 title = "Range",
                 valueText = "${(rangeValue.start * 100).roundToInt()}% - ${(rangeValue.endInclusive * 100).roundToInt()}%",
-                insideMargin = PaddingValues(16.dp, 16.dp, 16.dp, 0.dp),
+                style = CompactSliderPreferenceStyle,
             )
             var rangeStepsValue by remember { mutableStateOf(2f..8f) }
             RangeSliderPreference(
@@ -194,7 +201,7 @@ fun LazyListScope.rangeSliderSection() {
                 steps = 7,
                 hapticEffect = SliderDefaults.SliderHapticEffect.Step,
                 showKeyPoints = true,
-                insideMargin = PaddingValues(16.dp, 16.dp, 16.dp, 0.dp),
+                style = CompactSliderPreferenceStyle,
             )
             var customRangeValue by remember { mutableStateOf(20f..80f) }
             RangeSliderPreference(
@@ -206,7 +213,7 @@ fun LazyListScope.rangeSliderSection() {
                 showKeyPoints = true,
                 hapticEffect = SliderDefaults.SliderHapticEffect.Step,
                 keyPoints = CustomRangeKeyPoints,
-                insideMargin = PaddingValues(16.dp, 16.dp, 16.dp, 0.dp),
+                style = CompactSliderPreferenceStyle,
             )
             var disabledRangeValue by remember { mutableStateOf(0.3f..0.7f) }
             RangeSliderPreference(

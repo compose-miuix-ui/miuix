@@ -46,6 +46,7 @@ import top.yukonga.miuix.kmp.blur.textureBlur
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
@@ -295,6 +296,12 @@ fun AdaptiveTopAppBar(
             bottomContent = bottomContent,
         )
     } else {
+        val topAppBarStyle = remember(titleColor) {
+            MiuixStyle {
+                background(Color.Transparent)
+                contentColor(titleColor)
+            }
+        }
         TopAppBar(
             title = title,
             modifier = Modifier
@@ -303,8 +310,7 @@ fun AdaptiveTopAppBar(
                 .then(contentInsetModifier),
             expandable = expandable,
             subtitle = subtitle,
-            color = Color.Transparent,
-            titleColor = titleColor,
+            style = topAppBarStyle,
             scrollBehavior = scrollBehavior,
             defaultWindowInsetsPadding = false,
             centerObstructionStart = centerObstructionStart,

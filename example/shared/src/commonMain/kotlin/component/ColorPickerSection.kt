@@ -3,7 +3,6 @@
 
 package component
 
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -34,8 +33,13 @@ import top.yukonga.miuix.kmp.basic.ColorSpace
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.round
+
+private val ColorPickerCardStyle = MiuixStyle {
+    contentPadding(16.dp)
+}
 
 fun LazyListScope.colorPickerSection(colorSpace: ColorSpace) {
     item(key = "colorPicker-$colorSpace") {
@@ -55,7 +59,7 @@ fun LazyListScope.colorPaletteSection() {
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp)
                 .padding(bottom = 12.dp),
-            insideMargin = PaddingValues(16.dp),
+            style = ColorPickerCardStyle,
         ) {
             Row(
                 modifier = Modifier.padding(bottom = 12.dp),
@@ -91,7 +95,7 @@ private fun ColorPickerCard(colorSpace: ColorSpace) {
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
             .padding(bottom = 12.dp),
-        insideMargin = PaddingValues(16.dp),
+        style = ColorPickerCardStyle,
     ) {
         Row(
             modifier = Modifier.padding(bottom = 12.dp),

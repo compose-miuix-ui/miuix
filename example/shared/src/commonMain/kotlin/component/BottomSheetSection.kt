@@ -22,7 +22,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.TextField
@@ -34,6 +33,7 @@ import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
+import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.LocalDismissState
@@ -43,6 +43,9 @@ import top.yukonga.miuix.kmp.window.WindowBottomSheet
 import ui.isInDarkTheme
 
 private val BottomSheetDropdownOptions = listOf("Option 1", "Option 2")
+private val DarkBottomSheetCardStyle = MiuixStyle {
+    background(colors.secondaryContainer)
+}
 
 fun LazyListScope.bottomSheetSection() {
     item(key = "bottomSheet") {
@@ -206,10 +209,10 @@ private fun BottomSheetContent(
     onSwitchCheckedChange: (Boolean) -> Unit,
     dropdown: @Composable () -> Unit,
 ) {
-    val cardColors = if (isInDarkTheme() && !MiuixTheme.isDynamicColor) {
-        CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)
+    val cardStyle = if (isInDarkTheme() && !MiuixTheme.isDynamicColor) {
+        DarkBottomSheetCardStyle
     } else {
-        CardDefaults.defaultColors()
+        MiuixStyle
     }
     LazyColumn(
         modifier = Modifier.fillMaxWidth()
@@ -218,7 +221,7 @@ private fun BottomSheetContent(
         item {
             Card(
                 modifier = Modifier.padding(bottom = 12.dp),
-                colors = cardColors,
+                style = cardStyle,
             ) {
                 SwitchPreference(
                     title = "Allow Dismiss",
@@ -243,7 +246,7 @@ private fun BottomSheetContent(
             )
             Card(
                 modifier = Modifier.padding(bottom = 12.dp),
-                colors = cardColors,
+                style = cardStyle,
             ) {
                 dropdown()
                 SwitchPreference(

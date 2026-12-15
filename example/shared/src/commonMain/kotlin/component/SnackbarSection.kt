@@ -119,7 +119,7 @@ fun LazyListScope.snackbarSection(snackbarHostState: SnackbarHostState) {
                             }
                         },
                         modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.textButtonColorsPrimary(),
+                        style = ButtonDefaults.PrimaryStyle,
                     )
                 }
                 Row(
