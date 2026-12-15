@@ -6,6 +6,7 @@ package top.yukonga.miuix.kmp.glass
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
@@ -35,7 +36,9 @@ import top.yukonga.miuix.kmp.blur.progressiveTextureBlur
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
 import top.yukonga.miuix.kmp.material.GlassCapsule
+import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
+import top.yukonga.miuix.kmp.material.GlassShadow
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled
 import kotlin.test.Test
@@ -145,6 +148,70 @@ class BackdropCompositingTest {
 
         val pixels = onRoot().captureToImage().toPixelMap()
         assertEquals(Color.Green, pixels[40, 40])
+    }
+
+    @Test
+    fun glassButtonWithBackdropIsolatesItsStroke() = runComposeUiTest {
+        setContent {
+            val backdrop = rememberLayerBackdrop()
+            Box(Modifier.size(80.dp).background(Color.Green)) {
+                GlassIconButton(
+                    onClick = {},
+                    backdrop = backdrop,
+                    size = 80.dp,
+                    shape = GlassShape(16.dp),
+                    fill = Color.Red,
+                    stroke = GlassEdgeStrokes.SmallLight.copy(blendMode = BlendMode.Clear),
+                    shadow = null,
+                ) {}
+            }
+        }
+
+        val pixels = onRoot().captureToImage().toPixelMap()
+        assertEquals(Color.Green, pixels[40, 40])
+    }
+
+    @Test
+    fun glassPanelWithoutBackdropIsolatesItsStroke() = runComposeUiTest {
+        setContent {
+            Box(Modifier.size(80.dp).background(Color.Green)) {
+                Box(
+                    Modifier
+                        .size(80.dp)
+                        .glassPanel(
+                            backdrop = null,
+                            shape = GlassShape(16.dp),
+                            stroke = GlassEdgeStrokes.SmallLight.copy(blendMode = BlendMode.Clear),
+                            shadow = null,
+                            fallback = Modifier.background(Color.Red),
+                        ),
+                )
+            }
+        }
+
+        val pixels = onRoot().captureToImage().toPixelMap()
+        assertEquals(Color.Green, pixels[40, 40])
+    }
+
+    @Test
+    fun glassSurfaceNonRoundedFallbackKeepsShadow() = runComposeUiTest {
+        setContent {
+            val visuals = GlassPopupVisuals(
+                style = GlassDefaults.Style,
+                alpha = 1f,
+                stroke = null,
+                shadow = GlassShadow(radius = 24f, offsetX = 0f, offsetY = 0f, dispersion = 0.5f, color = Color.Black),
+                material = null,
+                containerColor = Color.White,
+            )
+            val surface = glassSurface(backdrop = null, visuals = visuals)
+            Box(Modifier.size(96.dp).background(Color.White).padding(24.dp)) {
+                Box(Modifier.size(48.dp).then(surface(RectangleShape)))
+            }
+        }
+
+        val pixels = onRoot().captureToImage().toPixelMap()
+        assertTrue(pixels[20, 48].red < 0.95f, "Non-rounded fallback surface should keep its shadow")
     }
 
     private fun assertTextureBlurIsolatesChildClear(progressive: Boolean) = runComposeUiTest {

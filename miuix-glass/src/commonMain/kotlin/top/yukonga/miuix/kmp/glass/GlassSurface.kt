@@ -52,7 +52,12 @@ fun glassSurface(
     )
     val useFallback = backdrop == null || !isRuntimeShaderSupported()
     if (useFallback && providedShape !is GlassShape && providedShape !is RoundedCornerShape && providedShape !is AbsoluteRoundedCornerShape) {
-        Modifier.graphicsLayer { alpha = visuals.alpha }.clip(providedShape).background(visuals.containerColor)
+        val shadow = visuals.shadow
+        Modifier
+            .graphicsLayer { alpha = visuals.alpha }
+            .then(if (shadow != null) Modifier.fallbackGlassShadow(providedShape, shadow) { 1f } else Modifier)
+            .clip(providedShape)
+            .background(visuals.containerColor)
     } else {
         Modifier.glassPanel(
             backdrop = backdrop,

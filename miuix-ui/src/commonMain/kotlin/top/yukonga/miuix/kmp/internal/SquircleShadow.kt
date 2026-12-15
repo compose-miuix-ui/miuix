@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
@@ -24,6 +25,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.squircle.SquircleDefaults
 import top.yukonga.miuix.kmp.squircle.addSquircleRect
 import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
@@ -37,12 +39,15 @@ internal fun Modifier.squircleDropShadow(
 ): Modifier = dropShadow(rememberSquircleShadowShape(cornerRadius, shadow), shadow)
 
 @Composable
-private fun rememberSquircleShadowShape(cornerRadius: Dp, shadow: Shadow): Shape = if (isSquircleEnabled()) {
-    remember(cornerRadius, shadow.radius, shadow.spread) {
-        SquircleShadowShape(cornerRadius, shadow.radius, shadow.spread)
+private fun rememberSquircleShadowShape(cornerRadius: Dp, shadow: Shadow): Shape {
+    val safeCornerRadius = sanitizeShadowCorner(cornerRadius)
+    return if (isSquircleEnabled()) {
+        remember(safeCornerRadius, shadow.radius, shadow.spread) {
+            SquircleShadowShape(safeCornerRadius, shadow.radius, shadow.spread)
+        }
+    } else {
+        remember(safeCornerRadius) { RoundedCornerShape(safeCornerRadius) }
     }
-} else {
-    remember(cornerRadius) { RoundedCornerShape(cornerRadius) }
 }
 
 private data class SquircleShadowShape(
@@ -53,16 +58,33 @@ private data class SquircleShadowShape(
     private val roundedShape = RoundedCornerShape(cornerRadius)
 
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline = with(density) {
+        val radiusPx = cornerRadius.toPx().coerceAtLeast(0f)
+        if (radiusPx == 0f) return Outline.Rectangle(Rect(0f, 0f, size.width, size.height))
+        val halfMin = size.minDimension * 0.5f
+        val halfMax = size.maxDimension * 0.5f
+        val clampedRadius = radiusPx.coerceAtMost(halfMin)
+        if (clampedRadius >= halfMax) {
+            return roundedShape.createOutline(size, layoutDirection, density)
+        }
         // Bound the smooth-path bitmap; larger surfaces retain the original rounded shadow.
         val outset = 2f * blurRadius.toPx() + 2f * spread.toPx()
         val width = ceil(size.width + outset)
         val height = ceil(size.height + outset)
         if (maxOf(width, height) <= MAX_SHADOW_DIMENSION && width * height <= MAX_SHADOW_AREA) {
-            Outline.Generic(Path().apply { addSquircleRect(size.width, size.height, cornerRadius.toPx()) })
+            Outline.Generic(Path().apply { addSquircleRect(size.width, size.height, clampedRadius) })
         } else {
             roundedShape.createOutline(size, layoutDirection, density)
         }
     }
+}
+
+// Finite cap for Dp.Infinity so RoundedCornerShape fallback never computes Inf / Inf = NaN.
+private const val MAX_SAFE_CORNER_DP = 1_048_576f
+
+private fun sanitizeShadowCorner(cornerRadius: Dp): Dp = when {
+    cornerRadius.value <= 0f || cornerRadius.value.isNaN() -> 0.dp
+    cornerRadius.value > MAX_SAFE_CORNER_DP -> MAX_SAFE_CORNER_DP.dp
+    else -> cornerRadius
 }
 
 private const val MAX_SHADOW_DIMENSION = 4096f
@@ -119,7 +141,8 @@ internal class PopupRevealShadow(
     private fun prepareTile(size: Size, density: Float): ShadowTile {
         val rasterDensity = density.coerceAtMost(MAX_POPUP_SHADOW_DENSITY)
         rasterScale = rasterDensity / density
-        val cornerSpan = cornerRadius.value * (if (squircleEnabled) SquircleDefaults.Extension else 1f)
+        val safeCornerRadius = sanitizeShadowCorner(cornerRadius)
+        val cornerSpan = safeCornerRadius.value * (if (squircleEnabled) SquircleDefaults.Extension else 1f)
         // Sample a flat center pixel beyond the corner and the blur's transition on both sides.
         val margin = (shadow.radius + shadow.spread).value
         val maxSide = 2 * ceil((cornerSpan + 2 * margin) * rasterDensity).toInt() + 1
@@ -131,15 +154,16 @@ internal class PopupRevealShadow(
         panelSize = size
         panelDensity = density
         padding = ceil(margin * density).toInt()
-        x.set(current.width, current.padding, size.width.roundToInt(), padding, rasterScale)
+        x.set(current.width, current.padding, size.width.roundToInt().coerceAtLeast(1), padding, rasterScale)
         return current
     }
 
     private fun recordTile(width: Int, height: Int, density: Float): ShadowTile {
+        val safeCornerRadius = sanitizeShadowCorner(cornerRadius)
         val shape = if (squircleEnabled) {
-            SquircleShadowShape(cornerRadius, shadow.radius, shadow.spread)
+            SquircleShadowShape(safeCornerRadius, shadow.radius, shadow.spread)
         } else {
-            RoundedCornerShape(cornerRadius)
+            RoundedCornerShape(safeCornerRadius)
         }
         // Don't add temporary tile sizes to the host's shadow cache.
         val painter = DropShadowPainter(shape, shadow)

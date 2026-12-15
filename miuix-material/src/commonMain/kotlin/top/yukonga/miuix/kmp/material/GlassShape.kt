@@ -88,7 +88,7 @@ class GlassShape internal constructor(
 
     /** Whether the resolved outline has extended corners at [size]. The outline handles clipping. */
     fun requiresContinuousMask(size: Size, density: Density): Boolean {
-        if (extension <= 1f || size.minDimension <= 0f) return false
+        if (extension <= 1f || !(size.width > 0f && size.height > 0f)) return false
         return withNormalizedGlassRadii(
             size,
             topStart.toPx(size, density),
@@ -139,18 +139,40 @@ internal inline fun <T> withNormalizedGlassRadii(
     bottomStart: Float,
     block: (Float, Float, Float, Float) -> T,
 ): T {
-    val minDimension = size.minDimension
+    val minDimension = if (size.width > 0f && size.height > 0f) size.minDimension else 0f
     val halfMin = minDimension * 0.5f
-    val startSum = start + bottomStart
-    val endSum = end + bottomEnd
-    val startScale = if (startSum > minDimension) minDimension / startSum else 1f
-    val endScale = if (endSum > minDimension) minDimension / endSum else 1f
-    return block(
-        (start * startScale).coerceIn(0f, halfMin),
-        (end * endScale).coerceIn(0f, halfMin),
-        (bottomEnd * endScale).coerceIn(0f, halfMin),
-        (bottomStart * startScale).coerceIn(0f, halfMin),
-    )
+    return normalizeGlassCornerPair(start, bottomStart, minDimension, halfMin) { resolvedStart, resolvedBottomStart ->
+        normalizeGlassCornerPair(end, bottomEnd, minDimension, halfMin) { resolvedEnd, resolvedBottomEnd ->
+            block(resolvedStart, resolvedEnd, resolvedBottomEnd, resolvedBottomStart)
+        }
+    }
+}
+
+internal inline fun <T> normalizeGlassCornerPair(
+    first: Float,
+    second: Float,
+    minDimension: Float,
+    halfMin: Float,
+    block: (Float, Float) -> T,
+): T {
+    val a = if (first > 0f) first else 0f
+    val b = if (second > 0f) second else 0f
+    if (a.isInfinite() || b.isInfinite()) {
+        return block(
+            if (a.isInfinite()) halfMin else 0f,
+            if (b.isInfinite()) halfMin else 0f,
+        )
+    }
+    val sum = a.toDouble() + b.toDouble()
+    return if (sum > minDimension.toDouble()) {
+        val scale = minDimension.toDouble() / sum
+        block(
+            (a * scale).toFloat().coerceIn(0f, halfMin),
+            (b * scale).toFloat().coerceIn(0f, halfMin),
+        )
+    } else {
+        block(a.coerceIn(0f, halfMin), b.coerceIn(0f, halfMin))
+    }
 }
 
 internal fun hasExtendedGlassCorners(size: Size, r0: Float, r1: Float, r2: Float, r3: Float): Boolean {

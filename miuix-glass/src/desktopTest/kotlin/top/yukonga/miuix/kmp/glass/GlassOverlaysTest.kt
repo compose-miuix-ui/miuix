@@ -3,6 +3,7 @@
 
 package top.yukonga.miuix.kmp.glass
 
+import androidx.compose.foundation.shape.AbsoluteRoundedCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
@@ -18,6 +19,7 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.material.EdgeLightSource
@@ -36,6 +38,7 @@ import top.yukonga.miuix.kmp.material.drawGlassEdge
 import top.yukonga.miuix.kmp.material.drawGlassMask
 import top.yukonga.miuix.kmp.material.drawGlassRim
 import top.yukonga.miuix.kmp.material.drawGlassShadowForSize
+import top.yukonga.miuix.kmp.material.internal.InternalGraphicsResourceApi
 import top.yukonga.miuix.kmp.material.setGlassSilhouetteUniforms
 import kotlin.math.abs
 import kotlin.test.Test
@@ -290,6 +293,43 @@ class GlassOverlaysTest {
         assertTrue(sample(round, cache) < 0.1f)
         assertEquals(expected, sample(glass, cache))
         assertTrue(sample(round, cache) < 0.1f)
+    }
+
+    @Test
+    fun infiniteGlassRadiusClampsWithoutNaN() = runComposeUiTest {
+        val infinite = GlassShape(Dp.Infinity)
+        assertTrue(infinite.requiresContinuousMask(Size(120f, 100f), Density(1f)))
+        assertFalse(infinite.requiresContinuousMask(Size.Unspecified, Density(1f)))
+
+        val expected = renderEdge { drawEdgeStroke(GlassCapsule, stroke) }
+        val actual = renderEdge { drawEdgeStroke(infinite, stroke) }
+        assertTrue(expected[60, 0].alpha > 0.9f)
+        assertEquals(expected[60, 0], actual[60, 0])
+        assertEquals(expected[10, 10], actual[10, 10])
+    }
+
+    @OptIn(InternalGraphicsResourceApi::class)
+    @Test
+    fun switchingAbsoluteAndLogicalShapesInRtlRefreshesCachedStroke() = runComposeUiTest {
+        val cache = ShaderBrushCache()
+        fun renderRtl(shape: Shape, brushCache: ShaderBrushCache?) = ImageBitmap(120, 100).also {
+            CanvasDrawScope().draw(Density(1f), LayoutDirection.Rtl, Canvas(it), Size(120f, 100f)) {
+                drawEdgeStroke(shape, stroke, 1f, brushCache)
+            }
+        }.toPixelMap()
+
+        val logicalRound = RoundedCornerShape(40.dp, 0.dp, 0.dp, 0.dp)
+        val absoluteRound = AbsoluteRoundedCornerShape(40.dp, 0.dp, 0.dp, 0.dp)
+        assertEquals(renderRtl(logicalRound, null)[1, 1].alpha, renderRtl(logicalRound, cache)[1, 1].alpha)
+        val expectedAbsolute = renderRtl(absoluteRound, null)[1, 1].alpha
+        assertTrue(expectedAbsolute < 0.1f)
+        assertEquals(expectedAbsolute, renderRtl(absoluteRound, cache)[1, 1].alpha)
+        assertTrue(renderRtl(logicalRound, cache)[1, 1].alpha > 0.9f)
+
+        val logicalGlass = GlassShape(40.dp, 0.dp, 0.dp, 0.dp)
+        val absoluteGlass = logicalGlass.withAbsoluteCorners()
+        assertTrue(renderRtl(logicalGlass, cache)[1, 1].alpha > 0.9f)
+        assertTrue(renderRtl(absoluteGlass, cache)[1, 1].alpha < 0.1f)
     }
 
     private fun forEachSize(draw: DrawScope.() -> Unit) {

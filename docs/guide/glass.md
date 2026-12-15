@@ -183,9 +183,7 @@ Box(
         .glassPanel(
             backdrop = null,
             shape = shape,
-            fallback = Modifier
-                .clip(shape)
-                .background(MiuixTheme.colorScheme.surface),
+            fallback = Modifier.background(MiuixTheme.colorScheme.surface),
         )
         .padding(24.dp),
 ) {

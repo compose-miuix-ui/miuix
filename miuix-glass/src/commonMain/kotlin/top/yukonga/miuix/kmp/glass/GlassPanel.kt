@@ -5,6 +5,7 @@ package top.yukonga.miuix.kmp.glass
 
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.material.EdgeStroke
@@ -44,8 +45,16 @@ fun Modifier.glassPanel(
     fallback: Modifier? = null,
 ): Modifier = withGlassCorners(shape) { resolvedShape ->
     if (backdrop == null || !isRuntimeShaderSupported()) {
+        val isolateStroke = requiresStrokeIsolation(stroke)
         val panel = graphicsLayer { this.alpha = alpha }
             .glassShadowImpl(resolvedShape, shadow, 1f)
+            .then(
+                if (isolateStroke) {
+                    Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                } else {
+                    Modifier
+                },
+            )
             .clip(resolvedShape)
             .then(fallback ?: Modifier)
         if (stroke == null) panel else panel.edgeStroke(resolvedShape, stroke, 1f)
@@ -81,6 +90,11 @@ fun Modifier.glassPanel(
     if (backdrop == null || !isRuntimeShaderSupported()) {
         graphicsLayer { this.alpha = alpha }
             .glassShadowImpl(resolvedShape, shadow, 1f)
+            .graphicsLayer {
+                if (requiresStrokeIsolation(stroke())) {
+                    compositingStrategy = CompositingStrategy.Offscreen
+                }
+            }
             .clip(resolvedShape)
             .then(fallback ?: Modifier)
             .edgeStroke(resolvedShape, stroke)

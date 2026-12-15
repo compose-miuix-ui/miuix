@@ -3,6 +3,7 @@
 
 package top.yukonga.miuix.kmp.material
 
+import androidx.compose.foundation.shape.AbsoluteRoundedCornerShape
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -72,13 +73,18 @@ class ShaderBrushCache {
         if (!isRuntimeShaderBrushImmutable()) {
             return build(topStart, topEnd, bottomEnd, bottomStart)
         }
+        val direction = when (shape) {
+            is GlassShape -> shape.cornerDirection(scope.layoutDirection)
+            is AbsoluteRoundedCornerShape -> LayoutDirection.Ltr
+            else -> scope.layoutDirection
+        }
         val extension = (shape as? GlassShape)?.extension ?: 0f
         val cached = brush
         if (cached != null &&
             width == size.width &&
             height == size.height &&
             density == scope.density &&
-            layoutDirection == scope.layoutDirection &&
+            layoutDirection == direction &&
             r0 == topStart &&
             r1 == topEnd &&
             r2 == bottomEnd &&
@@ -97,7 +103,7 @@ class ShaderBrushCache {
             width = size.width
             height = size.height
             density = scope.density
-            layoutDirection = scope.layoutDirection
+            layoutDirection = direction
             r0 = topStart
             r1 = topEnd
             r2 = bottomEnd
@@ -133,7 +139,7 @@ fun DrawScope.drawGlassRim(
     alpha: Float,
     brushCache: ShaderBrushCache?,
 ) {
-    if (alpha <= 0f || size.width <= 0f || size.height <= 0f) return
+    if (alpha <= 0f || !(size.width > 0f && size.height > 0f)) return
     if (style.background.unShade >= 0.999f) return
     if (!isRuntimeShaderSupported()) return
 
@@ -198,7 +204,7 @@ fun DrawScope.drawGlassEdge(
     alpha: Float,
     brushCache: ShaderBrushCache?,
 ) {
-    if (alpha <= 0f || size.width <= 0f || size.height <= 0f) return
+    if (alpha <= 0f || !(size.width > 0f && size.height > 0f)) return
     if (!isRuntimeShaderSupported()) return
 
     val brush = if (brushCache != null) {
@@ -281,7 +287,7 @@ fun DrawScope.drawGlassMask(shape: GlassShape) = drawGlassMask(shape, brushCache
 
 /** Cached overload of [drawGlassMask] reusing immutable Skiko [ShaderBrush] instances via [brushCache]. */
 fun DrawScope.drawGlassMask(shape: GlassShape, brushCache: ShaderBrushCache?) {
-    if (size.width <= 0f || size.height <= 0f) return
+    if (!(size.width > 0f && size.height > 0f)) return
     if (!isRuntimeShaderSupported()) return
     val brush = if (brushCache != null) {
         brushCache.obtain(this, shape, 1f) { ts, te, be, bs ->
@@ -325,7 +331,7 @@ fun DrawScope.drawGlassShadow(
     alpha: Float,
     brushCache: ShaderBrushCache?,
 ) {
-    if (alpha <= 0f || size.width <= 0f || size.height <= 0f) return
+    if (alpha <= 0f || !(size.width > 0f && size.height > 0f)) return
     if (!isRuntimeShaderSupported()) return
 
     val sourceScale = density / GlassDefaults.SourceDensity
@@ -376,7 +382,7 @@ fun DrawScope.drawGlassShadowForSize(
     alpha: Float = 1f,
     shader: RuntimeShader? = null,
 ) {
-    if (alpha <= 0f || componentSize.width <= 0f || componentSize.height <= 0f) return
+    if (alpha <= 0f || !(componentSize.width > 0f && componentSize.height > 0f)) return
     if (!isRuntimeShaderSupported()) return
 
     val sourceScale = density / GlassDefaults.SourceDensity
@@ -508,26 +514,33 @@ internal fun RuntimeShader.setGlassSilhouetteRadiiUniforms(
     bottomStart: Float,
     extension: Float,
     scale: Float = 1f,
-) = withNormalizedGlassRadii(size, start, end, bottomEnd, bottomStart) { ts, te, be, bs ->
-    val isLtr = layoutDirection == LayoutDirection.Ltr
-    val topLeft = if (isLtr) ts else te
-    val topRight = if (isLtr) te else ts
-    val bottomRight = if (isLtr) be else bs
-    val bottomLeft = if (isLtr) bs else be
-    setFloatUniform("in_size", size.width / scale, size.height / scale)
-    // Stroke culling and bevel normals read these radii even for smooth corners.
-    setFloatUniform("in_radii", topLeft / scale, topRight / scale, bottomRight / scale, bottomLeft / scale)
-    if (extension <= 1f || !hasExtendedGlassCorners(size, ts, te, be, bs)) {
-        setFloatUniform("in_smoothing", 0f)
-    } else {
-        setFloatUniform("in_smoothing", 1f)
-        val halfWidth = size.width * 0.5f
-        val halfHeight = size.height * 0.5f
-        val fullSmoothing = squircleSmoothingForExtension(extension)
-        setGlassCorner("in_topLeft", topLeft, halfWidth, halfHeight, extension, fullSmoothing, scale)
-        setGlassCorner("in_topRight", topRight, halfWidth, halfHeight, extension, fullSmoothing, scale)
-        setGlassCorner("in_bottomRight", bottomRight, halfWidth, halfHeight, extension, fullSmoothing, scale)
-        setGlassCorner("in_bottomLeft", bottomLeft, halfWidth, halfHeight, extension, fullSmoothing, scale)
+) {
+    val safeSize = Size(
+        width = if (size.width > 0f) size.width else 0f,
+        height = if (size.height > 0f) size.height else 0f,
+    )
+    val safeScale = if (scale > 0f) scale else 1f
+    withNormalizedGlassRadii(safeSize, start, end, bottomEnd, bottomStart) { ts, te, be, bs ->
+        val isLtr = layoutDirection == LayoutDirection.Ltr
+        val topLeft = if (isLtr) ts else te
+        val topRight = if (isLtr) te else ts
+        val bottomRight = if (isLtr) be else bs
+        val bottomLeft = if (isLtr) bs else be
+        setFloatUniform("in_size", safeSize.width / safeScale, safeSize.height / safeScale)
+        // Stroke culling and bevel normals read these radii even for smooth corners.
+        setFloatUniform("in_radii", topLeft / safeScale, topRight / safeScale, bottomRight / safeScale, bottomLeft / safeScale)
+        if (extension <= 1f || !hasExtendedGlassCorners(safeSize, ts, te, be, bs)) {
+            setFloatUniform("in_smoothing", 0f)
+        } else {
+            setFloatUniform("in_smoothing", 1f)
+            val halfWidth = safeSize.width * 0.5f
+            val halfHeight = safeSize.height * 0.5f
+            val fullSmoothing = squircleSmoothingForExtension(extension)
+            setGlassCorner("in_topLeft", topLeft, halfWidth, halfHeight, extension, fullSmoothing, safeScale)
+            setGlassCorner("in_topRight", topRight, halfWidth, halfHeight, extension, fullSmoothing, safeScale)
+            setGlassCorner("in_bottomRight", bottomRight, halfWidth, halfHeight, extension, fullSmoothing, safeScale)
+            setGlassCorner("in_bottomLeft", bottomLeft, halfWidth, halfHeight, extension, fullSmoothing, safeScale)
+        }
     }
 }
 

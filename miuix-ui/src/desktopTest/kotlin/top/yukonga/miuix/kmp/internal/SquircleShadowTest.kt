@@ -27,6 +27,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -140,5 +141,38 @@ class SquircleShadowTest {
         val rtl = viewport.captureToImage().toPixelMap()
         assertEquals(ltr[19, 48], rtl[19, 48])
         assertEquals(ltr[76, 48], rtl[76, 48])
+    }
+
+    @Test
+    fun infiniteAndZeroCornerShadowsRemainVisible() = runComposeUiTest {
+        val cornerRadius = mutableStateOf(Dp.Infinity)
+        val smoothCorners = mutableStateOf(true)
+        setContent {
+            CompositionLocalProvider(
+                LocalDensity provides Density(1f),
+                LocalSquircleEnabled provides smoothCorners.value,
+            ) {
+                Box(Modifier.size(96.dp).testTag("viewport").background(Color.White).padding(24.dp)) {
+                    Box(
+                        Modifier
+                            .size(48.dp, 32.dp)
+                            .squircleDropShadow(cornerRadius.value, Shadow(radius = 8.dp, color = Color.Black))
+                            .background(Color.White),
+                    )
+                }
+            }
+        }
+
+        val viewport = onNodeWithTag("viewport")
+        for (radius in listOf(Dp.Infinity, 0.dp)) {
+            for (smooth in listOf(true, false)) {
+                runOnIdle {
+                    cornerRadius.value = radius
+                    smoothCorners.value = smooth
+                }
+                val pixels = viewport.captureToImage().toPixelMap()
+                assertTrue(pixels[48, 20].red < 0.9f, "Shadow should be visible for radius=$radius smooth=$smooth")
+            }
+        }
     }
 }

@@ -303,7 +303,8 @@ private class GlassPipeline(
         }
     }
 
-    override val requiresOffscreenCompositing: Boolean get() = false
+    override val requiresOffscreenCompositing: Boolean
+        get() = requiresStrokeIsolation(strokeProvider?.invoke() ?: stroke)
 
     override fun drawFront(scope: DrawScope) {
         with(scope) {
@@ -636,7 +637,7 @@ private abstract class BaseGlassShadowNode :
 
 /** Draw-based fallback; the blur kernel differs from the shader's dispersion curve. */
 internal fun Modifier.fallbackGlassShadow(
-    shape: GlassShape,
+    shape: Shape,
     shadow: GlassShadow,
     alpha: () -> Float,
 ): Modifier = dropShadow(shape) {
@@ -646,6 +647,11 @@ internal fun Modifier.fallbackGlassShadow(
     color = shadow.color
     this.alpha = alpha().fastCoerceIn(0f, 1f)
 }
+
+internal fun requiresStrokeIsolation(stroke: EdgeStroke?): Boolean = stroke != null &&
+    stroke.width.value > 0f &&
+    stroke.blendMode != BlendMode.SrcOver &&
+    stroke.blendMode != BlendMode.Plus
 
 /** Tints the glass material with a container surface when appropriate. */
 @Composable

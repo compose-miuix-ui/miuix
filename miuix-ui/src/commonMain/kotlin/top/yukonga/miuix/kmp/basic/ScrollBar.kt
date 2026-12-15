@@ -1255,8 +1255,7 @@ private class ScrollBarNode(
 
     private fun useSmoothPath(bounds: Size, radius: Float): Boolean {
         if (!smoothCorners || radius <= 0f || bounds.minDimension <= 0f) return false
-        val length = if (isVertical) bounds.height else bounds.width
-        return length > bounds.minDimension || radius < length / 2f
+        return minOf(radius, bounds.minDimension * 0.5f) < bounds.maxDimension * 0.5f
     }
 
     private fun DrawScope.drawThumb(color: Color, topLeft: Offset, bounds: Size, radius: CornerRadius) {
