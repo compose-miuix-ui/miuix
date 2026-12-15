@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
+import androidx.compose.foundation.style.MutableStyleState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -65,7 +67,15 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
-import top.yukonga.miuix.kmp.squircle.squircleSurface
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.MiuixStylePartKey
+import top.yukonga.miuix.kmp.style.ProvideMiuixStyleContent
+import top.yukonga.miuix.kmp.style.bindMiuixStyleResolver
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleModifiers
+import top.yukonga.miuix.kmp.style.rememberMiuixStylePartResolver
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleResolver
+import top.yukonga.miuix.kmp.style.then
+import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.LocalDismissState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.getRoundedCorner
@@ -75,11 +85,7 @@ import top.yukonga.miuix.kmp.window.WindowDialog
  * Internal shared layout logic for [OverlayDialog] and [WindowDialog].
  *
  * @param show Whether the dialog is currently shown.
- * @param titleColor The color of the title.
- * @param summaryColor The color of the summary.
- * @param backgroundColor The background color of the dialog.
  * @param outsideMargin The margin outside the dialog.
- * @param insideMargin The margin inside the dialog.
  * @param popupHost A composable that provides the dialog container (e.g., DialogLayout or Dialog).
  *   It receives the visibility state and the inner content composable.
  * @param modifier The modifier to be applied to the dialog content.
@@ -93,22 +99,20 @@ import top.yukonga.miuix.kmp.window.WindowDialog
  * @param maxWidth The maximum width of the dialog.
  * @param largeScreen Optional override for the large-screen presentation (centered scale/fade
  *   instead of bottom slide-in). If null, detected from the window size.
- * @param cornerRadius Optional corner radius override. If null, [DialogDefaults.CornerRadius]
- *   for the centered presentation, or derived from the screen corner radius (clamped to
- *   32dp..48dp) when bottom-attached.
+ * @param cornerRadius Optional corner radius override for [DialogSurfaceScope]. If null,
+ *   [DialogDefaults.CornerRadius] for the centered presentation, or derived from the screen corner
+ *   radius (clamped to 32dp..48dp) when bottom-attached.
  * @param dimColor The unanimated dimming color.
  * @param motion The enter and exit motion.
  * @param surface Optional replacement for the default surface.
+ * @param style [MiuixStyle] overrides applied on top of [DialogDefaults.DefaultStyle] and
+ *   `MiuixTheme.styles.dialog`.
  * @param content The content of the dialog.
  */
 @Composable
 internal fun DialogContentLayout(
     show: Boolean,
-    titleColor: Color,
-    summaryColor: Color,
-    backgroundColor: Color,
     outsideMargin: DpSize,
-    insideMargin: DpSize,
     popupHost: @Composable (visible: Boolean, content: @Composable () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
     title: String? = null,
@@ -123,6 +127,7 @@ internal fun DialogContentLayout(
     dimColor: Color = MiuixTheme.colorScheme.windowDimming,
     motion: DialogMotion = DialogMotion.Default,
     surface: (@Composable DialogSurfaceScope.() -> Modifier)? = null,
+    style: MiuixStyle = MiuixStyle,
     content: @Composable () -> Unit,
 ) {
     // Slide (bottom-attached) or scale (centered) progress, 0 = hidden and 1 = at rest.
@@ -316,12 +321,8 @@ internal fun DialogContentLayout(
         }
         DialogContent(
             title = title,
-            titleColor = titleColor,
             summary = summary,
-            summaryColor = summaryColor,
-            backgroundColor = backgroundColor,
             outsideMargin = outsideMargin,
-            insideMargin = insideMargin,
             defaultWindowInsetsPadding = defaultWindowInsetsPadding,
             backProgress = backProgress,
             animationProgress = animationProgress,
@@ -334,6 +335,7 @@ internal fun DialogContentLayout(
             maxWidth = maxWidth,
             surfaceScope = surfaceScope,
             surface = surface,
+            style = style,
             content = {
                 CompositionLocalProvider(LocalDismissState provides requestDismiss) {
                     content()
@@ -344,16 +346,13 @@ internal fun DialogContentLayout(
 }
 
 // The caller modifier belongs to the panel inside the full-screen dismiss target.
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Suppress("ktlint:compose:modifier-not-used-at-root")
 @Composable
 private fun DialogContent(
     title: String?,
-    titleColor: Color,
     summary: String?,
-    summaryColor: Color,
-    backgroundColor: Color,
     outsideMargin: DpSize,
-    insideMargin: DpSize,
     defaultWindowInsetsPadding: Boolean,
     backProgress: Animatable<Float, *>,
     animationProgress: Animatable<Float, *>,
@@ -366,14 +365,44 @@ private fun DialogContent(
     modifier: Modifier = Modifier,
     maxWidth: Dp = DialogDefaults.MaxWidth,
     surface: (@Composable DialogSurfaceScope.() -> Modifier)? = null,
+    style: MiuixStyle = MiuixStyle,
     content: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current
     val windowInfo = LocalWindowInfo.current
     val windowHeight = windowInfo.containerDpSize.height
     val contentAlignment = if (isLargeScreen) Alignment.Center else Alignment.BottomCenter
-    val surfaceModifier = surface?.invoke(surfaceScope)
-        ?: Modifier.squircleSurface(color = backgroundColor, cornerRadius = surfaceScope.cornerRadius)
+
+    val fallbackCornerRadius = surfaceScope.cornerRadius
+    val baseCornerStyle = remember(fallbackCornerRadius) {
+        MiuixStyle { cornerRadius(fallbackCornerRadius) }
+    }
+    val themeStyle = MiuixTheme.styles.dialog
+    val mergedStyle = remember(baseCornerStyle, themeStyle, style) {
+        baseCornerStyle then DialogDefaults.DefaultStyle then themeStyle then style
+    }
+    val styleState = remember { MutableStyleState(null) }
+    val rootResolver = rememberMiuixStyleResolver(mergedStyle, styleState)
+    val rootModifiers = rememberMiuixStyleModifiers(rootResolver)
+    val titleResolver = rememberMiuixStylePartResolver(
+        style = mergedStyle,
+        partKey = DialogDefaults.TitlePart,
+        styleState = styleState,
+    )
+    val summaryResolver = rememberMiuixStylePartResolver(
+        style = mergedStyle,
+        partKey = DialogDefaults.SummaryPart,
+        styleState = styleState,
+    )
+    val surfaceModifier = if (surface != null) {
+        Modifier
+            .bindMiuixStyleResolver(rootResolver)
+            .then(surface.invoke(surfaceScope))
+    } else {
+        Modifier
+            .then(rootModifiers.outer)
+            .then(rootModifiers.overlay)
+    }
 
     val calculatedTopInset = with(density) {
         maxOf(
@@ -440,7 +469,9 @@ private fun DialogContent(
             detectTapGestures { /* Consume click */ }
         }
         .then(surfaceModifier)
-        .padding(horizontal = insideMargin.width, vertical = insideMargin.height)
+        .bindMiuixStyleResolver(titleResolver)
+        .bindMiuixStyleResolver(summaryResolver)
+        .then(rootModifiers.contentPadding)
 
     Box(
         modifier = Modifier
@@ -471,23 +502,29 @@ private fun DialogContent(
             modifier = contentModifier.align(contentAlignment),
         ) {
             title?.let {
-                Text(
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                    text = it,
-                    fontSize = MiuixTheme.textStyles.title4.fontSize,
-                    fontWeight = FontWeight.Medium,
-                    textAlign = TextAlign.Center,
-                    color = titleColor,
-                )
+                CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onBackground) {
+                    ProvideMiuixStyleContent(titleResolver) {
+                        Text(
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                            text = it,
+                            fontSize = MiuixTheme.textStyles.title4.fontSize,
+                            fontWeight = FontWeight.Medium,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
             }
             summary?.let {
-                Text(
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                    text = it,
-                    fontSize = MiuixTheme.textStyles.body1.fontSize,
-                    textAlign = TextAlign.Center,
-                    color = summaryColor,
-                )
+                CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onSurfaceSecondary) {
+                    ProvideMiuixStyleContent(summaryResolver) {
+                        Text(
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                            text = it,
+                            fontSize = MiuixTheme.textStyles.body1.fontSize,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
             }
             content()
         }
@@ -495,6 +532,12 @@ private fun DialogContent(
 }
 
 object DialogDefaults {
+    /** Sub-part key targeting the title text inside [OverlayDialog] and [WindowDialog]. */
+    val TitlePart = MiuixStylePartKey("Dialog.Title")
+
+    /** Sub-part key targeting the summary text inside [OverlayDialog] and [WindowDialog]. */
+    val SummaryPart = MiuixStylePartKey("Dialog.Summary")
+
     /**
      * Window-size threshold above which the dialog is centered (instead of bottom-aligned)
      * and uses scale-in transitions. Roughly aligns with the Window Size Class
@@ -512,6 +555,10 @@ object DialogDefaults {
     /**
      * The default color of the title.
      */
+    @Deprecated(
+        message = "Use DialogDefaults.DefaultStyle and DialogDefaults.TitlePart with OverlayDialog/WindowDialog(style = ...) instead.",
+        level = DeprecationLevel.WARNING,
+    )
     @Composable
     @ReadOnlyComposable
     fun titleColor() = MiuixTheme.colorScheme.onBackground
@@ -519,6 +566,10 @@ object DialogDefaults {
     /**
      * The default color of the summary.
      */
+    @Deprecated(
+        message = "Use DialogDefaults.DefaultStyle and DialogDefaults.SummaryPart with OverlayDialog/WindowDialog(style = ...) instead.",
+        level = DeprecationLevel.WARNING,
+    )
     @Composable
     @ReadOnlyComposable
     fun summaryColor() = MiuixTheme.colorScheme.onSurfaceSecondary
@@ -526,6 +577,10 @@ object DialogDefaults {
     /**
      * The default background color of the dialog.
      */
+    @Deprecated(
+        message = "Use DialogDefaults.DefaultStyle with OverlayDialog/WindowDialog(style = ...) instead.",
+        level = DeprecationLevel.WARNING,
+    )
     @Composable
     @ReadOnlyComposable
     fun backgroundColor() = MiuixTheme.colorScheme.background
@@ -551,4 +606,20 @@ object DialogDefaults {
      * The default margin inside the dialog.
      */
     val insideMargin = DpSize(24.dp, 24.dp)
+
+    /**
+     * Built-in default [MiuixStyle] for dialogs. Corner radius is left unset here so the dialog
+     * preserves its presentation-dependent default radius unless overridden by theme or caller style.
+     */
+    val DefaultStyle: MiuixStyle = MiuixStyle {
+        background(colors.background)
+        clip(true)
+        contentPadding(horizontal = insideMargin.width, vertical = insideMargin.height)
+        part(TitlePart) {
+            contentColor(colors.onBackground)
+        }
+        part(SummaryPart) {
+            contentColor(colors.onSurfaceSecondary)
+        }
+    }
 }

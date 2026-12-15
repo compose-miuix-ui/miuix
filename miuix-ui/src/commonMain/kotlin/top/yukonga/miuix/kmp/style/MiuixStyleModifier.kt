@@ -8,6 +8,7 @@ package top.yukonga.miuix.kmp.style
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.style.Breadth
 import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
 import androidx.compose.foundation.style.Fill
 import androidx.compose.foundation.style.MutableStyleState
@@ -403,4 +404,6 @@ private class MiuixStylePaddingValues(
     }
 }
 
-private fun Fill.brushOrNull(): Brush? = if (this is Fill.Brush) brush else null
+internal fun Fill.brushOrNull(): Brush? = if (this is Fill.Brush) brush else null
+
+internal fun Breadth.dpOrNull(): Dp? = if (this is Breadth.Distance) value else null

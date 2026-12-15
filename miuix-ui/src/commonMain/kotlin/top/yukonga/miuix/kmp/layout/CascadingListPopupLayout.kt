@@ -52,7 +52,6 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.anim.folmeSpring
-import top.yukonga.miuix.kmp.basic.DropdownColors
 import top.yukonga.miuix.kmp.basic.DropdownDefaults
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
@@ -62,6 +61,7 @@ import top.yukonga.miuix.kmp.basic.PopupPlacementHolder
 import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.basic.resolveLocalTransformOrigin
 import top.yukonga.miuix.kmp.basic.resolvePopupLayoutPosition
+import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.theme.LocalDismissState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.LocalWindowComponentFrame
@@ -139,7 +139,6 @@ internal fun CascadingListPopupLayout(
     popupHost: @Composable (visible: Boolean, onOutsideTap: () -> Unit, content: @Composable () -> Unit) -> Unit,
     entries: List<DropdownEntry>,
     onDismissRequest: () -> Unit,
-    dropdownColors: DropdownColors,
     popupModifier: Modifier = Modifier,
     onDismissFinished: (() -> Unit)? = null,
     popupPositionProvider: PopupPositionProvider = ListPopupDefaults.DropdownPositionProvider,
@@ -152,6 +151,8 @@ internal fun CascadingListPopupLayout(
     componentBounds: IntRect? = null,
     useWindowComponentBounds: Boolean = false,
     constrainHeightToViewport: Boolean = false,
+    style: MiuixStyle = MiuixStyle,
+    dropdownStyle: MiuixStyle = MiuixStyle,
 ) {
     val internalVisible = remember { mutableStateOf(false) }
     val enterFraction = remember { Animatable(0f) }
@@ -339,7 +340,6 @@ internal fun CascadingListPopupLayout(
             val maskColor = remember(dimColor) {
                 dimColor.copy(alpha = (dimColor.alpha * 0.5f).coerceIn(0f, 1f))
             }
-            val surfaceColor = MiuixTheme.colorScheme.surfaceContainer
 
             Box(modifier = Modifier.fillMaxSize()) {
                 if (enableWindowDim) {
@@ -396,7 +396,8 @@ internal fun CascadingListPopupLayout(
                         maxHeight = maxHeight,
                         constrainHeightToViewport = constrainHeightToViewport,
                         minWidth = minWidth,
-                        dropdownColors = dropdownColors,
+                        popupStyle = style,
+                        dropdownStyle = dropdownStyle,
                         enterFraction = { enterFraction.value * (1f - backEnterProgress.value) },
                         enterAlpha = { enterAlpha.value * (1f - backEnterProgress.value) },
                         primaryScale = { 1f + (primaryScale.value - 1f) * (1f - backExpandProgress.value) },
@@ -404,7 +405,6 @@ internal fun CascadingListPopupLayout(
                         expandFraction = { expandFraction.value * (1f - backExpandProgress.value) },
                         arrowRotation = { arrowRotation.value * (1f - backExpandProgress.value) },
                         layoutDirection = layoutDirection,
-                        surfaceColor = surfaceColor,
                         maskColor = maskColor,
                         surface = surface,
                     )
@@ -448,7 +448,8 @@ private fun CascadingMorphSubLayout(
     maxHeight: Dp?,
     constrainHeightToViewport: Boolean,
     minWidth: Dp,
-    dropdownColors: DropdownColors,
+    popupStyle: MiuixStyle,
+    dropdownStyle: MiuixStyle,
     enterFraction: () -> Float,
     enterAlpha: () -> Float,
     primaryScale: () -> Float,
@@ -456,7 +457,6 @@ private fun CascadingMorphSubLayout(
     expandFraction: () -> Float,
     arrowRotation: () -> Float,
     layoutDirection: LayoutDirection,
-    surfaceColor: Color,
     surface: (@Composable (Shape) -> Modifier)?,
     maskColor: Color,
 ) {
@@ -530,8 +530,8 @@ private fun CascadingMorphSubLayout(
                 enterAlpha = enterAlpha,
                 popupLayoutPosition = { placement.popupLayoutPosition },
                 transformOrigin = { placement.localTransformOrigin },
-                surfaceColor = surfaceColor,
-                dropdownColors = dropdownColors,
+                popupStyle = popupStyle,
+                dropdownStyle = dropdownStyle,
                 primaryScale = primaryScale,
                 maskAlpha = maskAlpha,
                 maskColor = maskColor,
@@ -586,7 +586,7 @@ private fun CascadingMorphSubLayout(
                     Box(propagateMinConstraints = true) {
                         CascadingSecondaryColumn(
                             triggerItem = activeExpanded,
-                            dropdownColors = dropdownColors,
+                            dropdownStyle = dropdownStyle,
                             expandFraction = ProbeExpandFraction,
                             arrowRotation = ProbeArrowRotation,
                             anchorHeightPx = 0,
@@ -647,8 +647,8 @@ private fun CascadingMorphSubLayout(
                             arrowRotation = arrowRotation,
                             onCollapseSecondary = onCollapseSecondary,
                             onLeafSelected = onLeafSelected,
-                            dropdownColors = dropdownColors,
-                            surfaceColor = surfaceColor,
+                            popupStyle = popupStyle,
+                            dropdownStyle = dropdownStyle,
                         )
                     }.map { it.measure(unionConstraints) }
                     SecondaryLayout(placeables, unionRect)

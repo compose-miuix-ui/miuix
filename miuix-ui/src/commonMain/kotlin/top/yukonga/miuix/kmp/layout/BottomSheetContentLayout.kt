@@ -29,6 +29,8 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
+import androidx.compose.foundation.style.MutableStyleState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -52,9 +54,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -91,7 +95,23 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
+import top.yukonga.miuix.kmp.squircle.SquircleDefaults
 import top.yukonga.miuix.kmp.squircle.squircleSurface
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.MiuixStyleModifierSet
+import top.yukonga.miuix.kmp.style.MiuixStylePartKey
+import top.yukonga.miuix.kmp.style.MiuixStyleProperties
+import top.yukonga.miuix.kmp.style.MiuixStyleResolver
+import top.yukonga.miuix.kmp.style.ProvideMiuixStyleContent
+import top.yukonga.miuix.kmp.style.bindMiuixStyleResolver
+import top.yukonga.miuix.kmp.style.brushOrNull
+import top.yukonga.miuix.kmp.style.rememberMiuixStyle
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleModifiers
+import top.yukonga.miuix.kmp.style.rememberMiuixStylePartResolver
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleResolver
+import top.yukonga.miuix.kmp.style.then
+import top.yukonga.miuix.kmp.theme.Colors
+import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.LocalDismissState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.DialogLayout
@@ -108,6 +128,7 @@ internal val LocalBottomSheetNestedScrollConnection = staticCompositionLocalOf<B
 /**
  * Shared overlay-hosted bottom sheet layout supporting an overlaid header over scrollable content.
  */
+@Suppress("DEPRECATION")
 @Composable
 fun BottomSheetOverlayLayout(
     show: Boolean,
@@ -140,14 +161,28 @@ fun BottomSheetOverlayLayout(
     scrollOffset: (() -> Float)? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
+    val overlayStyle = rememberMiuixStyle(backgroundColor, cornerRadius, insideMargin, dragHandleColor) {
+        background(backgroundColor)
+        cornerRadius(
+            topStart = cornerRadius,
+            topEnd = cornerRadius,
+            bottomEnd = 0.dp,
+            bottomStart = 0.dp,
+        )
+        contentPadding(
+            start = insideMargin.width,
+            top = 0.dp,
+            end = insideMargin.width,
+            bottom = insideMargin.height,
+        )
+        part(BottomSheetDefaults.DragHandlePart) {
+            contentColor(dragHandleColor.copy(alpha = 0.2f))
+        }
+    }
     BottomSheetContentLayout(
         show = show,
-        backgroundColor = backgroundColor,
-        cornerRadius = cornerRadius,
         sheetMaxWidth = sheetMaxWidth,
         outsideMargin = outsideMargin,
-        insideMargin = insideMargin,
-        dragHandleColor = dragHandleColor,
         popupHost = { visible, hostContent ->
             val visibleState = remember { mutableStateOf(false) }
             SideEffect { visibleState.value = visible }
@@ -168,6 +203,8 @@ fun BottomSheetOverlayLayout(
         endAction = endAction,
         headerBottomContent = headerBottomContent,
         enableWindowDim = enableWindowDim,
+        cornerRadius = cornerRadius,
+        insideMargin = insideMargin,
         onDismissRequest = onDismissRequest,
         onDismissFinished = onDismissFinished,
         defaultWindowInsetsPadding = defaultWindowInsetsPadding,
@@ -183,6 +220,7 @@ fun BottomSheetOverlayLayout(
         bodyModifier = bodyModifier,
         scrollOffset = scrollOffset,
         paddedContent = content,
+        style = overlayStyle,
         content = {},
     )
 }
@@ -191,12 +229,8 @@ fun BottomSheetOverlayLayout(
  * Internal shared layout logic for [OverlayBottomSheet] and [WindowBottomSheet].
  *
  * @param show Whether the bottom sheet is currently shown.
- * @param backgroundColor The background color of the bottom sheet.
- * @param cornerRadius The corner radius of the top corners of the bottom sheet.
  * @param sheetMaxWidth The maximum width of the bottom sheet.
  * @param outsideMargin The margin outside the bottom sheet.
- * @param insideMargin The margin inside the bottom sheet.
- * @param dragHandleColor The color of the drag handle.
  * @param popupHost A composable that provides the container (e.g., DialogLayout or Dialog).
  *   It receives the visibility state and the inner content composable.
  * @param modifier The modifier to be applied to the bottom sheet content.
@@ -205,6 +239,8 @@ fun BottomSheetOverlayLayout(
  * @param endAction Optional [Composable] to display on the end side of the title.
  * @param headerBottomContent Optional content pinned below the title inside the header.
  * @param enableWindowDim Whether to dim the window behind the bottom sheet.
+ * @param cornerRadius Corner radius passed into [BottomSheetSurfaceScope] when [surface] is set.
+ * @param insideMargin Padding used by the overlaid-header layout (`overlayHeader = true`).
  * @param onDismissRequest The callback when the user tries to dismiss the bottom sheet.
  * @param onDismissFinished Invoked when the hide animation completes; not invoked if the hide
  *   is canceled mid-flight (e.g., by [show] toggling back to true).
@@ -222,18 +258,16 @@ fun BottomSheetOverlayLayout(
  * @param scrollOffset Optional external scroll offset in pixels; `null` tracks nested scroll automatically.
  * @param bodyModifier Optional modifier applied to the scrollable body container.
  * @param paddedContent Optional content receiving the measured top header padding as [PaddingValues].
+ * @param style [MiuixStyle] overrides applied on top of [BottomSheetDefaults.DefaultStyle] and
+ *   `MiuixTheme.styles.bottomSheet`.
  * @param content The content of the bottom sheet.
  */
 @Suppress("ktlint:compose:modifier-not-used-at-root")
 @Composable
 internal fun BottomSheetContentLayout(
     show: Boolean,
-    backgroundColor: Color,
-    cornerRadius: Dp,
     sheetMaxWidth: Dp,
     outsideMargin: DpSize,
-    insideMargin: DpSize,
-    dragHandleColor: Color,
     popupHost: @Composable (visible: Boolean, content: @Composable () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
     title: String? = null,
@@ -241,6 +275,8 @@ internal fun BottomSheetContentLayout(
     endAction: @Composable (() -> Unit)? = null,
     headerBottomContent: @Composable () -> Unit = {},
     enableWindowDim: Boolean = true,
+    cornerRadius: Dp = BottomSheetDefaults.cornerRadius,
+    insideMargin: DpSize = BottomSheetDefaults.insideMargin,
     onDismissRequest: (() -> Unit)? = null,
     onDismissFinished: (() -> Unit)? = null,
     defaultWindowInsetsPadding: Boolean = true,
@@ -257,6 +293,7 @@ internal fun BottomSheetContentLayout(
     scrollOffset: (() -> Float)? = null,
     bodyModifier: (@Composable (scrollOffset: () -> Float) -> Modifier)? = null,
     paddedContent: (@Composable (PaddingValues) -> Unit)? = null,
+    style: MiuixStyle = MiuixStyle,
     content: @Composable () -> Unit,
 ) {
     val animationProgress = remember { Animatable(0f, visibilityThreshold = SHEET_PROGRESS_THRESHOLD) }
@@ -470,13 +507,10 @@ internal fun BottomSheetContentLayout(
 
             BottomSheetContent(
                 title = title,
-                backgroundColor = backgroundColor,
-                cornerRadius = cornerRadius,
                 sheetMaxWidth = sheetMaxWidth,
                 outsideMargin = outsideMargin,
                 insideMargin = insideMargin,
                 defaultWindowInsetsPadding = defaultWindowInsetsPadding,
-                dragHandleColor = dragHandleColor,
                 allowDismiss = allowDismiss,
                 sheetHeightPx = sheetHeightPx,
                 dragOffsetY = dragOffsetY,
@@ -512,6 +546,7 @@ internal fun BottomSheetContentLayout(
                 endAction = endAction?.let { action ->
                     { CompositionLocalProvider(LocalDismissState provides requestDismiss) { action() } }
                 },
+                style = style,
                 content = {
                     CompositionLocalProvider(LocalDismissState provides requestDismiss) {
                         content()
@@ -526,13 +561,10 @@ internal fun BottomSheetContentLayout(
 @Composable
 internal fun BottomSheetContent(
     title: String?,
-    backgroundColor: Color,
-    cornerRadius: Dp,
     sheetMaxWidth: Dp,
     outsideMargin: DpSize,
     insideMargin: DpSize,
     defaultWindowInsetsPadding: Boolean,
-    dragHandleColor: Color,
     allowDismiss: Boolean,
     sheetHeightPx: MutableIntState,
     dragOffsetY: Animatable<Float, *>,
@@ -555,6 +587,7 @@ internal fun BottomSheetContent(
     backgroundModifier: (@Composable (scrollOffset: () -> Float) -> Modifier)? = null,
     bodyModifier: (@Composable (scrollOffset: () -> Float) -> Modifier)? = null,
     paddedContent: (@Composable (PaddingValues) -> Unit)? = null,
+    style: MiuixStyle = MiuixStyle,
     content: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current
@@ -765,13 +798,10 @@ internal fun BottomSheetContent(
         title = title,
         startAction = startAction,
         endAction = endAction,
-        backgroundColor = backgroundColor,
-        cornerRadius = cornerRadius,
         sheetMaxWidth = sheetMaxWidth,
         outsideMargin = outsideMargin,
         insideMargin = insideMargin,
         defaultWindowInsetsPadding = defaultWindowInsetsPadding,
-        dragHandleColor = dragHandleColor,
         allowDismiss = allowDismiss,
         windowHeight = windowHeight,
         topInset = calculatedTopInset,
@@ -793,6 +823,7 @@ internal fun BottomSheetContent(
         backgroundModifier = backgroundModifier,
         bodyModifier = bodyModifier,
         scrollOffset = scrollOffset ?: scrollOffsetProvider,
+        style = style,
         content = { innerPadding ->
             CompositionLocalProvider(LocalBottomSheetNestedScrollConnection provides nestedScrollConnection) {
                 if (paddedContent != null) {
@@ -812,19 +843,17 @@ private enum class BottomSheetOverlaySlot {
     Header,
 }
 
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Suppress("ktlint:compose:modifier-not-used-at-root")
 @Composable
 private fun BottomSheetColumn(
     title: String?,
     startAction: (@Composable () -> Unit)?,
     endAction: (@Composable () -> Unit)?,
-    backgroundColor: Color,
-    cornerRadius: Dp,
     sheetMaxWidth: Dp,
     outsideMargin: DpSize,
     insideMargin: DpSize,
     defaultWindowInsetsPadding: Boolean,
-    dragHandleColor: Color,
     allowDismiss: Boolean,
     windowHeight: Dp,
     topInset: Dp,
@@ -846,10 +875,28 @@ private fun BottomSheetColumn(
     backgroundModifier: (@Composable (scrollOffset: () -> Float) -> Modifier)? = null,
     bodyModifier: (@Composable (scrollOffset: () -> Float) -> Modifier)? = null,
     scrollOffset: () -> Float = { 0f },
+    style: MiuixStyle = MiuixStyle,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val density = LocalDensity.current
     val imeInsets = WindowInsets.ime
+    val themeStyle = MiuixTheme.styles.bottomSheet
+    val mergedStyle = remember(themeStyle, style) {
+        BottomSheetDefaults.DefaultStyle then themeStyle then style
+    }
+    val styleState = remember { MutableStyleState(null) }
+    val rootResolver = rememberMiuixStyleResolver(mergedStyle, styleState)
+    val rootModifiers = rememberMiuixStyleModifiers(rootResolver)
+    val titleResolver = rememberMiuixStylePartResolver(
+        style = mergedStyle,
+        partKey = BottomSheetDefaults.TitlePart,
+        styleState = styleState,
+    )
+    val dragHandleResolver = rememberMiuixStylePartResolver(
+        style = mergedStyle,
+        partKey = BottomSheetDefaults.DragHandlePart,
+        styleState = styleState,
+    )
 
     Box(
         modifier = Modifier.fillMaxWidth(),
@@ -877,10 +924,10 @@ private fun BottomSheetColumn(
                 startAction = startAction,
                 endAction = endAction,
                 headerBottomContent = headerBottomContent,
-                backgroundColor = backgroundColor,
-                cornerRadius = cornerRadius,
                 insideMargin = insideMargin,
-                dragHandleColor = dragHandleColor,
+                rootResolver = rootResolver,
+                titleResolver = titleResolver,
+                dragHandleResolver = dragHandleResolver,
                 allowDismiss = allowDismiss,
                 windowHeight = windowHeight,
                 topInset = topInset,
@@ -904,11 +951,11 @@ private fun BottomSheetColumn(
                 title = title,
                 startAction = startAction,
                 endAction = endAction,
-                backgroundColor = backgroundColor,
                 headerBottomContent = headerBottomContent,
-                cornerRadius = cornerRadius,
-                insideMargin = insideMargin,
-                dragHandleColor = dragHandleColor,
+                rootResolver = rootResolver,
+                rootModifiers = rootModifiers,
+                titleResolver = titleResolver,
+                dragHandleResolver = dragHandleResolver,
                 allowDismiss = allowDismiss,
                 windowHeight = windowHeight,
                 topInset = topInset,
@@ -926,15 +973,16 @@ private fun BottomSheetColumn(
     }
 }
 
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
 private fun BottomSheetOverlayColumn(
     title: String?,
     startAction: (@Composable () -> Unit)?,
     endAction: (@Composable () -> Unit)?,
-    backgroundColor: Color,
-    cornerRadius: Dp,
     insideMargin: DpSize,
-    dragHandleColor: Color,
+    rootResolver: MiuixStyleResolver,
+    titleResolver: MiuixStyleResolver,
+    dragHandleResolver: MiuixStyleResolver,
     allowDismiss: Boolean,
     windowHeight: Dp,
     topInset: Dp,
@@ -965,12 +1013,45 @@ private fun BottomSheetOverlayColumn(
             override fun calculateBottomPadding(): Dp = paddingHolder.calculateBottomPadding()
         }
     }
+    val fallbackBgModifier = remember(rootResolver) {
+        var lastBg = Color.Transparent
+        var lastBrush: Brush? = null
+        var lastTopStart = BottomSheetDefaults.cornerRadius
+        var lastTopEnd = BottomSheetDefaults.cornerRadius
+        var lastExtension = SquircleDefaults.Extension
+        Modifier.squircleSurface(
+            color = {
+                rootResolver.resolve(lastBg) { MiuixStyleProperties.Background.value.asColor() }
+                    .also { lastBg = it }
+            },
+            topStart = {
+                rootResolver.resolve(lastTopStart) { MiuixStyleProperties.CornerTopStart.value }
+                    .also { lastTopStart = it }
+            },
+            topEnd = {
+                rootResolver.resolve(lastTopEnd) { MiuixStyleProperties.CornerTopEnd.value }
+                    .also { lastTopEnd = it }
+            },
+            bottomEnd = { 0.dp },
+            bottomStart = { 0.dp },
+            extension = {
+                rootResolver.resolve(lastExtension) { MiuixStyleProperties.SquircleExtension.value }
+                    .also { lastExtension = it }
+            },
+            clip = { true },
+            brush = {
+                rootResolver.resolve(lastBrush) { MiuixStyleProperties.Background.value.brushOrNull() }
+                    .also { lastBrush = it }
+            },
+        )
+    }
     val headerContent: @Composable () -> Unit = remember(
         title,
         startAction,
         endAction,
         insideMargin.width,
-        dragHandleColor,
+        titleResolver,
+        dragHandleResolver,
         allowDismiss,
         dragOffsetY,
         coroutineScope,
@@ -986,7 +1067,7 @@ private fun BottomSheetOverlayColumn(
                     .padding(horizontal = insideMargin.width),
             ) {
                 DragHandleArea(
-                    dragHandleColor = dragHandleColor,
+                    dragHandleResolver = dragHandleResolver,
                     allowDismiss = allowDismiss,
                     dragOffsetY = dragOffsetY,
                     coroutineScope = coroutineScope,
@@ -996,6 +1077,7 @@ private fun BottomSheetOverlayColumn(
                 )
                 TitleAndActionsRow(
                     title = title,
+                    titleResolver = titleResolver,
                     startAction = startAction,
                     endAction = endAction,
                 )
@@ -1022,20 +1104,12 @@ private fun BottomSheetOverlayColumn(
             }
         }
     }
-    val backgroundContent: @Composable () -> Unit = remember(surface, backgroundModifier, scrollOffset, backgroundColor, cornerRadius) {
+    val backgroundContent: @Composable () -> Unit = remember(surface, backgroundModifier, scrollOffset, fallbackBgModifier) {
         {
             Box(
                 modifier = Modifier
                     .then(backgroundModifier?.invoke(scrollOffset) ?: Modifier)
-                    .then(
-                        surface?.invoke() ?: Modifier.squircleSurface(
-                            color = backgroundColor,
-                            topStart = cornerRadius,
-                            topEnd = cornerRadius,
-                            bottomEnd = 0.dp,
-                            bottomStart = 0.dp,
-                        ),
-                    ),
+                    .then(surface?.invoke() ?: fallbackBgModifier),
             )
         }
     }
@@ -1045,7 +1119,11 @@ private fun BottomSheetOverlayColumn(
         }
     }
     SubcomposeLayout(
-        modifier = modifier.then(foregroundSurface?.invoke() ?: Modifier),
+        modifier = modifier
+            .bindMiuixStyleResolver(rootResolver)
+            .bindMiuixStyleResolver(titleResolver)
+            .bindMiuixStyleResolver(dragHandleResolver)
+            .then(foregroundSurface?.invoke() ?: Modifier),
     ) { constraints ->
         val contentMaxH = (windowHeight - topInset).roundToPx().coerceAtLeast(0)
         val maxSheetHeight = minOf(constraints.maxHeight, contentMaxH)
@@ -1093,10 +1171,10 @@ private fun BottomSheetStandardColumn(
     title: String?,
     startAction: (@Composable () -> Unit)?,
     endAction: (@Composable () -> Unit)?,
-    backgroundColor: Color,
-    cornerRadius: Dp,
-    insideMargin: DpSize,
-    dragHandleColor: Color,
+    rootResolver: MiuixStyleResolver,
+    rootModifiers: MiuixStyleModifierSet,
+    titleResolver: MiuixStyleResolver,
+    dragHandleResolver: MiuixStyleResolver,
     allowDismiss: Boolean,
     windowHeight: Dp,
     topInset: Dp,
@@ -1111,17 +1189,20 @@ private fun BottomSheetStandardColumn(
     surface: (@Composable () -> Modifier)? = null,
     content: @Composable () -> Unit,
 ) {
+    val surfaceModifier = if (surface != null) {
+        Modifier
+            .bindMiuixStyleResolver(rootResolver)
+            .then(surface.invoke())
+    } else {
+        Modifier
+            .then(rootModifiers.outer)
+            .then(rootModifiers.overlay)
+    }
     Column(
         modifier = modifier
-            .then(
-                surface?.invoke() ?: Modifier.squircleSurface(
-                    color = backgroundColor,
-                    topStart = cornerRadius,
-                    topEnd = cornerRadius,
-                    bottomEnd = 0.dp,
-                    bottomStart = 0.dp,
-                ),
-            )
+            .then(surfaceModifier)
+            .bindMiuixStyleResolver(titleResolver)
+            .bindMiuixStyleResolver(dragHandleResolver)
             .layout { measurable, constraints ->
                 val contentMaxH = (windowHeight - topInset).roundToPx().coerceAtLeast(0)
                 val contentConstraints = constraints.copy(
@@ -1133,11 +1214,10 @@ private fun BottomSheetStandardColumn(
                     placeable.placeRelative(0, 0)
                 }
             }
-            .padding(horizontal = insideMargin.width)
-            .padding(bottom = insideMargin.height),
+            .then(rootModifiers.contentPadding),
     ) {
         DragHandleArea(
-            dragHandleColor = dragHandleColor,
+            dragHandleResolver = dragHandleResolver,
             allowDismiss = allowDismiss,
             dragOffsetY = dragOffsetY,
             coroutineScope = coroutineScope,
@@ -1148,6 +1228,7 @@ private fun BottomSheetStandardColumn(
 
         TitleAndActionsRow(
             title = title,
+            titleResolver = titleResolver,
             startAction = startAction,
             endAction = endAction,
         )
@@ -1181,9 +1262,10 @@ private fun CoroutineScope.animateHandlePressRelease(
  * so the same launch-pair is not rewritten in each of the four entry points
  * (tap-press, tap-release, drag-start, drag-stop).
  */
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
 private fun DragHandleArea(
-    dragHandleColor: Color,
+    dragHandleResolver: MiuixStyleResolver,
     allowDismiss: Boolean,
     dragOffsetY: Animatable<Float, *>,
     coroutineScope: CoroutineScope,
@@ -1195,6 +1277,17 @@ private fun DragHandleArea(
     val pressScale = remember { Animatable(1f) }
     val pressWidth = remember { Animatable(45f) }
     val handleShape = remember { RoundedCornerShape(2.dp) }
+    val handleDrawModifier = remember(dragHandleResolver, isPressing) {
+        var lastColor = Color.Transparent
+        Modifier.drawBehind {
+            val baseColor = dragHandleResolver.resolve(lastColor) {
+                MiuixStyleProperties.ContentColor.value
+            }.also { lastColor = it }.takeOrElse { Color.Transparent }
+            val pressedAlpha = (baseColor.alpha * 1.75f).coerceAtMost(1f)
+            val handleAlpha = lerp(baseColor.alpha, pressedAlpha, isPressing.floatValue)
+            drawRect(baseColor.copy(alpha = handleAlpha))
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -1259,10 +1352,7 @@ private fun DragHandleArea(
                     scaleY = pressScale.value
                 }
                 .clip(handleShape)
-                .drawBehind {
-                    val handleAlpha = lerp(0.2f, 0.35f, isPressing.floatValue)
-                    drawRect(dragHandleColor.copy(alpha = handleAlpha))
-                },
+                .then(handleDrawModifier),
         )
     }
 }
@@ -1270,6 +1360,7 @@ private fun DragHandleArea(
 @Composable
 private fun TitleAndActionsRow(
     title: String?,
+    titleResolver: MiuixStyleResolver,
     startAction: (@Composable () -> Unit)?,
     endAction: (@Composable () -> Unit)?,
 ) {
@@ -1287,14 +1378,18 @@ private fun TitleAndActionsRow(
 
         // Title text
         title?.let {
-            Text(
-                text = it,
-                modifier = Modifier.align(Alignment.Center),
-                fontSize = MiuixTheme.textStyles.title4.fontSize,
-                fontWeight = FontWeight.Medium,
-                textAlign = TextAlign.Center,
-                color = MiuixTheme.colorScheme.onSurface,
-            )
+            Box(modifier = Modifier.align(Alignment.Center)) {
+                CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onSurface) {
+                    ProvideMiuixStyleContent(titleResolver) {
+                        Text(
+                            text = it,
+                            fontSize = MiuixTheme.textStyles.title4.fontSize,
+                            fontWeight = FontWeight.Medium,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+            }
         }
 
         // End action (e.g. submit button)
@@ -1334,28 +1429,42 @@ private suspend fun CoroutineScope.animateDismissOffScreen(
     onDismiss()
 }
 
+private fun resolveDefaultBottomSheetBackground(colors: Colors, isDynamicColor: Boolean): Color {
+    val background = colors.background
+    val isDark = background.luminance() < 0.5f
+    if (isDynamicColor) return if (isDark) colors.surfaceVariant else colors.surface
+    if (isDark) return background
+    return when {
+        colors.surface.luminance() < colors.surfaceContainer.luminance() -> colors.surface
+        else -> colors.surfaceContainerHigh
+    }
+}
+
 object BottomSheetDefaults {
+    /** Sub-part key targeting the header title text inside [OverlayBottomSheet] and [WindowBottomSheet]. */
+    val TitlePart = MiuixStylePartKey("BottomSheet.Title")
+
+    /** Sub-part key targeting the top drag handle bar inside [OverlayBottomSheet] and [WindowBottomSheet]. */
+    val DragHandlePart = MiuixStylePartKey("BottomSheet.DragHandle")
 
     /**
      * The default background color of the bottom sheet.
      */
+    @Deprecated(
+        message = "Use BottomSheetDefaults.DefaultStyle with OverlayBottomSheet/WindowBottomSheet(style = ...) instead.",
+        level = DeprecationLevel.WARNING,
+    )
     @Composable
     @ReadOnlyComposable
-    fun backgroundColor(): Color {
-        val colors = MiuixTheme.colorScheme
-        val background = colors.background
-        val isDark = background.luminance() < 0.5f
-        if (MiuixTheme.isDynamicColor) return if (isDark) colors.surfaceVariant else colors.surface
-        if (isDark) return background
-        return when {
-            colors.surface.luminance() < colors.surfaceContainer.luminance() -> colors.surface
-            else -> colors.surfaceContainerHigh
-        }
-    }
+    fun backgroundColor(): Color = resolveDefaultBottomSheetBackground(MiuixTheme.colorScheme, MiuixTheme.isDynamicColor)
 
     /**
      * The default color of the drag handle.
      */
+    @Deprecated(
+        message = "Use BottomSheetDefaults.DefaultStyle and BottomSheetDefaults.DragHandlePart with OverlayBottomSheet/WindowBottomSheet(style = ...) instead.",
+        level = DeprecationLevel.WARNING,
+    )
     @Composable
     @ReadOnlyComposable
     fun dragHandleColor() = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.2f)
@@ -1379,4 +1488,28 @@ object BottomSheetDefaults {
      * The default margin inside the bottom sheet.
      */
     val insideMargin = DpSize(24.dp, 0.dp)
+
+    /** Built-in default [MiuixStyle] for bottom sheets. */
+    val DefaultStyle: MiuixStyle = MiuixStyle {
+        background(resolveDefaultBottomSheetBackground(colors, isDynamicColor))
+        cornerRadius(
+            topStart = cornerRadius,
+            topEnd = cornerRadius,
+            bottomEnd = 0.dp,
+            bottomStart = 0.dp,
+        )
+        clip(true)
+        contentPadding(
+            start = insideMargin.width,
+            top = 0.dp,
+            end = insideMargin.width,
+            bottom = insideMargin.height,
+        )
+        part(TitlePart) {
+            contentColor(colors.onSurface)
+        }
+        part(DragHandlePart) {
+            contentColor(colors.onSurfaceVariantSummary.copy(alpha = 0.2f))
+        }
+    }
 }

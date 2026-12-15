@@ -18,6 +18,7 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
@@ -60,6 +61,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
+import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.style.then
 import top.yukonga.miuix.kmp.theme.LocalContentColor
@@ -164,6 +167,26 @@ private const val NAVIGATION_BAR_DEPRECATION_MESSAGE =
 
 private const val NAVIGATION_RAIL_DEPRECATION_MESSAGE =
     "Use the style-based NavigationRail(..., style = MiuixStyle { ... }) overload instead. " +
+        "This compatibility overload will be removed in a future release."
+
+private const val TOOLTIP_DEPRECATION_MESSAGE =
+    "Use the style-based Tooltip overload with style: MiuixStyle instead. " +
+        "This compatibility overload will be removed in a future release."
+
+private const val DROPDOWN_IMPL_DEPRECATION_MESSAGE =
+    "Use the style-based DropdownImpl(..., style, ...) overload instead. " +
+        "This compatibility overload will be removed in a future release."
+
+private const val NUMBER_PICKER_DEPRECATION_MESSAGE =
+    "Use the style-based NumberPicker(..., style, ...) overload instead. " +
+        "This compatibility overload will be removed in a future release."
+
+private const val PULL_TO_REFRESH_DEPRECATION_MESSAGE =
+    "Use the style-based PullToRefresh(..., style, ...) overload instead. " +
+        "This compatibility overload will be removed in a future release."
+
+private const val SCROLL_BAR_DEPRECATION_MESSAGE =
+    "Use the style-based ScrollBar overload with style: MiuixStyle instead. " +
         "This compatibility overload will be removed in a future release."
 
 // region Button & TextButton
@@ -3506,6 +3529,1076 @@ fun NavigationRail(
         collapseContentDescription = collapseContentDescription,
         scrollState = scrollState,
         content = content,
+    )
+}
+
+// endregion
+
+// region Tooltip
+
+private fun legacyPlainTooltipStyle(
+    cornerRadius: Dp? = null,
+    containerColor: Color? = null,
+    contentColor: Color? = null,
+    insideMargin: PaddingValues? = null,
+): MiuixStyle = MiuixStyle {
+    if (cornerRadius != null) cornerRadius(cornerRadius)
+    if (containerColor != null) background(containerColor)
+    if (contentColor != null) contentColor(contentColor)
+    if (insideMargin != null) contentPadding(insideMargin)
+}
+
+private fun legacyRichTooltipStyle(
+    cornerRadius: Dp? = null,
+    colors: RichTooltipColors? = null,
+    insideMargin: PaddingValues? = null,
+): MiuixStyle = MiuixStyle {
+    if (cornerRadius != null) cornerRadius(cornerRadius)
+    if (insideMargin != null) contentPadding(insideMargin)
+    if (colors != null) {
+        background(colors.containerColor)
+        contentColor(colors.contentColor)
+        part(TooltipDefaults.TitlePart) {
+            contentColor(colors.titleContentColor)
+        }
+        part(TooltipDefaults.ActionPart) {
+            contentColor(colors.actionContentColor)
+        }
+    }
+}
+
+@Deprecated(message = TOOLTIP_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun TooltipScope.PlainTooltip(
+    modifier: Modifier = Modifier,
+    caretShape: Shape? = null,
+    maxWidth: Dp = TooltipDefaults.PlainTooltipMaxWidth,
+    cornerRadius: Dp,
+    containerColor: Color = TooltipDefaults.plainTooltipContainerColor,
+    contentColor: Color = TooltipDefaults.plainTooltipContentColor,
+    insideMargin: PaddingValues = TooltipDefaults.PlainTooltipInsideMargin,
+    content: @Composable () -> Unit,
+) {
+    val legacyStyle = remember(cornerRadius, containerColor, contentColor, insideMargin) {
+        legacyPlainTooltipStyle(cornerRadius, containerColor, contentColor, insideMargin)
+    }
+    PlainTooltip(
+        modifier = modifier,
+        caretShape = caretShape,
+        maxWidth = maxWidth,
+        style = legacyStyle,
+        content = content,
+    )
+}
+
+@Deprecated(message = TOOLTIP_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun TooltipScope.PlainTooltip(
+    modifier: Modifier = Modifier,
+    caretShape: Shape? = null,
+    maxWidth: Dp = TooltipDefaults.PlainTooltipMaxWidth,
+    containerColor: Color,
+    contentColor: Color = TooltipDefaults.plainTooltipContentColor,
+    insideMargin: PaddingValues = TooltipDefaults.PlainTooltipInsideMargin,
+    content: @Composable () -> Unit,
+) {
+    val legacyStyle = remember(containerColor, contentColor, insideMargin) {
+        legacyPlainTooltipStyle(containerColor = containerColor, contentColor = contentColor, insideMargin = insideMargin)
+    }
+    PlainTooltip(
+        modifier = modifier,
+        caretShape = caretShape,
+        maxWidth = maxWidth,
+        style = legacyStyle,
+        content = content,
+    )
+}
+
+@Deprecated(message = TOOLTIP_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun TooltipScope.PlainTooltip(
+    modifier: Modifier = Modifier,
+    caretShape: Shape? = null,
+    maxWidth: Dp = TooltipDefaults.PlainTooltipMaxWidth,
+    contentColor: Color,
+    insideMargin: PaddingValues = TooltipDefaults.PlainTooltipInsideMargin,
+    content: @Composable () -> Unit,
+) {
+    val legacyStyle = remember(contentColor, insideMargin) {
+        legacyPlainTooltipStyle(contentColor = contentColor, insideMargin = insideMargin)
+    }
+    PlainTooltip(
+        modifier = modifier,
+        caretShape = caretShape,
+        maxWidth = maxWidth,
+        style = legacyStyle,
+        content = content,
+    )
+}
+
+@Deprecated(message = TOOLTIP_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun TooltipScope.PlainTooltip(
+    modifier: Modifier = Modifier,
+    caretShape: Shape? = null,
+    maxWidth: Dp = TooltipDefaults.PlainTooltipMaxWidth,
+    insideMargin: PaddingValues,
+    content: @Composable () -> Unit,
+) {
+    val legacyStyle = remember(insideMargin) {
+        legacyPlainTooltipStyle(insideMargin = insideMargin)
+    }
+    PlainTooltip(
+        modifier = modifier,
+        caretShape = caretShape,
+        maxWidth = maxWidth,
+        style = legacyStyle,
+        content = content,
+    )
+}
+
+@Deprecated(message = TOOLTIP_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun TooltipScope.RichTooltip(
+    modifier: Modifier = Modifier,
+    title: (@Composable () -> Unit)? = null,
+    action: (@Composable () -> Unit)? = null,
+    caretShape: Shape? = null,
+    maxWidth: Dp = TooltipDefaults.RichTooltipMaxWidth,
+    cornerRadius: Dp,
+    colors: RichTooltipColors = TooltipDefaults.richTooltipColors(),
+    insideMargin: PaddingValues = TooltipDefaults.RichTooltipInsideMargin,
+    text: @Composable () -> Unit,
+) {
+    val legacyStyle = remember(cornerRadius, colors, insideMargin) {
+        legacyRichTooltipStyle(cornerRadius, colors, insideMargin)
+    }
+    RichTooltip(
+        modifier = modifier,
+        title = title,
+        action = action,
+        caretShape = caretShape,
+        maxWidth = maxWidth,
+        style = legacyStyle,
+        text = text,
+    )
+}
+
+@Deprecated(message = TOOLTIP_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun TooltipScope.RichTooltip(
+    modifier: Modifier = Modifier,
+    title: (@Composable () -> Unit)? = null,
+    action: (@Composable () -> Unit)? = null,
+    caretShape: Shape? = null,
+    maxWidth: Dp = TooltipDefaults.RichTooltipMaxWidth,
+    colors: RichTooltipColors,
+    insideMargin: PaddingValues = TooltipDefaults.RichTooltipInsideMargin,
+    text: @Composable () -> Unit,
+) {
+    val legacyStyle = remember(colors, insideMargin) {
+        legacyRichTooltipStyle(colors = colors, insideMargin = insideMargin)
+    }
+    RichTooltip(
+        modifier = modifier,
+        title = title,
+        action = action,
+        caretShape = caretShape,
+        maxWidth = maxWidth,
+        style = legacyStyle,
+        text = text,
+    )
+}
+
+@Deprecated(message = TOOLTIP_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun TooltipScope.RichTooltip(
+    modifier: Modifier = Modifier,
+    title: (@Composable () -> Unit)? = null,
+    action: (@Composable () -> Unit)? = null,
+    caretShape: Shape? = null,
+    maxWidth: Dp = TooltipDefaults.RichTooltipMaxWidth,
+    insideMargin: PaddingValues,
+    text: @Composable () -> Unit,
+) {
+    val legacyStyle = remember(insideMargin) {
+        legacyRichTooltipStyle(insideMargin = insideMargin)
+    }
+    RichTooltip(
+        modifier = modifier,
+        title = title,
+        action = action,
+        caretShape = caretShape,
+        maxWidth = maxWidth,
+        style = legacyStyle,
+        text = text,
+    )
+}
+
+@Deprecated(message = TOOLTIP_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun TooltipBox(
+    text: String,
+    modifier: Modifier = Modifier,
+    state: TooltipState = rememberTooltipState(isPersistent = false),
+    enabled: Boolean = true,
+    positioning: TooltipAnchorPosition = TooltipAnchorPosition.Below,
+    containerColor: Color,
+    contentColor: Color = TooltipDefaults.plainTooltipContentColor,
+    content: @Composable () -> Unit,
+) {
+    val legacyStyle = remember(containerColor, contentColor) {
+        legacyPlainTooltipStyle(containerColor = containerColor, contentColor = contentColor)
+    }
+    TooltipBox(
+        text = text,
+        modifier = modifier,
+        state = state,
+        enabled = enabled,
+        positioning = positioning,
+        style = legacyStyle,
+        content = content,
+    )
+}
+
+@Deprecated(message = TOOLTIP_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun TooltipBox(
+    text: String,
+    modifier: Modifier = Modifier,
+    state: TooltipState = rememberTooltipState(isPersistent = false),
+    enabled: Boolean = true,
+    positioning: TooltipAnchorPosition = TooltipAnchorPosition.Below,
+    contentColor: Color,
+    content: @Composable () -> Unit,
+) {
+    val legacyStyle = remember(contentColor) {
+        legacyPlainTooltipStyle(contentColor = contentColor)
+    }
+    TooltipBox(
+        text = text,
+        modifier = modifier,
+        state = state,
+        enabled = enabled,
+        positioning = positioning,
+        style = legacyStyle,
+        content = content,
+    )
+}
+
+@Deprecated(message = TOOLTIP_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun RichTooltipBox(
+    text: String,
+    modifier: Modifier = Modifier,
+    state: TooltipState = rememberTooltipState(isPersistent = true),
+    title: String? = null,
+    actionText: String? = null,
+    onActionClick: (() -> Unit)? = null,
+    enabled: Boolean = true,
+    positioning: TooltipAnchorPosition = TooltipAnchorPosition.Below,
+    colors: RichTooltipColors,
+    content: @Composable () -> Unit,
+) {
+    val legacyStyle = remember(colors) {
+        legacyRichTooltipStyle(colors = colors)
+    }
+    RichTooltipBox(
+        text = text,
+        modifier = modifier,
+        state = state,
+        title = title,
+        actionText = actionText,
+        onActionClick = onActionClick,
+        enabled = enabled,
+        positioning = positioning,
+        style = legacyStyle,
+        content = content,
+    )
+}
+
+// endregion
+
+// region DropdownImpl
+
+internal fun legacyDropdownColorsStyle(dropdownColors: DropdownColors): MiuixStyle = MiuixStyle {
+    background(dropdownColors.containerColor)
+    contentColor(dropdownColors.contentColor)
+    selected {
+        background(dropdownColors.selectedContainerColor)
+        contentColor(dropdownColors.selectedContentColor)
+    }
+    disabled {
+        contentColor(colors.disabledOnSecondaryVariant)
+    }
+    part(DropdownDefaults.SummaryPart) {
+        contentColor(dropdownColors.summaryColor)
+        selected {
+            contentColor(dropdownColors.selectedSummaryColor)
+        }
+        disabled {
+            contentColor(colors.disabledOnSecondaryVariant)
+        }
+    }
+    part(DropdownDefaults.IndicatorPart) {
+        contentColor(Color.Transparent)
+        selected {
+            contentColor(dropdownColors.selectedIndicatorColor)
+        }
+        disabled {
+            contentColor(Color.Transparent)
+            selected {
+                contentColor(colors.disabledOnSecondaryVariant)
+            }
+        }
+    }
+}
+
+@Deprecated(message = DROPDOWN_IMPL_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun DropdownImpl(
+    item: DropdownItem,
+    optionSize: Int,
+    isSelected: Boolean,
+    index: Int,
+    dropdownColors: DropdownColors,
+    enabled: Boolean = item.enabled,
+    dialogMode: Boolean = false,
+    hasSubmenu: Boolean = false,
+    isFirst: Boolean = index == 0,
+    isLast: Boolean = index == optionSize - 1,
+    onSelectedIndexChange: (Int) -> Unit,
+) {
+    val legacyStyle = remember(dropdownColors) { legacyDropdownColorsStyle(dropdownColors) }
+    DropdownImpl(
+        item = item,
+        optionSize = optionSize,
+        isSelected = isSelected,
+        index = index,
+        enabled = enabled,
+        dialogMode = dialogMode,
+        hasSubmenu = hasSubmenu,
+        isFirst = isFirst,
+        isLast = isLast,
+        style = legacyStyle,
+        onSelectedIndexChange = onSelectedIndexChange,
+    )
+}
+
+@Deprecated(message = DROPDOWN_IMPL_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun DropdownImpl(
+    text: String,
+    optionSize: Int,
+    isSelected: Boolean,
+    index: Int,
+    dropdownColors: DropdownColors,
+    enabled: Boolean = true,
+    dialogMode: Boolean = false,
+    onSelectedIndexChange: (Int) -> Unit,
+) {
+    val legacyStyle = remember(dropdownColors) { legacyDropdownColorsStyle(dropdownColors) }
+    DropdownImpl(
+        text = text,
+        optionSize = optionSize,
+        isSelected = isSelected,
+        index = index,
+        enabled = enabled,
+        dialogMode = dialogMode,
+        style = legacyStyle,
+        onSelectedIndexChange = onSelectedIndexChange,
+    )
+}
+
+// endregion
+
+// region NumberPicker
+
+@Deprecated(message = NUMBER_PICKER_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun NumberPicker(
+    value: Int,
+    onValueChange: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    range: kotlin.ranges.IntRange = 0..10,
+    label: (Int) -> String = { it.toString() },
+    visibleItemCount: Int = 5,
+    wrapAround: Boolean = false,
+    colors: NumberPickerColors,
+    textStyle: TextStyle = MiuixTheme.textStyles.title1,
+    itemHeight: Dp = NumberPickerDefaults.ItemHeight,
+) {
+    val legacyStyle = remember(colors) {
+        MiuixStyle {
+            contentColor(colors.unselectedTextColor)
+            selected {
+                contentColor(colors.selectedTextColor)
+            }
+            disabled {
+                contentColor(colors.disabledUnselectedTextColor)
+                selected {
+                    contentColor(colors.disabledSelectedTextColor)
+                }
+            }
+        }
+    }
+    NumberPicker(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier,
+        enabled = enabled,
+        range = range,
+        label = label,
+        visibleItemCount = visibleItemCount,
+        wrapAround = wrapAround,
+        style = legacyStyle,
+        textStyle = textStyle,
+        itemHeight = itemHeight,
+    )
+}
+
+// endregion
+
+// region PullToRefresh
+
+@Deprecated(message = PULL_TO_REFRESH_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun PullToRefresh(
+    isRefreshing: Boolean,
+    onRefresh: () -> Unit,
+    modifier: Modifier = Modifier,
+    pullToRefreshState: PullToRefreshState = rememberPullToRefreshState(),
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+    topAppBarScrollBehavior: ScrollBehavior? = null,
+    color: Color,
+    circleSize: Dp = PullToRefreshDefaults.circleSize,
+    refreshTexts: List<String> = PullToRefreshDefaults.refreshTexts,
+    refreshTextStyle: TextStyle = PullToRefreshDefaults.refreshTextStyle,
+    onPullProgress: ((Float) -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
+    val legacyStyle = remember(color, circleSize) {
+        MiuixStyle {
+            contentColor(color)
+            size(circleSize)
+        }
+    }
+    PullToRefresh(
+        isRefreshing = isRefreshing,
+        onRefresh = onRefresh,
+        modifier = modifier,
+        pullToRefreshState = pullToRefreshState,
+        contentPadding = contentPadding,
+        topAppBarScrollBehavior = topAppBarScrollBehavior,
+        style = legacyStyle,
+        refreshTexts = refreshTexts,
+        refreshTextStyle = refreshTextStyle,
+        onPullProgress = onPullProgress,
+        content = content,
+    )
+}
+
+@Deprecated(message = PULL_TO_REFRESH_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun PullToRefresh(
+    isRefreshing: Boolean,
+    onRefresh: () -> Unit,
+    modifier: Modifier = Modifier,
+    pullToRefreshState: PullToRefreshState = rememberPullToRefreshState(),
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+    topAppBarScrollBehavior: ScrollBehavior? = null,
+    circleSize: Dp,
+    refreshTexts: List<String> = PullToRefreshDefaults.refreshTexts,
+    refreshTextStyle: TextStyle = PullToRefreshDefaults.refreshTextStyle,
+    onPullProgress: ((Float) -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
+    val legacyStyle = remember(circleSize) {
+        MiuixStyle {
+            size(circleSize)
+        }
+    }
+    PullToRefresh(
+        isRefreshing = isRefreshing,
+        onRefresh = onRefresh,
+        modifier = modifier,
+        pullToRefreshState = pullToRefreshState,
+        contentPadding = contentPadding,
+        topAppBarScrollBehavior = topAppBarScrollBehavior,
+        style = legacyStyle,
+        refreshTexts = refreshTexts,
+        refreshTextStyle = refreshTextStyle,
+        onPullProgress = onPullProgress,
+        content = content,
+    )
+}
+
+// endregion
+
+// region ScrollBar
+
+@OptIn(ExperimentalScrollBarApi::class)
+private fun legacyScrollBarStyle(
+    colors: ScrollBarColors? = null,
+    thumbWidth: Dp? = null,
+    cornerRadius: Dp? = null,
+): MiuixStyle = MiuixStyle {
+    if (colors != null) {
+        if (colors.thumbColor.isSpecified) {
+            contentColor(colors.thumbColor)
+            hovered { contentColor(colors.thumbColor) }
+            dragging { contentColor(colors.thumbColor) }
+        }
+        if (colors.trackColor.isSpecified) {
+            background(colors.trackColor)
+        }
+    }
+    if (thumbWidth != null) {
+        width(thumbWidth)
+    }
+    if (cornerRadius != null && cornerRadius.isSpecified) {
+        cornerRadius(cornerRadius)
+    }
+}
+
+@Deprecated(message = SCROLL_BAR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@ExperimentalScrollBarApi
+@Composable
+fun Modifier.verticalScrollBar(
+    state: ScrollableState,
+    reverseLayout: Boolean = false,
+    trackPadding: PaddingValues = PaddingValues(0.dp),
+    colors: ScrollBarColors,
+    thumbWidth: Dp = ScrollBarDefaults.ThumbWidth,
+    thumbMinLength: Dp = ScrollBarDefaults.ThumbMinLength,
+    endPadding: Dp = ScrollBarDefaults.EndPadding,
+    cornerRadius: Dp = ScrollBarDefaults.CornerRadius,
+    isFadeEnabled: Boolean = true,
+    interactive: Boolean = true,
+    topAppBarScrollBehavior: ScrollBehavior? = null,
+): Modifier {
+    val legacyStyle = remember(colors, thumbWidth, cornerRadius) {
+        legacyScrollBarStyle(colors, thumbWidth, cornerRadius)
+    }
+    return verticalScrollBar(
+        state = state,
+        reverseLayout = reverseLayout,
+        trackPadding = trackPadding,
+        style = legacyStyle,
+        thumbMinLength = thumbMinLength,
+        endPadding = endPadding,
+        isFadeEnabled = isFadeEnabled,
+        interactive = interactive,
+        topAppBarScrollBehavior = topAppBarScrollBehavior,
+    )
+}
+
+@Deprecated(message = SCROLL_BAR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@ExperimentalScrollBarApi
+@Composable
+fun Modifier.verticalScrollBar(
+    state: ScrollableState,
+    reverseLayout: Boolean = false,
+    trackPadding: PaddingValues = PaddingValues(0.dp),
+    thumbWidth: Dp,
+    thumbMinLength: Dp = ScrollBarDefaults.ThumbMinLength,
+    endPadding: Dp = ScrollBarDefaults.EndPadding,
+    cornerRadius: Dp = ScrollBarDefaults.CornerRadius,
+    isFadeEnabled: Boolean = true,
+    interactive: Boolean = true,
+    topAppBarScrollBehavior: ScrollBehavior? = null,
+): Modifier {
+    val legacyStyle = remember(thumbWidth, cornerRadius) {
+        legacyScrollBarStyle(thumbWidth = thumbWidth, cornerRadius = cornerRadius)
+    }
+    return verticalScrollBar(
+        state = state,
+        reverseLayout = reverseLayout,
+        trackPadding = trackPadding,
+        style = legacyStyle,
+        thumbMinLength = thumbMinLength,
+        endPadding = endPadding,
+        isFadeEnabled = isFadeEnabled,
+        interactive = interactive,
+        topAppBarScrollBehavior = topAppBarScrollBehavior,
+    )
+}
+
+@Deprecated(message = SCROLL_BAR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@ExperimentalScrollBarApi
+@Composable
+fun Modifier.verticalScrollBar(
+    state: ScrollableState,
+    reverseLayout: Boolean = false,
+    trackPadding: PaddingValues = PaddingValues(0.dp),
+    thumbMinLength: Dp = ScrollBarDefaults.ThumbMinLength,
+    endPadding: Dp = ScrollBarDefaults.EndPadding,
+    cornerRadius: Dp,
+    isFadeEnabled: Boolean = true,
+    interactive: Boolean = true,
+    topAppBarScrollBehavior: ScrollBehavior? = null,
+): Modifier {
+    val legacyStyle = remember(cornerRadius) {
+        legacyScrollBarStyle(cornerRadius = cornerRadius)
+    }
+    return verticalScrollBar(
+        state = state,
+        reverseLayout = reverseLayout,
+        trackPadding = trackPadding,
+        style = legacyStyle,
+        thumbMinLength = thumbMinLength,
+        endPadding = endPadding,
+        isFadeEnabled = isFadeEnabled,
+        interactive = interactive,
+        topAppBarScrollBehavior = topAppBarScrollBehavior,
+    )
+}
+
+@Deprecated(message = SCROLL_BAR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@ExperimentalScrollBarApi
+@Composable
+fun Modifier.verticalScrollBar(
+    adapter: ScrollBarAdapter,
+    trackPadding: PaddingValues = PaddingValues(0.dp),
+    colors: ScrollBarColors,
+    thumbWidth: Dp = ScrollBarDefaults.ThumbWidth,
+    thumbMinLength: Dp = ScrollBarDefaults.ThumbMinLength,
+    endPadding: Dp = ScrollBarDefaults.EndPadding,
+    cornerRadius: Dp = ScrollBarDefaults.CornerRadius,
+    isFadeEnabled: Boolean = true,
+    interactive: Boolean = true,
+    topAppBarScrollBehavior: ScrollBehavior? = null,
+): Modifier {
+    val legacyStyle = remember(colors, thumbWidth, cornerRadius) {
+        legacyScrollBarStyle(colors, thumbWidth, cornerRadius)
+    }
+    return verticalScrollBar(
+        adapter = adapter,
+        trackPadding = trackPadding,
+        style = legacyStyle,
+        thumbMinLength = thumbMinLength,
+        endPadding = endPadding,
+        isFadeEnabled = isFadeEnabled,
+        interactive = interactive,
+        topAppBarScrollBehavior = topAppBarScrollBehavior,
+    )
+}
+
+@Deprecated(message = SCROLL_BAR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@ExperimentalScrollBarApi
+@Composable
+fun Modifier.verticalScrollBar(
+    adapter: ScrollBarAdapter,
+    trackPadding: PaddingValues = PaddingValues(0.dp),
+    thumbWidth: Dp,
+    thumbMinLength: Dp = ScrollBarDefaults.ThumbMinLength,
+    endPadding: Dp = ScrollBarDefaults.EndPadding,
+    cornerRadius: Dp = ScrollBarDefaults.CornerRadius,
+    isFadeEnabled: Boolean = true,
+    interactive: Boolean = true,
+    topAppBarScrollBehavior: ScrollBehavior? = null,
+): Modifier {
+    val legacyStyle = remember(thumbWidth, cornerRadius) {
+        legacyScrollBarStyle(thumbWidth = thumbWidth, cornerRadius = cornerRadius)
+    }
+    return verticalScrollBar(
+        adapter = adapter,
+        trackPadding = trackPadding,
+        style = legacyStyle,
+        thumbMinLength = thumbMinLength,
+        endPadding = endPadding,
+        isFadeEnabled = isFadeEnabled,
+        interactive = interactive,
+        topAppBarScrollBehavior = topAppBarScrollBehavior,
+    )
+}
+
+@Deprecated(message = SCROLL_BAR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@ExperimentalScrollBarApi
+@Composable
+fun Modifier.verticalScrollBar(
+    adapter: ScrollBarAdapter,
+    trackPadding: PaddingValues = PaddingValues(0.dp),
+    thumbMinLength: Dp = ScrollBarDefaults.ThumbMinLength,
+    endPadding: Dp = ScrollBarDefaults.EndPadding,
+    cornerRadius: Dp,
+    isFadeEnabled: Boolean = true,
+    interactive: Boolean = true,
+    topAppBarScrollBehavior: ScrollBehavior? = null,
+): Modifier {
+    val legacyStyle = remember(cornerRadius) {
+        legacyScrollBarStyle(cornerRadius = cornerRadius)
+    }
+    return verticalScrollBar(
+        adapter = adapter,
+        trackPadding = trackPadding,
+        style = legacyStyle,
+        thumbMinLength = thumbMinLength,
+        endPadding = endPadding,
+        isFadeEnabled = isFadeEnabled,
+        interactive = interactive,
+        topAppBarScrollBehavior = topAppBarScrollBehavior,
+    )
+}
+
+@Deprecated(message = SCROLL_BAR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@ExperimentalScrollBarApi
+@Composable
+fun Modifier.horizontalScrollBar(
+    state: ScrollableState,
+    reverseLayout: Boolean = false,
+    trackPadding: PaddingValues = PaddingValues(0.dp),
+    colors: ScrollBarColors,
+    thumbWidth: Dp = ScrollBarDefaults.ThumbWidth,
+    thumbMinLength: Dp = ScrollBarDefaults.ThumbMinLength,
+    endPadding: Dp = ScrollBarDefaults.EndPadding,
+    cornerRadius: Dp = ScrollBarDefaults.CornerRadius,
+    isFadeEnabled: Boolean = true,
+    interactive: Boolean = true,
+): Modifier {
+    val legacyStyle = remember(colors, thumbWidth, cornerRadius) {
+        legacyScrollBarStyle(colors, thumbWidth, cornerRadius)
+    }
+    return horizontalScrollBar(
+        state = state,
+        reverseLayout = reverseLayout,
+        trackPadding = trackPadding,
+        style = legacyStyle,
+        thumbMinLength = thumbMinLength,
+        endPadding = endPadding,
+        isFadeEnabled = isFadeEnabled,
+        interactive = interactive,
+    )
+}
+
+@Deprecated(message = SCROLL_BAR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@ExperimentalScrollBarApi
+@Composable
+fun Modifier.horizontalScrollBar(
+    state: ScrollableState,
+    reverseLayout: Boolean = false,
+    trackPadding: PaddingValues = PaddingValues(0.dp),
+    thumbWidth: Dp,
+    thumbMinLength: Dp = ScrollBarDefaults.ThumbMinLength,
+    endPadding: Dp = ScrollBarDefaults.EndPadding,
+    cornerRadius: Dp = ScrollBarDefaults.CornerRadius,
+    isFadeEnabled: Boolean = true,
+    interactive: Boolean = true,
+): Modifier {
+    val legacyStyle = remember(thumbWidth, cornerRadius) {
+        legacyScrollBarStyle(thumbWidth = thumbWidth, cornerRadius = cornerRadius)
+    }
+    return horizontalScrollBar(
+        state = state,
+        reverseLayout = reverseLayout,
+        trackPadding = trackPadding,
+        style = legacyStyle,
+        thumbMinLength = thumbMinLength,
+        endPadding = endPadding,
+        isFadeEnabled = isFadeEnabled,
+        interactive = interactive,
+    )
+}
+
+@Deprecated(message = SCROLL_BAR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@ExperimentalScrollBarApi
+@Composable
+fun Modifier.horizontalScrollBar(
+    state: ScrollableState,
+    reverseLayout: Boolean = false,
+    trackPadding: PaddingValues = PaddingValues(0.dp),
+    thumbMinLength: Dp = ScrollBarDefaults.ThumbMinLength,
+    endPadding: Dp = ScrollBarDefaults.EndPadding,
+    cornerRadius: Dp,
+    isFadeEnabled: Boolean = true,
+    interactive: Boolean = true,
+): Modifier {
+    val legacyStyle = remember(cornerRadius) {
+        legacyScrollBarStyle(cornerRadius = cornerRadius)
+    }
+    return horizontalScrollBar(
+        state = state,
+        reverseLayout = reverseLayout,
+        trackPadding = trackPadding,
+        style = legacyStyle,
+        thumbMinLength = thumbMinLength,
+        endPadding = endPadding,
+        isFadeEnabled = isFadeEnabled,
+        interactive = interactive,
+    )
+}
+
+@Deprecated(message = SCROLL_BAR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@ExperimentalScrollBarApi
+@Composable
+fun Modifier.horizontalScrollBar(
+    adapter: ScrollBarAdapter,
+    trackPadding: PaddingValues = PaddingValues(0.dp),
+    colors: ScrollBarColors,
+    thumbWidth: Dp = ScrollBarDefaults.ThumbWidth,
+    thumbMinLength: Dp = ScrollBarDefaults.ThumbMinLength,
+    endPadding: Dp = ScrollBarDefaults.EndPadding,
+    cornerRadius: Dp = ScrollBarDefaults.CornerRadius,
+    isFadeEnabled: Boolean = true,
+    interactive: Boolean = true,
+): Modifier {
+    val legacyStyle = remember(colors, thumbWidth, cornerRadius) {
+        legacyScrollBarStyle(colors, thumbWidth, cornerRadius)
+    }
+    return horizontalScrollBar(
+        adapter = adapter,
+        trackPadding = trackPadding,
+        style = legacyStyle,
+        thumbMinLength = thumbMinLength,
+        endPadding = endPadding,
+        isFadeEnabled = isFadeEnabled,
+        interactive = interactive,
+    )
+}
+
+@Deprecated(message = SCROLL_BAR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@ExperimentalScrollBarApi
+@Composable
+fun Modifier.horizontalScrollBar(
+    adapter: ScrollBarAdapter,
+    trackPadding: PaddingValues = PaddingValues(0.dp),
+    thumbWidth: Dp,
+    thumbMinLength: Dp = ScrollBarDefaults.ThumbMinLength,
+    endPadding: Dp = ScrollBarDefaults.EndPadding,
+    cornerRadius: Dp = ScrollBarDefaults.CornerRadius,
+    isFadeEnabled: Boolean = true,
+    interactive: Boolean = true,
+): Modifier {
+    val legacyStyle = remember(thumbWidth, cornerRadius) {
+        legacyScrollBarStyle(thumbWidth = thumbWidth, cornerRadius = cornerRadius)
+    }
+    return horizontalScrollBar(
+        adapter = adapter,
+        trackPadding = trackPadding,
+        style = legacyStyle,
+        thumbMinLength = thumbMinLength,
+        endPadding = endPadding,
+        isFadeEnabled = isFadeEnabled,
+        interactive = interactive,
+    )
+}
+
+@Deprecated(message = SCROLL_BAR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@ExperimentalScrollBarApi
+@Composable
+fun Modifier.horizontalScrollBar(
+    adapter: ScrollBarAdapter,
+    trackPadding: PaddingValues = PaddingValues(0.dp),
+    thumbMinLength: Dp = ScrollBarDefaults.ThumbMinLength,
+    endPadding: Dp = ScrollBarDefaults.EndPadding,
+    cornerRadius: Dp,
+    isFadeEnabled: Boolean = true,
+    interactive: Boolean = true,
+): Modifier {
+    val legacyStyle = remember(cornerRadius) {
+        legacyScrollBarStyle(cornerRadius = cornerRadius)
+    }
+    return horizontalScrollBar(
+        adapter = adapter,
+        trackPadding = trackPadding,
+        style = legacyStyle,
+        thumbMinLength = thumbMinLength,
+        endPadding = endPadding,
+        isFadeEnabled = isFadeEnabled,
+        interactive = interactive,
+    )
+}
+
+@Deprecated(message = SCROLL_BAR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@ExperimentalScrollBarApi
+@Composable
+fun VerticalScrollBar(
+    adapter: ScrollBarAdapter,
+    modifier: Modifier = Modifier,
+    reverseLayout: Boolean = false,
+    trackPadding: PaddingValues = PaddingValues(0.dp),
+    colors: ScrollBarColors,
+    thumbWidth: Dp = ScrollBarDefaults.ThumbWidth,
+    thumbMinLength: Dp = ScrollBarDefaults.ThumbMinLength,
+    endPadding: Dp = ScrollBarDefaults.EndPadding,
+    cornerRadius: Dp = ScrollBarDefaults.CornerRadius,
+    isFadeEnabled: Boolean = true,
+    interactive: Boolean = true,
+    topAppBarScrollBehavior: ScrollBehavior? = null,
+) {
+    val legacyStyle = remember(colors, thumbWidth, cornerRadius) {
+        legacyScrollBarStyle(colors, thumbWidth, cornerRadius)
+    }
+    VerticalScrollBar(
+        adapter = adapter,
+        modifier = modifier,
+        reverseLayout = reverseLayout,
+        trackPadding = trackPadding,
+        style = legacyStyle,
+        thumbMinLength = thumbMinLength,
+        endPadding = endPadding,
+        isFadeEnabled = isFadeEnabled,
+        interactive = interactive,
+        topAppBarScrollBehavior = topAppBarScrollBehavior,
+    )
+}
+
+@Deprecated(message = SCROLL_BAR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@ExperimentalScrollBarApi
+@Composable
+fun VerticalScrollBar(
+    adapter: ScrollBarAdapter,
+    modifier: Modifier = Modifier,
+    reverseLayout: Boolean = false,
+    trackPadding: PaddingValues = PaddingValues(0.dp),
+    thumbWidth: Dp,
+    thumbMinLength: Dp = ScrollBarDefaults.ThumbMinLength,
+    endPadding: Dp = ScrollBarDefaults.EndPadding,
+    cornerRadius: Dp = ScrollBarDefaults.CornerRadius,
+    isFadeEnabled: Boolean = true,
+    interactive: Boolean = true,
+    topAppBarScrollBehavior: ScrollBehavior? = null,
+) {
+    val legacyStyle = remember(thumbWidth, cornerRadius) {
+        legacyScrollBarStyle(thumbWidth = thumbWidth, cornerRadius = cornerRadius)
+    }
+    VerticalScrollBar(
+        adapter = adapter,
+        modifier = modifier,
+        reverseLayout = reverseLayout,
+        trackPadding = trackPadding,
+        style = legacyStyle,
+        thumbMinLength = thumbMinLength,
+        endPadding = endPadding,
+        isFadeEnabled = isFadeEnabled,
+        interactive = interactive,
+        topAppBarScrollBehavior = topAppBarScrollBehavior,
+    )
+}
+
+@Deprecated(message = SCROLL_BAR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@ExperimentalScrollBarApi
+@Composable
+fun VerticalScrollBar(
+    adapter: ScrollBarAdapter,
+    modifier: Modifier = Modifier,
+    reverseLayout: Boolean = false,
+    trackPadding: PaddingValues = PaddingValues(0.dp),
+    thumbMinLength: Dp = ScrollBarDefaults.ThumbMinLength,
+    endPadding: Dp = ScrollBarDefaults.EndPadding,
+    cornerRadius: Dp,
+    isFadeEnabled: Boolean = true,
+    interactive: Boolean = true,
+    topAppBarScrollBehavior: ScrollBehavior? = null,
+) {
+    val legacyStyle = remember(cornerRadius) {
+        legacyScrollBarStyle(cornerRadius = cornerRadius)
+    }
+    VerticalScrollBar(
+        adapter = adapter,
+        modifier = modifier,
+        reverseLayout = reverseLayout,
+        trackPadding = trackPadding,
+        style = legacyStyle,
+        thumbMinLength = thumbMinLength,
+        endPadding = endPadding,
+        isFadeEnabled = isFadeEnabled,
+        interactive = interactive,
+        topAppBarScrollBehavior = topAppBarScrollBehavior,
+    )
+}
+
+@Deprecated(message = SCROLL_BAR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@ExperimentalScrollBarApi
+@Composable
+fun HorizontalScrollBar(
+    adapter: ScrollBarAdapter,
+    modifier: Modifier = Modifier,
+    reverseLayout: Boolean = false,
+    trackPadding: PaddingValues = PaddingValues(0.dp),
+    colors: ScrollBarColors,
+    thumbWidth: Dp = ScrollBarDefaults.ThumbWidth,
+    thumbMinLength: Dp = ScrollBarDefaults.ThumbMinLength,
+    endPadding: Dp = ScrollBarDefaults.EndPadding,
+    cornerRadius: Dp = ScrollBarDefaults.CornerRadius,
+    isFadeEnabled: Boolean = true,
+    interactive: Boolean = true,
+) {
+    val legacyStyle = remember(colors, thumbWidth, cornerRadius) {
+        legacyScrollBarStyle(colors, thumbWidth, cornerRadius)
+    }
+    HorizontalScrollBar(
+        adapter = adapter,
+        modifier = modifier,
+        reverseLayout = reverseLayout,
+        trackPadding = trackPadding,
+        style = legacyStyle,
+        thumbMinLength = thumbMinLength,
+        endPadding = endPadding,
+        isFadeEnabled = isFadeEnabled,
+        interactive = interactive,
+    )
+}
+
+@Deprecated(message = SCROLL_BAR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@ExperimentalScrollBarApi
+@Composable
+fun HorizontalScrollBar(
+    adapter: ScrollBarAdapter,
+    modifier: Modifier = Modifier,
+    reverseLayout: Boolean = false,
+    trackPadding: PaddingValues = PaddingValues(0.dp),
+    thumbWidth: Dp,
+    thumbMinLength: Dp = ScrollBarDefaults.ThumbMinLength,
+    endPadding: Dp = ScrollBarDefaults.EndPadding,
+    cornerRadius: Dp = ScrollBarDefaults.CornerRadius,
+    isFadeEnabled: Boolean = true,
+    interactive: Boolean = true,
+) {
+    val legacyStyle = remember(thumbWidth, cornerRadius) {
+        legacyScrollBarStyle(thumbWidth = thumbWidth, cornerRadius = cornerRadius)
+    }
+    HorizontalScrollBar(
+        adapter = adapter,
+        modifier = modifier,
+        reverseLayout = reverseLayout,
+        trackPadding = trackPadding,
+        style = legacyStyle,
+        thumbMinLength = thumbMinLength,
+        endPadding = endPadding,
+        isFadeEnabled = isFadeEnabled,
+        interactive = interactive,
+    )
+}
+
+@Deprecated(message = SCROLL_BAR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@ExperimentalScrollBarApi
+@Composable
+fun HorizontalScrollBar(
+    adapter: ScrollBarAdapter,
+    modifier: Modifier = Modifier,
+    reverseLayout: Boolean = false,
+    trackPadding: PaddingValues = PaddingValues(0.dp),
+    thumbMinLength: Dp = ScrollBarDefaults.ThumbMinLength,
+    endPadding: Dp = ScrollBarDefaults.EndPadding,
+    cornerRadius: Dp,
+    isFadeEnabled: Boolean = true,
+    interactive: Boolean = true,
+) {
+    val legacyStyle = remember(cornerRadius) {
+        legacyScrollBarStyle(cornerRadius = cornerRadius)
+    }
+    HorizontalScrollBar(
+        adapter = adapter,
+        modifier = modifier,
+        reverseLayout = reverseLayout,
+        trackPadding = trackPadding,
+        style = legacyStyle,
+        thumbMinLength = thumbMinLength,
+        endPadding = endPadding,
+        isFadeEnabled = isFadeEnabled,
+        interactive = interactive,
     )
 }
 

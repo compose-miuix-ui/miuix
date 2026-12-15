@@ -29,7 +29,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
+import androidx.compose.foundation.style.MutableStyleState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -41,13 +42,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventTimeoutCancellationException
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -85,8 +86,17 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeout
-import top.yukonga.miuix.kmp.squircle.squircleBackground
 import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.MiuixStyleModifierSet
+import top.yukonga.miuix.kmp.style.MiuixStylePartKey
+import top.yukonga.miuix.kmp.style.MiuixStyleProperties
+import top.yukonga.miuix.kmp.style.MiuixStyleResolver
+import top.yukonga.miuix.kmp.style.ProvideMiuixStyleContent
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleModifiers
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleNodeModifier
+import top.yukonga.miuix.kmp.style.rememberMiuixStylePartResolver
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleResolver
+import top.yukonga.miuix.kmp.style.then
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.LocalWindowComponentFrame
@@ -519,40 +529,47 @@ private fun Modifier.tooltipAnchorSemantics(
  * A plain tooltip that briefly describes an anchor with a short text label, using the Miuix inverse
  * surface style.
  *
+ * Styles are merged from [TooltipDefaults.PlainDefaultStyle] -> `MiuixTheme.styles.plainTooltip`
+ * -> [style].
+ *
  * @param modifier the modifier applied to the tooltip.
  * @param caretShape when non-null, draws a caret pointing at the anchor; null (default) keeps the
  *   Miuix caret-less style.
  * @param maxWidth the maximum width of the tooltip.
- * @param cornerRadius the corner radius of the tooltip.
- * @param containerColor the container color of the tooltip.
- * @param contentColor the content color of the tooltip.
- * @param insideMargin the margin inside the tooltip.
+ * @param style [MiuixStyle] overrides applied on top of default and theme plain tooltip styles.
  * @param content the tooltip content, usually a short [Text].
  */
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
 fun TooltipScope.PlainTooltip(
     modifier: Modifier = Modifier,
     caretShape: Shape? = null,
     maxWidth: Dp = TooltipDefaults.PlainTooltipMaxWidth,
-    cornerRadius: Dp = TooltipDefaults.PlainTooltipCornerRadius,
-    containerColor: Color = TooltipDefaults.plainTooltipContainerColor,
-    contentColor: Color = TooltipDefaults.plainTooltipContentColor,
-    insideMargin: PaddingValues = TooltipDefaults.PlainTooltipInsideMargin,
+    style: MiuixStyle = MiuixStyle,
     content: @Composable () -> Unit,
 ) {
+    val themeStyle = MiuixTheme.styles.plainTooltip
+    val mergedStyle = remember(themeStyle, style) {
+        TooltipDefaults.PlainDefaultStyle then themeStyle then style
+    }
+    val styleState = remember { MutableStyleState(null) }
+    val resolver = rememberMiuixStyleResolver(mergedStyle, styleState)
+    val modifiers = rememberMiuixStyleModifiers(resolver)
+
     TooltipSurface(
         caretShape = caretShape,
         maxWidth = maxWidth,
-        cornerRadius = cornerRadius,
-        containerColor = containerColor,
-        insideMargin = insideMargin,
+        resolver = resolver,
+        modifiers = modifiers,
         modifier = modifier.semantics(mergeDescendants = false) {
             isTraversalGroup = true
             liveRegion = LiveRegionMode.Polite
         },
     ) {
-        CompositionLocalProvider(LocalContentColor provides contentColor) {
-            content()
+        CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.secondaryVariant) {
+            ProvideMiuixStyleContent(resolver) {
+                content()
+            }
         }
     }
 }
@@ -561,17 +578,20 @@ fun TooltipScope.PlainTooltip(
  * A rich tooltip that explains an anchor with an optional [title], body [text], and an optional
  * [action], using the Miuix surface-container card style.
  *
+ * Styles are merged from [TooltipDefaults.RichDefaultStyle] -> `MiuixTheme.styles.richTooltip` ->
+ * [style]. Root `contentColor` styles body [text], [TooltipDefaults.TitlePart] styles [title], and
+ * [TooltipDefaults.ActionPart] styles [action].
+ *
  * @param modifier the modifier applied to the tooltip.
  * @param title the optional title shown above the body.
  * @param action the optional action shown below the body.
  * @param caretShape when non-null, draws a caret pointing at the anchor; null (default) keeps the
  *   Miuix caret-less style.
  * @param maxWidth the maximum width of the tooltip.
- * @param cornerRadius the corner radius of the tooltip.
- * @param colors the [RichTooltipColors] of the tooltip.
- * @param insideMargin the margin inside the tooltip.
+ * @param style [MiuixStyle] overrides applied on top of default and theme rich tooltip styles.
  * @param text the body content of the tooltip.
  */
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
 fun TooltipScope.RichTooltip(
     modifier: Modifier = Modifier,
@@ -579,34 +599,59 @@ fun TooltipScope.RichTooltip(
     action: (@Composable () -> Unit)? = null,
     caretShape: Shape? = null,
     maxWidth: Dp = TooltipDefaults.RichTooltipMaxWidth,
-    cornerRadius: Dp = TooltipDefaults.RichTooltipCornerRadius,
-    colors: RichTooltipColors = TooltipDefaults.richTooltipColors(),
-    insideMargin: PaddingValues = TooltipDefaults.RichTooltipInsideMargin,
+    style: MiuixStyle = MiuixStyle,
     text: @Composable () -> Unit,
 ) {
+    val themeStyle = MiuixTheme.styles.richTooltip
+    val mergedStyle = remember(themeStyle, style) {
+        TooltipDefaults.RichDefaultStyle then themeStyle then style
+    }
+    val styleState = remember { MutableStyleState(null) }
+    val rootResolver = rememberMiuixStyleResolver(mergedStyle, styleState)
+    val rootModifiers = rememberMiuixStyleModifiers(rootResolver)
+
     TooltipSurface(
         caretShape = caretShape,
         maxWidth = maxWidth,
-        cornerRadius = cornerRadius,
-        containerColor = colors.containerColor,
-        insideMargin = insideMargin,
+        resolver = rootResolver,
+        modifiers = rootModifiers,
         modifier = modifier.semantics(mergeDescendants = false) {
             isTraversalGroup = true
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (title != null) {
-                CompositionLocalProvider(LocalContentColor provides colors.titleContentColor) {
-                    title()
+                val titleResolver = rememberMiuixStylePartResolver(
+                    style = mergedStyle,
+                    partKey = TooltipDefaults.TitlePart,
+                    styleState = styleState,
+                )
+                val titleModifier = rememberMiuixStyleNodeModifier(titleResolver)
+                Box(modifier = titleModifier) {
+                    CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onSurfaceContainer) {
+                        ProvideMiuixStyleContent(titleResolver) {
+                            title()
+                        }
+                    }
                 }
             }
-            CompositionLocalProvider(LocalContentColor provides colors.contentColor) {
-                text()
+            CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onSurfaceContainerVariant) {
+                ProvideMiuixStyleContent(rootResolver) {
+                    text()
+                }
             }
             if (action != null) {
-                Box(modifier = Modifier.align(Alignment.End)) {
-                    CompositionLocalProvider(LocalContentColor provides colors.actionContentColor) {
-                        action()
+                val actionResolver = rememberMiuixStylePartResolver(
+                    style = mergedStyle,
+                    partKey = TooltipDefaults.ActionPart,
+                    styleState = styleState,
+                )
+                val actionModifier = rememberMiuixStyleNodeModifier(actionResolver)
+                Box(modifier = Modifier.align(Alignment.End).then(actionModifier)) {
+                    CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.primary) {
+                        ProvideMiuixStyleContent(actionResolver) {
+                            action()
+                        }
                     }
                 }
             }
@@ -614,13 +659,13 @@ fun TooltipScope.RichTooltip(
     }
 }
 
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
 private fun TooltipScope.TooltipSurface(
     caretShape: Shape?,
     maxWidth: Dp,
-    cornerRadius: Dp,
-    containerColor: Color,
-    insideMargin: PaddingValues,
+    resolver: MiuixStyleResolver,
+    modifiers: MiuixStyleModifierSet,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
@@ -639,14 +684,21 @@ private fun TooltipScope.TooltipSurface(
                         .onGloballyPositioned { selfBoundsRef?.value = it }
                         .drawWithCache {
                             val path = Path()
+                            var lastBg = Color.Transparent
+                            var lastCorner = TooltipDefaults.PlainTooltipCornerRadius
                             onDrawBehind {
                                 val anchor = obtainAnchorBounds() ?: return@onDrawBehind
                                 val self = selfBoundsRef?.value ?: return@onDrawBehind
                                 if (!anchor.isAttached || !self.isAttached) return@onDrawBehind
+                                val bgColor = resolver.resolve(lastBg) {
+                                    MiuixStyleProperties.Background.value.asColor()
+                                }.also { lastBg = it }.takeOrElse { Color.Transparent }
+                                val cr = resolver.resolve(lastCorner) {
+                                    MiuixStyleProperties.CornerTopStart.value
+                                }.also { lastCorner = it }.toPx()
                                 val anchorCenterX = anchor.positionInWindow().x + anchor.size.width / 2f
                                 val selfX = self.positionInWindow().x
                                 val caretHalf = caretSize.width.toPx() / 2f
-                                val cr = cornerRadius.toPx()
                                 val minCenter = cr + caretHalf
                                 if (size.width < 2 * minCenter) return@onDrawBehind
                                 val centerX = (anchorCenterX - selfX).coerceIn(minCenter, size.width - minCenter)
@@ -662,7 +714,7 @@ private fun TooltipScope.TooltipSurface(
                                     path.lineTo(centerX + caretHalf, size.height - caretHeight)
                                 }
                                 path.close()
-                                drawPath(path, color = containerColor)
+                                drawPath(path, color = bgColor)
                             }
                         }
                 } else {
@@ -676,12 +728,9 @@ private fun TooltipScope.TooltipSurface(
                     top = if (drawCaret && caretOnTop) caretSize.height else 0.dp,
                     bottom = if (drawCaret && !caretOnTop) caretSize.height else 0.dp,
                 )
-                .dropShadow(
-                    shape = RoundedCornerShape(cornerRadius),
-                    shadow = Shadow(radius = 10.dp, color = Color.Black, alpha = 0.1f),
-                )
-                .squircleBackground(color = containerColor, cornerRadius = cornerRadius)
-                .padding(insideMargin),
+                .then(modifiers.outer)
+                .then(modifiers.overlay)
+                .then(modifiers.contentPadding),
         ) {
             content()
         }
@@ -696,8 +745,7 @@ private fun TooltipScope.TooltipSurface(
  * @param state the [TooltipState] controlling visibility.
  * @param enabled whether hover / long press on the anchor shows the tooltip.
  * @param positioning the preferred [TooltipAnchorPosition] of the tooltip.
- * @param containerColor the container color of the tooltip.
- * @param contentColor the content color of the tooltip.
+ * @param style [MiuixStyle] overrides forwarded to [PlainTooltip].
  * @param content the anchor content.
  */
 @Composable
@@ -707,17 +755,15 @@ fun TooltipBox(
     state: TooltipState = rememberTooltipState(isPersistent = false),
     enabled: Boolean = true,
     positioning: TooltipAnchorPosition = TooltipAnchorPosition.Below,
-    containerColor: Color = TooltipDefaults.plainTooltipContainerColor,
-    contentColor: Color = TooltipDefaults.plainTooltipContentColor,
+    style: MiuixStyle = MiuixStyle,
     content: @Composable () -> Unit,
 ) {
     TooltipBox(
         positionProvider = TooltipDefaults.rememberTooltipPositionProvider(positioning),
         tooltip = {
-            PlainTooltip(containerColor = containerColor, contentColor = contentColor) {
+            PlainTooltip(style = style) {
                 Text(
                     text = text,
-                    color = contentColor,
                     style = MiuixTheme.textStyles.body2,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -748,7 +794,7 @@ fun TooltipBox(
  * @param onActionClick called when the action is clicked, before the tooltip is dismissed.
  * @param enabled whether hover / long press on the anchor shows the tooltip.
  * @param positioning the preferred [TooltipAnchorPosition] of the tooltip.
- * @param colors the [RichTooltipColors] of the tooltip.
+ * @param style [MiuixStyle] overrides forwarded to [RichTooltip].
  * @param content the anchor content.
  */
 @Composable
@@ -761,7 +807,7 @@ fun RichTooltipBox(
     onActionClick: (() -> Unit)? = null,
     enabled: Boolean = true,
     positioning: TooltipAnchorPosition = TooltipAnchorPosition.Below,
-    colors: RichTooltipColors = TooltipDefaults.richTooltipColors(),
+    style: MiuixStyle = MiuixStyle,
     content: @Composable () -> Unit,
 ) {
     TooltipBox(
@@ -772,37 +818,26 @@ fun RichTooltipBox(
                     {
                         Text(
                             text = it,
-                            color = colors.titleContentColor,
                             style = MiuixTheme.textStyles.subtitle,
                         )
                     }
                 },
                 action = actionText?.let {
                     {
-                        val actionStyle = remember(colors.actionContentColor) {
-                            MiuixStyle {
-                                background(Color.Transparent)
-                                contentColor(colors.actionContentColor)
-                                cornerRadius(TooltipDefaults.RichTooltipActionCornerRadius)
-                                minSize(width = 0.dp, height = 0.dp)
-                                contentPadding(TooltipDefaults.RichTooltipActionInsideMargin)
-                            }
-                        }
                         TextButton(
                             text = it,
                             onClick = {
                                 onActionClick?.invoke()
                                 state.dismiss()
                             },
-                            style = actionStyle,
+                            style = RichTooltipActionButtonStyle,
                         )
                     }
                 },
-                colors = colors,
+                style = style,
             ) {
                 Text(
                     text = text,
-                    color = colors.contentColor,
                     style = MiuixTheme.textStyles.body2,
                 )
             }
@@ -815,6 +850,14 @@ fun RichTooltipBox(
     )
 }
 
+private val RichTooltipActionButtonStyle: MiuixStyle = MiuixStyle {
+    background(Color.Transparent)
+    contentColor(colors.primary)
+    cornerRadius(TooltipDefaults.RichTooltipActionCornerRadius)
+    minSize(width = 0.dp, height = 0.dp)
+    contentPadding(TooltipDefaults.RichTooltipActionInsideMargin)
+}
+
 /**
  * Colors for [RichTooltip].
  *
@@ -823,6 +866,10 @@ fun RichTooltipBox(
  * @param titleContentColor color of the rich tooltip title.
  * @param actionContentColor color of the rich tooltip action label.
  */
+@Deprecated(
+    message = "Use MiuixStyle with RichTooltip / RichTooltipBox instead.",
+    level = DeprecationLevel.WARNING,
+)
 @Immutable
 data class RichTooltipColors(
     val containerColor: Color,
@@ -902,6 +949,12 @@ private fun TooltipAnchorPosition.resolve(layoutDirection: LayoutDirection): Too
  * Defaults for [TooltipBox], [PlainTooltip] and [RichTooltip].
  */
 object TooltipDefaults {
+    /** Sub-part key targeting the optional title inside [RichTooltip]. */
+    val TitlePart = MiuixStylePartKey("Tooltip.Title")
+
+    /** Sub-part key targeting the optional action inside [RichTooltip]. */
+    val ActionPart = MiuixStylePartKey("Tooltip.Action")
+
     /** The default spacing between a tooltip and its anchor. */
     val SpacingBetweenTooltipAndAnchor = 8.dp
 
@@ -917,12 +970,30 @@ object TooltipDefaults {
     /** The default margin inside a plain tooltip. */
     val PlainTooltipInsideMargin = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
 
+    /** Built-in default [MiuixStyle] for [PlainTooltip]. */
+    val PlainDefaultStyle: MiuixStyle = MiuixStyle {
+        background(colors.onSecondaryVariant)
+        contentColor(colors.secondaryVariant)
+        cornerRadius(PlainTooltipCornerRadius)
+        clip(true)
+        contentPadding(PlainTooltipInsideMargin)
+        dropShadow(TooltipShadow)
+    }
+
     /** The default container color of a plain tooltip (inverse surface). */
+    @Deprecated(
+        message = "Use TooltipDefaults.PlainDefaultStyle or MiuixTheme.colorScheme.onSecondaryVariant instead.",
+        level = DeprecationLevel.WARNING,
+    )
     val plainTooltipContainerColor: Color
         @Composable @ReadOnlyComposable
         get() = MiuixTheme.colorScheme.onSecondaryVariant
 
     /** The default content color of a plain tooltip. */
+    @Deprecated(
+        message = "Use TooltipDefaults.PlainDefaultStyle or MiuixTheme.colorScheme.secondaryVariant instead.",
+        level = DeprecationLevel.WARNING,
+    )
     val plainTooltipContentColor: Color
         @Composable @ReadOnlyComposable
         get() = MiuixTheme.colorScheme.secondaryVariant
@@ -942,9 +1013,30 @@ object TooltipDefaults {
     /** The default margin inside a rich tooltip action button. */
     val RichTooltipActionInsideMargin = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
 
+    /** Built-in default [MiuixStyle] for [RichTooltip]. */
+    val RichDefaultStyle: MiuixStyle = MiuixStyle {
+        background(colors.surfaceContainer)
+        contentColor(colors.onSurfaceContainerVariant)
+        cornerRadius(RichTooltipCornerRadius)
+        clip(true)
+        contentPadding(RichTooltipInsideMargin)
+        dropShadow(TooltipShadow)
+        part(TitlePart) {
+            contentColor(colors.onSurfaceContainer)
+        }
+        part(ActionPart) {
+            contentColor(colors.primary)
+        }
+    }
+
     /** Returns a [Shape] that, when passed as `caretShape`, enables the Miuix tooltip caret. */
     fun caretShape(): Shape = TooltipCaretShape
 
+    @Deprecated(
+        message = "Use MiuixStyle with RichTooltip / RichTooltipBox instead.",
+        level = DeprecationLevel.WARNING,
+    )
+    @Suppress("DEPRECATION")
     @Composable
     fun richTooltipColors(
         containerColor: Color = MiuixTheme.colorScheme.surfaceContainer,
@@ -978,6 +1070,12 @@ object TooltipDefaults {
         }
     }
 }
+
+private val TooltipShadow = Shadow(
+    radius = 10.dp,
+    color = Color.Black,
+    alpha = 0.1f,
+)
 
 private object TooltipCaretShape : Shape {
     override fun createOutline(

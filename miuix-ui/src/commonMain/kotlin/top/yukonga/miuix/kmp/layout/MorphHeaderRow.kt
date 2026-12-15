@@ -3,7 +3,6 @@
 
 package top.yukonga.miuix.kmp.layout
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,27 +12,38 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
+import androidx.compose.foundation.style.MutableStyleState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.BlendModeColorFilter
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.util.lerp
-import top.yukonga.miuix.kmp.basic.DropdownColors
 import top.yukonga.miuix.kmp.basic.DropdownDefaults
 import top.yukonga.miuix.kmp.basic.DropdownItem
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Next
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.MiuixStyleProperties
+import top.yukonga.miuix.kmp.style.ProvideMiuixStyleContent
+import top.yukonga.miuix.kmp.style.bindMiuixStyleResolver
+import top.yukonga.miuix.kmp.style.rememberMiuixStylePartResolver
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleResolver
+import top.yukonga.miuix.kmp.style.then
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -41,6 +51,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * (chevron at the trailing edge); during expansion its outer height and top/bottom padding
  * interpolate from anchor measurements to intrinsic values. Tapping collapses the secondary.
  */
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
 internal fun MorphHeaderRow(
     triggerItem: DropdownItem,
@@ -48,18 +59,32 @@ internal fun MorphHeaderRow(
     expandFraction: () -> Float,
     anchorHeightPx: Int,
     anchorPaddingTopPx: Int,
-    dropdownColors: DropdownColors,
+    dropdownStyle: MiuixStyle = MiuixStyle,
     onClick: () -> Unit,
 ) {
     // Use regular (not selected) palette: the back-pointing chevron alone signals the row's
     // role; selected colors would make it look incorrectly active.
-    val backgroundColor = dropdownColors.containerColor
-    val backgroundColorState = rememberUpdatedState(backgroundColor)
-    val titleColor = dropdownColors.contentColor
-    val summaryColor = dropdownColors.summaryColor
-    val chevronColor = dropdownColors.summaryColor
-    val chevronColorFilter = remember(chevronColor) {
-        BlendModeColorFilter(chevronColor, BlendMode.SrcIn)
+    val themeStyle = MiuixTheme.styles.dropdownItem
+    val mergedStyle = remember(themeStyle, dropdownStyle) {
+        DropdownDefaults.DefaultStyle then themeStyle then dropdownStyle
+    }
+    val styleState = remember { MutableStyleState(null) }
+    val rootResolver = rememberMiuixStyleResolver(mergedStyle, styleState)
+    val summaryResolver = rememberMiuixStylePartResolver(
+        style = mergedStyle,
+        partKey = DropdownDefaults.SummaryPart,
+        styleState = styleState,
+    )
+    val backgroundModifier = remember(rootResolver) {
+        var lastBg = Color.Transparent
+        Modifier.drawBehind {
+            val bg = rootResolver.resolve(lastBg) { MiuixStyleProperties.Background.value.asColor() }
+                .also { lastBg = it }
+                .takeOrElse { Color.Transparent }
+            if (bg != Color.Transparent) {
+                drawRect(bg)
+            }
+        }
     }
     val currentOnClick by rememberUpdatedState(onClick)
 
@@ -88,40 +113,51 @@ internal fun MorphHeaderRow(
                         )
                     }
                     Column {
-                        Text(
-                            text = triggerItem.text,
-                            fontSize = MiuixTheme.textStyles.body1.fontSize,
-                            fontWeight = FontWeight.Medium,
-                            color = titleColor,
-                        )
+                        CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onSurfaceContainer) {
+                            ProvideMiuixStyleContent(rootResolver) {
+                                Text(
+                                    text = triggerItem.text,
+                                    fontSize = MiuixTheme.textStyles.body1.fontSize,
+                                    fontWeight = FontWeight.Medium,
+                                )
+                            }
+                        }
                         triggerItem.summary?.let {
-                            Text(
-                                text = it,
-                                fontSize = MiuixTheme.textStyles.body2.fontSize,
-                                color = summaryColor,
-                            )
+                            CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onSurfaceVariantSummary) {
+                                ProvideMiuixStyleContent(summaryResolver) {
+                                    Text(
+                                        text = it,
+                                        fontSize = MiuixTheme.textStyles.body2.fontSize,
+                                    )
+                                }
+                            }
                         }
                     }
                 }
-                Image(
-                    modifier = Modifier
-                        .padding(start = DropdownDefaults.CheckIconStartPadding)
-                        .size(
-                            width = DropdownDefaults.ChevronSize.width,
-                            height = DropdownDefaults.ChevronSize.height,
+                CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onSurfaceVariantSummary) {
+                    ProvideMiuixStyleContent(summaryResolver) {
+                        Icon(
+                            modifier = Modifier
+                                .padding(start = DropdownDefaults.CheckIconStartPadding)
+                                .size(
+                                    width = DropdownDefaults.ChevronSize.width,
+                                    height = DropdownDefaults.ChevronSize.height,
+                                )
+                                .graphicsLayer { rotationZ = arrowRotation() },
+                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Next),
+                            contentDescription = null,
                         )
-                        .graphicsLayer { rotationZ = arrowRotation() },
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Next),
-                    colorFilter = chevronColorFilter,
-                    contentDescription = null,
-                )
+                    }
+                }
             }
         },
         // selectable + background on the outer Layout so the click target spans the full
         // interpolated row height (paddings included), not just the inner Row's content.
         modifier = Modifier
             .fillMaxWidth()
-            .drawBehind { drawRect(backgroundColorState.value) }
+            .bindMiuixStyleResolver(rootResolver)
+            .bindMiuixStyleResolver(summaryResolver)
+            .then(backgroundModifier)
             .selectable(
                 selected = true,
                 enabled = true,

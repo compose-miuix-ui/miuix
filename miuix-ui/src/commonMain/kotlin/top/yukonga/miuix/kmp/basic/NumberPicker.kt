@@ -12,6 +12,8 @@ import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
+import androidx.compose.foundation.style.rememberUpdatedStyleState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,6 +34,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -47,6 +50,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastRoundToInt
 import androidx.compose.ui.util.lerp
 import kotlinx.coroutines.flow.distinctUntilChanged
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.MiuixStyleProperties
+import top.yukonga.miuix.kmp.style.bindMiuixStyleResolver
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleModifiers
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleResolver
+import top.yukonga.miuix.kmp.style.then
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.abs
 
@@ -64,10 +73,13 @@ import kotlin.math.abs
  * @param label A function that converts a value to its display string.
  * @param visibleItemCount The number of visible items. Must be odd and at least 3.
  * @param wrapAround Whether the picker wraps around from the last item to the first (infinite scrolling).
- * @param colors The [NumberPickerColors] for this [NumberPicker].
+ * @param style [MiuixStyle] overrides applied on top of [NumberPickerDefaults.DefaultStyle] and
+ *   `MiuixTheme.styles.numberPicker`. Root `contentColor` styles unselected items, `selected`
+ *   styles the centered item, and `disabled` styles disabled states.
  * @param textStyle The [TextStyle] for the picker items.
  * @param itemHeight The height of each item in the picker.
  */
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
 fun NumberPicker(
     value: Int,
@@ -78,7 +90,7 @@ fun NumberPicker(
     label: (Int) -> String = { it.toString() },
     visibleItemCount: Int = 5,
     wrapAround: Boolean = false,
-    colors: NumberPickerColors = NumberPickerDefaults.colors(),
+    style: MiuixStyle = MiuixStyle,
     textStyle: TextStyle = MiuixTheme.textStyles.title1,
     itemHeight: Dp = NumberPickerDefaults.ItemHeight,
 ) {
@@ -159,11 +171,29 @@ fun NumberPicker(
         }
     }
 
+    val themeStyle = MiuixTheme.styles.numberPicker
+    val mergedStyle = remember(themeStyle, style) {
+        NumberPickerDefaults.DefaultStyle then themeStyle then style
+    }
+    val unselectedStyleState = rememberUpdatedStyleState(null) { s ->
+        s.isEnabled = enabled
+        s.isSelected = false
+    }
+    val selectedStyleState = rememberUpdatedStyleState(null) { s ->
+        s.isEnabled = enabled
+        s.isSelected = true
+    }
+    val unselectedResolver = rememberMiuixStyleResolver(mergedStyle, unselectedStyleState)
+    val selectedResolver = rememberMiuixStyleResolver(mergedStyle, selectedStyleState)
+    val rootModifiers = rememberMiuixStyleModifiers(unselectedResolver)
+
     val displayValue = label(coercedValue)
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(totalHeight)
+            .then(rootModifiers.outer)
+            .bindMiuixStyleResolver(selectedResolver)
             .clipToBounds()
             .semantics {
                 contentDescription = "$displayValue, ${range.first} - ${range.last}"
@@ -232,7 +262,8 @@ fun NumberPicker(
                 } else {
                     Modifier
                 },
-            ),
+            )
+            .then(rootModifiers.overlay),
         contentAlignment = Alignment.Center,
     ) {
         if (itemHeightPx > 0) {
@@ -240,8 +271,6 @@ fun NumberPicker(
                 computedStateOf { totalOffset.fastRoundToInt() }
             }
             val roundedOffset by roundedOffsetState
-            val selectedColor = colors.selectedTextColor(enabled)
-            val unselectedColor = colors.unselectedTextColor(enabled)
             val resolvedTextStyle = remember(textStyle) {
                 if (textStyle.fontWeight == null) textStyle.copy(fontWeight = FontWeight.SemiBold) else textStyle
             }
@@ -256,8 +285,16 @@ fun NumberPicker(
                         rawItemIndex
                     }
                     if (wrapAround || itemIndex in 0..<itemCount) {
-                        val textColor = remember(i, halfSpan, selectedColor, unselectedColor) {
+                        val textColor = remember(i, halfSpan, selectedResolver, unselectedResolver) {
+                            var lastSelected = Color.Unspecified
+                            var lastUnselected = Color.Unspecified
                             ColorProducer {
+                                val selectedColor = selectedResolver.resolve(lastSelected) {
+                                    MiuixStyleProperties.ContentColor.value
+                                }.also { lastSelected = it }.takeOrElse { Color.Unspecified }
+                                val unselectedColor = unselectedResolver.resolve(lastUnselected) {
+                                    MiuixStyleProperties.ContentColor.value
+                                }.also { lastUnselected = it }.takeOrElse { selectedColor }
                                 val distanceFromCenter = i.toFloat() - (totalOffset - roundedOffsetState.value)
                                 val normalizedDistance = (abs(distanceFromCenter) / halfSpan).coerceIn(0f, 1f)
                                 Color(
@@ -304,6 +341,20 @@ object NumberPickerDefaults {
 
     val ItemHeight = 45.dp
 
+    /** Built-in default [MiuixStyle] for [NumberPicker]. */
+    val DefaultStyle: MiuixStyle = MiuixStyle {
+        contentColor(colors.onSurfaceSecondary)
+        selected {
+            contentColor(colors.onSurface)
+        }
+        disabled {
+            contentColor(colors.disabledOnSecondary)
+            selected {
+                contentColor(colors.disabledOnSecondary)
+            }
+        }
+    }
+
     /**
      * Creates the default [NumberPickerColors] for a [NumberPicker].
      *
@@ -312,6 +363,11 @@ object NumberPickerDefaults {
      * @param disabledSelectedTextColor The color for the selected item text when disabled.
      * @param disabledUnselectedTextColor The color for unselected item text when disabled.
      */
+    @Deprecated(
+        message = "Use MiuixStyle with NumberPicker(style = ...) instead.",
+        level = DeprecationLevel.WARNING,
+    )
+    @Suppress("DEPRECATION")
     @Composable
     fun colors(
         selectedTextColor: Color = MiuixTheme.colorScheme.onSurface,
@@ -338,12 +394,16 @@ object NumberPickerDefaults {
  *
  * @see NumberPickerDefaults.colors
  */
+@Deprecated(
+    message = "Use MiuixStyle with NumberPicker instead.",
+    level = DeprecationLevel.WARNING,
+)
 @Immutable
 data class NumberPickerColors(
-    private val selectedTextColor: Color,
-    private val unselectedTextColor: Color,
-    private val disabledSelectedTextColor: Color,
-    private val disabledUnselectedTextColor: Color,
+    internal val selectedTextColor: Color,
+    internal val unselectedTextColor: Color,
+    internal val disabledSelectedTextColor: Color,
+    internal val disabledUnselectedTextColor: Color,
 ) {
 
     @Stable

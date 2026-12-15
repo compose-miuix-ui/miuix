@@ -53,6 +53,15 @@ object MiuixStyleSlots {
     val NavigationBarItem = MiuixStyleSlotKey("Miuix.NavigationBarItem")
     val NavigationRail = MiuixStyleSlotKey("Miuix.NavigationRail")
     val NavigationRailItem = MiuixStyleSlotKey("Miuix.NavigationRailItem")
+    val PlainTooltip = MiuixStyleSlotKey("Miuix.PlainTooltip")
+    val RichTooltip = MiuixStyleSlotKey("Miuix.RichTooltip")
+    val DropdownItem = MiuixStyleSlotKey("Miuix.DropdownItem")
+    val ListPopup = MiuixStyleSlotKey("Miuix.ListPopup")
+    val Dialog = MiuixStyleSlotKey("Miuix.Dialog")
+    val BottomSheet = MiuixStyleSlotKey("Miuix.BottomSheet")
+    val NumberPicker = MiuixStyleSlotKey("Miuix.NumberPicker")
+    val PullToRefresh = MiuixStyleSlotKey("Miuix.PullToRefresh")
+    val ScrollBar = MiuixStyleSlotKey("Miuix.ScrollBar")
 }
 
 /**
@@ -98,6 +107,15 @@ class MiuixStyles private constructor(
     val navigationBarItem: MiuixStyle get() = this[MiuixStyleSlots.NavigationBarItem]
     val navigationRail: MiuixStyle get() = this[MiuixStyleSlots.NavigationRail]
     val navigationRailItem: MiuixStyle get() = this[MiuixStyleSlots.NavigationRailItem]
+    val plainTooltip: MiuixStyle get() = this[MiuixStyleSlots.PlainTooltip]
+    val richTooltip: MiuixStyle get() = this[MiuixStyleSlots.RichTooltip]
+    val dropdownItem: MiuixStyle get() = this[MiuixStyleSlots.DropdownItem]
+    val listPopup: MiuixStyle get() = this[MiuixStyleSlots.ListPopup]
+    val dialog: MiuixStyle get() = this[MiuixStyleSlots.Dialog]
+    val bottomSheet: MiuixStyle get() = this[MiuixStyleSlots.BottomSheet]
+    val numberPicker: MiuixStyle get() = this[MiuixStyleSlots.NumberPicker]
+    val pullToRefresh: MiuixStyle get() = this[MiuixStyleSlots.PullToRefresh]
+    val scrollBar: MiuixStyle get() = this[MiuixStyleSlots.ScrollBar]
 
     /**
      * Merges [other] on top of [this]. Slots present in both are combined via [MiuixStyle.then].
@@ -314,6 +332,60 @@ class MiuixStyles private constructor(
             get() = this[MiuixStyleSlots.NavigationRailItem]
             set(value) {
                 this[MiuixStyleSlots.NavigationRailItem] = value
+            }
+
+        var plainTooltip: MiuixStyle
+            get() = this[MiuixStyleSlots.PlainTooltip]
+            set(value) {
+                this[MiuixStyleSlots.PlainTooltip] = value
+            }
+
+        var richTooltip: MiuixStyle
+            get() = this[MiuixStyleSlots.RichTooltip]
+            set(value) {
+                this[MiuixStyleSlots.RichTooltip] = value
+            }
+
+        var dropdownItem: MiuixStyle
+            get() = this[MiuixStyleSlots.DropdownItem]
+            set(value) {
+                this[MiuixStyleSlots.DropdownItem] = value
+            }
+
+        var listPopup: MiuixStyle
+            get() = this[MiuixStyleSlots.ListPopup]
+            set(value) {
+                this[MiuixStyleSlots.ListPopup] = value
+            }
+
+        var dialog: MiuixStyle
+            get() = this[MiuixStyleSlots.Dialog]
+            set(value) {
+                this[MiuixStyleSlots.Dialog] = value
+            }
+
+        var bottomSheet: MiuixStyle
+            get() = this[MiuixStyleSlots.BottomSheet]
+            set(value) {
+                this[MiuixStyleSlots.BottomSheet] = value
+            }
+
+        var numberPicker: MiuixStyle
+            get() = this[MiuixStyleSlots.NumberPicker]
+            set(value) {
+                this[MiuixStyleSlots.NumberPicker] = value
+            }
+
+        var pullToRefresh: MiuixStyle
+            get() = this[MiuixStyleSlots.PullToRefresh]
+            set(value) {
+                this[MiuixStyleSlots.PullToRefresh] = value
+            }
+
+        var scrollBar: MiuixStyle
+            get() = this[MiuixStyleSlots.ScrollBar]
+            set(value) {
+                this[MiuixStyleSlots.ScrollBar] = value
             }
 
         fun build(): MiuixStyles = if (map.isEmpty()) Default else MiuixStyles(map.toMap())

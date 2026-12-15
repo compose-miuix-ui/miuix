@@ -16,10 +16,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableIntStateOf
@@ -30,6 +33,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.painter.Painter
@@ -53,6 +57,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -69,27 +74,41 @@ import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.CheckboxDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
+import top.yukonga.miuix.kmp.basic.DropdownDefaults
+import top.yukonga.miuix.kmp.basic.DropdownEntry
+import top.yukonga.miuix.kmp.basic.DropdownImpl
+import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.FloatingActionButton
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBar
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBarItem
 import top.yukonga.miuix.kmp.basic.FloatingToolbar
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.HorizontalScrollBar
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.basic.ListPopupContent
 import top.yukonga.miuix.kmp.basic.NavigationBar
 import top.yukonga.miuix.kmp.basic.NavigationBarDefaults
 import top.yukonga.miuix.kmp.basic.NavigationBarItem
 import top.yukonga.miuix.kmp.basic.NavigationRail
 import top.yukonga.miuix.kmp.basic.NavigationRailDefaults
 import top.yukonga.miuix.kmp.basic.NavigationRailItem
+import top.yukonga.miuix.kmp.basic.NumberPicker
+import top.yukonga.miuix.kmp.basic.NumberPickerDefaults
+import top.yukonga.miuix.kmp.basic.PlainTooltip
+import top.yukonga.miuix.kmp.basic.PopupLayoutPosition
 import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
+import top.yukonga.miuix.kmp.basic.PullToRefresh
 import top.yukonga.miuix.kmp.basic.RadioButton
 import top.yukonga.miuix.kmp.basic.RadioButtonDefaults
 import top.yukonga.miuix.kmp.basic.RangeSlider
+import top.yukonga.miuix.kmp.basic.RichTooltip
+import top.yukonga.miuix.kmp.basic.RichTooltipBox
 import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.ScrollBarDefaults
 import top.yukonga.miuix.kmp.basic.SearchBar
 import top.yukonga.miuix.kmp.basic.SearchClearButton
 import top.yukonga.miuix.kmp.basic.Slider
@@ -111,15 +130,33 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
+import top.yukonga.miuix.kmp.basic.TooltipBox
+import top.yukonga.miuix.kmp.basic.TooltipDefaults
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.basic.TopAppBarDefaults
 import top.yukonga.miuix.kmp.basic.VerticalDivider
+import top.yukonga.miuix.kmp.basic.VerticalScrollBar
 import top.yukonga.miuix.kmp.basic.VerticalSlider
+import top.yukonga.miuix.kmp.basic.horizontalScrollBar
 import top.yukonga.miuix.kmp.basic.rememberNavigationRailState
+import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
+import top.yukonga.miuix.kmp.basic.rememberTooltipState
+import top.yukonga.miuix.kmp.basic.verticalScrollBar
+import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
+import top.yukonga.miuix.kmp.layout.BottomSheetDefaults
+import top.yukonga.miuix.kmp.layout.DialogDefaults
+import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
+import top.yukonga.miuix.kmp.overlay.OverlayCascadingListPopup
+import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import top.yukonga.miuix.kmp.overlay.OverlayListPopup
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.darkColorScheme
 import top.yukonga.miuix.kmp.theme.lightColorScheme
+import top.yukonga.miuix.kmp.window.WindowBottomSheet
+import top.yukonga.miuix.kmp.window.WindowCascadingListPopup
+import top.yukonga.miuix.kmp.window.WindowDialog
+import top.yukonga.miuix.kmp.window.WindowListPopup
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotSame
@@ -1709,6 +1746,307 @@ class MiuixStyleTest {
         val railItem0 = onNodeWithTag("styled_rail_item_0").captureToImage().toPixelMap()
         assertEquals(Color.Blue, railItem0[railItem0.width / 2 - 20, 26], "Selected NavigationRailItem IndicatorPart must render Blue")
         assertEquals(Color.Yellow, railItem0[railItem0.width / 2, 26], "Selected NavigationRailItem icon must render Yellow")
+    }
+
+    @OptIn(ExperimentalScrollBarApi::class)
+    @Suppress("DEPRECATION")
+    @Test
+    fun batch5PrimaryAndDeprecatedOverloadsCompileUnambiguously() = runComposeUiTest {
+        setContent {
+            MiuixTheme(colors = lightColorScheme()) {
+                val scrollState = rememberScrollState()
+                val adapter = rememberScrollBarAdapter(scrollState)
+                val entries = listOf(DropdownEntry(listOf(DropdownItem("One"))))
+                Scaffold {
+                    Column(
+                        Modifier
+                            .verticalScrollBar(scrollState)
+                            .verticalScrollBar(scrollState, thumbWidth = 4.dp)
+                            .verticalScrollBar(adapter, colors = ScrollBarDefaults.scrollBarColors(thumbColor = Color.Blue))
+                            .horizontalScrollBar(scrollState)
+                            .horizontalScrollBar(adapter, cornerRadius = 2.dp),
+                    ) {
+                        TooltipBox(text = "Plain") { Text("A") }
+                        TooltipBox(text = "Legacy", containerColor = Color.Black) { Text("B") }
+                        RichTooltipBox(text = "Body", title = "Title") { Text("C") }
+                        RichTooltipBox(
+                            text = "Body",
+                            colors = TooltipDefaults.richTooltipColors(containerColor = Color.DarkGray),
+                        ) { Text("D") }
+                        DropdownImpl("Opt", 2, true, 0) {}
+                        DropdownImpl("Opt", 2, false, 1, dropdownColors = DropdownDefaults.dropdownColors()) {}
+                        NumberPicker(value = 1, onValueChange = {})
+                        NumberPicker(value = 1, onValueChange = {}, colors = NumberPickerDefaults.colors())
+                        PullToRefresh(isRefreshing = false, onRefresh = {}) { Text("Body") }
+                        PullToRefresh(isRefreshing = false, onRefresh = {}, color = Color.Blue) { Text("Body") }
+                        VerticalScrollBar(adapter = adapter)
+                        HorizontalScrollBar(adapter = adapter, thumbWidth = 4.dp)
+                        OverlayDialog(show = false) { Text("D") }
+                        OverlayDialog(show = false, backgroundColor = Color.Black, cornerRadius = 12.dp) { Text("D2") }
+                        WindowDialog(show = false) { Text("WD") }
+                        WindowDialog(show = false, titleColor = Color.Red) { Text("WD2") }
+                        OverlayBottomSheet(show = false) { Text("BS") }
+                        OverlayBottomSheet(show = false, backgroundColor = Color.Black, dragHandleColor = Color.Red) { Text("BS2") }
+                        WindowBottomSheet(show = false) { Text("WBS") }
+                        WindowBottomSheet(show = false, cornerRadius = 12.dp) { Text("WBS2") }
+                        OverlayListPopup(show = false) { Text("LP") }
+                        WindowListPopup(show = false) { Text("WLP") }
+                        OverlayCascadingListPopup(show = false, entries = entries, onDismissRequest = {})
+                        OverlayCascadingListPopup(
+                            show = false,
+                            entries = entries,
+                            onDismissRequest = {},
+                            dropdownColors = DropdownDefaults.dropdownColors(),
+                        )
+                        WindowCascadingListPopup(show = false, entries = entries, onDismissRequest = {})
+                        WindowCascadingListPopup(
+                            show = false,
+                            entries = entries,
+                            onDismissRequest = {},
+                            surface = null,
+                            dropdownColors = DropdownDefaults.dropdownColors(),
+                        )
+                    }
+                }
+            }
+        }
+        waitForIdle()
+    }
+
+    @Test
+    fun dropdownImplAndListPopupContentApplyThemePartAndStateStyles() = runComposeUiTest {
+        val selectedIndex = mutableIntStateOf(0)
+        val styles = MiuixStyles {
+            listPopup = MiuixStyle {
+                cornerRadius(0.dp)
+                background(Color.Magenta)
+                border(3.dp, Color.Cyan)
+            }
+            dropdownItem = MiuixStyle {
+                background(Color.DarkGray)
+                contentColor(Color.White)
+                selected {
+                    background(Color.Blue)
+                    contentColor(Color.Yellow)
+                }
+                part(DropdownDefaults.IndicatorPart) {
+                    selected {
+                        contentColor(Color.Green)
+                    }
+                }
+            }
+        }
+
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                MiuixTheme(colors = lightColorScheme(), styles = styles) {
+                    Column(Modifier.size(260.dp, 200.dp).background(Color.White)) {
+                        ListPopupContent(
+                            popupContentSize = IntSize.Zero,
+                            onPopupContentSizeChange = {},
+                            fractionProgress = { 1f },
+                            alphaProgress = { 1f },
+                            popupLayoutPosition = PopupLayoutPosition(showBelow = true, showAbove = false, isRightAligned = false),
+                            localTransformOrigin = TransformOrigin(0f, 0f),
+                            modifier = Modifier.size(200.dp, 40.dp).testTag("styled_popup_content"),
+                        ) {
+                            Box(Modifier.size(10.dp))
+                        }
+                        Box(Modifier.testTag("styled_dropdown_selected")) {
+                            CompositionLocalProvider(LocalIndication provides NoOpIndication) {
+                                DropdownImpl(
+                                    item = DropdownItem(text = "Alpha", summary = "First"),
+                                    optionSize = 2,
+                                    isSelected = selectedIndex.intValue == 0,
+                                    index = 0,
+                                    onSelectedIndexChange = { selectedIndex.intValue = it },
+                                )
+                            }
+                        }
+                        Box(Modifier.testTag("styled_dropdown_unselected")) {
+                            CompositionLocalProvider(LocalIndication provides NoOpIndication) {
+                                DropdownImpl(
+                                    item = DropdownItem(text = "Beta"),
+                                    optionSize = 2,
+                                    isSelected = selectedIndex.intValue == 1,
+                                    index = 1,
+                                    onSelectedIndexChange = { selectedIndex.intValue = it },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        val popup = onNodeWithTag("styled_popup_content").captureToImage().toPixelMap()
+        assertEquals(Color.Cyan, popup[100, 1], "ListPopupContent must render themed Cyan border")
+        assertEquals(Color.Magenta, popup[100, 20], "ListPopupContent must render themed Magenta background")
+
+        val row0 = onNodeWithTag("styled_dropdown_selected").captureToImage().toPixelMap()
+        val row1 = onNodeWithTag("styled_dropdown_unselected").captureToImage().toPixelMap()
+        assertEquals(Color.Blue, row0[4, 4], "Selected DropdownImpl must render themed Blue background")
+        assertEquals(Color.DarkGray, row1[4, 4], "Unselected DropdownImpl must render themed DarkGray background")
+
+        onNodeWithTag("styled_dropdown_unselected").performClick()
+        waitForIdle()
+        assertEquals(1, selectedIndex.intValue)
+        val row1Selected = onNodeWithTag("styled_dropdown_unselected").captureToImage().toPixelMap()
+        assertEquals(Color.Blue, row1Selected[4, 4], "Clicked DropdownImpl must switch to selected Blue background")
+    }
+
+    @Test
+    fun tooltipNumberPickerDialogBottomSheetAndScrollBarApplyThemeStyles() = runComposeUiTest {
+        val showDialog = mutableStateOf(true)
+        val showSheet = mutableStateOf(false)
+        val styles = MiuixStyles {
+            plainTooltip = MiuixStyle {
+                cornerRadius(0.dp)
+                background(Color.Black)
+                border(2.dp, Color.Yellow)
+                contentColor(Color.Cyan)
+            }
+            richTooltip = MiuixStyle {
+                cornerRadius(0.dp)
+                background(Color.DarkGray)
+                border(2.dp, Color.Green)
+                part(TooltipDefaults.TitlePart) {
+                    contentColor(Color.Yellow)
+                }
+            }
+            dialog = MiuixStyle {
+                cornerRadius(0.dp)
+                background(Color.Black)
+                border(3.dp, Color.Magenta)
+                part(DialogDefaults.TitlePart) {
+                    contentColor(Color.Cyan)
+                }
+            }
+            bottomSheet = MiuixStyle {
+                cornerRadius(topStart = 0.dp, topEnd = 0.dp)
+                background(Color.DarkGray)
+                border(3.dp, Color.Green)
+                part(BottomSheetDefaults.DragHandlePart) {
+                    contentColor(Color.Yellow)
+                }
+            }
+            numberPicker = MiuixStyle {
+                contentColor(Color.Gray)
+                selected {
+                    contentColor(Color.Blue)
+                }
+            }
+            scrollBar = MiuixStyle {
+                contentColor(Color.Red)
+                background(Color.Yellow)
+                width(8.dp)
+            }
+        }
+
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                MiuixTheme(colors = lightColorScheme(), styles = styles) {
+                    val scrollState = rememberScrollState()
+                    val plainState = rememberTooltipState(initialIsVisible = true, isPersistent = true)
+                    Scaffold(modifier = Modifier.size(360.dp, 360.dp)) {
+                        Column(
+                            Modifier
+                                .fillMaxSize()
+                                .background(Color.White),
+                        ) {
+                            Row(Modifier.size(360.dp, 80.dp)) {
+                                Box(
+                                    Modifier
+                                        .size(120.dp, 80.dp)
+                                        .verticalScroll(scrollState),
+                                ) {
+                                    Box(Modifier.size(100.dp, 400.dp))
+                                }
+                                @OptIn(ExperimentalScrollBarApi::class)
+                                VerticalScrollBar(
+                                    adapter = rememberScrollBarAdapter(scrollState),
+                                    isFadeEnabled = false,
+                                    modifier = Modifier.size(20.dp, 80.dp).testTag("styled_scrollbar"),
+                                )
+                                TooltipBox(
+                                    positionProvider = TooltipDefaults.rememberTooltipPositionProvider(),
+                                    tooltip = {
+                                        PlainTooltip(modifier = Modifier.testTag("styled_plain_tooltip")) {
+                                            Text("Tip")
+                                        }
+                                    },
+                                    state = plainState,
+                                ) {
+                                    Box(Modifier.size(20.dp))
+                                }
+                                NumberPicker(
+                                    value = 2,
+                                    onValueChange = {},
+                                    range = 0..4,
+                                    visibleItemCount = 3,
+                                    modifier = Modifier.size(60.dp, 80.dp).testTag("styled_picker"),
+                                )
+                            }
+                        }
+                        OverlayDialog(
+                            show = showDialog.value,
+                            title = "DialogTitle",
+                            summary = "DialogSummary",
+                            enableWindowDim = false,
+                            largeScreen = true,
+                            onDismissRequest = { showDialog.value = false },
+                            modifier = Modifier.testTag("styled_dialog"),
+                        ) {
+                            Box(Modifier.size(80.dp, 20.dp))
+                        }
+                        OverlayBottomSheet(
+                            show = showSheet.value,
+                            title = "SheetTitle",
+                            enableWindowDim = false,
+                            onDismissRequest = { showSheet.value = false },
+                            modifier = Modifier.testTag("styled_sheet"),
+                        ) {
+                            Box(Modifier.fillMaxWidth().size(80.dp, 40.dp))
+                        }
+                    }
+                }
+            }
+        }
+
+        mainClock.advanceTimeBy(600)
+        waitForIdle()
+
+        val dialogPixels = onNodeWithTag("styled_dialog").captureToImage().toPixelMap()
+        assertEquals(Color.Magenta, dialogPixels[dialogPixels.width / 2, 1], "OverlayDialog must draw Magenta border")
+        assertEquals(Color.Black, dialogPixels[10, 10], "OverlayDialog must draw Black background")
+
+        runOnIdle {
+            showDialog.value = false
+            showSheet.value = true
+        }
+        mainClock.advanceTimeBy(600)
+        waitForIdle()
+
+        val sheetPixels = onNodeWithTag("styled_sheet").captureToImage().toPixelMap()
+        assertEquals(Color.Green, sheetPixels[sheetPixels.width / 2, 1], "OverlayBottomSheet must draw Green border")
+        assertEquals(Color.DarkGray, sheetPixels[10, 10], "OverlayBottomSheet must draw DarkGray background")
+
+        runOnIdle { showSheet.value = false }
+        mainClock.advanceTimeBy(600)
+        waitForIdle()
+
+        val barPixels = onNodeWithTag("styled_scrollbar").captureToImage().toPixelMap()
+        var foundRedThumb = false
+        var foundYellowTrack = false
+        for (y in 0 until barPixels.height) {
+            for (x in 0 until barPixels.width) {
+                val p = barPixels[x, y]
+                if (p == Color.Red) foundRedThumb = true
+                if (p == Color.Yellow) foundYellowTrack = true
+            }
+        }
+        assertTrue(foundRedThumb, "VerticalScrollBar must draw themed Red thumb")
+        assertTrue(foundYellowTrack, "VerticalScrollBar must draw themed Yellow track")
     }
 }
 
