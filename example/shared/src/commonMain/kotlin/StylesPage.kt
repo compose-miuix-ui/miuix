@@ -111,10 +111,18 @@ import top.yukonga.miuix.kmp.layout.DialogDefaults
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.overlay.OverlayListPopup
+import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
+import top.yukonga.miuix.kmp.preference.RadioButtonPreference
+import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.style.MiuixStyleMotion
 import top.yukonga.miuix.kmp.style.MiuixStyles
 import top.yukonga.miuix.kmp.style.ProvideMiuixStyles
+import top.yukonga.miuix.kmp.style.arrowPreference
+import top.yukonga.miuix.kmp.style.dropdownPreference
+import top.yukonga.miuix.kmp.style.radioButtonPreference
+import top.yukonga.miuix.kmp.style.switchPreference
 import top.yukonga.miuix.kmp.style.then
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.symbol.toImageVector
@@ -391,6 +399,22 @@ private val OutlinedDesignStyles = MiuixStyles {
         contentColor(colors.primary.copy(alpha = 0.35f))
         width(4.dp)
     }
+    arrowPreference = MiuixStyle {
+        part(BasicComponentDefaults.TitlePart) {
+            contentColor(colors.primary)
+        }
+    }
+    switchPreference = MiuixStyle {
+        contentPadding(horizontal = 16.dp, vertical = 14.dp)
+    }
+    dropdownPreference = MiuixStyle {
+        part(BasicComponentDefaults.SummaryPart) {
+            contentColor(colors.primary)
+        }
+    }
+    radioButtonPreference = MiuixStyle {
+        contentPadding(horizontal = 16.dp, vertical = 12.dp)
+    }
 }
 
 private val SoftPillDesignStyles = MiuixStyles {
@@ -647,6 +671,25 @@ private val SoftPillDesignStyles = MiuixStyles {
         contentColor(colors.onTertiaryContainer.copy(alpha = 0.35f))
         width(5.dp)
     }
+    arrowPreference = MiuixStyle {
+        background(colors.tertiaryContainer.copy(alpha = 0.35f))
+        part(BasicComponentDefaults.TitlePart) {
+            contentColor(colors.onTertiaryContainer)
+        }
+    }
+    switchPreference = MiuixStyle {
+        contentPadding(horizontal = 18.dp, vertical = 14.dp)
+    }
+    dropdownPreference = MiuixStyle {
+        part(BasicComponentDefaults.SummaryPart) {
+            contentColor(colors.onTertiaryContainer)
+        }
+    }
+    radioButtonPreference = MiuixStyle {
+        part(BasicComponentDefaults.TitlePart) {
+            contentColor(colors.onTertiaryContainer)
+        }
+    }
 }
 
 private val PaddedCardStyle = MiuixStyle {
@@ -742,6 +785,9 @@ fun StylesPage(
     var showDemoSheet by remember { mutableStateOf(false) }
     var showDemoPopup by remember { mutableStateOf(false) }
     var selectedPopupOption by rememberSaveable { mutableIntStateOf(0) }
+    var prefSwitchEnabled by rememberSaveable { mutableStateOf(true) }
+    var prefDropdownIndex by rememberSaveable { mutableIntStateOf(0) }
+    var prefRadioSelected by rememberSaveable { mutableIntStateOf(0) }
     val plainTooltipState = rememberTooltipState(isPersistent = false)
     val richTooltipState = rememberTooltipState(isPersistent = true)
     val textFieldState = rememberTextFieldState(initialText = "")
@@ -1490,6 +1536,51 @@ fun StylesPage(
                                     modifier = Modifier.width(96.dp),
                                 )
                             }
+                        }
+                        Spacer(Modifier.height(12.dp))
+                    }
+
+                    item(key = "preferences") {
+                        SmallTitle(text = "Preferences (Cross-Module Slots)")
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp),
+                        ) {
+                            ArrowPreference(
+                                title = "ArrowPreference",
+                                summary = "Styled via MiuixStyles.arrowPreference slot",
+                                onClick = {},
+                                enabled = controlsEnabled,
+                            )
+                            SwitchPreference(
+                                checked = prefSwitchEnabled,
+                                onCheckedChange = { prefSwitchEnabled = it },
+                                title = "SwitchPreference",
+                                summary = "Row + Switch merge independent slots",
+                                enabled = controlsEnabled,
+                            )
+                            OverlayDropdownPreference(
+                                items = PresetTabs,
+                                selectedIndex = prefDropdownIndex,
+                                title = "OverlayDropdownPreference",
+                                summary = "Popup items follow dropdownItem slot",
+                                enabled = controlsEnabled,
+                                renderInRootScaffold = false,
+                                onSelectedIndexChange = { prefDropdownIndex = it },
+                            )
+                            RadioButtonPreference(
+                                title = "Radio Option A",
+                                selected = prefRadioSelected == 0,
+                                onClick = { prefRadioSelected = 0 },
+                                enabled = controlsEnabled,
+                            )
+                            RadioButtonPreference(
+                                title = "Radio Option B",
+                                selected = prefRadioSelected == 1,
+                                onClick = { prefRadioSelected = 1 },
+                                enabled = controlsEnabled,
+                            )
                         }
                         Spacer(Modifier.height(12.dp))
                     }
