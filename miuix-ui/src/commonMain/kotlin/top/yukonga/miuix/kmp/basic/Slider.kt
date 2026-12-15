@@ -7,7 +7,6 @@ import androidx.annotation.IntRange
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.hoverable
@@ -19,9 +18,9 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
+import androidx.compose.foundation.style.StyleState
+import androidx.compose.foundation.style.rememberUpdatedStyleState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
@@ -35,7 +34,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -57,7 +55,6 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastCoerceAtLeast
@@ -65,11 +62,33 @@ import androidx.compose.ui.util.fastCoerceAtMost
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastRoundToInt
 import androidx.compose.ui.util.lerp
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.MiuixStylePartKey
+import top.yukonga.miuix.kmp.style.MiuixStyleProperties
+import top.yukonga.miuix.kmp.style.bindMiuixStyleResolver
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleModifiers
+import top.yukonga.miuix.kmp.style.rememberMiuixStylePartResolver
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleResolver
+import top.yukonga.miuix.kmp.style.then
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.abs
 
+private val HorizontalSliderBaseStyle: MiuixStyle = MiuixStyle {
+    height(SliderDefaults.MinHeight)
+}
+
+private val VerticalSliderBaseStyle: MiuixStyle = MiuixStyle {
+    width(SliderDefaults.MinHeight)
+}
+
 /**
  * A [Slider] component with Miuix style.
+ *
+ * Styles are merged from [SliderDefaults.DefaultStyle] -> `MiuixTheme.styles.slider` -> [style].
+ * The root scope styles the track (`background`, `contentColor` for active fill, `height`,
+ * `cornerRadius`, `border`, plus `disabled` and `dragging` states); [SliderDefaults.ThumbPart]
+ * styles the thumb (`background`); [SliderDefaults.KeyPointPart] styles step indicators
+ * (`background` for inactive dots, `contentColor` for active dots).
  *
  * @param value The current value of the [Slider]. If outside of [valueRange] provided, value will be coerced to this range.
  * @param onValueChange The callback to be called when the value changes.
@@ -83,8 +102,7 @@ import kotlin.math.abs
  *   (use [onValueChange] instead), but rather to know when the user has completed selecting a new value by ending a drag or a click.
  * @param reverseDirection Controls the direction of this slider. When false (default), slider increases from left to right.
  *   When true, slider increases from right to left (useful for RTL layouts or custom direction requirements).
- * @param height The height of the [Slider].
- * @param colors The [SliderColors] of the [Slider].
+ * @param style The [MiuixStyle] overrides applied on top of default and theme slider styles.
  * @param hapticEffect The haptic effect of the [Slider].
  * @param showKeyPoints Whether to show the key points (step indicators) on the slider. Only works when [keyPoints] is not null.
  * @param keyPoints Custom key point values to display on the slider. If null, uses step positions from [steps] parameter.
@@ -92,6 +110,7 @@ import kotlin.math.abs
  * @param magnetThreshold The magnetic snap threshold as a fraction (0.0 to 1.0). When the slider value is within this
  *   distance from a key point, it will snap to that point. Default is 0.02 (2%). Only applies when [keyPoints] is set.
  */
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
 fun Slider(
     value: Float,
@@ -102,8 +121,7 @@ fun Slider(
     @IntRange(from = 0) steps: Int = 0,
     onValueChangeFinished: (() -> Unit)? = null,
     reverseDirection: Boolean = false,
-    height: Dp = SliderDefaults.MinHeight,
-    colors: SliderColors = SliderDefaults.sliderColors(),
+    style: MiuixStyle = MiuixStyle,
     hapticEffect: SliderDefaults.SliderHapticEffect = SliderDefaults.DefaultHapticEffect,
     showKeyPoints: Boolean = false,
     keyPoints: List<Float>? = null,
@@ -165,6 +183,14 @@ fun Slider(
     }
     val fractionProvider = remember { { animatedFractionState.value } }
     val thumbScaleProvider = remember { { thumbScaleState.value } }
+    val themeStyle = MiuixTheme.styles.slider
+    val mergedStyle = remember(themeStyle, style) {
+        HorizontalSliderBaseStyle then SliderDefaults.DefaultStyle then themeStyle then style
+    }
+    val styleState = rememberUpdatedStyleState(interactionSource) { state ->
+        state.isEnabled = enabled
+        state[MiuixStyleProperties.DraggingStateKey] = isDragging
+    }
 
     Box(
         modifier = modifier
@@ -368,11 +394,8 @@ fun Slider(
         contentAlignment = Alignment.CenterStart,
     ) {
         SliderTrack(
-            backgroundColor = colors.backgroundColor(enabled),
-            foregroundColor = colors.foregroundColor(enabled),
-            thumbColor = colors.thumbColor(enabled),
-            keyPointColor = colors.keyPointColor(enabled),
-            keyPointForegroundColor = colors.keyPointForegroundColor(enabled),
+            mergedStyle = mergedStyle,
+            styleState = styleState,
             fractionProvider = fractionProvider,
             isDragging = isDragging,
             isVertical = false,
@@ -382,7 +405,6 @@ fun Slider(
             reverseDirection = effectiveReverseDirection,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(height)
                 .onSizeChanged {
                     layoutWidth = it.width
                     layoutHeight = it.height
@@ -394,6 +416,9 @@ fun Slider(
 /**
  * A vertical [Slider] component with Miuix style.
  *
+ * Styles are merged from [SliderDefaults.DefaultStyle] -> `MiuixTheme.styles.slider` -> [style].
+ * Use `width(...)` inside [style] to customize track thickness.
+ *
  * @param value The current value of the [Slider]. If outside of [valueRange] provided, value will be coerced to this range.
  * @param onValueChange The callback to be called when the value changes.
  * @param modifier The modifier to be applied to the [Slider].
@@ -403,8 +428,7 @@ fun Slider(
  * @param onValueChangeFinished Called when value change has ended.
  * @param reverseDirection Controls the direction of this slider. When false (default), slider increases from bottom to top.
  *   When true, slider increases from top to bottom.
- * @param width The width of the vertical [Slider].
- * @param colors The [SliderColors] of the [Slider].
+ * @param style The [MiuixStyle] overrides applied on top of default and theme slider styles.
  * @param effect Whether to show the effect of the [Slider].
  * @param hapticEffect The haptic effect of the [Slider].
  * @param showKeyPoints Whether to show the key points (step indicators) on the slider. Only works when [keyPoints] is not null.
@@ -413,6 +437,7 @@ fun Slider(
  * @param magnetThreshold The magnetic snap threshold as a fraction (0.0 to 1.0). When the slider value is within this
  *   distance from a key point, it will snap to that point. Default is 0.02 (2%). Only applies when [keyPoints] is set.
  */
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
 fun VerticalSlider(
     value: Float,
@@ -423,8 +448,7 @@ fun VerticalSlider(
     @IntRange(from = 0) steps: Int = 0,
     onValueChangeFinished: (() -> Unit)? = null,
     reverseDirection: Boolean = false,
-    width: Dp = SliderDefaults.MinHeight,
-    colors: SliderColors = SliderDefaults.sliderColors(),
+    style: MiuixStyle = MiuixStyle,
     effect: Boolean = false,
     hapticEffect: SliderDefaults.SliderHapticEffect = SliderDefaults.DefaultHapticEffect,
     showKeyPoints: Boolean = false,
@@ -485,6 +509,14 @@ fun VerticalSlider(
     }
     val fractionProvider = remember { { animatedFractionState.value } }
     val thumbScaleProvider = remember { { thumbScaleState.value } }
+    val themeStyle = MiuixTheme.styles.slider
+    val mergedStyle = remember(themeStyle, style) {
+        VerticalSliderBaseStyle then SliderDefaults.DefaultStyle then themeStyle then style
+    }
+    val styleState = rememberUpdatedStyleState(interactionSource) { state ->
+        state.isEnabled = enabled
+        state[MiuixStyleProperties.DraggingStateKey] = isDragging
+    }
     Box(
         modifier = modifier
             .then(
@@ -678,11 +710,8 @@ fun VerticalSlider(
         contentAlignment = Alignment.BottomCenter,
     ) {
         SliderTrack(
-            backgroundColor = colors.backgroundColor(enabled),
-            foregroundColor = colors.foregroundColor(enabled),
-            thumbColor = colors.thumbColor(enabled),
-            keyPointColor = colors.keyPointColor(enabled),
-            keyPointForegroundColor = colors.keyPointForegroundColor(enabled),
+            mergedStyle = mergedStyle,
+            styleState = styleState,
             fractionProvider = fractionProvider,
             isDragging = isDragging,
             isVertical = true,
@@ -691,7 +720,6 @@ fun VerticalSlider(
             thumbScaleProvider = thumbScaleProvider,
             reverseDirection = reverseDirection,
             modifier = Modifier
-                .width(width)
                 .fillMaxHeight()
                 .onSizeChanged {
                     layoutWidth = it.width
@@ -706,6 +734,7 @@ fun VerticalSlider(
  *
  * Range Sliders expand upon [Slider] using the same concepts but allow the user to select 2 values.
  * The two values are still bounded by the value range but they also cannot cross each other.
+ * Styles are merged from [SliderDefaults.DefaultStyle] -> `MiuixTheme.styles.slider` -> [style].
  *
  * @param value Current values of the RangeSlider. If either value is outside of [valueRange] provided, it will be coerced to this range.
  * @param onValueChange Lambda in which values should be updated.
@@ -714,8 +743,7 @@ fun VerticalSlider(
  * @param valueRange Range of values that Range Slider values can take. Passed [value] will be coerced to this range.
  * @param steps If positive, specifies the amount of discrete allowable values between the endpoints of [valueRange].
  * @param onValueChangeFinished Lambda to be invoked when value change has ended.
- * @param height The height of the [RangeSlider].
- * @param colors The [SliderColors] of the [RangeSlider].
+ * @param style The [MiuixStyle] overrides applied on top of default and theme slider styles.
  * @param hapticEffect The haptic effect of the [RangeSlider].
  * @param showKeyPoints Whether to show the key points (step indicators) on the slider. Only works when [keyPoints] is not null.
  * @param keyPoints Custom key point values to display on the slider. If null, uses step positions from [steps] parameter.
@@ -723,6 +751,7 @@ fun VerticalSlider(
  * @param magnetThreshold The magnetic snap threshold as a fraction (0.0 to 1.0). When the slider value is within this
  *   distance from a key point, it will snap to that point. Default is 0.02 (2%). Only applies when [keyPoints] is set.
  */
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
 fun RangeSlider(
     value: ClosedFloatingPointRange<Float>,
@@ -732,8 +761,7 @@ fun RangeSlider(
     valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
     @IntRange(from = 0) steps: Int = 0,
     onValueChangeFinished: (() -> Unit)? = null,
-    height: Dp = SliderDefaults.MinHeight,
-    colors: SliderColors = SliderDefaults.sliderColors(),
+    style: MiuixStyle = MiuixStyle,
     hapticEffect: SliderDefaults.SliderHapticEffect = SliderDefaults.DefaultHapticEffect,
     showKeyPoints: Boolean = false,
     keyPoints: List<Float>? = null,
@@ -815,6 +843,14 @@ fun RangeSlider(
     val endFractionProvider = remember { { animatedEndFractionState.value } }
     val startThumbScaleProvider = remember { { startThumbScaleState.value } }
     val endThumbScaleProvider = remember { { endThumbScaleState.value } }
+    val themeStyle = MiuixTheme.styles.slider
+    val mergedStyle = remember(themeStyle, style) {
+        HorizontalSliderBaseStyle then SliderDefaults.DefaultStyle then themeStyle then style
+    }
+    val styleState = rememberUpdatedStyleState(interactionSource) { state ->
+        state.isEnabled = enabled
+        state[MiuixStyleProperties.DraggingStateKey] = isDragging
+    }
     Box(
         modifier = modifier
             .then(
@@ -1182,11 +1218,8 @@ fun RangeSlider(
         contentAlignment = Alignment.CenterStart,
     ) {
         RangeSliderTrack(
-            backgroundColor = colors.backgroundColor(enabled),
-            foregroundColor = colors.foregroundColor(enabled),
-            thumbColor = colors.thumbColor(enabled),
-            keyPointColor = colors.keyPointColor(enabled),
-            keyPointForegroundColor = colors.keyPointForegroundColor(enabled),
+            mergedStyle = mergedStyle,
+            styleState = styleState,
             startFractionProvider = startFractionProvider,
             endFractionProvider = endFractionProvider,
             startThumbScaleProvider = startThumbScaleProvider,
@@ -1197,7 +1230,6 @@ fun RangeSlider(
             isRtl = isRtl,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(height)
                 .onSizeChanged {
                     layoutWidth = it.width
                     layoutHeight = it.height
@@ -1209,13 +1241,11 @@ fun RangeSlider(
 /**
  * Internal slider track renderer
  */
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
 private fun SliderTrack(
-    backgroundColor: Color,
-    foregroundColor: Color,
-    thumbColor: Color,
-    keyPointColor: Color,
-    keyPointForegroundColor: Color,
+    mergedStyle: MiuixStyle,
+    styleState: StyleState,
     fractionProvider: () -> Float,
     isDragging: Boolean,
     isVertical: Boolean,
@@ -1230,102 +1260,124 @@ private fun SliderTrack(
         animationSpec = tween(150),
         label = "SliderTrackAlpha",
     )
+    val trackResolver = rememberMiuixStyleResolver(mergedStyle, styleState)
+    val trackModifiers = rememberMiuixStyleModifiers(trackResolver)
+    val thumbResolver = rememberMiuixStylePartResolver(mergedStyle, SliderDefaults.ThumbPart, styleState)
+    val keyPointResolver = rememberMiuixStylePartResolver(mergedStyle, SliderDefaults.KeyPointPart, styleState)
 
-    Canvas(
+    var lastForeground = Color.Transparent
+    var lastThumbColor = Color.Transparent
+    var lastKeyPointColor = Color.Transparent
+    var lastKeyPointFgColor = Color.Transparent
+
+    Box(
         modifier = modifier
-            .clip(CircleShape)
+            .then(trackModifiers.outer)
+            .bindMiuixStyleResolver(thumbResolver)
+            .bindMiuixStyleResolver(keyPointResolver)
             .drawBehind {
-                drawRect(backgroundColor)
                 drawRect(Color.Black, alpha = backgroundAlphaState.value)
-            },
-    ) {
-        val barHeight = size.height
-        val barWidth = size.width
-        val fraction = fractionProvider().fastCoerceIn(0f, 1f)
-        val thumbScale = thumbScaleProvider()
 
-        if (isVertical) {
-            val thumbRadius = barWidth / 2f
-            val availableHeight = (barHeight - 2f * thumbRadius).fastCoerceAtLeast(0f)
-            val effectiveFraction = if (reverseDirection) fraction else (1f - fraction)
-            val centerY = thumbRadius + effectiveFraction * availableHeight
+                val foregroundColor = trackResolver.resolve(lastForeground) {
+                    MiuixStyleProperties.ContentColor.value
+                }.also { lastForeground = it }
+                val thumbColor = thumbResolver.resolve(lastThumbColor) {
+                    MiuixStyleProperties.Background.value.asColor()
+                }.also { lastThumbColor = it }
+                val keyPointColor = keyPointResolver.resolve(lastKeyPointColor) {
+                    MiuixStyleProperties.Background.value.asColor()
+                }.also { lastKeyPointColor = it }
+                val keyPointForegroundColor = keyPointResolver.resolve(lastKeyPointFgColor) {
+                    MiuixStyleProperties.ContentColor.value
+                }.also { lastKeyPointFgColor = it }
 
-            drawLine(
-                color = foregroundColor,
-                start = Offset(barWidth / 2f, barHeight),
-                end = Offset(barWidth / 2f, centerY),
-                strokeWidth = barWidth,
-                cap = StrokeCap.Round,
-            )
+                val barHeight = size.height
+                val barWidth = size.width
+                val fraction = fractionProvider().fastCoerceIn(0f, 1f)
+                val thumbScale = thumbScaleProvider()
 
-            if (showKeyPoints && stepFractions.isNotEmpty()) {
-                val keyPointRadius = barWidth / 7.5f
-                for (i in stepFractions.indices) {
-                    val stepFraction = stepFractions[i]
-                    val effectiveStep = if (reverseDirection) stepFraction else (1f - stepFraction)
-                    val y = thumbRadius + effectiveStep * availableHeight
-                    val kpColor = if (y >= centerY) keyPointForegroundColor else keyPointColor
+                if (isVertical) {
+                    val thumbRadius = barWidth / 2f
+                    val availableHeight = (barHeight - 2f * thumbRadius).fastCoerceAtLeast(0f)
+                    val effectiveFraction = if (reverseDirection) fraction else (1f - fraction)
+                    val centerY = thumbRadius + effectiveFraction * availableHeight
+
+                    drawLine(
+                        color = foregroundColor,
+                        start = Offset(barWidth / 2f, barHeight),
+                        end = Offset(barWidth / 2f, centerY),
+                        strokeWidth = barWidth,
+                        cap = StrokeCap.Round,
+                    )
+
+                    if (showKeyPoints && stepFractions.isNotEmpty()) {
+                        val keyPointRadius = barWidth / 7.5f
+                        for (i in stepFractions.indices) {
+                            val stepFraction = stepFractions[i]
+                            val effectiveStep = if (reverseDirection) stepFraction else (1f - stepFraction)
+                            val y = thumbRadius + effectiveStep * availableHeight
+                            val kpColor = if (y >= centerY) keyPointForegroundColor else keyPointColor
+                            drawCircle(
+                                color = kpColor,
+                                radius = keyPointRadius,
+                                center = Offset(barWidth / 2f, y),
+                            )
+                        }
+                    }
                     drawCircle(
-                        color = kpColor,
-                        radius = keyPointRadius,
-                        center = Offset(barWidth / 2f, y),
+                        color = thumbColor,
+                        radius = thumbRadius * 0.72f * thumbScale,
+                        center = Offset(barWidth / 2f, centerY),
+                    )
+                } else {
+                    val thumbRadius = barHeight / 2f
+                    val availableWidth = (barWidth - 2f * thumbRadius).fastCoerceAtLeast(0f)
+                    val effectiveFraction = if (reverseDirection) 1f - fraction else fraction
+                    val centerX = thumbRadius + effectiveFraction * availableWidth
+                    val startX = if (reverseDirection) barWidth else 0f
+
+                    drawLine(
+                        color = foregroundColor,
+                        start = Offset(startX, barHeight / 2f),
+                        end = Offset(centerX, barHeight / 2f),
+                        strokeWidth = barHeight,
+                        cap = StrokeCap.Round,
+                    )
+
+                    if (showKeyPoints && stepFractions.isNotEmpty()) {
+                        val keyPointRadius = barHeight / 7.5f
+                        for (i in stepFractions.indices) {
+                            val stepFraction = stepFractions[i]
+                            val effectiveStep = if (reverseDirection) 1f - stepFraction else stepFraction
+                            val x = thumbRadius + effectiveStep * availableWidth
+                            val isSelected = if (reverseDirection) x >= centerX else x <= centerX
+                            val kpColor = if (isSelected) keyPointForegroundColor else keyPointColor
+                            drawCircle(
+                                color = kpColor,
+                                radius = keyPointRadius,
+                                center = Offset(x, barHeight / 2f),
+                            )
+                        }
+                    }
+                    drawCircle(
+                        color = thumbColor,
+                        radius = thumbRadius * 0.72f * thumbScale,
+                        center = Offset(centerX, barHeight / 2f),
                     )
                 }
             }
-            drawCircle(
-                color = thumbColor,
-                radius = thumbRadius * 0.72f * thumbScale,
-                center = Offset(barWidth / 2f, centerY),
-            )
-        } else {
-            val thumbRadius = barHeight / 2f
-            val availableWidth = (barWidth - 2f * thumbRadius).fastCoerceAtLeast(0f)
-            val effectiveFraction = if (reverseDirection) 1f - fraction else fraction
-            val centerX = thumbRadius + effectiveFraction * availableWidth
-            val startX = if (reverseDirection) barWidth else 0f
-
-            drawLine(
-                color = foregroundColor,
-                start = Offset(startX, barHeight / 2f),
-                end = Offset(centerX, barHeight / 2f),
-                strokeWidth = barHeight,
-                cap = StrokeCap.Round,
-            )
-
-            if (showKeyPoints && stepFractions.isNotEmpty()) {
-                val keyPointRadius = barHeight / 7.5f
-                for (i in stepFractions.indices) {
-                    val stepFraction = stepFractions[i]
-                    val effectiveStep = if (reverseDirection) 1f - stepFraction else stepFraction
-                    val x = thumbRadius + effectiveStep * availableWidth
-                    val isSelected = if (reverseDirection) x >= centerX else x <= centerX
-                    val kpColor = if (isSelected) keyPointForegroundColor else keyPointColor
-                    drawCircle(
-                        color = kpColor,
-                        radius = keyPointRadius,
-                        center = Offset(x, barHeight / 2f),
-                    )
-                }
-            }
-            drawCircle(
-                color = thumbColor,
-                radius = thumbRadius * 0.72f * thumbScale,
-                center = Offset(centerX, barHeight / 2f),
-            )
-        }
-    }
+            .then(trackModifiers.overlay),
+    )
 }
 
 /**
  * Internal range slider track renderer
  */
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
 private fun RangeSliderTrack(
-    backgroundColor: Color,
-    foregroundColor: Color,
-    thumbColor: Color,
-    keyPointColor: Color,
-    keyPointForegroundColor: Color,
+    mergedStyle: MiuixStyle,
+    styleState: StyleState,
     startFractionProvider: () -> Float,
     endFractionProvider: () -> Float,
     startThumbScaleProvider: () -> Float,
@@ -1341,65 +1393,89 @@ private fun RangeSliderTrack(
         animationSpec = tween(150),
         label = "RangeSliderTrackAlpha",
     )
+    val trackResolver = rememberMiuixStyleResolver(mergedStyle, styleState)
+    val trackModifiers = rememberMiuixStyleModifiers(trackResolver)
+    val thumbResolver = rememberMiuixStylePartResolver(mergedStyle, SliderDefaults.ThumbPart, styleState)
+    val keyPointResolver = rememberMiuixStylePartResolver(mergedStyle, SliderDefaults.KeyPointPart, styleState)
 
-    Canvas(
+    var lastForeground = Color.Transparent
+    var lastThumbColor = Color.Transparent
+    var lastKeyPointColor = Color.Transparent
+    var lastKeyPointFgColor = Color.Transparent
+
+    Box(
         modifier = modifier
-            .clip(CircleShape)
+            .then(trackModifiers.outer)
+            .bindMiuixStyleResolver(thumbResolver)
+            .bindMiuixStyleResolver(keyPointResolver)
             .drawBehind {
-                drawRect(backgroundColor)
                 drawRect(Color.Black, alpha = backgroundAlphaState.value)
-            },
-    ) {
-        val barHeight = size.height
-        val barWidth = size.width
-        val startFraction = startFractionProvider().fastCoerceIn(0f, 1f)
-        val endFraction = endFractionProvider().fastCoerceIn(0f, 1f)
-        val startThumbScale = startThumbScaleProvider()
-        val endThumbScale = endThumbScaleProvider()
-        val thumbRadius = barHeight / 2f
-        val availableWidth = (barWidth - 2f * thumbRadius).fastCoerceAtLeast(0f)
-        val effectiveStartFraction = if (isRtl) 1f - startFraction else startFraction
-        val effectiveEndFraction = if (isRtl) 1f - endFraction else endFraction
-        val startX = thumbRadius + effectiveStartFraction * availableWidth
-        val endX = thumbRadius + effectiveEndFraction * availableWidth
 
-        val centerY = barHeight / 2f
+                val foregroundColor = trackResolver.resolve(lastForeground) {
+                    MiuixStyleProperties.ContentColor.value
+                }.also { lastForeground = it }
+                val thumbColor = thumbResolver.resolve(lastThumbColor) {
+                    MiuixStyleProperties.Background.value.asColor()
+                }.also { lastThumbColor = it }
+                val keyPointColor = keyPointResolver.resolve(lastKeyPointColor) {
+                    MiuixStyleProperties.Background.value.asColor()
+                }.also { lastKeyPointColor = it }
+                val keyPointForegroundColor = keyPointResolver.resolve(lastKeyPointFgColor) {
+                    MiuixStyleProperties.ContentColor.value
+                }.also { lastKeyPointFgColor = it }
 
-        drawLine(
-            color = foregroundColor,
-            start = Offset(startX, centerY),
-            end = Offset(endX, centerY),
-            strokeWidth = barHeight,
-            cap = StrokeCap.Round,
-        )
+                val barHeight = size.height
+                val barWidth = size.width
+                val startFraction = startFractionProvider().fastCoerceIn(0f, 1f)
+                val endFraction = endFractionProvider().fastCoerceIn(0f, 1f)
+                val startThumbScale = startThumbScaleProvider()
+                val endThumbScale = endThumbScaleProvider()
+                val thumbRadius = barHeight / 2f
+                val availableWidth = (barWidth - 2f * thumbRadius).fastCoerceAtLeast(0f)
+                val effectiveStartFraction = if (isRtl) 1f - startFraction else startFraction
+                val effectiveEndFraction = if (isRtl) 1f - endFraction else endFraction
+                val startX = thumbRadius + effectiveStartFraction * availableWidth
+                val endX = thumbRadius + effectiveEndFraction * availableWidth
 
-        if (showKeyPoints && stepFractions.isNotEmpty()) {
-            val keyPointRadius = SliderDefaults.KeyPointRadius.toPx()
-            for (i in stepFractions.indices) {
-                val stepFraction = stepFractions[i]
-                val effectiveStep = if (isRtl) 1f - stepFraction else stepFraction
-                val x = thumbRadius + effectiveStep * availableWidth
-                val isSelected = if (isRtl) x in endX..startX else x in startX..endX
-                val kpColor = if (isSelected) keyPointForegroundColor else keyPointColor
+                val centerY = barHeight / 2f
+
+                drawLine(
+                    color = foregroundColor,
+                    start = Offset(startX, centerY),
+                    end = Offset(endX, centerY),
+                    strokeWidth = barHeight,
+                    cap = StrokeCap.Round,
+                )
+
+                if (showKeyPoints && stepFractions.isNotEmpty()) {
+                    val keyPointRadius = SliderDefaults.KeyPointRadius.toPx()
+                    for (i in stepFractions.indices) {
+                        val stepFraction = stepFractions[i]
+                        val effectiveStep = if (isRtl) 1f - stepFraction else stepFraction
+                        val x = thumbRadius + effectiveStep * availableWidth
+                        val isSelected = if (isRtl) x in endX..startX else x in startX..endX
+                        val kpColor = if (isSelected) keyPointForegroundColor else keyPointColor
+                        drawCircle(
+                            color = kpColor,
+                            radius = keyPointRadius,
+                            center = Offset(x, barHeight / 2f),
+                        )
+                    }
+                }
+
                 drawCircle(
-                    color = kpColor,
-                    radius = keyPointRadius,
-                    center = Offset(x, barHeight / 2f),
+                    color = thumbColor,
+                    radius = thumbRadius * 0.72f * startThumbScale,
+                    center = Offset(startX, centerY),
+                )
+                drawCircle(
+                    color = thumbColor,
+                    radius = thumbRadius * 0.72f * endThumbScale,
+                    center = Offset(endX, centerY),
                 )
             }
-        }
-
-        drawCircle(
-            color = thumbColor,
-            radius = thumbRadius * 0.72f * startThumbScale,
-            center = Offset(startX, centerY),
-        )
-        drawCircle(
-            color = thumbColor,
-            radius = thumbRadius * 0.72f * endThumbScale,
-            center = Offset(endX, centerY),
-        )
-    }
+            .then(trackModifiers.overlay),
+    )
 }
 
 /**
@@ -1766,6 +1842,18 @@ private fun computeAllKeyPointFractions(
 
 object SliderDefaults {
     /**
+     * Sub-part key targeting the draggable thumb circle(s) in [Slider], [VerticalSlider], and
+     * [RangeSlider]. Use `background(...)` to set the thumb fill color.
+     */
+    val ThumbPart: MiuixStylePartKey = MiuixStylePartKey("Slider.Thumb")
+
+    /**
+     * Sub-part key targeting the step / key-point dots in [Slider], [VerticalSlider], and
+     * [RangeSlider]. Use `background(...)` for inactive dots and `contentColor(...)` for active dots.
+     */
+    val KeyPointPart: MiuixStylePartKey = MiuixStylePartKey("Slider.KeyPoint")
+
+    /**
      * The minimum height of the [Slider] and [RangeSlider].
      */
     val MinHeight = 28.dp
@@ -1774,6 +1862,36 @@ object SliderDefaults {
      * The radius of the key points on the [Slider] and [RangeSlider].
      */
     val KeyPointRadius = 3.855.dp
+
+    /**
+     * Default [MiuixStyle] shared across [Slider], [VerticalSlider], and [RangeSlider], including
+     * [ThumbPart] and [KeyPointPart].
+     */
+    val DefaultStyle: MiuixStyle = MiuixStyle {
+        background(colors.sliderBackground)
+        contentColor(colors.primary)
+        cornerRadius(50.dp)
+        squircleExtension(1f)
+        clip(true)
+        disabled {
+            background(colors.disabledSecondary)
+            contentColor(colors.disabledPrimarySlider)
+        }
+        part(ThumbPart) {
+            background(colors.onPrimary)
+            disabled {
+                background(colors.disabledOnPrimary)
+            }
+        }
+        part(KeyPointPart) {
+            background(colors.sliderKeyPoint)
+            contentColor(colors.sliderKeyPointForeground)
+            disabled {
+                background(colors.disabledOnPrimary.copy(alpha = colors.disabledOnPrimary.alpha * 0.3f))
+                contentColor(colors.disabledOnPrimary.copy(alpha = colors.disabledOnPrimary.alpha * 0.6f))
+            }
+        }
+    }
 
     /**
      * The type of haptic feedback to be used for the slider.
@@ -1794,6 +1912,11 @@ object SliderDefaults {
      */
     val DefaultHapticEffect = SliderHapticEffect.Edge
 
+    @Suppress("DEPRECATION")
+    @Deprecated(
+        message = "Use SliderDefaults.DefaultStyle with Slider(style = ...) / VerticalSlider(style = ...) / RangeSlider(style = ...) instead.",
+        level = DeprecationLevel.WARNING,
+    )
     @Composable
     fun sliderColors(
         foregroundColor: Color = MiuixTheme.colorScheme.primary,
@@ -1827,6 +1950,10 @@ object SliderDefaults {
     }
 }
 
+@Deprecated(
+    message = "Use MiuixStyle with Slider(style = ...) / VerticalSlider(style = ...) / RangeSlider(style = ...) instead.",
+    level = DeprecationLevel.WARNING,
+)
 @Immutable
 data class SliderColors(
     private val foregroundColor: Color,

@@ -12,8 +12,8 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
+import androidx.compose.foundation.style.MutableStyleState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
@@ -28,11 +28,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.MiuixStyleProperties
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleLayoutModifier
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleResolver
+import top.yukonga.miuix.kmp.style.then
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.PI
 import kotlin.math.cos
@@ -41,20 +47,29 @@ import kotlin.math.sin
 /**
  * A [LinearProgressIndicator] with Miuix style.
  *
+ * Styles are merged from [ProgressIndicatorDefaults.LinearDefaultStyle] ->
+ * `MiuixTheme.styles.linearProgressIndicator` -> [style]. Use `background(...)` for the track,
+ * `contentColor(...)` for the active progress bar, `height(...)` for thickness, `cornerRadius(...)`
+ * for bar rounding, and `border(...)` for an optional outline.
+ *
  * @param progress A lambda returning the current progress value between 0.0f and 1.0f.
  * @param modifier The modifier to be applied to the indicator.
- * @param colors The colors used for the indicator.
- * @param height The height of the indicator.
+ * @param style The [MiuixStyle] overrides applied on top of default and theme indicator styles.
  */
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
 fun LinearProgressIndicator(
     progress: () -> Float,
     modifier: Modifier = Modifier,
-    colors: ProgressIndicatorColors = ProgressIndicatorDefaults.progressIndicatorColors(),
-    height: Dp = ProgressIndicatorDefaults.DefaultLinearProgressIndicatorHeight,
+    style: MiuixStyle = MiuixStyle,
 ) {
-    val currentBackgroundColor = colors.backgroundColor()
-    val currentForegroundColor = colors.foregroundColor(true)
+    val themeStyle = MiuixTheme.styles.linearProgressIndicator
+    val mergedStyle = remember(themeStyle, style) {
+        ProgressIndicatorDefaults.LinearDefaultStyle then themeStyle then style
+    }
+    val styleState = remember { MutableStyleState(null) }
+    val resolver = rememberMiuixStyleResolver(mergedStyle, styleState)
+    val layoutModifier = rememberMiuixStyleLayoutModifier(resolver)
 
     Spacer(
         modifier = modifier
@@ -62,23 +77,67 @@ fun LinearProgressIndicator(
                 progressBarRangeInfo = ProgressBarRangeInfo(progress().coerceIn(0f, 1f), 0f..1f)
             }
             .fillMaxWidth()
-            .height(height)
+            .then(layoutModifier)
             .drawWithCache {
-                val cornerRadius = CornerRadius(this.size.height / 2f)
-                val minWidth = cornerRadius.x * 2f
+                var lastTrackColor = Color.Transparent
+                var lastActiveColor = Color.Transparent
+                var lastCornerRadius = 50.dp
+                var lastBorderWidth = 0.dp
+                var lastBorderColor = Color.Transparent
+                var lastBorderStrokePx = Float.NaN
+                var cachedBorderStroke: Stroke? = null
+
                 onDrawBehind {
+                    val trackColor = resolver.resolve(lastTrackColor) {
+                        MiuixStyleProperties.Background.value.asColor()
+                    }.also { lastTrackColor = it }
+                    val activeColor = resolver.resolve(lastActiveColor) {
+                        MiuixStyleProperties.ContentColor.value
+                    }.also { lastActiveColor = it }
+                    val cornerDp = resolver.resolve(lastCornerRadius) {
+                        MiuixStyleProperties.CornerTopStart.value
+                    }.also { lastCornerRadius = it }
+                    val borderWidthDp = resolver.resolve(lastBorderWidth) {
+                        MiuixStyleProperties.BorderWidth.value
+                    }.also { lastBorderWidth = it }
+                    val borderColor = resolver.resolve(lastBorderColor) {
+                        MiuixStyleProperties.BorderFill.value.asColor()
+                    }.also { lastBorderColor = it }
+
+                    val cornerPx = cornerDp.toPx().coerceIn(0f, this.size.height / 2f)
+                    val cornerRadius = CornerRadius(cornerPx)
+                    val minWidth = cornerPx * 2f
                     drawRoundRect(
-                        color = currentBackgroundColor,
+                        color = trackColor,
                         size = this.size,
                         cornerRadius = cornerRadius,
                     )
                     val progressValue = progress().coerceIn(0f, 1f)
                     val progressWidth = minWidth + (this.size.width - minWidth) * progressValue
                     drawRoundRect(
-                        color = currentForegroundColor,
+                        color = activeColor,
                         size = Size(progressWidth, this.size.height),
                         cornerRadius = cornerRadius,
                     )
+                    val bw = borderWidthDp.toPx()
+                    if (bw > 0f && borderColor.isSpecified && borderColor.alpha > 0f) {
+                        val stroke = if (lastBorderStrokePx == bw && cachedBorderStroke != null) {
+                            cachedBorderStroke!!
+                        } else {
+                            Stroke(width = bw).also {
+                                lastBorderStrokePx = bw
+                                cachedBorderStroke = it
+                            }
+                        }
+                        val inset = bw * 0.5f
+                        drawRoundRect(
+                            color = borderColor,
+                            topLeft = Offset(inset, inset),
+                            size = Size((this.size.width - bw).coerceAtLeast(0f), (this.size.height - bw).coerceAtLeast(0f)),
+                            cornerRadius = CornerRadius((cornerPx - inset).coerceAtLeast(0f)),
+                            style = stroke,
+                        )
+                    }
                 }
             },
     )
@@ -89,19 +148,23 @@ fun LinearProgressIndicator(
  *
  * @param modifier The modifier to be applied to the indicator.
  * @param progress The current progress value between 0.0f and 1.0f, or null for indeterminate state.
- * @param colors The colors used for the indicator.
- * @param height The height of the indicator.
+ * @param style The [MiuixStyle] overrides applied on top of default and theme indicator styles.
  */
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
 fun LinearProgressIndicator(
     modifier: Modifier = Modifier,
     progress: Float? = null,
-    colors: ProgressIndicatorColors = ProgressIndicatorDefaults.progressIndicatorColors(),
-    height: Dp = ProgressIndicatorDefaults.DefaultLinearProgressIndicatorHeight,
+    style: MiuixStyle = MiuixStyle,
 ) {
     if (progress == null) {
-        val currentBackgroundColor = colors.backgroundColor()
-        val currentForegroundColor = colors.foregroundColor(true)
+        val themeStyle = MiuixTheme.styles.linearProgressIndicator
+        val mergedStyle = remember(themeStyle, style) {
+            ProgressIndicatorDefaults.LinearDefaultStyle then themeStyle then style
+        }
+        val styleState = remember { MutableStyleState(null) }
+        val resolver = rememberMiuixStyleResolver(mergedStyle, styleState)
+        val layoutModifier = rememberMiuixStyleLayoutModifier(resolver)
         val transition = rememberInfiniteTransition()
         val animatedValue = transition.animateFloat(
             initialValue = 0f,
@@ -116,18 +179,62 @@ fun LinearProgressIndicator(
             modifier = modifier
                 .semantics { progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate }
                 .fillMaxWidth()
-                .height(height)
+                .then(layoutModifier)
                 .drawWithCache {
-                    val cornerRadius = CornerRadius(this.size.height / 2f)
+                    var lastTrackColor = Color.Transparent
+                    var lastActiveColor = Color.Transparent
+                    var lastCornerRadius = 50.dp
+                    var lastBorderWidth = 0.dp
+                    var lastBorderColor = Color.Transparent
+                    var lastBorderStrokePx = Float.NaN
+                    var cachedBorderStroke: Stroke? = null
+
                     onDrawBehind {
+                        val trackColor = resolver.resolve(lastTrackColor) {
+                            MiuixStyleProperties.Background.value.asColor()
+                        }.also { lastTrackColor = it }
+                        val activeColor = resolver.resolve(lastActiveColor) {
+                            MiuixStyleProperties.ContentColor.value
+                        }.also { lastActiveColor = it }
+                        val cornerDp = resolver.resolve(lastCornerRadius) {
+                            MiuixStyleProperties.CornerTopStart.value
+                        }.also { lastCornerRadius = it }
+                        val borderWidthDp = resolver.resolve(lastBorderWidth) {
+                            MiuixStyleProperties.BorderWidth.value
+                        }.also { lastBorderWidth = it }
+                        val borderColor = resolver.resolve(lastBorderColor) {
+                            MiuixStyleProperties.BorderFill.value.asColor()
+                        }.also { lastBorderColor = it }
+
+                        val cornerPx = cornerDp.toPx().coerceIn(0f, this.size.height / 2f)
+                        val cornerRadius = CornerRadius(cornerPx)
                         drawRoundRect(
-                            color = currentBackgroundColor,
+                            color = trackColor,
                             size = this.size,
                             cornerRadius = cornerRadius,
                         )
                         val value = animatedValue.value
                         for (i in 0 until 3) {
-                            drawIndeterminateSegment(value, i, currentForegroundColor, cornerRadius)
+                            drawIndeterminateSegment(value, i, activeColor, cornerRadius)
+                        }
+                        val bw = borderWidthDp.toPx()
+                        if (bw > 0f && borderColor.isSpecified && borderColor.alpha > 0f) {
+                            val stroke = if (lastBorderStrokePx == bw && cachedBorderStroke != null) {
+                                cachedBorderStroke!!
+                            } else {
+                                Stroke(width = bw).also {
+                                    lastBorderStrokePx = bw
+                                    cachedBorderStroke = it
+                                }
+                            }
+                            val inset = bw * 0.5f
+                            drawRoundRect(
+                                color = borderColor,
+                                topLeft = Offset(inset, inset),
+                                size = Size((this.size.width - bw).coerceAtLeast(0f), (this.size.height - bw).coerceAtLeast(0f)),
+                                cornerRadius = CornerRadius((cornerPx - inset).coerceAtLeast(0f)),
+                                style = stroke,
+                            )
                         }
                     }
                 },
@@ -138,8 +245,7 @@ fun LinearProgressIndicator(
         LinearProgressIndicator(
             progress = progressProvider,
             modifier = modifier,
-            colors = colors,
-            height = height,
+            style = style,
         )
     }
 }
@@ -147,40 +253,67 @@ fun LinearProgressIndicator(
 /**
  * A [CircularProgressIndicator] with Miuix style.
  *
+ * Styles are merged from [ProgressIndicatorDefaults.CircularDefaultStyle] ->
+ * `MiuixTheme.styles.circularProgressIndicator` -> [style]. Use `background(...)` for the track
+ * ring, `contentColor(...)` for the active arc, `size(...)` for diameter, and `borderWidth(...)`
+ * for stroke thickness.
+ *
  * @param progress A lambda returning the current progress value between 0.0f and 1.0f.
  * @param modifier The modifier to be applied to the indicator.
- * @param colors The colors used for the indicator.
- * @param strokeWidth The width of the circular stroke.
- * @param size The size (diameter) of the circular indicator.
+ * @param style The [MiuixStyle] overrides applied on top of default and theme indicator styles.
  */
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
 fun CircularProgressIndicator(
     progress: () -> Float,
     modifier: Modifier = Modifier,
-    colors: ProgressIndicatorColors = ProgressIndicatorDefaults.progressIndicatorColors(),
-    strokeWidth: Dp = ProgressIndicatorDefaults.DefaultCircularProgressIndicatorStrokeWidth,
-    size: Dp = ProgressIndicatorDefaults.DefaultCircularProgressIndicatorSize,
+    style: MiuixStyle = MiuixStyle,
 ) {
-    val currentBackgroundColor = colors.backgroundColor()
-    val currentForegroundColor = colors.foregroundColor(true)
+    val themeStyle = MiuixTheme.styles.circularProgressIndicator
+    val mergedStyle = remember(themeStyle, style) {
+        ProgressIndicatorDefaults.CircularDefaultStyle then themeStyle then style
+    }
+    val styleState = remember { MutableStyleState(null) }
+    val resolver = rememberMiuixStyleResolver(mergedStyle, styleState)
+    val layoutModifier = rememberMiuixStyleLayoutModifier(resolver)
 
     Spacer(
         modifier = modifier
             .semantics {
                 progressBarRangeInfo = ProgressBarRangeInfo(progress().coerceIn(0f, 1f), 0f..1f)
             }
-            .size(size)
+            .then(layoutModifier)
             .drawWithCache {
-                val strokeWidthPx = strokeWidth.toPx()
-                val bgStroke = Stroke(width = strokeWidthPx)
-                val fgStroke = Stroke(width = strokeWidthPx, cap = StrokeCap.Round)
-                val radius = (this.size.minDimension - strokeWidthPx) / 2f
+                var lastTrackColor = Color.Transparent
+                var lastActiveColor = Color.Transparent
+                var lastStrokeDp = ProgressIndicatorDefaults.DefaultCircularProgressIndicatorStrokeWidth
+                var lastStrokePx = Float.NaN
+                var bgStroke = Stroke(width = 0f)
+                var fgStroke = Stroke(width = 0f, cap = StrokeCap.Round)
                 val center = Offset(this.size.width / 2f, this.size.height / 2f)
-                val arcTopLeft = Offset(center.x - radius, center.y - radius)
-                val arcSize = Size(2f * radius, 2f * radius)
+
                 onDrawBehind {
+                    val trackColor = resolver.resolve(lastTrackColor) {
+                        MiuixStyleProperties.Background.value.asColor()
+                    }.also { lastTrackColor = it }
+                    val activeColor = resolver.resolve(lastActiveColor) {
+                        MiuixStyleProperties.ContentColor.value
+                    }.also { lastActiveColor = it }
+                    val strokeDp = resolver.resolve(lastStrokeDp) {
+                        MiuixStyleProperties.BorderWidth.value
+                    }.also { lastStrokeDp = it }
+
+                    val strokeWidthPx = strokeDp.toPx().coerceAtLeast(0f)
+                    if (lastStrokePx != strokeWidthPx) {
+                        lastStrokePx = strokeWidthPx
+                        bgStroke = Stroke(width = strokeWidthPx)
+                        fgStroke = Stroke(width = strokeWidthPx, cap = StrokeCap.Round)
+                    }
+                    val radius = (this.size.minDimension - strokeWidthPx) / 2f
+                    val arcTopLeft = Offset(center.x - radius, center.y - radius)
+                    val arcSize = Size(2f * radius, 2f * radius)
                     drawCircle(
-                        color = currentBackgroundColor,
+                        color = trackColor,
                         radius = radius,
                         center = center,
                         style = bgStroke,
@@ -189,7 +322,7 @@ fun CircularProgressIndicator(
                     val minSweepAngle = 0.1f
                     val sweepAngle = minSweepAngle + (360f - minSweepAngle) * progressValue
                     drawArc(
-                        color = currentForegroundColor,
+                        color = activeColor,
                         startAngle = -90f,
                         sweepAngle = sweepAngle,
                         useCenter = false,
@@ -207,21 +340,23 @@ fun CircularProgressIndicator(
  *
  * @param modifier The modifier to be applied to the indicator.
  * @param progress The current progress value between 0.0f and 1.0f, or null for indeterminate state.
- * @param colors The colors used for the indicator.
- * @param strokeWidth The width of the circular stroke.
- * @param size The size (diameter) of the circular indicator.
+ * @param style The [MiuixStyle] overrides applied on top of default and theme indicator styles.
  */
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
 fun CircularProgressIndicator(
     modifier: Modifier = Modifier,
     progress: Float? = null,
-    colors: ProgressIndicatorColors = ProgressIndicatorDefaults.progressIndicatorColors(),
-    strokeWidth: Dp = ProgressIndicatorDefaults.DefaultCircularProgressIndicatorStrokeWidth,
-    size: Dp = ProgressIndicatorDefaults.DefaultCircularProgressIndicatorSize,
+    style: MiuixStyle = MiuixStyle,
 ) {
     if (progress == null) {
-        val currentBackgroundColor = colors.backgroundColor()
-        val currentForegroundColor = colors.foregroundColor(true)
+        val themeStyle = MiuixTheme.styles.circularProgressIndicator
+        val mergedStyle = remember(themeStyle, style) {
+            ProgressIndicatorDefaults.CircularDefaultStyle then themeStyle then style
+        }
+        val styleState = remember { MutableStyleState(null) }
+        val resolver = rememberMiuixStyleResolver(mergedStyle, styleState)
+        val layoutModifier = rememberMiuixStyleLayoutModifier(resolver)
         val transition = rememberInfiniteTransition()
 
         val rotationAnim = transition.animateFloat(
@@ -248,24 +383,44 @@ fun CircularProgressIndicator(
         Spacer(
             modifier = modifier
                 .semantics { progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate }
-                .size(size)
+                .then(layoutModifier)
                 .drawWithCache {
-                    val strokeWidthPx = strokeWidth.toPx()
-                    val bgStroke = Stroke(width = strokeWidthPx)
-                    val fgStroke = Stroke(width = strokeWidthPx, cap = StrokeCap.Round)
-                    val radius = (this.size.minDimension - strokeWidthPx) / 2f
+                    var lastTrackColor = Color.Transparent
+                    var lastActiveColor = Color.Transparent
+                    var lastStrokeDp = ProgressIndicatorDefaults.DefaultCircularProgressIndicatorStrokeWidth
+                    var lastStrokePx = Float.NaN
+                    var bgStroke = Stroke(width = 0f)
+                    var fgStroke = Stroke(width = 0f, cap = StrokeCap.Round)
                     val center = Offset(this.size.width / 2f, this.size.height / 2f)
-                    val arcTopLeft = Offset(center.x - radius, center.y - radius)
-                    val arcSize = Size(2f * radius, 2f * radius)
+
                     onDrawBehind {
+                        val trackColor = resolver.resolve(lastTrackColor) {
+                            MiuixStyleProperties.Background.value.asColor()
+                        }.also { lastTrackColor = it }
+                        val activeColor = resolver.resolve(lastActiveColor) {
+                            MiuixStyleProperties.ContentColor.value
+                        }.also { lastActiveColor = it }
+                        val strokeDp = resolver.resolve(lastStrokeDp) {
+                            MiuixStyleProperties.BorderWidth.value
+                        }.also { lastStrokeDp = it }
+
+                        val strokeWidthPx = strokeDp.toPx().coerceAtLeast(0f)
+                        if (lastStrokePx != strokeWidthPx) {
+                            lastStrokePx = strokeWidthPx
+                            bgStroke = Stroke(width = strokeWidthPx)
+                            fgStroke = Stroke(width = strokeWidthPx, cap = StrokeCap.Round)
+                        }
+                        val radius = (this.size.minDimension - strokeWidthPx) / 2f
+                        val arcTopLeft = Offset(center.x - radius, center.y - radius)
+                        val arcSize = Size(2f * radius, 2f * radius)
                         drawCircle(
-                            color = currentBackgroundColor,
+                            color = trackColor,
                             radius = radius,
                             center = center,
                             style = bgStroke,
                         )
                         drawArc(
-                            color = currentForegroundColor,
+                            color = activeColor,
                             startAngle = rotationAnim.value,
                             sweepAngle = sweepAnim.value,
                             useCenter = false,
@@ -282,9 +437,7 @@ fun CircularProgressIndicator(
         CircularProgressIndicator(
             progress = progressProvider,
             modifier = modifier,
-            colors = colors,
-            strokeWidth = strokeWidth,
-            size = size,
+            style = style,
         )
     }
 }
@@ -293,20 +446,28 @@ fun CircularProgressIndicator(
  * A [InfiniteProgressIndicator] with Miuix style.
  * The indicator is a circular indicator with an orbiting dot.
  *
+ * Styles are merged from [ProgressIndicatorDefaults.InfiniteDefaultStyle] ->
+ * `MiuixTheme.styles.infiniteProgressIndicator` -> [style]. Use `contentColor(...)` for the ring
+ * and dot color, `size(...)` for diameter, and `borderWidth(...)` for stroke thickness.
+ *
  * @param modifier The modifier to be applied to the indicator.
- * @param color The color of the indicator.
- * @param size The size (diameter) of the circular indicator.
- * @param strokeWidth The width of the circular stroke.
+ * @param style The [MiuixStyle] overrides applied on top of default and theme indicator styles.
  * @param orbitingDotSize The size of the orbiting dot.
  */
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
 fun InfiniteProgressIndicator(
     modifier: Modifier = Modifier,
-    color: Color = Color.Gray,
-    size: Dp = ProgressIndicatorDefaults.DefaultInfiniteProgressIndicatorSize,
-    strokeWidth: Dp = ProgressIndicatorDefaults.DefaultInfiniteProgressIndicatorStrokeWidth,
+    style: MiuixStyle = MiuixStyle,
     orbitingDotSize: Dp = ProgressIndicatorDefaults.DefaultInfiniteProgressIndicatorOrbitingDotSize,
 ) {
+    val themeStyle = MiuixTheme.styles.infiniteProgressIndicator
+    val mergedStyle = remember(themeStyle, style) {
+        ProgressIndicatorDefaults.InfiniteDefaultStyle then themeStyle then style
+    }
+    val styleState = remember { MutableStyleState(null) }
+    val resolver = rememberMiuixStyleResolver(mergedStyle, styleState)
+    val layoutModifier = rememberMiuixStyleLayoutModifier(resolver)
     val transition = rememberInfiniteTransition()
     val rotation = transition.animateFloat(
         initialValue = 0f,
@@ -319,17 +480,32 @@ fun InfiniteProgressIndicator(
 
     Spacer(
         modifier = modifier
-            .size(size)
+            .then(layoutModifier)
             .drawWithCache {
-                val strokeWidthPx = strokeWidth.toPx()
                 val orbitingDotSizePx = orbitingDotSize.toPx()
-                val bgStroke = Stroke(strokeWidthPx, cap = StrokeCap.Round)
                 val center = Offset(this.size.width / 2f, this.size.height / 2f)
-                val radius = (this.size.minDimension - strokeWidthPx) / 2f
-                val orbitRadius = radius - 2f * orbitingDotSizePx
+                var lastColor = Color.Gray
+                var lastStrokeDp = ProgressIndicatorDefaults.DefaultInfiniteProgressIndicatorStrokeWidth
+                var lastStrokePx = Float.NaN
+                var bgStroke = Stroke(width = 0f, cap = StrokeCap.Round)
+
                 onDrawBehind {
+                    val indicatorColor = resolver.resolve(lastColor) {
+                        MiuixStyleProperties.ContentColor.value
+                    }.also { lastColor = it }
+                    val strokeDp = resolver.resolve(lastStrokeDp) {
+                        MiuixStyleProperties.BorderWidth.value
+                    }.also { lastStrokeDp = it }
+
+                    val strokeWidthPx = strokeDp.toPx().coerceAtLeast(0f)
+                    if (lastStrokePx != strokeWidthPx) {
+                        lastStrokePx = strokeWidthPx
+                        bgStroke = Stroke(strokeWidthPx, cap = StrokeCap.Round)
+                    }
+                    val radius = (this.size.minDimension - strokeWidthPx) / 2f
+                    val orbitRadius = radius - 2f * orbitingDotSizePx
                     drawCircle(
-                        color = color,
+                        color = indicatorColor,
                         radius = radius,
                         center = center,
                         style = bgStroke,
@@ -340,7 +516,7 @@ fun InfiniteProgressIndicator(
                         y = orbitRadius * sin(angle),
                     )
                     drawCircle(
-                        color = color,
+                        color = indicatorColor,
                         radius = orbitingDotSizePx,
                         center = dotCenter,
                     )
@@ -405,9 +581,37 @@ object ProgressIndicatorDefaults {
     /** The default size of [InfiniteProgressIndicator]. */
     val DefaultInfiniteProgressIndicatorSize = 20.dp
 
+    /** Default [MiuixStyle] for [LinearProgressIndicator]. */
+    val LinearDefaultStyle: MiuixStyle = MiuixStyle {
+        height(DefaultLinearProgressIndicatorHeight)
+        background(colors.secondaryContainer)
+        contentColor(colors.primary)
+        cornerRadius(50.dp)
+    }
+
+    /** Default [MiuixStyle] for [CircularProgressIndicator]. */
+    val CircularDefaultStyle: MiuixStyle = MiuixStyle {
+        size(DefaultCircularProgressIndicatorSize)
+        background(colors.secondaryContainer)
+        contentColor(colors.primary)
+        borderWidth(DefaultCircularProgressIndicatorStrokeWidth)
+    }
+
+    /** Default [MiuixStyle] for [InfiniteProgressIndicator]. */
+    val InfiniteDefaultStyle: MiuixStyle = MiuixStyle {
+        size(DefaultInfiniteProgressIndicatorSize)
+        contentColor(Color.Gray)
+        borderWidth(DefaultInfiniteProgressIndicatorStrokeWidth)
+    }
+
     /**
      * The default [ProgressIndicatorColors] used by [LinearProgressIndicator] and [CircularProgressIndicator].
      */
+    @Suppress("DEPRECATION")
+    @Deprecated(
+        message = "Use ProgressIndicatorDefaults.LinearDefaultStyle / CircularDefaultStyle with style = ... instead.",
+        level = DeprecationLevel.WARNING,
+    )
     @Composable
     fun progressIndicatorColors(
         foregroundColor: Color = MiuixTheme.colorScheme.primary,
@@ -422,6 +626,10 @@ object ProgressIndicatorDefaults {
     }
 }
 
+@Deprecated(
+    message = "Use MiuixStyle with LinearProgressIndicator(style = ...) or CircularProgressIndicator(style = ...) instead.",
+    level = DeprecationLevel.WARNING,
+)
 @Immutable
 data class ProgressIndicatorColors(
     private val foregroundColor: Color,

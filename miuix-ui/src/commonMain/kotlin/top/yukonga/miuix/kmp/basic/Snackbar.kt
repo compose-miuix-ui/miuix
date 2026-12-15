@@ -12,6 +12,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.AnchoredDraggableDefaults
 import androidx.compose.foundation.gestures.AnchoredDraggableState
@@ -19,17 +20,19 @@ import androidx.compose.foundation.gestures.DraggableAnchors
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.anchoredDraggable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
+import androidx.compose.foundation.style.MutableStyleState
+import androidx.compose.foundation.style.rememberUpdatedStyleState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -42,7 +45,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.input.pointer.pointerInput
@@ -51,12 +53,13 @@ import androidx.compose.ui.platform.AccessibilityManager
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -69,8 +72,13 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Close1
-import top.yukonga.miuix.kmp.squircle.squircleBackground
 import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.MiuixStylePartKey
+import top.yukonga.miuix.kmp.style.ProvideMiuixStyleContent
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleModifiers
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleNodeModifier
+import top.yukonga.miuix.kmp.style.rememberMiuixStylePartResolver
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleResolver
 import top.yukonga.miuix.kmp.style.then
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.LocalContentColor
@@ -382,96 +390,135 @@ fun SnackbarHost(
     }
 }
 
+private val SnackbarActionTextStyle = TextStyle(fontSize = 15.sp)
+
 /**
  * A Snackbar is a temporary message that appears at the bottom of the screen.
  *
+ * Styles are merged from [SnackbarDefaults.DefaultStyle] -> `MiuixTheme.styles.snackbar` ->
+ * [style]. The root scope styles the snackbar container and message text (`contentColor`),
+ * [SnackbarDefaults.ActionPart] styles the action button pill, and
+ * [SnackbarDefaults.DismissActionPart] styles the dismiss icon.
+ *
  * @param data data of the [Snackbar]
  * @param modifier modifier to be applied to the [Snackbar]
- * @param cornerRadius corner radius of the [Snackbar]
- * @param colors colors of the [Snackbar]
- * @param insideMargin margin inside the [Snackbar]
+ * @param style [MiuixStyle] overrides applied on top of default and theme snackbar styles
  */
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
 fun Snackbar(
     data: SnackbarData,
     modifier: Modifier = Modifier,
-    cornerRadius: Dp = SnackbarDefaults.CornerRadius,
-    colors: SnackbarColors = SnackbarDefaults.snackbarColors(),
-    insideMargin: PaddingValues = SnackbarDefaults.InsideMargin,
+    style: MiuixStyle = MiuixStyle,
 ) {
     val visuals = data.visuals
     val scope = rememberCoroutineScope()
+    val themeStyle = MiuixTheme.styles.snackbar
+    val mergedStyle = remember(themeStyle, style) {
+        SnackbarDefaults.DefaultStyle then themeStyle then style
+    }
+    val rootStyleState = remember { MutableStyleState(null) }
+    val rootResolver = rememberMiuixStyleResolver(mergedStyle, rootStyleState)
+    val rootModifiers = rememberMiuixStyleModifiers(rootResolver)
 
     CompositionLocalProvider(
-        LocalContentColor provides colors.contentColor,
+        LocalContentColor provides MiuixTheme.colorScheme.secondaryVariant,
     ) {
-        Box(
-            modifier = modifier
-                .semantics(mergeDescendants = false) {
-                    isTraversalGroup = true
-                    liveRegion = LiveRegionMode.Polite
-                }
-                .padding(SnackbarDefaults.OuterPadding)
-                .dropShadow(
-                    shape = RoundedCornerShape(cornerRadius),
-                    shadow = SnackbarShadow,
-                )
-                .squircleBackground(color = colors.containerColor, cornerRadius = cornerRadius)
-                .pointerInput(Unit) {
-                    detectTapGestures { /* Consume click */ }
-                },
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .defaultMinSize(minHeight = 48.dp)
-                    .padding(insideMargin),
+        ProvideMiuixStyleContent(rootResolver) {
+            Box(
+                modifier = modifier
+                    .semantics(mergeDescendants = false) {
+                        isTraversalGroup = true
+                        liveRegion = LiveRegionMode.Polite
+                    }
+                    .padding(SnackbarDefaults.OuterPadding)
+                    .then(rootModifiers.outer)
+                    .pointerInput(Unit) {
+                        detectTapGestures { /* Consume click */ }
+                    }
+                    .then(rootModifiers.overlay),
+                contentAlignment = Alignment.CenterStart,
+                propagateMinConstraints = true,
             ) {
-                Text(
-                    text = visuals.message,
-                    color = colors.contentColor,
-                    style = MiuixTheme.textStyles.body2,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = rootModifiers.contentPadding,
+                ) {
+                    Text(
+                        text = visuals.message,
+                        style = MiuixTheme.textStyles.body2,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
 
-                if (!visuals.actionLabel.isNullOrEmpty()) {
-                    val onAction by rememberUpdatedState(data::performAction)
-                    val actionButtonStyle = remember(colors.actionContainerColor, colors.actionContentColor) {
-                        ButtonDefaults.PrimaryStyle then MiuixStyle {
-                            background(colors.actionContainerColor)
-                            contentColor(colors.actionContentColor)
-                            cornerRadius(SnackbarDefaults.ActionCornerRadius)
-                            minSize(width = 26.dp, height = 26.dp)
-                            contentPadding(SnackbarDefaults.ActionInsideMargin)
+                    if (!visuals.actionLabel.isNullOrEmpty()) {
+                        val onAction by rememberUpdatedState(data::performAction)
+                        val actionInteractionSource = remember { MutableInteractionSource() }
+                        val actionStyleState = rememberUpdatedStyleState(actionInteractionSource)
+                        val actionResolver = rememberMiuixStylePartResolver(
+                            style = mergedStyle,
+                            partKey = SnackbarDefaults.ActionPart,
+                            styleState = actionStyleState,
+                        )
+                        val actionModifiers = rememberMiuixStyleModifiers(actionResolver)
+                        CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onPrimary) {
+                            ProvideMiuixStyleContent(actionResolver) {
+                                Box(
+                                    modifier = Modifier
+                                        .padding(start = 12.dp)
+                                        .semantics { role = Role.Button }
+                                        .then(actionModifiers.outer)
+                                        .clickable(
+                                            interactionSource = actionInteractionSource,
+                                            indication = LocalIndication.current,
+                                            onClick = { scope.launch { onAction() } },
+                                        )
+                                        .then(actionModifiers.overlay),
+                                    contentAlignment = Alignment.Center,
+                                    propagateMinConstraints = true,
+                                ) {
+                                    Box(
+                                        modifier = actionModifiers.contentPadding,
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(
+                                            text = visuals.actionLabel,
+                                            style = SnackbarActionTextStyle,
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
-                    TextButton(
-                        text = visuals.actionLabel,
-                        onClick = { scope.launch { onAction() } },
-                        modifier = Modifier.padding(start = 12.dp),
-                        style = actionButtonStyle,
-                        textStyle = TextStyle(fontSize = 15.sp),
-                    )
-                }
 
-                if (visuals.withDismissAction) {
-                    val onDismiss by rememberUpdatedState(data::dismiss)
-                    Icon(
-                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Close1),
-                        contentDescription = "Dismiss",
-                        tint = colors.dismissActionContentColor,
-                        modifier = Modifier
-                            .padding(start = 8.dp)
-                            .size(20.dp)
-                            .clickable(
-                                indication = null,
-                                interactionSource = null,
-                            ) {
-                                scope.launch { onDismiss() }
-                            },
-                    )
+                    if (visuals.withDismissAction) {
+                        val onDismiss by rememberUpdatedState(data::dismiss)
+                        val dismissResolver = rememberMiuixStylePartResolver(
+                            style = mergedStyle,
+                            partKey = SnackbarDefaults.DismissActionPart,
+                            styleState = rootStyleState,
+                        )
+                        val dismissModifier = rememberMiuixStyleNodeModifier(dismissResolver)
+                        CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onSurfaceContainerVariant) {
+                            ProvideMiuixStyleContent(dismissResolver) {
+                                Icon(
+                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Close1),
+                                    contentDescription = "Dismiss",
+                                    modifier = Modifier
+                                        .padding(start = 8.dp)
+                                        .size(20.dp)
+                                        .then(dismissModifier)
+                                        .clickable(
+                                            indication = null,
+                                            interactionSource = null,
+                                        ) {
+                                            scope.launch { onDismiss() }
+                                        },
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -488,6 +535,10 @@ fun Snackbar(
  * @param actionContainerColor container color of the action label pill of the Snackbar; pair it
  *   with [actionContentColor] so the label keeps enough contrast against the pill
  */
+@Deprecated(
+    message = "Use MiuixStyle with Snackbar(style = ...) instead.",
+    level = DeprecationLevel.WARNING,
+)
 @Immutable
 data class SnackbarColors(
     val containerColor: Color,
@@ -501,6 +552,17 @@ data class SnackbarColors(
  * Defaults for [Snackbar].
  */
 object SnackbarDefaults {
+    /** Sub-part key targeting the action pill button inside [Snackbar]. */
+    val ActionPart: MiuixStylePartKey = MiuixStylePartKey("Snackbar.Action")
+
+    /**
+     * Sub-part key targeting the dismiss icon inside [Snackbar].
+     *
+     * Supports `contentColor` and graphics-layer transforms (`alpha`, `scale`, `translation`,
+     * `rotationZ`, `transformOrigin`).
+     */
+    val DismissActionPart: MiuixStylePartKey = MiuixStylePartKey("Snackbar.DismissAction")
+
     /** The default corner radius. */
     val CornerRadius = 16.dp
 
@@ -516,6 +578,32 @@ object SnackbarDefaults {
     /** The default inside margin of the action label pill. */
     val ActionInsideMargin = PaddingValues(horizontal = 12.dp, vertical = 0.dp)
 
+    /** Default [MiuixStyle] for [Snackbar], including [ActionPart] and [DismissActionPart]. */
+    val DefaultStyle: MiuixStyle = MiuixStyle {
+        background(colors.onSecondaryVariant)
+        contentColor(colors.secondaryVariant)
+        cornerRadius(CornerRadius)
+        minHeight(48.dp)
+        contentPadding(InsideMargin)
+        dropShadow(SnackbarShadow)
+        part(ActionPart) {
+            background(colors.primary)
+            contentColor(colors.onPrimary)
+            cornerRadius(ActionCornerRadius)
+            clip(true)
+            minSize(width = 26.dp, height = 26.dp)
+            contentPadding(ActionInsideMargin)
+        }
+        part(DismissActionPart) {
+            contentColor(colors.onSurfaceContainerVariant)
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    @Deprecated(
+        message = "Use SnackbarDefaults.DefaultStyle with Snackbar(style = ...) instead.",
+        level = DeprecationLevel.WARNING,
+    )
     @Composable
     fun snackbarColors(
         containerColor: Color = MiuixTheme.colorScheme.onSecondaryVariant,

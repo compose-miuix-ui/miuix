@@ -35,6 +35,14 @@ object MiuixStyleSlots {
     val TabRow = MiuixStyleSlotKey("Miuix.TabRow")
     val TabRowWithContour = MiuixStyleSlotKey("Miuix.TabRowWithContour")
     val TextField = MiuixStyleSlotKey("Miuix.TextField")
+    val Badge = MiuixStyleSlotKey("Miuix.Badge")
+    val Divider = MiuixStyleSlotKey("Miuix.Divider")
+    val SmallTitle = MiuixStyleSlotKey("Miuix.SmallTitle")
+    val LinearProgressIndicator = MiuixStyleSlotKey("Miuix.LinearProgressIndicator")
+    val CircularProgressIndicator = MiuixStyleSlotKey("Miuix.CircularProgressIndicator")
+    val InfiniteProgressIndicator = MiuixStyleSlotKey("Miuix.InfiniteProgressIndicator")
+    val Snackbar = MiuixStyleSlotKey("Miuix.Snackbar")
+    val Slider = MiuixStyleSlotKey("Miuix.Slider")
 }
 
 /**
@@ -62,6 +70,14 @@ class MiuixStyles private constructor(
     val tabRow: MiuixStyle get() = this[MiuixStyleSlots.TabRow]
     val tabRowWithContour: MiuixStyle get() = this[MiuixStyleSlots.TabRowWithContour]
     val textField: MiuixStyle get() = this[MiuixStyleSlots.TextField]
+    val badge: MiuixStyle get() = this[MiuixStyleSlots.Badge]
+    val divider: MiuixStyle get() = this[MiuixStyleSlots.Divider]
+    val smallTitle: MiuixStyle get() = this[MiuixStyleSlots.SmallTitle]
+    val linearProgressIndicator: MiuixStyle get() = this[MiuixStyleSlots.LinearProgressIndicator]
+    val circularProgressIndicator: MiuixStyle get() = this[MiuixStyleSlots.CircularProgressIndicator]
+    val infiniteProgressIndicator: MiuixStyle get() = this[MiuixStyleSlots.InfiniteProgressIndicator]
+    val snackbar: MiuixStyle get() = this[MiuixStyleSlots.Snackbar]
+    val slider: MiuixStyle get() = this[MiuixStyleSlots.Slider]
 
     /**
      * Merges [other] on top of [this]. Slots present in both are combined via [MiuixStyle.then].
@@ -170,6 +186,54 @@ class MiuixStyles private constructor(
             get() = this[MiuixStyleSlots.TextField]
             set(value) {
                 this[MiuixStyleSlots.TextField] = value
+            }
+
+        var badge: MiuixStyle
+            get() = this[MiuixStyleSlots.Badge]
+            set(value) {
+                this[MiuixStyleSlots.Badge] = value
+            }
+
+        var divider: MiuixStyle
+            get() = this[MiuixStyleSlots.Divider]
+            set(value) {
+                this[MiuixStyleSlots.Divider] = value
+            }
+
+        var smallTitle: MiuixStyle
+            get() = this[MiuixStyleSlots.SmallTitle]
+            set(value) {
+                this[MiuixStyleSlots.SmallTitle] = value
+            }
+
+        var linearProgressIndicator: MiuixStyle
+            get() = this[MiuixStyleSlots.LinearProgressIndicator]
+            set(value) {
+                this[MiuixStyleSlots.LinearProgressIndicator] = value
+            }
+
+        var circularProgressIndicator: MiuixStyle
+            get() = this[MiuixStyleSlots.CircularProgressIndicator]
+            set(value) {
+                this[MiuixStyleSlots.CircularProgressIndicator] = value
+            }
+
+        var infiniteProgressIndicator: MiuixStyle
+            get() = this[MiuixStyleSlots.InfiniteProgressIndicator]
+            set(value) {
+                this[MiuixStyleSlots.InfiniteProgressIndicator] = value
+            }
+
+        var snackbar: MiuixStyle
+            get() = this[MiuixStyleSlots.Snackbar]
+            set(value) {
+                this[MiuixStyleSlots.Snackbar] = value
+            }
+
+        var slider: MiuixStyle
+            get() = this[MiuixStyleSlots.Slider]
+            set(value) {
+                this[MiuixStyleSlots.Slider] = value
             }
 
         fun build(): MiuixStyles = if (map.isEmpty()) Default else MiuixStyles(map.toMap())

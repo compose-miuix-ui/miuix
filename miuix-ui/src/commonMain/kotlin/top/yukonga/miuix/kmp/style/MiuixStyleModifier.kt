@@ -129,6 +129,13 @@ internal fun rememberMiuixStylePartResolver(
 }
 
 /**
+ * Binds [resolver] directly to `Modifier.styleResolver` without attaching graphics-layer,
+ * placement, surface, border, or padding nodes — useful for sub-parts rendered inside a parent
+ * `Canvas` / `drawBehind` block (such as `SliderDefaults.ThumbPart` and `KeyPointPart`).
+ */
+internal fun Modifier.bindMiuixStyleResolver(resolver: MiuixStyleResolver): Modifier = this.styleResolver(resolver.raw)
+
+/**
  * Lightweight modifier binding [resolver] plus optional graphics-layer transforms for non-surface
  * leaf sub-parts (such as `TextFieldDefaults.LabelPart`) without attaching surface, border,
  * shadow, or padding nodes.
@@ -138,6 +145,19 @@ internal fun rememberMiuixStyleNodeModifier(resolver: MiuixStyleResolver): Modif
     Modifier
         .styleResolver(resolver.raw)
         .miuixGraphicsLayer(resolver)
+}
+
+/**
+ * Layout-capable modifier binding [resolver], optional graphics-layer transforms, and `placement`
+ * sizing without surface/border/shadow/padding nodes — suited for custom-drawn indicators such as
+ * `LinearProgressIndicator`, `CircularProgressIndicator`, and `InfiniteProgressIndicator`.
+ */
+@Composable
+internal fun rememberMiuixStyleLayoutModifier(resolver: MiuixStyleResolver): Modifier = remember(resolver) {
+    Modifier
+        .styleResolver(resolver.raw)
+        .miuixGraphicsLayer(resolver)
+        .miuixPlacement(resolver)
 }
 
 /**
@@ -168,18 +188,7 @@ internal fun rememberMiuixStyleModifiers(resolver: MiuixStyleResolver): MiuixSty
     val outer = Modifier
         .styleResolver(resolver.raw)
         .miuixGraphicsLayer(resolver)
-        .placement {
-            resolver.resolve(Unit) {
-                if (anySet(MiuixStyleProperties.PlacementPropertySet)) {
-                    width = MiuixStyleProperties.Width.value
-                    height = MiuixStyleProperties.Height.value
-                    minWidth = MiuixStyleProperties.MinWidth.value
-                    maxWidth = MiuixStyleProperties.MaxWidth.value
-                    minHeight = MiuixStyleProperties.MinHeight.value
-                    maxHeight = MiuixStyleProperties.MaxHeight.value
-                }
-            }
-        }
+        .miuixPlacement(resolver)
         .appearance {
             resolver.resolve(Unit) {
                 if (MiuixStyleProperties.DropShadow.isSet) {
@@ -292,6 +301,19 @@ internal fun ProvideMiuixStyleContent(
         LocalMiuixStyledContentScope provides scope,
         content = content,
     )
+}
+
+private fun Modifier.miuixPlacement(resolver: MiuixStyleResolver): Modifier = placement {
+    resolver.resolve(Unit) {
+        if (anySet(MiuixStyleProperties.PlacementPropertySet)) {
+            width = MiuixStyleProperties.Width.value
+            height = MiuixStyleProperties.Height.value
+            minWidth = MiuixStyleProperties.MinWidth.value
+            maxWidth = MiuixStyleProperties.MaxWidth.value
+            minHeight = MiuixStyleProperties.MinHeight.value
+            maxHeight = MiuixStyleProperties.MaxHeight.value
+        }
+    }
 }
 
 private fun Modifier.miuixGraphicsLayer(resolver: MiuixStyleResolver): Modifier {

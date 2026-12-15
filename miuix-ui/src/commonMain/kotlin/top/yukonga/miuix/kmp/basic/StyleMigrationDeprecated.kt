@@ -10,6 +10,7 @@ package top.yukonga.miuix.kmp.basic
 // compose:param-order-check is suppressed only in this file and stays active on all primary
 // component files. Remove this file wholesale when dropping the deprecated overloads.
 
+import androidx.annotation.IntRange
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Indication
 import androidx.compose.foundation.LocalIndication
@@ -59,6 +60,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.then
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
@@ -109,6 +111,30 @@ private const val TAB_ROW_CONTOUR_DEPRECATION_MESSAGE =
 
 private const val TEXT_FIELD_STYLE_DEPRECATION_MESSAGE =
     "Use the style-based TextField(state, modifier, style, ...) overload instead. " +
+        "This compatibility overload will be removed in a future release."
+
+private const val BADGE_DEPRECATION_MESSAGE =
+    "Use the style-based Badge(modifier, style, content) overload instead. " +
+        "This compatibility overload will be removed in a future release."
+
+private const val DIVIDER_DEPRECATION_MESSAGE =
+    "Use the style-based HorizontalDivider(modifier, style) / VerticalDivider(modifier, style) overload instead. " +
+        "This compatibility overload will be removed in a future release."
+
+private const val SMALL_TITLE_DEPRECATION_MESSAGE =
+    "Use the style-based SmallTitle(text, modifier, style) overload instead. " +
+        "This compatibility overload will be removed in a future release."
+
+private const val PROGRESS_INDICATOR_DEPRECATION_MESSAGE =
+    "Use the style-based progress indicator overload with style = MiuixStyle { ... } instead. " +
+        "This compatibility overload will be removed in a future release."
+
+private const val SNACKBAR_DEPRECATION_MESSAGE =
+    "Use the style-based Snackbar(data, modifier, style) overload instead. " +
+        "This compatibility overload will be removed in a future release."
+
+private const val SLIDER_DEPRECATION_MESSAGE =
+    "Use the style-based Slider / VerticalSlider / RangeSlider overload with style = MiuixStyle { ... } instead. " +
         "This compatibility overload will be removed in a future release."
 
 // region Button & TextButton
@@ -1714,6 +1740,700 @@ fun TextField(
         cursorBrush = cursorBrush,
         outputTransformation = outputTransformation,
         scrollState = scrollState,
+    )
+}
+
+// endregion
+
+// region Badge, Divider & SmallTitle
+
+@Deprecated(message = BADGE_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun Badge(
+    modifier: Modifier = Modifier,
+    containerColor: Color,
+    contentColor: Color = BadgeDefaults.contentColor,
+    content: @Composable (RowScope.() -> Unit)? = null,
+) {
+    val legacyStyle = remember(containerColor, contentColor) {
+        MiuixStyle {
+            background(containerColor)
+            contentColor(contentColor)
+        }
+    }
+    CompositionLocalProvider(LocalContentColor provides contentColor) {
+        Badge(
+            modifier = modifier,
+            style = legacyStyle,
+            content = content,
+        )
+    }
+}
+
+@Deprecated(message = BADGE_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun Badge(
+    modifier: Modifier = Modifier,
+    contentColor: Color,
+    content: @Composable (RowScope.() -> Unit)? = null,
+) {
+    val legacyStyle = remember(contentColor) {
+        MiuixStyle {
+            contentColor(contentColor)
+        }
+    }
+    CompositionLocalProvider(LocalContentColor provides contentColor) {
+        Badge(
+            modifier = modifier,
+            style = legacyStyle,
+            content = content,
+        )
+    }
+}
+
+@Deprecated(message = DIVIDER_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun HorizontalDivider(
+    modifier: Modifier = Modifier,
+    thickness: Dp,
+    color: Color = DividerDefaults.DividerColor,
+) {
+    val legacyStyle = remember(thickness, color) {
+        MiuixStyle {
+            height(if (thickness == Dp.Hairline) (1f / density).dp else thickness)
+            background(color)
+        }
+    }
+    HorizontalDivider(modifier = modifier, style = legacyStyle)
+}
+
+@Deprecated(message = DIVIDER_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun HorizontalDivider(
+    modifier: Modifier = Modifier,
+    color: Color,
+) {
+    val legacyStyle = remember(color) {
+        MiuixStyle {
+            background(color)
+        }
+    }
+    HorizontalDivider(modifier = modifier, style = legacyStyle)
+}
+
+@Deprecated(message = DIVIDER_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun VerticalDivider(
+    modifier: Modifier = Modifier,
+    thickness: Dp,
+    color: Color = DividerDefaults.DividerColor,
+) {
+    val legacyStyle = remember(thickness, color) {
+        MiuixStyle {
+            width(if (thickness == Dp.Hairline) (1f / density).dp else thickness)
+            background(color)
+        }
+    }
+    VerticalDivider(modifier = modifier, style = legacyStyle)
+}
+
+@Deprecated(message = DIVIDER_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun VerticalDivider(
+    modifier: Modifier = Modifier,
+    color: Color,
+) {
+    val legacyStyle = remember(color) {
+        MiuixStyle {
+            background(color)
+        }
+    }
+    VerticalDivider(modifier = modifier, style = legacyStyle)
+}
+
+@Deprecated(message = SMALL_TITLE_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun SmallTitle(
+    text: String,
+    modifier: Modifier = Modifier,
+    textColor: Color,
+    insideMargin: PaddingValues = SmallTitleDefaults.InsideMargin,
+) {
+    val legacyStyle = remember(textColor, insideMargin) {
+        MiuixStyle {
+            contentColor(textColor)
+            contentPadding(insideMargin)
+        }
+    }
+    SmallTitle(text = text, modifier = modifier, style = legacyStyle)
+}
+
+@Deprecated(message = SMALL_TITLE_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun SmallTitle(
+    text: String,
+    modifier: Modifier = Modifier,
+    insideMargin: PaddingValues,
+) {
+    val legacyStyle = remember(insideMargin) {
+        MiuixStyle {
+            contentPadding(insideMargin)
+        }
+    }
+    SmallTitle(text = text, modifier = modifier, style = legacyStyle)
+}
+
+// endregion
+
+// region ProgressIndicator
+
+@Deprecated(message = PROGRESS_INDICATOR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun LinearProgressIndicator(
+    progress: () -> Float,
+    modifier: Modifier = Modifier,
+    colors: ProgressIndicatorColors,
+    height: Dp = ProgressIndicatorDefaults.DefaultLinearProgressIndicatorHeight,
+) {
+    val legacyStyle = remember(colors, height) {
+        MiuixStyle {
+            height(height)
+            background(colors.backgroundColor())
+            contentColor(colors.foregroundColor(true))
+        }
+    }
+    LinearProgressIndicator(progress = progress, modifier = modifier, style = legacyStyle)
+}
+
+@Deprecated(message = PROGRESS_INDICATOR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun LinearProgressIndicator(
+    progress: () -> Float,
+    modifier: Modifier = Modifier,
+    height: Dp,
+) {
+    val legacyStyle = remember(height) {
+        MiuixStyle {
+            height(height)
+        }
+    }
+    LinearProgressIndicator(progress = progress, modifier = modifier, style = legacyStyle)
+}
+
+@Deprecated(message = PROGRESS_INDICATOR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun LinearProgressIndicator(
+    modifier: Modifier = Modifier,
+    progress: Float? = null,
+    colors: ProgressIndicatorColors,
+    height: Dp = ProgressIndicatorDefaults.DefaultLinearProgressIndicatorHeight,
+) {
+    val legacyStyle = remember(colors, height) {
+        MiuixStyle {
+            height(height)
+            background(colors.backgroundColor())
+            contentColor(colors.foregroundColor(true))
+        }
+    }
+    LinearProgressIndicator(modifier = modifier, progress = progress, style = legacyStyle)
+}
+
+@Deprecated(message = PROGRESS_INDICATOR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun LinearProgressIndicator(
+    modifier: Modifier = Modifier,
+    progress: Float? = null,
+    height: Dp,
+) {
+    val legacyStyle = remember(height) {
+        MiuixStyle {
+            height(height)
+        }
+    }
+    LinearProgressIndicator(modifier = modifier, progress = progress, style = legacyStyle)
+}
+
+@Deprecated(message = PROGRESS_INDICATOR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun CircularProgressIndicator(
+    progress: () -> Float,
+    modifier: Modifier = Modifier,
+    colors: ProgressIndicatorColors,
+    strokeWidth: Dp = ProgressIndicatorDefaults.DefaultCircularProgressIndicatorStrokeWidth,
+    size: Dp = ProgressIndicatorDefaults.DefaultCircularProgressIndicatorSize,
+) {
+    val legacyStyle = remember(colors, strokeWidth, size) {
+        MiuixStyle {
+            size(size)
+            borderWidth(strokeWidth)
+            background(colors.backgroundColor())
+            contentColor(colors.foregroundColor(true))
+        }
+    }
+    CircularProgressIndicator(progress = progress, modifier = modifier, style = legacyStyle)
+}
+
+@Deprecated(message = PROGRESS_INDICATOR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun CircularProgressIndicator(
+    progress: () -> Float,
+    modifier: Modifier = Modifier,
+    strokeWidth: Dp,
+    size: Dp = ProgressIndicatorDefaults.DefaultCircularProgressIndicatorSize,
+) {
+    val legacyStyle = remember(strokeWidth, size) {
+        MiuixStyle {
+            size(size)
+            borderWidth(strokeWidth)
+        }
+    }
+    CircularProgressIndicator(progress = progress, modifier = modifier, style = legacyStyle)
+}
+
+@Deprecated(message = PROGRESS_INDICATOR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun CircularProgressIndicator(
+    progress: () -> Float,
+    modifier: Modifier = Modifier,
+    size: Dp,
+) {
+    val legacyStyle = remember(size) {
+        MiuixStyle {
+            size(size)
+        }
+    }
+    CircularProgressIndicator(progress = progress, modifier = modifier, style = legacyStyle)
+}
+
+@Deprecated(message = PROGRESS_INDICATOR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun CircularProgressIndicator(
+    modifier: Modifier = Modifier,
+    progress: Float? = null,
+    colors: ProgressIndicatorColors,
+    strokeWidth: Dp = ProgressIndicatorDefaults.DefaultCircularProgressIndicatorStrokeWidth,
+    size: Dp = ProgressIndicatorDefaults.DefaultCircularProgressIndicatorSize,
+) {
+    val legacyStyle = remember(colors, strokeWidth, size) {
+        MiuixStyle {
+            size(size)
+            borderWidth(strokeWidth)
+            background(colors.backgroundColor())
+            contentColor(colors.foregroundColor(true))
+        }
+    }
+    CircularProgressIndicator(modifier = modifier, progress = progress, style = legacyStyle)
+}
+
+@Deprecated(message = PROGRESS_INDICATOR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun CircularProgressIndicator(
+    modifier: Modifier = Modifier,
+    progress: Float? = null,
+    strokeWidth: Dp,
+    size: Dp = ProgressIndicatorDefaults.DefaultCircularProgressIndicatorSize,
+) {
+    val legacyStyle = remember(strokeWidth, size) {
+        MiuixStyle {
+            size(size)
+            borderWidth(strokeWidth)
+        }
+    }
+    CircularProgressIndicator(modifier = modifier, progress = progress, style = legacyStyle)
+}
+
+@Deprecated(message = PROGRESS_INDICATOR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun CircularProgressIndicator(
+    modifier: Modifier = Modifier,
+    progress: Float? = null,
+    size: Dp,
+) {
+    val legacyStyle = remember(size) {
+        MiuixStyle {
+            size(size)
+        }
+    }
+    CircularProgressIndicator(modifier = modifier, progress = progress, style = legacyStyle)
+}
+
+@Deprecated(message = PROGRESS_INDICATOR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun InfiniteProgressIndicator(
+    modifier: Modifier = Modifier,
+    color: Color,
+    size: Dp = ProgressIndicatorDefaults.DefaultInfiniteProgressIndicatorSize,
+    strokeWidth: Dp = ProgressIndicatorDefaults.DefaultInfiniteProgressIndicatorStrokeWidth,
+    orbitingDotSize: Dp = ProgressIndicatorDefaults.DefaultInfiniteProgressIndicatorOrbitingDotSize,
+) {
+    val legacyStyle = remember(color, size, strokeWidth) {
+        MiuixStyle {
+            size(size)
+            contentColor(color)
+            borderWidth(strokeWidth)
+        }
+    }
+    InfiniteProgressIndicator(modifier = modifier, style = legacyStyle, orbitingDotSize = orbitingDotSize)
+}
+
+@Deprecated(message = PROGRESS_INDICATOR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun InfiniteProgressIndicator(
+    modifier: Modifier = Modifier,
+    size: Dp,
+    strokeWidth: Dp = ProgressIndicatorDefaults.DefaultInfiniteProgressIndicatorStrokeWidth,
+    orbitingDotSize: Dp = ProgressIndicatorDefaults.DefaultInfiniteProgressIndicatorOrbitingDotSize,
+) {
+    val legacyStyle = remember(size, strokeWidth) {
+        MiuixStyle {
+            size(size)
+            borderWidth(strokeWidth)
+        }
+    }
+    InfiniteProgressIndicator(modifier = modifier, style = legacyStyle, orbitingDotSize = orbitingDotSize)
+}
+
+@Deprecated(message = PROGRESS_INDICATOR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun InfiniteProgressIndicator(
+    modifier: Modifier = Modifier,
+    strokeWidth: Dp,
+    orbitingDotSize: Dp = ProgressIndicatorDefaults.DefaultInfiniteProgressIndicatorOrbitingDotSize,
+) {
+    val legacyStyle = remember(strokeWidth) {
+        MiuixStyle {
+            borderWidth(strokeWidth)
+        }
+    }
+    InfiniteProgressIndicator(modifier = modifier, style = legacyStyle, orbitingDotSize = orbitingDotSize)
+}
+
+// endregion
+
+// region Snackbar
+
+@Deprecated(message = SNACKBAR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun Snackbar(
+    data: SnackbarData,
+    modifier: Modifier = Modifier,
+    cornerRadius: Dp = SnackbarDefaults.CornerRadius,
+    colors: SnackbarColors,
+    insideMargin: PaddingValues = SnackbarDefaults.InsideMargin,
+) {
+    val legacyStyle = remember(cornerRadius, colors, insideMargin) {
+        MiuixStyle {
+            background(colors.containerColor)
+            contentColor(colors.contentColor)
+            cornerRadius(cornerRadius)
+            contentPadding(insideMargin)
+            part(SnackbarDefaults.ActionPart) {
+                background(colors.actionContainerColor)
+                contentColor(colors.actionContentColor)
+            }
+            part(SnackbarDefaults.DismissActionPart) {
+                contentColor(colors.dismissActionContentColor)
+            }
+        }
+    }
+    CompositionLocalProvider(LocalContentColor provides colors.contentColor) {
+        Snackbar(data = data, modifier = modifier, style = legacyStyle)
+    }
+}
+
+@Deprecated(message = SNACKBAR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun Snackbar(
+    data: SnackbarData,
+    modifier: Modifier = Modifier,
+    cornerRadius: Dp,
+    insideMargin: PaddingValues = SnackbarDefaults.InsideMargin,
+) {
+    val legacyStyle = remember(cornerRadius, insideMargin) {
+        MiuixStyle {
+            cornerRadius(cornerRadius)
+            contentPadding(insideMargin)
+        }
+    }
+    Snackbar(data = data, modifier = modifier, style = legacyStyle)
+}
+
+@Deprecated(message = SNACKBAR_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun Snackbar(
+    data: SnackbarData,
+    modifier: Modifier = Modifier,
+    insideMargin: PaddingValues,
+) {
+    val legacyStyle = remember(insideMargin) {
+        MiuixStyle {
+            contentPadding(insideMargin)
+        }
+    }
+    Snackbar(data = data, modifier = modifier, style = legacyStyle)
+}
+
+// endregion
+
+// region Slider, VerticalSlider & RangeSlider
+
+private fun legacySliderColorsStyle(colors: SliderColors): MiuixStyle = MiuixStyle {
+    background(colors.backgroundColor(enabled = true))
+    contentColor(colors.foregroundColor(enabled = true))
+    disabled {
+        background(colors.backgroundColor(enabled = false))
+        contentColor(colors.foregroundColor(enabled = false))
+    }
+    part(SliderDefaults.ThumbPart) {
+        background(colors.thumbColor(enabled = true))
+        disabled {
+            background(colors.thumbColor(enabled = false))
+        }
+    }
+    part(SliderDefaults.KeyPointPart) {
+        background(colors.keyPointColor(enabled = true))
+        contentColor(colors.keyPointForegroundColor(enabled = true))
+        disabled {
+            background(colors.keyPointColor(enabled = false))
+            contentColor(colors.keyPointForegroundColor(enabled = false))
+        }
+    }
+}
+
+@Deprecated(message = SLIDER_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun Slider(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
+    @IntRange(from = 0) steps: Int = 0,
+    onValueChangeFinished: (() -> Unit)? = null,
+    reverseDirection: Boolean = false,
+    height: Dp = SliderDefaults.MinHeight,
+    colors: SliderColors,
+    hapticEffect: SliderDefaults.SliderHapticEffect = SliderDefaults.DefaultHapticEffect,
+    showKeyPoints: Boolean = false,
+    keyPoints: List<Float>? = null,
+    magnetThreshold: Float = 0.02f,
+) {
+    val legacyStyle = remember(height, colors) {
+        MiuixStyle {
+            height(height)
+        } then legacySliderColorsStyle(colors)
+    }
+    Slider(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier,
+        enabled = enabled,
+        valueRange = valueRange,
+        steps = steps,
+        onValueChangeFinished = onValueChangeFinished,
+        reverseDirection = reverseDirection,
+        style = legacyStyle,
+        hapticEffect = hapticEffect,
+        showKeyPoints = showKeyPoints,
+        keyPoints = keyPoints,
+        magnetThreshold = magnetThreshold,
+    )
+}
+
+@Deprecated(message = SLIDER_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun Slider(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
+    @IntRange(from = 0) steps: Int = 0,
+    onValueChangeFinished: (() -> Unit)? = null,
+    reverseDirection: Boolean = false,
+    height: Dp,
+    hapticEffect: SliderDefaults.SliderHapticEffect = SliderDefaults.DefaultHapticEffect,
+    showKeyPoints: Boolean = false,
+    keyPoints: List<Float>? = null,
+    magnetThreshold: Float = 0.02f,
+) {
+    val legacyStyle = remember(height) {
+        MiuixStyle {
+            height(height)
+        }
+    }
+    Slider(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier,
+        enabled = enabled,
+        valueRange = valueRange,
+        steps = steps,
+        onValueChangeFinished = onValueChangeFinished,
+        reverseDirection = reverseDirection,
+        style = legacyStyle,
+        hapticEffect = hapticEffect,
+        showKeyPoints = showKeyPoints,
+        keyPoints = keyPoints,
+        magnetThreshold = magnetThreshold,
+    )
+}
+
+@Deprecated(message = SLIDER_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun VerticalSlider(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
+    @IntRange(from = 0) steps: Int = 0,
+    onValueChangeFinished: (() -> Unit)? = null,
+    reverseDirection: Boolean = false,
+    width: Dp = SliderDefaults.MinHeight,
+    colors: SliderColors,
+    effect: Boolean = false,
+    hapticEffect: SliderDefaults.SliderHapticEffect = SliderDefaults.DefaultHapticEffect,
+    showKeyPoints: Boolean = false,
+    keyPoints: List<Float>? = null,
+    magnetThreshold: Float = 0.02f,
+) {
+    val legacyStyle = remember(width, colors) {
+        MiuixStyle {
+            width(width)
+        } then legacySliderColorsStyle(colors)
+    }
+    VerticalSlider(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier,
+        enabled = enabled,
+        valueRange = valueRange,
+        steps = steps,
+        onValueChangeFinished = onValueChangeFinished,
+        reverseDirection = reverseDirection,
+        style = legacyStyle,
+        effect = effect,
+        hapticEffect = hapticEffect,
+        showKeyPoints = showKeyPoints,
+        keyPoints = keyPoints,
+        magnetThreshold = magnetThreshold,
+    )
+}
+
+@Deprecated(message = SLIDER_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun VerticalSlider(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
+    @IntRange(from = 0) steps: Int = 0,
+    onValueChangeFinished: (() -> Unit)? = null,
+    reverseDirection: Boolean = false,
+    width: Dp,
+    effect: Boolean = false,
+    hapticEffect: SliderDefaults.SliderHapticEffect = SliderDefaults.DefaultHapticEffect,
+    showKeyPoints: Boolean = false,
+    keyPoints: List<Float>? = null,
+    magnetThreshold: Float = 0.02f,
+) {
+    val legacyStyle = remember(width) {
+        MiuixStyle {
+            width(width)
+        }
+    }
+    VerticalSlider(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier,
+        enabled = enabled,
+        valueRange = valueRange,
+        steps = steps,
+        onValueChangeFinished = onValueChangeFinished,
+        reverseDirection = reverseDirection,
+        style = legacyStyle,
+        effect = effect,
+        hapticEffect = hapticEffect,
+        showKeyPoints = showKeyPoints,
+        keyPoints = keyPoints,
+        magnetThreshold = magnetThreshold,
+    )
+}
+
+@Deprecated(message = SLIDER_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun RangeSlider(
+    value: ClosedFloatingPointRange<Float>,
+    onValueChange: (ClosedFloatingPointRange<Float>) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
+    @IntRange(from = 0) steps: Int = 0,
+    onValueChangeFinished: (() -> Unit)? = null,
+    height: Dp = SliderDefaults.MinHeight,
+    colors: SliderColors,
+    hapticEffect: SliderDefaults.SliderHapticEffect = SliderDefaults.DefaultHapticEffect,
+    showKeyPoints: Boolean = false,
+    keyPoints: List<Float>? = null,
+    magnetThreshold: Float = 0.02f,
+) {
+    val legacyStyle = remember(height, colors) {
+        MiuixStyle {
+            height(height)
+        } then legacySliderColorsStyle(colors)
+    }
+    RangeSlider(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier,
+        enabled = enabled,
+        valueRange = valueRange,
+        steps = steps,
+        onValueChangeFinished = onValueChangeFinished,
+        style = legacyStyle,
+        hapticEffect = hapticEffect,
+        showKeyPoints = showKeyPoints,
+        keyPoints = keyPoints,
+        magnetThreshold = magnetThreshold,
+    )
+}
+
+@Deprecated(message = SLIDER_DEPRECATION_MESSAGE, level = DeprecationLevel.WARNING)
+@Composable
+fun RangeSlider(
+    value: ClosedFloatingPointRange<Float>,
+    onValueChange: (ClosedFloatingPointRange<Float>) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
+    @IntRange(from = 0) steps: Int = 0,
+    onValueChangeFinished: (() -> Unit)? = null,
+    height: Dp,
+    hapticEffect: SliderDefaults.SliderHapticEffect = SliderDefaults.DefaultHapticEffect,
+    showKeyPoints: Boolean = false,
+    keyPoints: List<Float>? = null,
+    magnetThreshold: Float = 0.02f,
+) {
+    val legacyStyle = remember(height) {
+        MiuixStyle {
+            height(height)
+        }
+    }
+    RangeSlider(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier,
+        enabled = enabled,
+        valueRange = valueRange,
+        steps = steps,
+        onValueChangeFinished = onValueChangeFinished,
+        style = legacyStyle,
+        hapticEffect = hapticEffect,
+        showKeyPoints = showKeyPoints,
+        keyPoints = keyPoints,
+        magnetThreshold = magnetThreshold,
     )
 }
 

@@ -40,28 +40,46 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.CheckboxDefaults
+import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.FloatingActionButton
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
 import top.yukonga.miuix.kmp.basic.RadioButton
 import top.yukonga.miuix.kmp.basic.RadioButtonDefaults
+import top.yukonga.miuix.kmp.basic.RangeSlider
 import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.Slider
+import top.yukonga.miuix.kmp.basic.SliderDefaults
+import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.basic.Snackbar
+import top.yukonga.miuix.kmp.basic.SnackbarData
+import top.yukonga.miuix.kmp.basic.SnackbarDefaults
+import top.yukonga.miuix.kmp.basic.SnackbarDuration
+import top.yukonga.miuix.kmp.basic.SnackbarVisuals
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.SwitchDefaults
@@ -72,6 +90,8 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
+import top.yukonga.miuix.kmp.basic.VerticalDivider
+import top.yukonga.miuix.kmp.basic.VerticalSlider
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.darkColorScheme
@@ -522,6 +542,46 @@ class MiuixStyleTest {
                     TextField(state = tfState, colors = TextFieldDefaults.textFieldColors())
                     TextField(state = tfState, cornerRadius = 8.dp)
                     TextField(state = tfState, insideMargin = DpSize(12.dp, 10.dp))
+                    // Batch 3 primary & deprecated compatibility overloads.
+                    val fakeSnackbar = object : SnackbarData {
+                        override val visuals = SnackbarVisuals("Msg", "Ok", true, SnackbarDuration.Short)
+                        override suspend fun dismiss() = Unit
+                        override suspend fun performAction() = Unit
+                    }
+                    Badge()
+                    Badge { Text("8") }
+                    Badge(containerColor = Color.Red)
+                    Badge(contentColor = Color.White) { Text("8") }
+                    HorizontalDivider()
+                    HorizontalDivider(thickness = Dp.Hairline)
+                    HorizontalDivider(color = Color.Gray)
+                    VerticalDivider(Modifier.size(4.dp, 20.dp))
+                    VerticalDivider(Modifier.size(4.dp, 20.dp), thickness = 2.dp)
+                    VerticalDivider(Modifier.size(4.dp, 20.dp), color = Color.Gray)
+                    SmallTitle("Title")
+                    SmallTitle("Title", textColor = Color.Gray)
+                    SmallTitle("Title", insideMargin = PaddingValues(8.dp))
+                    LinearProgressIndicator(progress = { 0.5f })
+                    LinearProgressIndicator(progress = { 0.5f }, colors = ProgressIndicatorDefaults.progressIndicatorColors())
+                    LinearProgressIndicator(progress = { 0.5f }, height = 8.dp)
+                    LinearProgressIndicator(progress = 0.5f)
+                    LinearProgressIndicator(progress = null, height = 8.dp)
+                    CircularProgressIndicator(progress = { 0.5f })
+                    CircularProgressIndicator(progress = { 0.5f }, strokeWidth = 3.dp)
+                    CircularProgressIndicator(progress = 0.5f, size = 24.dp)
+                    InfiniteProgressIndicator()
+                    InfiniteProgressIndicator(color = Color.Blue)
+                    InfiniteProgressIndicator(size = 24.dp)
+                    Snackbar(data = fakeSnackbar)
+                    Snackbar(data = fakeSnackbar, colors = SnackbarDefaults.snackbarColors())
+                    Snackbar(data = fakeSnackbar, cornerRadius = 12.dp)
+                    Slider(value = 0.5f, onValueChange = {})
+                    Slider(value = 0.5f, onValueChange = {}, colors = SliderDefaults.sliderColors())
+                    Slider(value = 0.5f, onValueChange = {}, height = 24.dp)
+                    VerticalSlider(value = 0.5f, onValueChange = {}, modifier = Modifier.size(28.dp, 80.dp))
+                    VerticalSlider(value = 0.5f, onValueChange = {}, modifier = Modifier.size(28.dp, 80.dp), width = 24.dp)
+                    RangeSlider(value = 0.2f..0.8f, onValueChange = {})
+                    RangeSlider(value = 0.2f..0.8f, onValueChange = {}, colors = SliderDefaults.sliderColors())
                 }
             }
         }
@@ -1004,6 +1064,280 @@ class MiuixStyleTest {
         assertEquals(Color.White, pixels[1, 26], "Bottom-left corner outside Switch capsule must clip indication overlay")
         assertEquals(Color.White, pixels[47, 26], "Bottom-right corner outside Switch capsule must clip indication overlay")
         assertEquals(Color.Red, pixels[38, 14], "Track interior must still render press indication overlay")
+    }
+
+    @Test
+    fun badgeDividerAndSmallTitleApplyThemeStyles() = runComposeUiTest {
+        val solidPainter = object : Painter() {
+            override val intrinsicSize: Size = Size(12f, 12f)
+            override fun DrawScope.onDraw() {
+                drawRect(Color.White)
+            }
+        }
+        val styles = MiuixStyles {
+            badge = MiuixStyle {
+                background(Color.Blue)
+                contentColor(Color.Yellow)
+                cornerRadius(0.dp)
+            }
+            divider = MiuixStyle {
+                background(Color.Magenta)
+            }
+            smallTitle = MiuixStyle {
+                background(Color.Black)
+                contentColor(Color.Green)
+                contentPadding(4.dp)
+            }
+        }
+
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                MiuixTheme(colors = lightColorScheme(), styles = styles) {
+                    Column(Modifier.size(120.dp, 100.dp).background(Color.White)) {
+                        Badge(modifier = Modifier.testTag("styled_badge")) {
+                            Icon(
+                                painter = solidPainter,
+                                contentDescription = null,
+                                modifier = Modifier.size(12.dp),
+                            )
+                        }
+                        HorizontalDivider(
+                            style = MiuixStyle { height(6.dp) },
+                            modifier = Modifier.testTag("styled_hdivider"),
+                        )
+                        Row(Modifier.size(40.dp, 20.dp)) {
+                            VerticalDivider(
+                                style = MiuixStyle { width(6.dp) },
+                                modifier = Modifier.testTag("styled_vdivider"),
+                            )
+                        }
+                        SmallTitle(
+                            text = "Heading",
+                            modifier = Modifier.testTag("styled_small_title"),
+                        )
+                    }
+                }
+            }
+        }
+
+        val badgePixels = onNodeWithTag("styled_badge").captureToImage().toPixelMap()
+        assertEquals(Color.Blue, badgePixels[1, 8], "Badge container should render theme Blue")
+        assertEquals(Color.Yellow, badgePixels[10, 8], "Badge Icon should inherit Yellow contentColor in draw phase")
+
+        val hDivPixels = onNodeWithTag("styled_hdivider").captureToImage().toPixelMap()
+        assertEquals(6, hDivPixels.height, "HorizontalDivider height override must apply")
+        assertEquals(Color.Magenta, hDivPixels[20, 3], "HorizontalDivider must render theme Magenta")
+
+        val vDivPixels = onNodeWithTag("styled_vdivider").captureToImage().toPixelMap()
+        assertEquals(6, vDivPixels.width, "VerticalDivider width override must apply")
+        assertEquals(Color.Magenta, vDivPixels[3, 10], "VerticalDivider must render theme Magenta")
+
+        val titlePixels = onNodeWithTag("styled_small_title").captureToImage().toPixelMap()
+        assertEquals(Color.Black, titlePixels[1, 1], "SmallTitle must render styled background")
+    }
+
+    @Test
+    fun progressIndicatorsUseSeparateThemeSlotsAndDrawStyles() = runComposeUiTest {
+        val styles = MiuixStyles {
+            linearProgressIndicator = MiuixStyle {
+                height(12.dp)
+                cornerRadius(0.dp)
+                background(Color.DarkGray)
+                contentColor(Color.Green)
+                border(2.dp, Color.Red)
+            }
+            circularProgressIndicator = MiuixStyle {
+                size(40.dp)
+                borderWidth(6.dp)
+                background(Color.Yellow)
+                contentColor(Color.Blue)
+            }
+            infiniteProgressIndicator = MiuixStyle {
+                size(30.dp)
+                borderWidth(4.dp)
+                contentColor(Color.Magenta)
+            }
+        }
+
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                MiuixTheme(colors = lightColorScheme(), styles = styles) {
+                    Column(Modifier.size(120.dp, 120.dp).background(Color.White)) {
+                        LinearProgressIndicator(
+                            progress = { 0.5f },
+                            modifier = Modifier.testTag("styled_linear_pi"),
+                        )
+                        CircularProgressIndicator(
+                            progress = { 0.5f },
+                            modifier = Modifier.testTag("styled_circular_pi"),
+                        )
+                        InfiniteProgressIndicator(
+                            modifier = Modifier.testTag("styled_infinite_pi"),
+                        )
+                    }
+                }
+            }
+        }
+
+        val linear = onNodeWithTag("styled_linear_pi").captureToImage().toPixelMap()
+        assertEquals(12, linear.height, "LinearProgressIndicator must use styled height 12")
+        assertEquals(Color.Red, linear[60, 0], "LinearProgressIndicator must draw Red border")
+        assertEquals(Color.Green, linear[30, 6], "LinearProgressIndicator active half must be Green")
+        assertEquals(Color.DarkGray, linear[90, 6], "LinearProgressIndicator inactive half must be DarkGray")
+
+        val circular = onNodeWithTag("styled_circular_pi").captureToImage().toPixelMap()
+        assertEquals(40, circular.width, "CircularProgressIndicator must use styled size 40")
+        assertEquals(Color.Blue, circular[37, 20], "CircularProgressIndicator right half (50% arc) must be Blue")
+        assertEquals(Color.Yellow, circular[3, 20], "CircularProgressIndicator left half track must be Yellow")
+
+        val infinite = onNodeWithTag("styled_infinite_pi").captureToImage().toPixelMap()
+        assertEquals(30, infinite.width, "InfiniteProgressIndicator must use styled size 30")
+        assertEquals(Color.Magenta, infinite[15, 2], "InfiniteProgressIndicator ring must be Magenta")
+    }
+
+    @Test
+    fun sliderVerticalSliderAndRangeSliderApplyPartStylesAcrossDisabledState() = runComposeUiTest {
+        val enabled = mutableStateOf(true)
+        val styles = MiuixStyles {
+            slider = MiuixStyle {
+                cornerRadius(0.dp)
+                background(Color.DarkGray)
+                contentColor(Color.Blue)
+                disabled {
+                    background(Color.LightGray)
+                    contentColor(Color.Gray)
+                }
+                part(SliderDefaults.ThumbPart) {
+                    background(Color.Yellow)
+                    disabled {
+                        background(Color.Red)
+                    }
+                }
+            }
+        }
+
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                MiuixTheme(colors = lightColorScheme(), styles = styles) {
+                    Column(Modifier.size(160.dp, 180.dp).background(Color.White)) {
+                        Slider(
+                            value = 0.5f,
+                            onValueChange = {},
+                            enabled = enabled.value,
+                            modifier = Modifier.size(140.dp, 28.dp).testTag("styled_slider"),
+                        )
+                        RangeSlider(
+                            value = 0.25f..0.75f,
+                            onValueChange = {},
+                            enabled = enabled.value,
+                            modifier = Modifier.size(140.dp, 28.dp).testTag("styled_range_slider"),
+                        )
+                        VerticalSlider(
+                            value = 0.5f,
+                            onValueChange = {},
+                            enabled = enabled.value,
+                            modifier = Modifier.size(28.dp, 100.dp).testTag("styled_vertical_slider"),
+                        )
+                    }
+                }
+            }
+        }
+
+        val sliderOn = onNodeWithTag("styled_slider").captureToImage().toPixelMap()
+        assertEquals(Color.Blue, sliderOn[20, 14], "Enabled Slider active track should be Blue")
+        assertEquals(Color.Yellow, sliderOn[70, 14], "Enabled Slider thumb should use ThumbPart Yellow")
+        assertEquals(Color.DarkGray, sliderOn[125, 14], "Enabled Slider inactive track should be DarkGray")
+
+        val rangeOn = onNodeWithTag("styled_range_slider").captureToImage().toPixelMap()
+        assertEquals(Color.DarkGray, rangeOn[4, 14], "RangeSlider leading inactive track should be DarkGray")
+        assertEquals(Color.Blue, rangeOn[70, 14], "RangeSlider selected interior should be Blue")
+
+        val vertOn = onNodeWithTag("styled_vertical_slider").captureToImage().toPixelMap()
+        assertEquals(100, vertOn.height, "VerticalSlider must preserve vertical height rather than horizontal height")
+        assertEquals(Color.Blue, vertOn[14, 85], "VerticalSlider active bottom track should be Blue")
+        assertEquals(Color.Yellow, vertOn[14, 50], "VerticalSlider thumb should be Yellow")
+        assertEquals(Color.DarkGray, vertOn[14, 10], "VerticalSlider inactive top track should be DarkGray")
+
+        runOnIdle { enabled.value = false }
+        waitForIdle()
+
+        val sliderOff = onNodeWithTag("styled_slider").captureToImage().toPixelMap()
+        assertEquals(Color.Gray, sliderOff[20, 14], "Disabled Slider active track should switch to Gray")
+        assertEquals(Color.Red, sliderOff[70, 14], "Disabled Slider thumb should switch to ThumbPart disabled Red")
+        assertEquals(Color.LightGray, sliderOff[125, 14], "Disabled Slider inactive track should switch to LightGray")
+    }
+
+    @Test
+    fun snackbarAppliesRootActionAndDismissPartStyles() = runComposeUiTest {
+        var actionClicks = 0
+        var dismissClicks = 0
+        val data = object : SnackbarData {
+            override val visuals = SnackbarVisuals("Saved", "Undo", true, SnackbarDuration.Short)
+            override suspend fun dismiss() {
+                dismissClicks++
+            }
+
+            override suspend fun performAction() {
+                actionClicks++
+            }
+        }
+        val styles = MiuixStyles {
+            snackbar = MiuixStyle {
+                cornerRadius(0.dp)
+                background(Color.Black)
+                contentColor(Color.White)
+                border(3.dp, Color.Cyan)
+                part(SnackbarDefaults.ActionPart) {
+                    cornerRadius(0.dp)
+                    background(Color.Green)
+                    contentColor(Color.Black)
+                }
+                part(SnackbarDefaults.DismissActionPart) {
+                    contentColor(Color.Yellow)
+                }
+            }
+        }
+
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                MiuixTheme(colors = lightColorScheme(), styles = styles) {
+                    Box(Modifier.size(320.dp, 90.dp).background(Color.White)) {
+                        Snackbar(
+                            data = data,
+                            modifier = Modifier.testTag("styled_snackbar"),
+                        )
+                    }
+                }
+            }
+        }
+
+        // Snackbar has OuterPadding(start = 12, end = 12, top = 8), so top border starts at y = 8..10.
+        val pixels = onNodeWithTag("styled_snackbar").captureToImage().toPixelMap()
+        assertEquals(Color.Cyan, pixels[160, 9], "Snackbar must render themed Cyan border")
+        assertEquals(Color.Black, pixels[20, 14], "Snackbar container must render themed Black background")
+
+        // Verify ActionPart background and DismissActionPart tint are applied, and both remain interactive.
+        val actionPixels = onNodeWithText("Undo").captureToImage().toPixelMap()
+        assertEquals(Color.Green, actionPixels[0, 0], "Snackbar ActionPart must render themed Green background")
+        onNodeWithText("Undo").performClick()
+        waitForIdle()
+        assertEquals(1, actionClicks, "Snackbar action click must invoke performAction()")
+
+        val dismissPixels = onNodeWithContentDescription("Dismiss").captureToImage().toPixelMap()
+        var foundYellow = false
+        for (y in 0 until dismissPixels.height) {
+            for (x in 0 until dismissPixels.width) {
+                if (dismissPixels[x, y].red > 0.7f && dismissPixels[x, y].green > 0.7f && dismissPixels[x, y].blue < 0.3f) {
+                    foundYellow = true
+                    break
+                }
+            }
+            if (foundYellow) break
+        }
+        assertTrue(foundYellow, "Snackbar DismissActionPart must tint dismiss icon Yellow")
+        onNodeWithContentDescription("Dismiss").performClick()
+        waitForIdle()
+        assertEquals(1, dismissClicks, "Snackbar dismiss click must invoke dismiss()")
     }
 }
 
