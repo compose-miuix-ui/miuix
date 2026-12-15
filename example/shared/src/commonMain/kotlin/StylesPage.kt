@@ -22,9 +22,11 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -35,17 +37,30 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import component.BackNavigationIcon
+import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.Badge
+import top.yukonga.miuix.kmp.basic.BadgedBox
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Checkbox
+import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.FloatingActionButton
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.RadioButton
+import top.yukonga.miuix.kmp.basic.RangeSlider
 import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.Slider
+import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.basic.SnackbarDefaults
+import top.yukonga.miuix.kmp.basic.SnackbarHost
+import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.SwitchDefaults
@@ -56,6 +71,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
+import top.yukonga.miuix.kmp.basic.VerticalDivider
 import top.yukonga.miuix.kmp.basic.VerticalScrollBar
 import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
 import top.yukonga.miuix.kmp.blur.layerBackdrop
@@ -194,6 +210,38 @@ private val OutlinedDesignStyles = MiuixStyles {
             }
         }
     }
+    badge = MiuixStyle {
+        cornerRadius(6.dp)
+        border(1.dp, colors.onError.copy(alpha = 0.35f))
+    }
+    divider = MiuixStyle {
+        background(colors.outline)
+    }
+    smallTitle = MiuixStyle {
+        contentColor(colors.primary)
+    }
+    linearProgressIndicator = MiuixStyle {
+        cornerRadius(3.dp)
+        height(8.dp)
+        border(1.dp, colors.outline)
+    }
+    circularProgressIndicator = MiuixStyle {
+        borderWidth(3.dp)
+    }
+    infiniteProgressIndicator = MiuixStyle {
+        contentColor(colors.primary)
+    }
+    snackbar = MiuixStyle {
+        cornerRadius(10.dp)
+        border(1.dp, colors.outline)
+        part(SnackbarDefaults.ActionPart) {
+            cornerRadius(6.dp)
+        }
+    }
+    slider = MiuixStyle {
+        cornerRadius(6.dp)
+        border(1.dp, colors.outline)
+    }
 }
 
 private val SoftPillDesignStyles = MiuixStyles {
@@ -297,6 +345,46 @@ private val SoftPillDesignStyles = MiuixStyles {
             }
         }
     }
+    badge = MiuixStyle {
+        background(colors.tertiaryContainer)
+        contentColor(colors.onTertiaryContainer)
+    }
+    divider = MiuixStyle {
+        background(colors.tertiaryContainer)
+    }
+    smallTitle = MiuixStyle {
+        contentColor(colors.onTertiaryContainer)
+    }
+    linearProgressIndicator = MiuixStyle {
+        height(10.dp)
+        background(colors.tertiaryContainer)
+        contentColor(colors.onTertiaryContainer)
+    }
+    circularProgressIndicator = MiuixStyle {
+        background(colors.tertiaryContainer)
+        contentColor(colors.onTertiaryContainer)
+    }
+    infiniteProgressIndicator = MiuixStyle {
+        contentColor(colors.onTertiaryContainer)
+    }
+    snackbar = MiuixStyle {
+        cornerRadius(24.dp)
+        background(colors.tertiaryContainer)
+        contentColor(colors.onTertiaryContainer)
+        part(SnackbarDefaults.ActionPart) {
+            background(colors.onTertiaryContainer)
+            contentColor(colors.tertiaryContainer)
+        }
+        part(SnackbarDefaults.DismissActionPart) {
+            contentColor(colors.onTertiaryContainer)
+        }
+    }
+    slider = MiuixStyle {
+        contentColor(colors.tertiaryContainer)
+        part(SliderDefaults.ThumbPart) {
+            background(colors.onTertiaryContainer)
+        }
+    }
 }
 
 private val PaddedCardStyle = MiuixStyle {
@@ -378,7 +466,12 @@ fun StylesPage(
     var fabClicks by rememberSaveable { mutableIntStateOf(0) }
     var surfaceClicks by rememberSaveable { mutableIntStateOf(0) }
     var contourTabIndex by rememberSaveable { mutableIntStateOf(0) }
+    var sliderValue by rememberSaveable { mutableFloatStateOf(0.6f) }
+    var rangeStart by rememberSaveable { mutableFloatStateOf(0.2f) }
+    var rangeEnd by rememberSaveable { mutableFloatStateOf(0.8f) }
     val textFieldState = rememberTextFieldState(initialText = "")
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
 
     val checkboxState = when (checkboxStateIndex) {
         0 -> ToggleableState.Off
@@ -409,6 +502,11 @@ fun StylesPage(
                         )
                     },
                 )
+            }
+        },
+        snackbarHost = {
+            ProvideMiuixStyles(activeStyles) {
+                SnackbarHost(snackbarHostState)
             }
         },
         popupHost = {},
@@ -692,6 +790,104 @@ fun StylesPage(
                                     )
                                 },
                                 modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                        Spacer(Modifier.height(12.dp))
+                    }
+
+                    item(key = "slider_progress") {
+                        SmallTitle(text = "Slider, RangeSlider & Progress")
+                        Card(
+                            style = PaddedCardStyle,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp),
+                        ) {
+                            Slider(
+                                value = sliderValue,
+                                onValueChange = { sliderValue = it },
+                                enabled = controlsEnabled,
+                                steps = 4,
+                                showKeyPoints = true,
+                            )
+                            Spacer(Modifier.height(12.dp))
+                            RangeSlider(
+                                value = rangeStart..rangeEnd,
+                                onValueChange = { range ->
+                                    rangeStart = range.start
+                                    rangeEnd = range.endInclusive
+                                },
+                                enabled = controlsEnabled,
+                            )
+                            Spacer(Modifier.height(14.dp))
+                            LinearProgressIndicator(progress = { sliderValue })
+                            Spacer(Modifier.height(12.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                            ) {
+                                CircularProgressIndicator(progress = { sliderValue })
+                                InfiniteProgressIndicator()
+                                Text(
+                                    text = "Progress ${(sliderValue * 100).toInt()}%",
+                                    style = MiuixTheme.textStyles.body2,
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(12.dp))
+                    }
+
+                    item(key = "badge_divider_snackbar") {
+                        SmallTitle(text = "Badge, Divider & Snackbar")
+                        Card(
+                            style = PaddedCardStyle,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(20.dp),
+                            ) {
+                                BadgedBox(badge = { Badge() }) {
+                                    Icon(
+                                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Favorites),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(24.dp),
+                                    )
+                                }
+                                VerticalDivider(modifier = Modifier.height(24.dp))
+                                BadgedBox(badge = { Badge { Text("99+") } }) {
+                                    Icon(
+                                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Ok),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(24.dp),
+                                    )
+                                }
+                                Spacer(Modifier.weight(1f))
+                                TextButton(
+                                    text = "Show Snackbar",
+                                    onClick = {
+                                        coroutineScope.launch {
+                                            snackbarHostState.showSnackbar(
+                                                message = "Styled with ${PresetTabs[selectedPreset]}",
+                                                actionLabel = "Action",
+                                                withDismissAction = true,
+                                            )
+                                        }
+                                    },
+                                    enabled = controlsEnabled,
+                                )
+                            }
+                            Spacer(Modifier.height(12.dp))
+                            HorizontalDivider()
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                text = "Badge, dividers, SmallTitle & Snackbar follow the active theme preset.",
+                                style = MiuixTheme.textStyles.body2,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             )
                         }
                         Spacer(Modifier.height(12.dp))
