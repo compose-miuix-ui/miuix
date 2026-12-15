@@ -40,24 +40,40 @@ import component.BackNavigationIcon
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.BadgedBox
+import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
+import top.yukonga.miuix.kmp.basic.BreadcrumbBar
+import top.yukonga.miuix.kmp.basic.BreadcrumbBarDefaults
+import top.yukonga.miuix.kmp.basic.BreadcrumbItem
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.FloatingActionButton
+import top.yukonga.miuix.kmp.basic.FloatingNavigationBar
+import top.yukonga.miuix.kmp.basic.FloatingNavigationBarItem
+import top.yukonga.miuix.kmp.basic.FloatingToolbar
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
+import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.basic.NavigationBar
+import top.yukonga.miuix.kmp.basic.NavigationBarItem
+import top.yukonga.miuix.kmp.basic.NavigationRail
+import top.yukonga.miuix.kmp.basic.NavigationRailDefaults
+import top.yukonga.miuix.kmp.basic.NavigationRailItem
 import top.yukonga.miuix.kmp.basic.RadioButton
 import top.yukonga.miuix.kmp.basic.RangeSlider
 import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.SearchBar
 import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.SnackbarDefaults
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
@@ -76,7 +92,10 @@ import top.yukonga.miuix.kmp.basic.VerticalScrollBar
 import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.AppSettings
+import top.yukonga.miuix.kmp.icon.symbol.Edit
 import top.yukonga.miuix.kmp.icon.symbol.Favorites
+import top.yukonga.miuix.kmp.icon.symbol.HomeScreen
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.style.MiuixStyle
@@ -85,6 +104,7 @@ import top.yukonga.miuix.kmp.style.MiuixStyles
 import top.yukonga.miuix.kmp.style.ProvideMiuixStyles
 import top.yukonga.miuix.kmp.style.then
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import utils.AdaptiveTopAppBar
 import utils.BlurredBar
@@ -95,6 +115,12 @@ import utils.rememberBlurBackdrop
 
 private val PresetTabs = listOf("Miuix", "Outlined", "Soft Pill")
 private val ContourDemoTabs = listOf("All", "Buttons", "Inputs", "Tabs", "Cards", "Surfaces")
+private val DemoBreadcrumbs = listOf(
+    BreadcrumbItem("miuix", "Miuix"),
+    BreadcrumbItem("styles", "Styles"),
+    BreadcrumbItem("nav", "Navigation"),
+    BreadcrumbItem("preview", "Preview"),
+)
 
 private val OutlinedDesignStyles = MiuixStyles {
     button = MiuixStyle {
@@ -242,6 +268,69 @@ private val OutlinedDesignStyles = MiuixStyles {
         cornerRadius(6.dp)
         border(1.dp, colors.outline)
     }
+    basicComponent = MiuixStyle {
+        holdDown {
+            background(colors.tertiaryContainer)
+        }
+        part(BasicComponentDefaults.SummaryPart) {
+            contentColor(colors.primary)
+        }
+    }
+    breadcrumbBar = MiuixStyle {
+        part(BreadcrumbBarDefaults.ItemPart) {
+            cornerRadius(6.dp)
+            border(1.dp, colors.outline)
+            selected {
+                borderColor(colors.primary)
+            }
+        }
+    }
+    floatingToolbar = MiuixStyle {
+        cornerRadius(12.dp)
+        border(1.dp, colors.outline)
+    }
+    searchBar = MiuixStyle {
+        cornerRadius(8.dp)
+        background(colors.surface)
+        border(1.dp, colors.outline)
+        focused {
+            animate {
+                border(2.dp, colors.primary)
+            }
+        }
+    }
+    topAppBar = MiuixStyle {
+        background(colors.surfaceContainer)
+        border(1.dp, colors.outline)
+        contentColor(colors.primary)
+    }
+    navigationBar = MiuixStyle {
+        background(colors.surfaceContainer)
+        border(1.dp, colors.outline)
+    }
+    floatingNavigationBar = MiuixStyle {
+        cornerRadius(12.dp)
+        border(1.dp, colors.outline)
+    }
+    navigationBarItem = MiuixStyle {
+        selected {
+            contentColor(colors.primary)
+        }
+    }
+    navigationRail = MiuixStyle {
+        background(colors.surfaceContainer)
+    }
+    navigationRailItem = MiuixStyle {
+        selected {
+            contentColor(colors.primary)
+        }
+        part(NavigationRailDefaults.IndicatorPart) {
+            cornerRadius(6.dp)
+            selected {
+                border(1.dp, colors.primary)
+            }
+        }
+    }
 }
 
 private val SoftPillDesignStyles = MiuixStyles {
@@ -385,6 +474,64 @@ private val SoftPillDesignStyles = MiuixStyles {
             background(colors.onTertiaryContainer)
         }
     }
+    basicComponent = MiuixStyle {
+        holdDown {
+            background(colors.tertiaryContainer.copy(alpha = 0.6f))
+        }
+        part(BasicComponentDefaults.SummaryPart) {
+            contentColor(colors.onTertiaryContainer)
+        }
+    }
+    breadcrumbBar = MiuixStyle {
+        part(BreadcrumbBarDefaults.ItemPart) {
+            selected {
+                background(colors.tertiaryContainer)
+                contentColor(colors.onTertiaryContainer)
+            }
+        }
+    }
+    floatingToolbar = MiuixStyle {
+        background(colors.tertiaryContainer)
+        contentColor(colors.onTertiaryContainer)
+    }
+    searchBar = MiuixStyle {
+        background(colors.tertiaryContainer.copy(alpha = 0.65f))
+        focused {
+            animate {
+                border(2.dp, colors.onTertiaryContainer)
+            }
+        }
+    }
+    topAppBar = MiuixStyle {
+        background(colors.tertiaryContainer.copy(alpha = 0.45f))
+        contentColor(colors.onTertiaryContainer)
+    }
+    navigationBar = MiuixStyle {
+        background(colors.tertiaryContainer.copy(alpha = 0.45f))
+    }
+    floatingNavigationBar = MiuixStyle {
+        background(colors.tertiaryContainer)
+    }
+    navigationBarItem = MiuixStyle {
+        contentColor(colors.onTertiaryContainer.copy(alpha = 0.45f))
+        selected {
+            contentColor(colors.onTertiaryContainer)
+        }
+    }
+    navigationRail = MiuixStyle {
+        background(colors.tertiaryContainer.copy(alpha = 0.45f))
+    }
+    navigationRailItem = MiuixStyle {
+        selected {
+            contentColor(colors.onTertiaryContainer)
+        }
+        part(NavigationRailDefaults.IndicatorPart) {
+            cornerRadius(24.dp)
+            selected {
+                background(colors.tertiaryContainer)
+            }
+        }
+    }
 }
 
 private val PaddedCardStyle = MiuixStyle {
@@ -469,6 +616,12 @@ fun StylesPage(
     var sliderValue by rememberSaveable { mutableFloatStateOf(0.6f) }
     var rangeStart by rememberSaveable { mutableFloatStateOf(0.2f) }
     var rangeEnd by rememberSaveable { mutableFloatStateOf(0.8f) }
+    var basicHoldDown by rememberSaveable { mutableStateOf(false) }
+    var breadcrumbIndex by rememberSaveable { mutableIntStateOf(DemoBreadcrumbs.lastIndex) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var searchExpanded by rememberSaveable { mutableStateOf(false) }
+    var previewNavIndex by rememberSaveable { mutableIntStateOf(0) }
+    var previewRailIndex by rememberSaveable { mutableIntStateOf(0) }
     val textFieldState = rememberTextFieldState(initialText = "")
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
@@ -889,6 +1042,217 @@ fun StylesPage(
                                 style = MiuixTheme.textStyles.body2,
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             )
+                        }
+                        Spacer(Modifier.height(12.dp))
+                    }
+
+                    item(key = "basic_breadcrumb") {
+                        SmallTitle(text = "BasicComponent & BreadcrumbBar")
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp),
+                        ) {
+                            BasicComponent(
+                                title = "Styled BasicComponent",
+                                summary = if (basicHoldDown) "HoldDown active" else "Tap to toggle HoldDown",
+                                startAction = {
+                                    Icon(
+                                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Favorites),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                },
+                                endActions = {
+                                    Text(
+                                        text = if (basicHoldDown) "Held" else "Idle",
+                                        style = MiuixTheme.textStyles.body2,
+                                    )
+                                },
+                                onClick = { basicHoldDown = !basicHoldDown },
+                                holdDownState = basicHoldDown,
+                                enabled = controlsEnabled,
+                            )
+                            HorizontalDivider()
+                            BreadcrumbBar(
+                                items = DemoBreadcrumbs,
+                                onItemClick = { breadcrumbIndex = it },
+                                highlightIndex = breadcrumbIndex,
+                                enabled = controlsEnabled,
+                            )
+                        }
+                        Spacer(Modifier.height(12.dp))
+                    }
+
+                    item(key = "searchbar") {
+                        SmallTitle(text = "SearchBar & InputField")
+                        Card(
+                            style = PaddedCardStyle,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp),
+                        ) {
+                            SearchBar(
+                                inputField = {
+                                    InputField(
+                                        query = searchQuery,
+                                        onQueryChange = { searchQuery = it },
+                                        onSearch = { searchExpanded = false },
+                                        expanded = searchExpanded,
+                                        onExpandedChange = { searchExpanded = it },
+                                        label = "Search components",
+                                        enabled = controlsEnabled,
+                                    )
+                                },
+                                onExpandedChange = { searchExpanded = it },
+                                expanded = searchExpanded,
+                                outsideEndAction = {
+                                    TextButton(
+                                        text = "Cancel",
+                                        onClick = {
+                                            searchQuery = ""
+                                            searchExpanded = false
+                                        },
+                                        modifier = Modifier.padding(start = 8.dp),
+                                    )
+                                },
+                            ) {
+                                Text(
+                                    text = if (searchQuery.isEmpty()) "Type to filter..." else "Query: $searchQuery",
+                                    style = MiuixTheme.textStyles.body2,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(12.dp))
+                    }
+
+                    item(key = "navigation_chrome") {
+                        SmallTitle(text = "TopAppBar, Navigation & Toolbar")
+                        val navHomeIcon = remember { MiuixIcons.Symbol.HomeScreen.toImageVector() }
+                        val navFavIcon = remember { MiuixIcons.Symbol.Favorites.toImageVector() }
+                        val navSettingsIcon = remember { MiuixIcons.Symbol.AppSettings.toImageVector() }
+                        Card(
+                            style = PaddedCardStyle,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp),
+                        ) {
+                            SmallTopAppBar(
+                                title = "Preview TopAppBar",
+                                subtitle = PresetTabs[selectedPreset],
+                                defaultWindowInsetsPadding = false,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            Spacer(Modifier.height(12.dp))
+                            NavigationBar(
+                                defaultWindowInsetsPadding = false,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                NavigationBarItem(
+                                    selected = previewNavIndex == 0,
+                                    onClick = { previewNavIndex = 0 },
+                                    icon = navHomeIcon,
+                                    label = "Home",
+                                    enabled = controlsEnabled,
+                                )
+                                NavigationBarItem(
+                                    selected = previewNavIndex == 1,
+                                    onClick = { previewNavIndex = 1 },
+                                    icon = navFavIcon,
+                                    label = "Saved",
+                                    enabled = controlsEnabled,
+                                )
+                                NavigationBarItem(
+                                    selected = previewNavIndex == 2,
+                                    onClick = { previewNavIndex = 2 },
+                                    icon = navSettingsIcon,
+                                    label = "Settings",
+                                    enabled = controlsEnabled,
+                                )
+                            }
+                            Spacer(Modifier.height(12.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Box(modifier = Modifier.weight(1f)) {
+                                    FloatingNavigationBar(
+                                        defaultWindowInsetsPadding = false,
+                                        horizontalAlignment = Alignment.Start,
+                                        horizontalOutSidePadding = 0.dp,
+                                    ) {
+                                        FloatingNavigationBarItem(
+                                            selected = previewNavIndex == 0,
+                                            onClick = { previewNavIndex = 0 },
+                                            icon = navHomeIcon,
+                                            label = "Home",
+                                            enabled = controlsEnabled,
+                                        )
+                                        FloatingNavigationBarItem(
+                                            selected = previewNavIndex == 1,
+                                            onClick = { previewNavIndex = 1 },
+                                            icon = navFavIcon,
+                                            label = "Saved",
+                                            enabled = controlsEnabled,
+                                        )
+                                    }
+                                }
+                                FloatingToolbar(
+                                    outSidePadding = PaddingValues(0.dp),
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    ) {
+                                        IconButton(onClick = { previewNavIndex = (previewNavIndex + 1) % 3 }) {
+                                            Icon(
+                                                painter = rememberSymbolPainter(MiuixIcons.Symbol.Edit),
+                                                contentDescription = "Cycle Nav",
+                                            )
+                                        }
+                                        IconButton(onClick = { previewRailIndex = (previewRailIndex + 1) % 2 }) {
+                                            Icon(
+                                                painter = rememberSymbolPainter(MiuixIcons.Symbol.Ok),
+                                                contentDescription = "Cycle Rail",
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            Spacer(Modifier.height(12.dp))
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(176.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                NavigationRail(
+                                    defaultWindowInsetsPadding = false,
+                                ) {
+                                    NavigationRailItem(
+                                        selected = previewRailIndex == 0,
+                                        onClick = { previewRailIndex = 0 },
+                                        icon = navHomeIcon,
+                                        label = "Home",
+                                        enabled = controlsEnabled,
+                                    )
+                                    NavigationRailItem(
+                                        selected = previewRailIndex == 1,
+                                        onClick = { previewRailIndex = 1 },
+                                        icon = navSettingsIcon,
+                                        label = "Prefs",
+                                        enabled = controlsEnabled,
+                                    )
+                                }
+                                Spacer(Modifier.width(12.dp))
+                                Text(
+                                    text = "Rail: ${if (previewRailIndex == 0) "Home" else "Prefs"} · Nav: $previewNavIndex",
+                                    style = MiuixTheme.textStyles.body2,
+                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                )
+                            }
                         }
                         Spacer(Modifier.height(12.dp))
                     }
