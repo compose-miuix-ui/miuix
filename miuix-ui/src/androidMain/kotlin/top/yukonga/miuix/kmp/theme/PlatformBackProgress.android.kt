@@ -20,8 +20,22 @@ internal actual fun PlatformBackProgressSource() {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return
     val view = LocalView.current
     DisposableEffect(view) {
-        view.findWindow()?.let(SystemBackProgress::restore)
-        onDispose {}
+        // The flag is set when the window's view root is created, so restoring before the view is
+        // attached would do nothing (a dialog creates its composition before it is shown).
+        if (view.isAttachedToWindow) {
+            view.findWindow()?.let(SystemBackProgress::restore)
+            return@DisposableEffect onDispose {}
+        }
+        val listener = object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) {
+                v.removeOnAttachStateChangeListener(this)
+                v.findWindow()?.let(SystemBackProgress::restore)
+            }
+
+            override fun onViewDetachedFromWindow(v: View) = Unit
+        }
+        view.addOnAttachStateChangeListener(listener)
+        onDispose { view.removeOnAttachStateChangeListener(listener) }
     }
 }
 
