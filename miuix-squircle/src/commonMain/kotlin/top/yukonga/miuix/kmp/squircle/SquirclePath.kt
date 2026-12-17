@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.math.abs
 import kotlin.math.expm1
 import kotlin.math.ln1p
 import kotlin.math.pow
@@ -38,6 +39,9 @@ private const val LN_HALF = -0.6931472f
 private const val HALF_CORNER_SEGMENTS = 3
 private const val HALF_CORNER_POINT_COUNT = HALF_CORNER_SEGMENTS * 3 + 1
 private const val CORNER_POINT_COUNT = HALF_CORNER_SEGMENTS * 2 * 3 + 1
+private const val ANCHOR_COUNT = HALF_CORNER_SEGMENTS * 2 + 1
+private const val FLOAT_ULP_SCALE = 1.1920929e-7f
+private const val FLOAT_MIN_NORMAL = 1.1754944e-38f
 
 /**
  * Reusable scratch buffers and last-used normalized `(unitX, unitY)` corner contour so repeated
@@ -309,7 +313,7 @@ private fun Path.addCorner(
             py[i] = oy + sy * unitY[src]
         }
     }
-    enforceConvexCorner(px, py, ox, oy, scratch.hull)
+    enforceConvexCorner(px, py, scratch.hull)
     for (i in 1 until CORNER_POINT_COUNT step 3) {
         cubicTo(px[i], py[i], px[i + 1], py[i + 1], px[i + 2], py[i + 2])
     }
@@ -393,13 +397,11 @@ private fun writeUnitCornerHalf(
 /**
  * Repairs Float32 rounding at collinear G1 joins so every distinct consecutive triple turns strictly
  * clockwise (or stays collinear on an axis-aligned rectangle edge), guaranteeing `Path.isConvex`
- * across FMA and non-FMA pipelines with at most a 1-2 ULP shift toward `(ox, oy)`.
+ * across FMA and non-FMA pipelines while preserving corner anchors by adjusting neighboring handles.
  */
 private fun enforceConvexCorner(
     px: FloatArray,
     py: FloatArray,
-    ox: Float,
-    oy: Float,
     hull: IntArray,
 ) {
     val last = CORNER_POINT_COUNT - 1
@@ -410,86 +412,210 @@ private fun enforceConvexCorner(
         py[i] = if (yAsc) py[i].coerceIn(py[i - 1], py[last]) else py[i].coerceIn(py[last], py[i - 1])
     }
 
-    var hullSize = 0
-    for (i in 0..last) {
-        val xi = px[i]
-        val yi = py[i]
-        if (hullSize > 0 && xi == px[hull[hullSize - 1]] && yi == py[hull[hullSize - 1]]) {
-            if (i == last) hull[hullSize - 1] = last
-            continue
-        }
-        while (hullSize >= 2) {
-            val a = hull[hullSize - 2]
-            val b = hull[hullSize - 1]
-            if (isConvexTurn(px[a], py[a], px[b], py[b], xi, yi)) break
-            hullSize--
-        }
-        hull[hullSize++] = i
-    }
+    enforceAnchorHull(px, py, hull)
 
-    if (hullSize == CORNER_POINT_COUNT) return
-
-    var activePrev = -1
-    for (h in 0 until hullSize - 1) {
-        var prev = activePrev
-        var cur = hull[h]
-        val c = hull[h + 1]
-        if (c > cur + 1) {
-            val next = if (h + 2 < hullSize) hull[h + 2] else -1
-            val cx = px[c]
-            val cy = py[c]
-            for (i in (cur + 1) until c) {
-                val curX = px[cur]
-                val curY = py[cur]
-                val x0 = if (xAsc) px[i].coerceIn(curX, cx) else px[i].coerceIn(cx, curX)
-                val y0 = if (yAsc) py[i].coerceIn(curY, cy) else py[i].coerceIn(cy, curY)
-                val x1 = stepTowards(x0, ox)
-                val y1 = stepTowards(y0, oy)
-                val x2 = stepTowards(x1, ox)
-                val y2 = stepTowards(y1, oy)
-                var placed = false
-                for (attempt in 0 until 5) {
-                    val qx = when (attempt) {
-                        0 -> x1
-                        1 -> x0
-                        2, 3 -> x1
-                        else -> x2
-                    }
-                    val qy = when (attempt) {
-                        0 -> y0
-                        1, 2 -> y1
-                        3 -> y2
-                        else -> y2
-                    }
-                    val inX = if (xAsc) qx >= curX && qx <= cx else qx >= cx && qx <= curX
-                    val inY = if (yAsc) qy >= curY && qy <= cy else qy >= cy && qy <= curY
-                    if (!inX || !inY) continue
-                    if ((qx == curX && qy == curY) || (qx == cx && qy == cy)) continue
-                    if (prev >= 0 && !isConvexTurn(px[prev], py[prev], curX, curY, qx, qy)) continue
-                    if (!isConvexTurn(curX, curY, qx, qy, cx, cy)) continue
-                    if (next >= 0 && !isConvexTurn(qx, qy, cx, cy, px[next], py[next])) continue
-                    px[i] = qx
-                    py[i] = qy
-                    prev = cur
-                    cur = i
-                    placed = true
-                    break
-                }
-                if (!placed) {
-                    px[i] = curX
-                    py[i] = curY
-                }
+    repeat(CORNER_POINT_COUNT) {
+        var m = 0
+        for (i in 0..last) {
+            if (m > 0 && px[i] == px[hull[m - 1]] && py[i] == py[hull[m - 1]]) {
+                if (i % 3 == 0) hull[m - 1] = i
+                continue
             }
+            hull[m++] = i
         }
-        activePrev = cur
+
+        var collapsed = false
+        var k = 0
+        while (k <= m - 3) {
+            val a = hull[k]
+            val b = hull[k + 1]
+            val c = hull[k + 2]
+            if (isConvexTurn(px[a], py[a], px[b], py[b], px[c], py[c])) {
+                k++
+                continue
+            }
+            if (b % 3 == 0) {
+                val fixed = (a % 3 != 0 && pullHandleInward(px, py, hull, m, k, beforeAnchor = true)) ||
+                    (c % 3 != 0 && pullHandleInward(px, py, hull, m, k + 2, beforeAnchor = false))
+                if (fixed) {
+                    k++
+                    continue
+                }
+                when {
+                    a % 3 != 0 -> replaceHandle(px, py, a, px[b], py[b])
+
+                    c % 3 != 0 -> replaceHandle(px, py, c, px[b], py[b])
+
+                    else -> {
+                        for (idx in (a + 1) until c) {
+                            px[idx] = px[a]
+                            py[idx] = py[a]
+                        }
+                    }
+                }
+            } else {
+                val segStart = (b / 3) * 3
+                val anchorIdx = if (b - segStart == 1) segStart else segStart + 3
+                replaceHandle(px, py, b, px[anchorIdx], py[anchorIdx])
+            }
+            collapsed = true
+            break
+        }
+        if (!collapsed) return
     }
 }
 
-private fun stepTowards(value: Float, target: Float): Float {
-    if (value == target) return target
-    if (value == 0f) return Float.fromBits(if (target > 0f) 1 else (Int.MIN_VALUE or 1))
-    val delta = if ((target > value) == (value > 0f)) 1 else -1
-    return Float.fromBits(value.toRawBits() + delta)
+/**
+ * Projects the 7 anchors onto their clockwise convex hull while tracking duplicate-anchor spans in
+ * `hull[0 until n]` (start) and `hull[ANCHOR_COUNT until ANCHOR_COUNT + n]` (end), so coinciding
+ * neighbor anchors under Float32 quantization never flatten adjacent valid segments.
+ */
+private fun enforceAnchorHull(px: FloatArray, py: FloatArray, hull: IntArray) {
+    val last = CORNER_POINT_COUNT - 1
+    var n = 0
+    for (a in 0..last step 3) {
+        val xi = px[a]
+        val yi = py[a]
+        if (n > 0 && xi == px[hull[n - 1]] && yi == py[hull[n - 1]]) {
+            hull[ANCHOR_COUNT + n - 1] = a
+            continue
+        }
+        while (n >= 2 && !isConvexTurn(px[hull[n - 2]], py[hull[n - 2]], px[hull[n - 1]], py[hull[n - 1]], xi, yi)) {
+            n--
+        }
+        hull[n] = a
+        hull[ANCHOR_COUNT + n] = a
+        n++
+    }
+    for (i in 0 until n - 1) {
+        val curEnd = hull[ANCHOR_COUNT + i]
+        val nxtStart = hull[i + 1]
+        if (nxtStart > curEnd + 3) {
+            val cx = px[curEnd]
+            val cy = py[curEnd]
+            for (j in (curEnd + 1) until nxtStart) {
+                px[j] = cx
+                py[j] = cy
+            }
+        }
+    }
+}
+
+/**
+ * Slides handle at [hPos] minimally toward its in-segment neighbor using the closed-form root of
+ * the linear turn cross-product `c0 + rate * t > 0` and local Float32 ULP step size, keeping
+ * `hull[0 until m]` deduplicated so the caller can continue fixing subsequent anchors in one pass.
+ */
+private fun pullHandleInward(
+    px: FloatArray,
+    py: FloatArray,
+    hull: IntArray,
+    m: Int,
+    hPos: Int,
+    beforeAnchor: Boolean,
+): Boolean {
+    val dir = if (beforeAnchor) -1 else 1
+    val tPos = hPos + dir
+    if (tPos !in 0 until m) return false
+    val oPos = hPos + dir * 2
+    val h = hull[hPos]
+    val target = hull[tPos]
+    val anchor = hull[hPos - dir]
+    val other = hull[hPos - dir * 2]
+    val outer = if (oPos in 0 until m) hull[oPos] else -1
+    val hx = px[h]
+    val hy = py[h]
+    val tx = px[target]
+    val ty = py[target]
+    val ax = px[anchor]
+    val ay = py[anchor]
+    val ox = px[other]
+    val oy = py[other]
+
+    val vx = ox - ax
+    val vy = oy - ay
+    val sign = -dir.toFloat()
+    val dx = tx - hx
+    val dy = ty - hy
+    val rate = sign * (-dx * vy + dy * vx)
+    if (!(rate > 0f)) return false
+    val c0 = sign * ((ax - hx) * vy - (ay - hy) * vx)
+    val tCross = if (c0 < 0f) -c0 / rate else 0f
+    if (!(tCross < 1f)) return false
+
+    fun valid(qx: Float, qy: Float): Boolean {
+        if ((qx == tx && qy == ty) || (qx == ax && qy == ay)) return false
+        return if (beforeAnchor) {
+            (outer < 0 || isConvexTurn(px[outer], py[outer], tx, ty, qx, qy)) &&
+                isConvexTurn(tx, ty, qx, qy, ax, ay) &&
+                isConvexTurn(qx, qy, ax, ay, ox, oy)
+        } else {
+            isConvexTurn(ox, oy, ax, ay, qx, qy) &&
+                isConvexTurn(ax, ay, qx, qy, tx, ty) &&
+                (outer < 0 || isConvexTurn(qx, qy, tx, ty, px[outer], py[outer]))
+        }
+    }
+
+    fun lerpClamped(a: Float, b: Float, t: Float): Float {
+        val v = a + (b - a) * t
+        return if (a <= b) v.coerceIn(a, b) else v.coerceIn(b, a)
+    }
+
+    val absDx = abs(dx)
+    val absDy = abs(dy)
+    val ulpX = if (absDx > 0f) maxOf(abs(hx) * FLOAT_ULP_SCALE, FLOAT_MIN_NORMAL) / absDx else Float.POSITIVE_INFINITY
+    val ulpY = if (absDy > 0f) maxOf(abs(hy) * FLOAT_ULP_SCALE, FLOAT_MIN_NORMAL) / absDy else Float.POSITIVE_INFINITY
+    var lo = 0f
+    var hi = 1f
+    var bestX = Float.NaN
+    var bestY = Float.NaN
+    var t = maxOf(tCross * 0.5f, minOf(minOf(ulpX, ulpY) * 0.5f, 0.25f), 1e-7f)
+    var found = false
+    while (t < 1f) {
+        val qx = lerpClamped(hx, tx, t)
+        val qy = lerpClamped(hy, ty, t)
+        if (valid(qx, qy)) {
+            hi = t
+            bestX = qx
+            bestY = qy
+            found = true
+            break
+        }
+        if (qx == tx && qy == ty) break
+        lo = t
+        val nextT = if (t < 0.5f) t * 2f else (t + 1f) * 0.5f
+        if (nextT <= t) break
+        t = nextT
+    }
+    if (!found) return false
+
+    repeat(3) {
+        val mid = (lo + hi) * 0.5f
+        if (mid <= lo || mid >= hi) return@repeat
+        val qx = lerpClamped(hx, tx, mid)
+        val qy = lerpClamped(hy, ty, mid)
+        if (valid(qx, qy)) {
+            hi = mid
+            bestX = qx
+            bestY = qy
+        } else {
+            lo = mid
+        }
+    }
+    replaceHandle(px, py, h, bestX, bestY)
+    return true
+}
+
+private fun replaceHandle(px: FloatArray, py: FloatArray, h: Int, newX: Float, newY: Float) {
+    val hx = px[h]
+    val hy = py[h]
+    val segStart = (h / 3) * 3
+    for (idx in (segStart + 1)..(segStart + 2)) {
+        if (px[idx] == hx && py[idx] == hy) {
+            px[idx] = newX
+            py[idx] = newY
+        }
+    }
 }
 
 private fun isConvexTurn(ax: Float, ay: Float, bx: Float, by: Float, cx: Float, cy: Float): Boolean {
