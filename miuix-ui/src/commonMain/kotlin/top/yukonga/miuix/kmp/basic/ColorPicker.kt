@@ -4,6 +4,7 @@
 package top.yukonga.miuix.kmp.basic
 
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
@@ -37,6 +38,7 @@ import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
@@ -1631,6 +1633,18 @@ private fun ColorSlider(
                 }
             }
             .onSizeChanged { sliderWidthPxState = it.width.toFloat() }
+            .pointerInput(isRtl, sliderHeightPx, hapticEffect, hapticFeedback) {
+                detectTapGestures { offset ->
+                    val x = if (isRtl) sliderWidthPxState - offset.x else offset.x
+                    val newValue = handleSliderInteraction(x, sliderWidthPxState, sliderHeightPx)
+                    val previousValue = currentValueProvider()
+                    if (newValue != previousValue) {
+                        onValueChangedState.value(newValue)
+                        hapticState.reset(newValue, UnitRange, previousValue)
+                        hapticState.handleHapticFeedback(newValue, UnitRange, hapticEffect, hapticFeedback)
+                    }
+                }
+            }
             .draggable(
                 orientation = Orientation.Horizontal,
                 state = rememberDraggableState { delta ->
