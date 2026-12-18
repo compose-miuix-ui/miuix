@@ -89,14 +89,12 @@ Scaffold { padding ->
 | enabled | Boolean | 是否允许展开；还要求 items 非空 | true | 否 |
 | showValue | Boolean | 是否在箭头旁显示选中值 | true | 否 |
 | renderInRootScaffold | Boolean | 使用最外层 Scaffold；false 使用当前 Scaffold | true | 否 |
-| titleColor | BasicComponentColors | 启用和禁用时的标题颜色 | BasicComponentDefaults.titleColor() | 否 |
 | summary | String? | 标题下方的辅助说明 | null | 否 |
-| summaryColor | BasicComponentColors | 启用和禁用时的说明颜色 | BasicComponentDefaults.summaryColor() | 否 |
 | startAction | (@Composable () -> Unit)? | 前置内容 | null | 否 |
 | bottomAction | (@Composable () -> Unit)? | 设置行下方内容 | null | 否 |
-| insideMargin | PaddingValues | 设置行内容内边距 | BasicComponentDefaults.InsideMargin | 否 |
 | sizing | GlassPopupSizing | 菜单尺寸限制和窗口安全边距 | GlassPopupSizing() | 否 |
 | visuals | GlassPopupVisuals | 菜单材质、描边、投影和回退色 | GlassPopupDefaults.visuals() | 否 |
+| style | MiuixStyle | 设置行样式，叠加在 `BasicComponentDefaults.DefaultStyle`、`MiuixTheme.styles.basicComponent` 与 `MiuixTheme.styles.glassDropdownPreference` 之上：`contentPadding` 以及 `BasicComponentDefaults.TitlePart` / `SummaryPart` 颜色 | MiuixStyle | 否 |
 | onExpandedChange | ((Boolean) -> Unit)? | 通知目标展开状态变化，不表示动画完成 | null | 否 |
 
 尺寸和外观选项见[共享弹窗默认值](./glasspopup#shared-defaults)。

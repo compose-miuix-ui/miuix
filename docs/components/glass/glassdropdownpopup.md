@@ -84,8 +84,7 @@ Box(Modifier.fillMaxSize()) {
 | anchor | GlassPopupAnchor? | Optional value alignment and fade coordination anchor; does not supply anchorBounds, backdrop, or visuals | null | No |
 | sizing | GlassPopupSizing | Width, height, and safe-margin limits | GlassPopupSizing() | No |
 | visuals | GlassPopupVisuals | Panel appearance | GlassPopupDefaults.visuals() | No |
-| cornerRadius | Dp | Settled dropdown corner radius | GlassDropdownDefaults.CornerRadius (24.dp) | No |
-| contentPadding | PaddingValues | Padding around the rows | PaddingValues(vertical = GlassPopupDefaults.ContentPaddingVertical) | No |
+| style | MiuixStyle | Panel style merged over `GlassDropdownDefaults.DefaultStyle` and `MiuixTheme.styles.glassDropdownPopup`: `cornerRadius` (settled radius) and `contentPadding` around the rows | MiuixStyle | No |
 | content | @Composable ColumnScope.() -> Unit | Choice rows, usually GlassPopupItems with selected | - | Yes |
 
 ### Defaults

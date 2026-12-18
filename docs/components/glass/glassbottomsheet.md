@@ -102,22 +102,20 @@ With `progressiveBlur = false` (default), `innerPadding` is `0.dp`. With `progre
 | startAction | (@Composable () -> Unit)? | Leading header action | null | No |
 | endAction | (@Composable () -> Unit)? | Trailing header action | null | No |
 | headerBottomContent | @Composable () -> Unit | Content pinned below the title inside the header | {} | No |
-| cornerRadius | Dp | Top-corner radius; bottom corners remain square | BottomSheetDefaults.cornerRadius | No |
 | sheetMaxWidth | Dp | Maximum sheet width | BottomSheetDefaults.maxWidth | No |
 | outsideMargin | DpSize | Horizontal external margins use `width`; `height` is not applied | BottomSheetDefaults.outsideMargin | No |
-| insideMargin | DpSize | Horizontal content padding uses `width`; bottom padding uses `height` | GlassBottomSheetDefaults.InsideMargin | No |
-| dragHandleColor | Color | Handle color before press opacity is applied | BottomSheetDefaults.dragHandleColor() | No |
 | material | GlassMaterial | Blur and ordered color layers | GlassBottomSheetDefaults.material() | No |
 | stroke | EdgeStroke? | Edge stroke; null removes it | GlassBottomSheetDefaults.stroke() | No |
 | containerColor | Color | Opaque fallback fill | GlassBottomSheetDefaults.containerColor() | No |
 | dimColor | Color | Scrim color before animation progress is applied | GlassBottomSheetDefaults.ScrimColor | No |
+| style | MiuixStyle | Panel style merged as `BottomSheetDefaults.DefaultStyle` → `MiuixTheme.styles.bottomSheet` → `GlassBottomSheetDefaults.DefaultStyle` → `MiuixTheme.styles.glassBottomSheet` → `style`: `cornerRadius` (top corners; bottom corners stay square), `contentPadding`, and `BottomSheetDefaults.TitlePart` / `DragHandlePart` colors. The fill comes from `material` and `containerColor`, so `background` has no effect | MiuixStyle | No |
 | onDismissFinished | (() -> Unit)? | Called after the hide animation completes, unless hiding is cancelled | null | No |
 | scrollOffset | (() -> Float)? | External scroll offset in pixels; `null` tracks nested scroll | null | No |
 | content | @Composable (PaddingValues) -> Unit | Sheet body receiving top header padding (`0.dp` when `progressiveBlur` is `false`) | - | Yes |
 
 ### glassBottomSheetSurface Properties {#glassbottomsheetsurface}
 
-`glassBottomSheetSurface` returns `@Composable BottomSheetSurfaceScope.() -> Modifier` for the `surface` slot of `OverlayBottomSheet`. The host owns sizing, insets, the handle, and gestures; the surface uses the host's corners and scrim.
+`glassBottomSheetSurface` returns `@Composable BottomSheetSurfaceScope.() -> Modifier` for the `surface` slot of `OverlayBottomSheet`. The host owns sizing, insets, the handle, and gestures; the surface uses the host's scrim and its `BottomSheetSurfaceScope.cornerTopStart` / `cornerTopEnd`, which follow a `cornerRadius` set in the sheet's `style`.
 
 | Property Name | Type | Description | Default Value | Required |
 | --- | --- | --- | --- | --- |
@@ -134,6 +132,7 @@ With `progressiveBlur = false` (default), `innerPadding` is `0.dp`. With `progre
 | --- | --- | --- | --- |
 | ScrimColor | Color | Scrim color before host animation | GlassDialogDefaults.ScrimColor (`Color(0x33000000)`) |
 | InsideMargin | DpSize | Default panel content padding | `DpSize(12.dp, 0.dp)` |
+| DefaultStyle | MiuixStyle | Built-in style: 12.dp horizontal `contentPadding` | `GlassBottomSheetDefaults.DefaultStyle` |
 | ProgressiveBlurRadius | Dp | Maximum blur radius of the progressive header band | `32.dp` |
 | ProgressiveBlurOverhang | Dp | Extension of the progressive header band below the title row | `24.dp` |
 | ButtonSize | Dp | Diameter of header action buttons | `44.dp` |
