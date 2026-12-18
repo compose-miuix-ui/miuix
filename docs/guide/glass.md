@@ -128,7 +128,16 @@ Glass surfaces resolve the current [squircle setting](/guide/squircle) for the c
 
 When `enabled = false`, only the composable's content is drawn. Use this flag, rather than `alpha = 0f`, to bypass backdrop blur and the other glass effects.
 
-With `BlendMode.SrcOver` content, glass draws directly for any corner shape. To confine a child blend such as `BlendMode.Clear` to the surface, add `graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }` before `.glass(...)` or `.glassPanel(...)`. Other `contentBlendMode` values, and strokes using a blend mode other than `BlendMode.SrcOver` or `BlendMode.Plus`, enable isolation automatically.
+Glass automatically isolates the shaded rim and any `contentBlendMode` or stroke blend mode other than `BlendMode.SrcOver`. To isolate a child draw operation such as `BlendMode.Clear`, add `graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }` before `.glass(...)`.
+
+An offscreen layer clips drawing to its bounds. For a panel with a shadow, draw the shadow before that layer so it can extend past the panel edges.
+
+```kotlin
+Modifier
+    .glassShadow(shape)
+    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .glassPanel(backdrop = backdrop, shape = shape, shadow = null)
+```
 
 ### glassShadow
 
@@ -160,7 +169,7 @@ val surface = glassSurface(
 | visuals | GlassPopupVisuals | Popup style, material, stroke, shadow and fallback color | - | Yes |
 | cornerRadius | Dp | Radius used when the supplied shape cannot be converted | GlassPopupDefaults.CornerRadius | No |
 
-The helper preserves all four corners of `RoundedCornerShape`, `AbsoluteRoundedCornerShape`, and `GlassShape`, and disables refraction. When falling back without a backdrop, non-rounded shapes retain their original clip and shadow. [GlassPopupVisuals](/components/glass/glasspopup#shared-defaults) controls its appearance.
+The helper preserves all four corners of `RoundedCornerShape`, `AbsoluteRoundedCornerShape`, and `GlassShape`, and disables refraction. On the fallback path, a custom shape retains its original clip and shadow and draws the stroke as a flat band inside its outline. [GlassPopupVisuals](/components/glass/glasspopup#shared-defaults) controls its appearance.
 
 For hosts with an animated scrim or scale, use [glassDialogSurface](/components/glass/glassdialog#glassdialogsurface) or [glassBottomSheetSurface](/components/glass/glassbottomsheet#glassbottomsheetsurface).
 

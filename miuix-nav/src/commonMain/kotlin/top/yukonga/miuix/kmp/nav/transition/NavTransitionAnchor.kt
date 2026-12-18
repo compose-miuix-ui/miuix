@@ -19,7 +19,6 @@ import top.yukonga.miuix.kmp.nav.core.NavKey
 import top.yukonga.miuix.kmp.nav.runtime.NavChange
 import top.yukonga.miuix.kmp.nav.transition.internal.NavCornerShape
 import top.yukonga.miuix.kmp.nav.transition.internal.NavExpandSourceBounds
-import top.yukonga.miuix.kmp.squircle.withSquircleCorners
 
 /** Physical source corners, clockwise from top-left. Use zero for square joining corners. */
 @Immutable
@@ -123,7 +122,7 @@ internal class NavTransitionAnchor(
         val liveSource = source
         if (scope.isReturning() && liveSource != null) return liveSource.sourceShape(corners)
         val enabled = liveSource?.squircleEnabled ?: squircleEnabled
-        return openingShape?.withSquircleCorners(enabled) ?: NavCornerShape(corners, enabled)
+        return openingShape ?: NavCornerShape(corners, enabled)
     }
 }
 

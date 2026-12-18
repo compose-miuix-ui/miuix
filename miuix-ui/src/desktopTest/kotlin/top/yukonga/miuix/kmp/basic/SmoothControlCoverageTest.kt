@@ -3,18 +3,23 @@
 
 package top.yukonga.miuix.kmp.basic
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -29,13 +34,53 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.internal.clipCapsule
+import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled
 import top.yukonga.miuix.kmp.squircle.addSquircleRect
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class SmoothControlCoverageTest {
+    @Test
+    fun surfacePreservesAnExplicitAsymmetricShapeWhenSquircleIsEnabled() = runComposeUiTest {
+        val enabled = mutableStateOf(false)
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f), LocalSquircleEnabled provides enabled.value) {
+                Surface(
+                    modifier = Modifier.size(100.dp).testTag("surface"),
+                    shape = RoundedCornerShape(topStart = 80.dp),
+                    color = Color.White,
+                ) {}
+            }
+        }
+        val surface = onNodeWithTag("surface")
+        val original = surface.captureToImage().toPixelMap()
+        runOnIdle { enabled.value = true }
+        assertSameCoverage(original, surface.captureToImage().toPixelMap())
+    }
+
+    @Test
+    fun smoothSurfaceGradientBorderPreservesContentAndClippedCorners() = runComposeUiTest {
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                Surface(
+                    modifier = Modifier.size(120.dp, 80.dp).testTag("surface"),
+                    shape = GlassShape(24.dp, extension = 1.3f),
+                    color = Color.Green,
+                    border = BorderStroke(4.dp, Brush.horizontalGradient(listOf(Color.Red, Color.Blue))),
+                ) {}
+            }
+        }
+        val pixels = onNodeWithTag("surface").captureToImage().toPixelMap()
+        assertEquals(Color.Green, pixels[60, 40])
+        assertTrue(pixels[1, 40].red > 0.9f)
+        assertTrue(pixels[118, 40].blue > 0.9f)
+        assertTrue(pixels[0, 0].red < 0.9f)
+    }
+
     @Test
     fun fullSliderCoversItsSmoothTrack() = assertFullSlider(480.dp, 320.dp) { modifier, colors ->
         Slider(value = 1f, onValueChange = {}, modifier = modifier, height = 320.dp, colors = colors)
@@ -141,6 +186,61 @@ class SmoothControlCoverageTest {
         }
     }
 
+    @Test
+    fun rangeSliderStationaryCapStaysStableAtAnEndpointInLtr() = assertRangeSliderStationaryCap(LayoutDirection.Ltr)
+
+    @Test
+    fun rangeSliderStationaryCapStaysStableAtAnEndpointInRtl() = assertRangeSliderStationaryCap(LayoutDirection.Rtl)
+
+    private fun assertRangeSliderStationaryCap(layoutDirection: LayoutDirection) = runComposeUiTest {
+        val value = mutableStateOf(0.0001f..0.04f)
+        setContent {
+            CompositionLocalProvider(
+                LocalDensity provides Density(1f),
+                LocalLayoutDirection provides layoutDirection,
+                LocalSquircleEnabled provides true,
+            ) {
+                RangeSlider(
+                    value = value.value,
+                    onValueChange = {},
+                    modifier = Modifier.size(480.dp, 320.dp).testTag("track").background(Color.Green),
+                    height = 320.dp,
+                    colors = SliderDefaults.sliderColors(
+                        foregroundColor = Color.Blue,
+                        backgroundColor = Color.Red,
+                        thumbColor = Color.Transparent,
+                    ),
+                )
+            }
+        }
+        val track = onNodeWithTag("track")
+        for ((beforeEndpoint, endpoint) in listOf(0.0001f..0.04f to 0f..0.04f, 0.96f..0.9999f to 0.96f..1f)) {
+            runOnIdle { value.value = beforeEndpoint }
+            val before = track.captureToImage().toPixelMap()
+            runOnIdle { value.value = endpoint }
+            val atEndpoint = track.captureToImage().toPixelMap()
+
+            val stationaryOnLeft = (endpoint.start == 0f) != (layoutDirection == LayoutDirection.Ltr)
+            val radius = before.height / 2
+            val y = radius
+            fun stationaryX(x: Int): Int = if (stationaryOnLeft) before.width - 1 - x else x
+            assertEquals(Color.Blue, before[stationaryX(2 * radius - 16), y])
+            assertEquals(Color.Red, before[stationaryX(2 * radius + 16), y])
+            assertEquals(Color.Blue, atEndpoint[stationaryX(2 * radius - 16), y])
+            assertEquals(Color.Red, atEndpoint[stationaryX(2 * radius + 16), y])
+
+            var changedPixels = 0
+            for (row in 0 until before.height) {
+                for (column in radius + 16 until 2 * radius + 16) {
+                    val x = stationaryX(column)
+                    if (abs(before[x, row].blue - atEndpoint[x, row].blue) > 0.1f) changedPixels++
+                }
+            }
+            // The moving thumb travels only 0.016 pixels, so allow minor antialiasing differences.
+            assertTrue(changedPixels < 8, "$layoutDirection, range=$endpoint: $changedPixels stationary cap pixels changed")
+        }
+    }
+
     @OptIn(ExperimentalScrollBarApi::class)
     @Test
     fun horizontalThumbKeepsItsEdgeCoverageWhenLeavingTheTrackCap() = runComposeUiTest {
@@ -184,6 +284,52 @@ class SmoothControlCoverageTest {
                 assertEquals(start[50, y], middle[150, y], "width=$thumbWidth padding=$endPadding y=$y")
             }
         }
+    }
+
+    @OptIn(ExperimentalScrollBarApi::class)
+    @Test
+    fun horizontalThumbKeepsItsEdgeCoverageUnderAHalfPixelAncestorTransform() = runComposeUiTest {
+        val offset = mutableFloatStateOf(0f)
+        val adapter = object : ScrollBarAdapter {
+            override val scrollOffset get() = offset.floatValue.toDouble()
+            override val contentSize = 3.0
+            override val viewportSize = 1.0
+
+            override suspend fun scrollTo(scrollOffset: Double) = Unit
+        }
+        setContent {
+            CompositionLocalProvider(LocalSquircleEnabled provides true, LocalDensity provides Density(1f)) {
+                Box(
+                    Modifier.size(300.dp, 36.dp).testTag("viewport").background(Color.Green).drawWithContent {
+                        translate(top = 0.5f) { this@drawWithContent.drawContent() }
+                    },
+                ) {
+                    HorizontalScrollBar(
+                        adapter = adapter,
+                        modifier = Modifier.size(300.dp, 32.dp),
+                        colors = ScrollBarColors(thumbColor = Color.Red, trackColor = Color.Blue),
+                        thumbWidth = 10.dp,
+                        endPadding = 1.dp,
+                        isFadeEnabled = false,
+                        interactive = false,
+                    )
+                }
+            }
+        }
+        val viewport = onNodeWithTag("viewport")
+        val start = viewport.captureToImage().toPixelMap()
+        runOnIdle { offset.floatValue = 1f }
+        val middle = viewport.captureToImage().toPixelMap()
+
+        assertEquals(Color.Red, start[50, 26])
+        assertEquals(Color.Blue, middle[50, 26])
+        assertEquals(Color.Red, middle[150, 26])
+        for (y in 0 until start.height) {
+            assertEquals(start[50, y], middle[150, y], "Translated thumb edge at y=$y")
+        }
+
+        val trackCoverage = (0 until middle.height).map { y -> middle[50, y].blue }
+        assertTrue(trackCoverage.any { it in 0.1f..0.9f }, "Expected a partially covered track edge, but got $trackCoverage")
     }
 
     @OptIn(ExperimentalScrollBarApi::class)

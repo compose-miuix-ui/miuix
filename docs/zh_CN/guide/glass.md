@@ -128,7 +128,16 @@ Box(modifier = Modifier.fillMaxSize()) {
 
 `enabled = false` 时，只绘制组件内容。需要跳过背景模糊及其他玻璃效果时，应使用该开关，而不是 `alpha = 0f`。
 
-使用 `BlendMode.SrcOver` 时，玻璃表面直接绘制。若要将子内容的 `BlendMode.Clear` 等混合限制在表面内，请在 `.glass(...)` 或 `.glassPanel(...)` 前添加 `graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }`。其他 `contentBlendMode` 值，以及使用非 `BlendMode.SrcOver`/`BlendMode.Plus` 混合模式的描边，都会自动启用离屏合成。
+绘制边缘高光时，或当 `contentBlendMode`、描边混合模式使用 `BlendMode.SrcOver` 以外的值时，玻璃表面会自动启用离屏合成。若要将子内容的 `BlendMode.Clear` 等绘制操作限制在表面内，请在 `.glass(...)` 前添加 `graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }`。
+
+离屏层会将绘制裁剪到自身边界。若面板需要投影，请将投影放在离屏层之前，使它可以延伸到面板边缘之外。
+
+```kotlin
+Modifier
+    .glassShadow(shape)
+    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .glassPanel(backdrop = backdrop, shape = shape, shadow = null)
+```
 
 ### glassShadow
 
@@ -160,7 +169,7 @@ val surface = glassSurface(
 | visuals | GlassPopupVisuals | 弹窗样式、材质、描边、投影与回退颜色 | - | 是 |
 | cornerRadius | Dp | 宿主形状不能转换时使用的圆角半径 | GlassPopupDefaults.CornerRadius | 否 |
 
-该函数保留 `RoundedCornerShape`、`AbsoluteRoundedCornerShape` 和 `GlassShape` 的四个圆角，不启用折射；无背景回退时，非圆角形状保持原始裁剪与投影。外观由 [GlassPopupVisuals](/zh_CN/components/glass/glasspopup#shared-defaults) 配置。
+该函数保留 `RoundedCornerShape`、`AbsoluteRoundedCornerShape` 和 `GlassShape` 的四个圆角，不启用折射。回退时，自定义形状保留原有裁剪与投影，描边沿轮廓内侧绘制为平面色带。外观由 [GlassPopupVisuals](/zh_CN/components/glass/glasspopup#shared-defaults) 配置。
 
 宿主存在动画遮罩或缩放时，应使用 [glassDialogSurface](/zh_CN/components/glass/glassdialog#glassdialogsurface) 或 [glassBottomSheetSurface](/zh_CN/components/glass/glassbottomsheet#glassbottomsheetsurface)。
 

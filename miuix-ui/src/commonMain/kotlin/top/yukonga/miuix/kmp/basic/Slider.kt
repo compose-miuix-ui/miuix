@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -1331,7 +1332,16 @@ private fun SliderTrack(
     }
 }
 
-private fun DrawScope.drawSelectedCapsule(path: Path, smoothCorners: Boolean, color: Color, start: Offset, end: Offset, strokeWidth: Float) {
+private fun DrawScope.drawSelectedCapsule(
+    path: Path,
+    smoothCorners: Boolean,
+    color: Color,
+    start: Offset,
+    end: Offset,
+    strokeWidth: Float,
+    fillToLeftEdge: Boolean = false,
+    fillToRightEdge: Boolean = false,
+) {
     val radius = strokeWidth / 2f
     val left = minOf(start.x, end.x) - radius
     val top = minOf(start.y, end.y) - radius
@@ -1339,6 +1349,20 @@ private fun DrawScope.drawSelectedCapsule(path: Path, smoothCorners: Boolean, co
     val height = maxOf(start.y, end.y) + radius - top
     path.rewind()
     path.addSquircleRect(width, height, radius, squircleEnabled = smoothCorners)
+    if (fillToLeftEdge || fillToRightEdge) {
+        // Join at the full-height midpoint so the track clip takes over the selected endpoint
+        // without changing the other cap's geometry. Match winding to apply the fill color once.
+        val middle = width / 2f
+        path.addRect(
+            Rect(
+                left = if (fillToLeftEdge) -left else middle,
+                top = 0f,
+                right = if (fillToRightEdge) maxOf(width, size.width - left) else middle,
+                bottom = height,
+            ),
+            direction = if (smoothCorners) Path.Direction.Clockwise else Path.Direction.CounterClockwise,
+        )
+    }
     translate(left, top) { drawPath(path, color) }
 }
 
@@ -1393,19 +1417,20 @@ private fun RangeSliderTrack(
 
         val centerY = barHeight / 2f
 
-        if (startFraction == 0f && endFraction == 1f) {
+        val reachesStart = startFraction == 0f
+        val reachesEnd = endFraction == 1f
+        if (reachesStart && reachesEnd) {
             drawRect(foregroundColor)
         } else {
-            // Let the track clip define each selected outer cap.
-            val fillStartX = if (startFraction == 0f) effectiveStartFraction * barWidth else startX
-            val fillEndX = if (endFraction == 1f) effectiveEndFraction * barWidth else endX
             drawSelectedCapsule(
                 path = selectedPath,
                 smoothCorners = smoothCorners,
                 color = foregroundColor,
-                start = Offset(fillStartX, centerY),
-                end = Offset(fillEndX, centerY),
+                start = Offset(startX, centerY),
+                end = Offset(endX, centerY),
                 strokeWidth = barHeight,
+                fillToLeftEdge = if (isRtl) reachesEnd else reachesStart,
+                fillToRightEdge = if (isRtl) reachesStart else reachesEnd,
             )
         }
 

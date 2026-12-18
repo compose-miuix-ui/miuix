@@ -10,7 +10,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
@@ -53,11 +57,32 @@ fun glassSurface(
     val useFallback = backdrop == null || !isRuntimeShaderSupported()
     if (useFallback && providedShape !is GlassShape && providedShape !is RoundedCornerShape && providedShape !is AbsoluteRoundedCornerShape) {
         val shadow = visuals.shadow
-        Modifier
+        val stroke = visuals.stroke?.takeIf { it.width.value > 0f }
+        val surface = Modifier
             .graphicsLayer { alpha = visuals.alpha }
             .then(if (shadow != null) Modifier.fallbackGlassShadow(providedShape, shadow) { 1f } else Modifier)
+            .then(
+                if (requiresStrokeIsolation(stroke)) {
+                    Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                } else {
+                    Modifier
+                },
+            )
             .clip(providedShape)
             .background(visuals.containerColor)
+        if (stroke == null) {
+            surface
+        } else {
+            surface.drawWithCache {
+                val outline = providedShape.createOutline(size, layoutDirection, this)
+                // The surface clip keeps the inner half of the centered stroke.
+                val style = Stroke(width = 2f * stroke.width.toPx())
+                onDrawWithContent {
+                    drawContent()
+                    drawOutline(outline, stroke.color, style = style, blendMode = stroke.blendMode)
+                }
+            }
+        }
     } else {
         Modifier.glassPanel(
             backdrop = backdrop,

@@ -87,9 +87,9 @@ import androidx.compose.ui.graphics.layer.CompositingStrategy as LayerCompositin
 /**
  * Applies a glass surface over [backdrop].
  *
- * With [BlendMode.SrcOver] content, the surface draws directly into its parent.
- * To confine a child blend such as [BlendMode.Clear] to the surface, place an offscreen
- * graphics layer before this modifier.
+ * Glass isolates the shaded rim and non-[BlendMode.SrcOver] content and stroke blends. To confine
+ * a child blend such as [BlendMode.Clear] to the surface explicitly, place an offscreen graphics
+ * layer before this modifier.
  *
  * @param backdrop Content behind the glass. This modifier must be outside the subtree recorded by
  *   the backdrop; placing it inside creates a sampling cycle.
@@ -306,8 +306,10 @@ private class GlassPipeline(
         }
     }
 
+    private val drawsRim = shading && alpha > 0f && style.background.unShade < 0.999f
+
     override val requiresOffscreenCompositing: Boolean
-        get() = requiresStrokeIsolation(strokeProvider?.invoke() ?: stroke)
+        get() = drawsRim || requiresStrokeIsolation(strokeProvider?.invoke() ?: stroke)
 
     override fun drawFront(scope: DrawScope) {
         with(scope) {
@@ -323,7 +325,7 @@ private class GlassPipeline(
                 )
             } else {
                 if (current != null) drawEdgeStroke(glassShape, current, alpha, brushCache = edgeBrushCache)
-                if (shading) {
+                if (drawsRim) {
                     drawGlassRim(glassShape, style, if (tint.isSpecified) tint else style.inner.tint, alpha, brushCache = rimBrushCache)
                 }
             }
@@ -639,8 +641,7 @@ internal fun Modifier.fallbackGlassShadow(
 
 internal fun requiresStrokeIsolation(stroke: EdgeStroke?): Boolean = stroke != null &&
     stroke.width.value > 0f &&
-    stroke.blendMode != BlendMode.SrcOver &&
-    stroke.blendMode != BlendMode.Plus
+    stroke.blendMode != BlendMode.SrcOver
 
 /** Tints the glass material with a container surface when appropriate. */
 @Composable

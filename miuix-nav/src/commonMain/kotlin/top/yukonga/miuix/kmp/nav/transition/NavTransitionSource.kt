@@ -54,7 +54,6 @@ import top.yukonga.miuix.kmp.nav.transition.internal.NavExpansionBinding
 import top.yukonga.miuix.kmp.nav.transition.internal.NavExpansionState
 import top.yukonga.miuix.kmp.nav.transition.internal.NavSourceOutline
 import top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled
-import top.yukonga.miuix.kmp.squircle.withSquircleCorners
 
 internal enum class NavSourceDrawing { InPlace, Handoff, Covered }
 
@@ -121,7 +120,7 @@ internal class NavTransitionSource(internal val graphicsContext: GraphicsContext
     }
 
     @OptIn(InternalGraphicsResourceApi::class)
-    internal fun sourceShape(corners: NavTransitionCorners): Shape = shape?.withSquircleCorners(squircleEnabled) ?: NavCornerShape(corners, squircleEnabled)
+    internal fun sourceShape(corners: NavTransitionCorners): Shape = shape ?: NavCornerShape(corners, squircleEnabled)
 
     internal fun setPressed(pressed: Boolean) {
         this.pressed = pressed
