@@ -546,7 +546,8 @@ fun GlassPage(padding: PaddingValues) {
                                 .padding(bottom = 12.dp),
                         ) {
                             GlassDropdownPreference(
-                                title = "Bluetooth stack log",
+                                title = "Bluetooth Stack Log",
+                                summary = "Select a Bluetooth logging level",
                                 items = LogLevels,
                                 selectedIndex = logLevel,
                                 onSelectedIndexChange = { logLevel = it },
@@ -554,7 +555,8 @@ fun GlassPage(padding: PaddingValues) {
                                 visuals = popupVisuals,
                             )
                             GlassDropdownPreference(
-                                title = "Scrollable dropdown",
+                                title = "Scrollable Dropdown",
+                                summary = "Scroll through a long list of options",
                                 items = LongDropdownItems,
                                 selectedIndex = longDropdownIndex,
                                 onSelectedIndexChange = { longDropdownIndex = it },
@@ -572,18 +574,18 @@ fun GlassPage(padding: PaddingValues) {
                         ) {
                             if (isRuntimeShaderSupported()) {
                                 SwitchPreference(
-                                    title = "TopAppBar progressive blur",
+                                    title = "TopAppBar Progressive Blur",
                                     checked = topAppBarProgressiveBlur,
                                     onCheckedChange = { topAppBarProgressiveBlur = it },
                                 )
                             }
                             SwitchPreference(
-                                title = "NavigationBar search button",
+                                title = "NavigationBar Search Button",
                                 checked = navigationBarSearchButton,
                                 onCheckedChange = { navigationBarSearchButton = it },
                             )
                             GlassDropdownPreference(
-                                title = "TabRow placement",
+                                title = "TabRow Placement",
                                 items = TabRowPlacements,
                                 selectedIndex = tabRowPlacement,
                                 onSelectedIndexChange = { tabRowPlacement = it },
@@ -592,7 +594,7 @@ fun GlassPage(padding: PaddingValues) {
                             )
                             if (tabsInTopBar) {
                                 GlassDropdownPreference(
-                                    title = "TopAppBar TabRow count",
+                                    title = "TopAppBar TabRow Count",
                                     items = TopBarTabRowCounts,
                                     selectedIndex = topBarTabRowCount - 1,
                                     onSelectedIndexChange = { topBarTabRowCount = it + 1 },
@@ -631,7 +633,8 @@ fun GlassPage(padding: PaddingValues) {
                                 onCheckedChange = { wallpaper = it },
                             )
                             ArrowPreference(
-                                title = "Show Dialog",
+                                title = "GlassDialog",
+                                summary = "Dialog with a glass backdrop",
                                 holdDownState = overlayIndex == OVERLAY_DIALOG,
                                 onClick = {
                                     dialogActive = true
@@ -639,7 +642,8 @@ fun GlassPage(padding: PaddingValues) {
                                 },
                             )
                             ArrowPreference(
-                                title = "Show BottomSheet",
+                                title = "GlassBottomSheet",
+                                summary = "Sheet with a glass backdrop",
                                 holdDownState = overlayIndex == OVERLAY_BOTTOM_SHEET,
                                 onClick = {
                                     sheetActive = true
@@ -647,7 +651,8 @@ fun GlassPage(padding: PaddingValues) {
                                 },
                             )
                             ArrowPreference(
-                                title = "Show Half BottomSheet",
+                                title = "Half GlassBottomSheet",
+                                summary = "Half-height sheet with a glass backdrop",
                                 holdDownState = overlayIndex == OVERLAY_HALF_BOTTOM_SHEET,
                                 onClick = {
                                     sheetActive = true
@@ -714,11 +719,11 @@ fun GlassPage(padding: PaddingValues) {
                         text = "View",
                         onClick = { overlayIndex = OVERLAY_NONE },
                         icon = MiuixIcons.Symbol.Image.toImageVector(),
-                        summary = "List view",
+                        summary = "List View",
                         showArrow = true,
                     )
                     GlassPopupItem(
-                        text = "Sort by",
+                        text = "Sort By",
                         onClick = {
                             if (overlayIndex == OVERLAY_POPUP) {
                                 submenuAnchor = latestSubmenuAnchor.rect
@@ -753,7 +758,7 @@ fun GlassPage(padding: PaddingValues) {
                 visuals = popupVisuals,
             ) {
                 GlassPopupItem(
-                    text = "Sort by",
+                    text = "Sort By",
                     onClick = { submenu = false },
                     icon = MiuixIcons.Symbol.Edit.toImageVector(),
                     summary = SortOrders[sortOrder],

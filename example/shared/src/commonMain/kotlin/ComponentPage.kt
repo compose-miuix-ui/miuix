@@ -32,7 +32,7 @@ import component.dialogSection
 import component.dropdownPopupSection
 import component.dropdownSection
 import component.foregroundBlurSection
-import component.menuSection
+import component.iconMenuSection
 import component.progressiveBlurSection
 import component.radioButtonSection
 import component.rangeSliderSection
@@ -40,6 +40,7 @@ import component.sliderSection
 import component.snackbarSection
 import component.spinnerSection
 import component.switchPreferenceSection
+import component.textMenuSection
 import component.textureBlurSection
 import component.verticalSliderSection
 import navigation.ComponentDemo
@@ -113,8 +114,9 @@ fun ComponentPage(
                     arrowSection()
                     dropdownSection()
                     spinnerSection()
-                    menuSection()
+                    textMenuSection()
                     dropdownPopupSection()
+                    iconMenuSection()
                 }
 
                 ComponentDemo.TextureBlur -> textureBlurSection()
