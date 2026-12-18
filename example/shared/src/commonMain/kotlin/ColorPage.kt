@@ -23,7 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import component.CardSegment
+import component.groupedCardItems
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
@@ -144,8 +144,6 @@ fun ColorPage(
     }
 }
 
-private val PaletteHorizontalPadding = PaddingValues(horizontal = 16.dp)
-
 private fun LazyListScope.colorPaletteSection(
     keyPrefix: String,
     title: String,
@@ -156,38 +154,31 @@ private fun LazyListScope.colorPaletteSection(
     item(key = "${keyPrefix}_title", contentType = "palette_title") {
         SmallTitle(title)
     }
-    val lastRowIdx = rows.lastIndex
-    items(
+    groupedCardItems(
         count = rows.size,
         key = { "${keyPrefix}_$it" },
-        contentType = { "color_row" },
-    ) { rowIdx ->
+        contentType = "color_row",
+        outerBottomPadding = if (bottomPadding) 12.dp else 0.dp,
+        color = containerColor,
+    ) { rowIdx, modifier ->
         val rowColors = rows[rowIdx]
-        val isFirst = rowIdx == 0
-        val isLast = rowIdx == lastRowIdx
-        CardSegment(
-            isFirst = isFirst,
-            isLast = isLast,
-            color = containerColor,
-            outerBottomPadding = if (isLast && bottomPadding) 12.dp else 0.dp,
-            insidePadding = PaletteHorizontalPadding,
+        Row(
+            modifier = modifier.padding(
+                start = 16.dp,
+                end = 16.dp,
+                top = if (rowIdx == 0) 16.dp else 0.dp,
+                bottom = 16.dp,
+            ),
         ) {
-            Row(
-                modifier = Modifier.padding(
-                    top = if (isFirst) 16.dp else 0.dp,
-                    bottom = 16.dp,
-                ),
-            ) {
-                rowColors.forEachIndexed { idx, block ->
-                    ColorBlock(
-                        displayName = block.displayName,
-                        surfaceColor = block.surfaceColor,
-                        textColor = block.textColor,
-                        modifier = Modifier
-                            .weight(1f)
-                            .then(if (idx < rowColors.lastIndex) Modifier.padding(end = 16.dp) else Modifier),
-                    )
-                }
+            rowColors.forEachIndexed { idx, block ->
+                ColorBlock(
+                    displayName = block.displayName,
+                    surfaceColor = block.surfaceColor,
+                    textColor = block.textColor,
+                    modifier = Modifier
+                        .weight(1f)
+                        .then(if (idx < rowColors.lastIndex) Modifier.padding(end = 16.dp) else Modifier),
+                )
             }
         }
     }

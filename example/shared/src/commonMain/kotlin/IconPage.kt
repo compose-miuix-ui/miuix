@@ -5,7 +5,6 @@
 
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
@@ -65,6 +64,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import component.SearchBarFake
 import component.SearchPager
+import component.groupedCardItems
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.BasicComponent
@@ -94,7 +94,6 @@ import top.yukonga.miuix.kmp.icon.symbol.Close1
 import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
-import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.symbol.Symbol
 import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
@@ -439,35 +438,17 @@ fun IconsPage(
                                     modifier = Modifier,
                                 )
                             }
-                            items(
+                            groupedCardItems(
                                 count = rows.size,
                                 key = { "section_${title}_row_$it" },
-                                contentType = { "icon_row" },
-                            ) { rowIndex ->
+                                contentType = "icon_row",
+                                outerBottomPadding = if (isLastSection) 0.dp else 12.dp,
+                            ) { rowIndex, modifier ->
                                 val isFirst = rowIndex == 0
                                 val isLast = rowIndex == rows.lastIndex
                                 val rowIndices = rows[rowIndex]
                                 Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(
-                                            start = 12.dp,
-                                            end = 12.dp,
-                                            bottom = if (isLast && !isLastSection) 12.dp else 0.dp,
-                                        )
-                                        .let { mod ->
-                                            if (isFirst || isLast) {
-                                                mod.squircleClip(
-                                                    topStart = if (isFirst) 16.dp else 0.dp,
-                                                    topEnd = if (isFirst) 16.dp else 0.dp,
-                                                    bottomEnd = if (isLast) 16.dp else 0.dp,
-                                                    bottomStart = if (isLast) 16.dp else 0.dp,
-                                                )
-                                            } else {
-                                                mod
-                                            }
-                                        }
-                                        .background(colorScheme.surfaceContainer)
+                                    modifier = modifier
                                         .padding(horizontal = 6.dp)
                                         .padding(
                                             top = if (isFirst) 8.dp else 2.dp,
