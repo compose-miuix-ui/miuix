@@ -13,9 +13,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -34,8 +37,8 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.darkColorScheme
 import top.yukonga.miuix.kmp.theme.lightColorScheme
@@ -85,8 +88,8 @@ class GlassDialogButtonTest {
                             enabled = enabled.value,
                             role = role,
                         ) {
-                            // A solid content swatch makes inherited foreground colors measurable.
-                            Box(Modifier.size(16.dp).background(LocalContentColor.current))
+                            // A solid default-tinted icon makes the style's content color measurable.
+                            Icon(imageVector = SolidSwatch, contentDescription = null, modifier = Modifier.size(16.dp))
                         }
                     }
                 }
@@ -158,3 +161,14 @@ private fun assertColor(expected: Color, actual: Color) {
     assertEquals(expected.blue, actual.blue, 2f / 255f, "blue")
     assertEquals(expected.alpha, actual.alpha, 2f / 255f, "alpha")
 }
+
+private val SolidSwatch: ImageVector = ImageVector.Builder(
+    name = "SolidSwatch",
+    defaultWidth = 16.dp,
+    defaultHeight = 16.dp,
+    viewportWidth = 16f,
+    viewportHeight = 16f,
+).addPath(
+    pathData = PathParser().parsePathString("M0,0H16V16H0Z").toNodes(),
+    fill = SolidColor(Color.Black),
+).build()
