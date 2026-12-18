@@ -190,6 +190,70 @@ fun BottomSheetOverlayLayout(
     style: MiuixStyle = MiuixStyle,
     content: @Composable (PaddingValues) -> Unit,
 ) {
+    BottomSheetOverlayLayoutImpl(
+        show = show,
+        modifier = modifier,
+        title = title,
+        startAction = startAction,
+        endAction = endAction,
+        headerBottomContent = headerBottomContent,
+        enableWindowDim = enableWindowDim,
+        sheetMaxWidth = sheetMaxWidth,
+        onDismissRequest = onDismissRequest,
+        onDismissFinished = onDismissFinished,
+        outsideMargin = outsideMargin,
+        defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+        allowDismiss = allowDismiss,
+        enableNestedScroll = enableNestedScroll,
+        renderInRootScaffold = renderInRootScaffold,
+        dimColor = dimColor,
+        motion = motion,
+        overlayHeader = overlayHeader,
+        surface = surface,
+        foregroundSurface = foregroundSurface,
+        headerBackground = headerBackground,
+        bodyModifier = bodyModifier,
+        backgroundModifier = backgroundModifier,
+        scrollOffset = scrollOffset,
+        style = style,
+        content = content,
+    )
+}
+
+/**
+ * [BottomSheetOverlayLayout] with the [BottomSheetSurfaceScope.cornerRadius] given to custom
+ * surfaces, for the deprecated overloads that still take a `cornerRadius`.
+ */
+@Composable
+internal fun BottomSheetOverlayLayoutImpl(
+    show: Boolean,
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    startAction: @Composable (() -> Unit)? = null,
+    endAction: @Composable (() -> Unit)? = null,
+    headerBottomContent: @Composable () -> Unit = {},
+    enableWindowDim: Boolean = true,
+    sheetMaxWidth: Dp = BottomSheetDefaults.maxWidth,
+    onDismissRequest: (() -> Unit)? = null,
+    onDismissFinished: (() -> Unit)? = null,
+    outsideMargin: DpSize = BottomSheetDefaults.outsideMargin,
+    defaultWindowInsetsPadding: Boolean = true,
+    allowDismiss: Boolean = true,
+    enableNestedScroll: Boolean = true,
+    renderInRootScaffold: Boolean = true,
+    dimColor: Color = MiuixTheme.colorScheme.windowDimming,
+    motion: SheetMotion = SheetMotion.Default,
+    overlayHeader: Boolean = false,
+    surface: (@Composable BottomSheetSurfaceScope.() -> Modifier)? = null,
+    foregroundSurface: (@Composable BottomSheetSurfaceScope.() -> Modifier)? = null,
+    headerBackground: (@Composable (scrollOffset: () -> Float, headerHeightPx: () -> Int) -> Unit)? = null,
+    bodyModifier: (@Composable (scrollOffset: () -> Float) -> Modifier)? = null,
+    backgroundModifier: (@Composable (scrollOffset: () -> Float) -> Modifier)? = null,
+    scrollOffset: (() -> Float)? = null,
+    style: MiuixStyle = MiuixStyle,
+    cornerRadius: Dp = BottomSheetDefaults.cornerRadius,
+    content: @Composable (PaddingValues) -> Unit,
+) {
     BottomSheetContentLayout(
         show = show,
         sheetMaxWidth = sheetMaxWidth,
@@ -230,6 +294,7 @@ fun BottomSheetOverlayLayout(
         scrollOffset = scrollOffset,
         paddedContent = content,
         style = style,
+        cornerRadius = cornerRadius,
         content = {},
     )
 }

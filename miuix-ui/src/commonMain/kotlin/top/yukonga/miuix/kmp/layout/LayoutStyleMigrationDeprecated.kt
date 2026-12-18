@@ -116,7 +116,8 @@ fun BottomSheetOverlayLayout(
     val legacyStyle = remember(backgroundColor, cornerRadius) {
         legacyBottomSheetStyle(backgroundColor = backgroundColor, cornerRadius = cornerRadius)
     }
-    BottomSheetOverlayLayout(
+    BottomSheetOverlayLayoutImpl(
+        cornerRadius = cornerRadius,
         show = show,
         modifier = modifier,
         title = title,
@@ -181,7 +182,8 @@ fun BottomSheetOverlayLayout(
     val legacyStyle = remember(backgroundColor, cornerRadius, insideMargin) {
         legacyBottomSheetStyle(backgroundColor = backgroundColor, cornerRadius = cornerRadius, insideMargin = insideMargin)
     }
-    BottomSheetOverlayLayout(
+    BottomSheetOverlayLayoutImpl(
+        cornerRadius = cornerRadius,
         show = show,
         modifier = modifier,
         title = title,
@@ -247,7 +249,8 @@ fun BottomSheetOverlayLayout(
     val legacyStyle = remember(backgroundColor, cornerRadius, insideMargin, dragHandleColor) {
         legacyBottomSheetStyle(backgroundColor = backgroundColor, cornerRadius = cornerRadius, insideMargin = insideMargin, dragHandleColor = dragHandleColor)
     }
-    BottomSheetOverlayLayout(
+    BottomSheetOverlayLayoutImpl(
+        cornerRadius = cornerRadius,
         show = show,
         modifier = modifier,
         title = title,
