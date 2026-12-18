@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.KeyboardActionHandler
@@ -47,7 +48,12 @@ import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.layout.BottomSheetDefaults
 import top.yukonga.miuix.kmp.layout.DialogDefaults
 import top.yukonga.miuix.kmp.material.EdgeStroke
+import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassMaterial
+import top.yukonga.miuix.kmp.material.GlassShadow
+import top.yukonga.miuix.kmp.material.GlassShadows
+import top.yukonga.miuix.kmp.material.GlassShape
+import top.yukonga.miuix.kmp.material.GlassStyle
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -73,6 +79,10 @@ private const val GLASS_POPUP_DEPRECATION =
         "This compatibility overload will be removed in a future release."
 private const val GLASS_POPUP_ITEM_DEPRECATION =
     "Use the style-based GlassPopupItem(..., style = ...) overload instead. " +
+        "This compatibility overload will be removed in a future release."
+private const val GLASS_NAVIGATION_DEPRECATION =
+    "Use the overload taking glassStyle for the optics and style = MiuixStyle { ... } with " +
+        "GlassNavigationBarDefaults.ItemPart / IndicatorPart for colours. " +
         "This compatibility overload will be removed in a future release."
 private const val GLASS_CARD_DEPRECATION =
     "Use the style-based GlassCard(modifier, style, ...) overload instead. " +
@@ -1621,6 +1631,516 @@ fun GlassPopupItem(
         arrowRotation = arrowRotation,
         style = legacyStyle,
         indication = GlassPopupDefaults.itemIndication(pressedColor),
+    )
+}
+
+// endregion
+
+// region GlassNavigationBar / GlassNavigationRail
+
+private fun legacyNavigationStyle(
+    indicatorColor: Color? = null,
+    indicatorPressedColor: Color? = null,
+    selectedColor: Color? = null,
+    unselectedColor: Color? = null,
+): MiuixStyle = MiuixStyle {
+    part(GlassNavigationBarDefaults.ItemPart) {
+        if (unselectedColor != null) contentColor(unselectedColor)
+        if (selectedColor != null) {
+            selected {
+                contentColor(selectedColor)
+            }
+        }
+    }
+    part(GlassNavigationBarDefaults.IndicatorPart) {
+        if (indicatorColor != null) background(indicatorColor)
+        if (indicatorPressedColor != null) {
+            pressed {
+                background(indicatorPressedColor)
+            }
+        }
+    }
+}
+
+@Deprecated(message = GLASS_NAVIGATION_DEPRECATION, level = DeprecationLevel.WARNING)
+@Composable
+fun GlassNavigationBar(
+    items: List<GlassNavigationItem>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    backdrop: Backdrop?,
+    modifier: Modifier = Modifier,
+    defaultWindowInsetsPadding: Boolean = true,
+    style: GlassStyle,
+    shape: GlassShape = GlassShape(CornerSize(50), CornerSize(50), CornerSize(50), CornerSize(50)),
+    alpha: Float = 1f,
+    visible: Boolean = true,
+    stroke: EdgeStroke? = GlassNavigationBarDefaults.stroke(),
+    shadow: GlassShadow? = GlassShadows.Float,
+    height: Dp = GlassNavigationBarDefaults.Height,
+    material: GlassMaterial? = GlassNavigationBarDefaults.material(),
+    trailingAction: (@Composable () -> Unit)? = null,
+) {
+    GlassNavigationBar(
+        items = items,
+        selectedIndex = selectedIndex,
+        onSelect = onSelect,
+        backdrop = backdrop,
+        modifier = modifier,
+        defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+        shape = shape,
+        alpha = alpha,
+        visible = visible,
+        stroke = stroke,
+        shadow = shadow,
+        height = height,
+        material = material,
+        trailingAction = trailingAction,
+        glassStyle = style,
+    )
+}
+
+@Deprecated(message = GLASS_NAVIGATION_DEPRECATION, level = DeprecationLevel.WARNING)
+@Composable
+fun GlassNavigationBar(
+    items: List<GlassNavigationItem>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    backdrop: Backdrop?,
+    modifier: Modifier = Modifier,
+    defaultWindowInsetsPadding: Boolean = true,
+    style: GlassStyle = GlassDefaults.Style,
+    shape: GlassShape = GlassShape(CornerSize(50), CornerSize(50), CornerSize(50), CornerSize(50)),
+    alpha: Float = 1f,
+    visible: Boolean = true,
+    stroke: EdgeStroke? = GlassNavigationBarDefaults.stroke(),
+    shadow: GlassShadow? = GlassShadows.Float,
+    height: Dp = GlassNavigationBarDefaults.Height,
+    material: GlassMaterial? = GlassNavigationBarDefaults.material(),
+    indicatorColor: Color,
+    trailingAction: (@Composable () -> Unit)? = null,
+) {
+    val legacyStyle = remember(indicatorColor) {
+        legacyNavigationStyle(indicatorColor = indicatorColor)
+    }
+    GlassNavigationBar(
+        items = items,
+        selectedIndex = selectedIndex,
+        onSelect = onSelect,
+        backdrop = backdrop,
+        modifier = modifier,
+        defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+        shape = shape,
+        alpha = alpha,
+        visible = visible,
+        stroke = stroke,
+        shadow = shadow,
+        height = height,
+        material = material,
+        trailingAction = trailingAction,
+        glassStyle = style,
+        style = legacyStyle,
+    )
+}
+
+@Deprecated(message = GLASS_NAVIGATION_DEPRECATION, level = DeprecationLevel.WARNING)
+@Composable
+fun GlassNavigationBar(
+    items: List<GlassNavigationItem>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    backdrop: Backdrop?,
+    modifier: Modifier = Modifier,
+    defaultWindowInsetsPadding: Boolean = true,
+    style: GlassStyle = GlassDefaults.Style,
+    shape: GlassShape = GlassShape(CornerSize(50), CornerSize(50), CornerSize(50), CornerSize(50)),
+    alpha: Float = 1f,
+    visible: Boolean = true,
+    stroke: EdgeStroke? = GlassNavigationBarDefaults.stroke(),
+    shadow: GlassShadow? = GlassShadows.Float,
+    height: Dp = GlassNavigationBarDefaults.Height,
+    material: GlassMaterial? = GlassNavigationBarDefaults.material(),
+    indicatorColor: Color = GlassNavigationBarDefaults.indicatorColor(),
+    indicatorPressedColor: Color,
+    trailingAction: (@Composable () -> Unit)? = null,
+) {
+    val legacyStyle = remember(indicatorColor, indicatorPressedColor) {
+        legacyNavigationStyle(indicatorColor = indicatorColor, indicatorPressedColor = indicatorPressedColor)
+    }
+    GlassNavigationBar(
+        items = items,
+        selectedIndex = selectedIndex,
+        onSelect = onSelect,
+        backdrop = backdrop,
+        modifier = modifier,
+        defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+        shape = shape,
+        alpha = alpha,
+        visible = visible,
+        stroke = stroke,
+        shadow = shadow,
+        height = height,
+        material = material,
+        trailingAction = trailingAction,
+        glassStyle = style,
+        style = legacyStyle,
+    )
+}
+
+@Deprecated(message = GLASS_NAVIGATION_DEPRECATION, level = DeprecationLevel.WARNING)
+@Composable
+fun GlassNavigationBar(
+    items: List<GlassNavigationItem>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    backdrop: Backdrop?,
+    modifier: Modifier = Modifier,
+    defaultWindowInsetsPadding: Boolean = true,
+    style: GlassStyle = GlassDefaults.Style,
+    shape: GlassShape = GlassShape(CornerSize(50), CornerSize(50), CornerSize(50), CornerSize(50)),
+    alpha: Float = 1f,
+    visible: Boolean = true,
+    stroke: EdgeStroke? = GlassNavigationBarDefaults.stroke(),
+    shadow: GlassShadow? = GlassShadows.Float,
+    height: Dp = GlassNavigationBarDefaults.Height,
+    material: GlassMaterial? = GlassNavigationBarDefaults.material(),
+    indicatorColor: Color = GlassNavigationBarDefaults.indicatorColor(),
+    indicatorPressedColor: Color = GlassNavigationBarDefaults.indicatorPressedColor(),
+    selectedColor: Color,
+    trailingAction: (@Composable () -> Unit)? = null,
+) {
+    val legacyStyle = remember(indicatorColor, indicatorPressedColor, selectedColor) {
+        legacyNavigationStyle(indicatorColor = indicatorColor, indicatorPressedColor = indicatorPressedColor, selectedColor = selectedColor)
+    }
+    GlassNavigationBar(
+        items = items,
+        selectedIndex = selectedIndex,
+        onSelect = onSelect,
+        backdrop = backdrop,
+        modifier = modifier,
+        defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+        shape = shape,
+        alpha = alpha,
+        visible = visible,
+        stroke = stroke,
+        shadow = shadow,
+        height = height,
+        material = material,
+        trailingAction = trailingAction,
+        glassStyle = style,
+        style = legacyStyle,
+    )
+}
+
+@Deprecated(message = GLASS_NAVIGATION_DEPRECATION, level = DeprecationLevel.WARNING)
+@Composable
+fun GlassNavigationBar(
+    items: List<GlassNavigationItem>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    backdrop: Backdrop?,
+    modifier: Modifier = Modifier,
+    defaultWindowInsetsPadding: Boolean = true,
+    style: GlassStyle = GlassDefaults.Style,
+    shape: GlassShape = GlassShape(CornerSize(50), CornerSize(50), CornerSize(50), CornerSize(50)),
+    alpha: Float = 1f,
+    visible: Boolean = true,
+    stroke: EdgeStroke? = GlassNavigationBarDefaults.stroke(),
+    shadow: GlassShadow? = GlassShadows.Float,
+    height: Dp = GlassNavigationBarDefaults.Height,
+    material: GlassMaterial? = GlassNavigationBarDefaults.material(),
+    indicatorColor: Color = GlassNavigationBarDefaults.indicatorColor(),
+    indicatorPressedColor: Color = GlassNavigationBarDefaults.indicatorPressedColor(),
+    selectedColor: Color = if (MiuixTheme.isDynamicColor) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onBackground,
+    unselectedColor: Color,
+    trailingAction: (@Composable () -> Unit)? = null,
+) {
+    val legacyStyle = remember(indicatorColor, indicatorPressedColor, selectedColor, unselectedColor) {
+        legacyNavigationStyle(indicatorColor = indicatorColor, indicatorPressedColor = indicatorPressedColor, selectedColor = selectedColor, unselectedColor = unselectedColor)
+    }
+    GlassNavigationBar(
+        items = items,
+        selectedIndex = selectedIndex,
+        onSelect = onSelect,
+        backdrop = backdrop,
+        modifier = modifier,
+        defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+        shape = shape,
+        alpha = alpha,
+        visible = visible,
+        stroke = stroke,
+        shadow = shadow,
+        height = height,
+        material = material,
+        trailingAction = trailingAction,
+        glassStyle = style,
+        style = legacyStyle,
+    )
+}
+
+@Deprecated(message = GLASS_NAVIGATION_DEPRECATION, level = DeprecationLevel.WARNING)
+@Composable
+fun GlassNavigationRail(
+    items: List<GlassNavigationItem>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    backdrop: Backdrop?,
+    modifier: Modifier = Modifier,
+    state: GlassNavigationRailState = rememberGlassNavigationRailState(),
+    secondaryItems: List<GlassNavigationItem> = emptyList(),
+    showToggle: Boolean = true,
+    defaultWindowInsetsPadding: Boolean = true,
+    collapsedTop: Dp = GlassNavigationRailDefaults.CollapsedTop,
+    expandedWidth: Dp = GlassNavigationRailDefaults.ExpandedWidth,
+    style: GlassStyle,
+    alpha: Float = 1f,
+    material: GlassMaterial? = GlassNavigationRailDefaults.material(),
+    stroke: EdgeStroke? = GlassNavigationRailDefaults.stroke(),
+    shadow: GlassShadow? = GlassShadows.Float,
+    labelStyle: TextStyle = MiuixTheme.textStyles.body1,
+    expandContentDescription: String = GlassNavigationRailDefaults.ExpandContentDescription,
+    collapseContentDescription: String = GlassNavigationRailDefaults.CollapseContentDescription,
+    scrollState: ScrollState = rememberScrollState(),
+) {
+    GlassNavigationRail(
+        items = items,
+        selectedIndex = selectedIndex,
+        onSelect = onSelect,
+        backdrop = backdrop,
+        modifier = modifier,
+        state = state,
+        secondaryItems = secondaryItems,
+        showToggle = showToggle,
+        defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+        collapsedTop = collapsedTop,
+        expandedWidth = expandedWidth,
+        alpha = alpha,
+        material = material,
+        stroke = stroke,
+        shadow = shadow,
+        labelStyle = labelStyle,
+        expandContentDescription = expandContentDescription,
+        collapseContentDescription = collapseContentDescription,
+        scrollState = scrollState,
+        glassStyle = style,
+    )
+}
+
+@Deprecated(message = GLASS_NAVIGATION_DEPRECATION, level = DeprecationLevel.WARNING)
+@Composable
+fun GlassNavigationRail(
+    items: List<GlassNavigationItem>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    backdrop: Backdrop?,
+    modifier: Modifier = Modifier,
+    state: GlassNavigationRailState = rememberGlassNavigationRailState(),
+    secondaryItems: List<GlassNavigationItem> = emptyList(),
+    showToggle: Boolean = true,
+    defaultWindowInsetsPadding: Boolean = true,
+    collapsedTop: Dp = GlassNavigationRailDefaults.CollapsedTop,
+    expandedWidth: Dp = GlassNavigationRailDefaults.ExpandedWidth,
+    style: GlassStyle = GlassDefaults.Style,
+    alpha: Float = 1f,
+    material: GlassMaterial? = GlassNavigationRailDefaults.material(),
+    stroke: EdgeStroke? = GlassNavigationRailDefaults.stroke(),
+    shadow: GlassShadow? = GlassShadows.Float,
+    selectedColor: Color,
+    labelStyle: TextStyle = MiuixTheme.textStyles.body1,
+    expandContentDescription: String = GlassNavigationRailDefaults.ExpandContentDescription,
+    collapseContentDescription: String = GlassNavigationRailDefaults.CollapseContentDescription,
+    scrollState: ScrollState = rememberScrollState(),
+) {
+    val legacyStyle = remember(selectedColor) {
+        legacyNavigationStyle(selectedColor = selectedColor)
+    }
+    GlassNavigationRail(
+        items = items,
+        selectedIndex = selectedIndex,
+        onSelect = onSelect,
+        backdrop = backdrop,
+        modifier = modifier,
+        state = state,
+        secondaryItems = secondaryItems,
+        showToggle = showToggle,
+        defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+        collapsedTop = collapsedTop,
+        expandedWidth = expandedWidth,
+        alpha = alpha,
+        material = material,
+        stroke = stroke,
+        shadow = shadow,
+        labelStyle = labelStyle,
+        expandContentDescription = expandContentDescription,
+        collapseContentDescription = collapseContentDescription,
+        scrollState = scrollState,
+        glassStyle = style,
+        style = legacyStyle,
+    )
+}
+
+@Deprecated(message = GLASS_NAVIGATION_DEPRECATION, level = DeprecationLevel.WARNING)
+@Composable
+fun GlassNavigationRail(
+    items: List<GlassNavigationItem>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    backdrop: Backdrop?,
+    modifier: Modifier = Modifier,
+    state: GlassNavigationRailState = rememberGlassNavigationRailState(),
+    secondaryItems: List<GlassNavigationItem> = emptyList(),
+    showToggle: Boolean = true,
+    defaultWindowInsetsPadding: Boolean = true,
+    collapsedTop: Dp = GlassNavigationRailDefaults.CollapsedTop,
+    expandedWidth: Dp = GlassNavigationRailDefaults.ExpandedWidth,
+    style: GlassStyle = GlassDefaults.Style,
+    alpha: Float = 1f,
+    material: GlassMaterial? = GlassNavigationRailDefaults.material(),
+    stroke: EdgeStroke? = GlassNavigationRailDefaults.stroke(),
+    shadow: GlassShadow? = GlassShadows.Float,
+    selectedColor: Color = if (MiuixTheme.isDynamicColor) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface,
+    unselectedColor: Color,
+    labelStyle: TextStyle = MiuixTheme.textStyles.body1,
+    expandContentDescription: String = GlassNavigationRailDefaults.ExpandContentDescription,
+    collapseContentDescription: String = GlassNavigationRailDefaults.CollapseContentDescription,
+    scrollState: ScrollState = rememberScrollState(),
+) {
+    val legacyStyle = remember(selectedColor, unselectedColor) {
+        legacyNavigationStyle(selectedColor = selectedColor, unselectedColor = unselectedColor)
+    }
+    GlassNavigationRail(
+        items = items,
+        selectedIndex = selectedIndex,
+        onSelect = onSelect,
+        backdrop = backdrop,
+        modifier = modifier,
+        state = state,
+        secondaryItems = secondaryItems,
+        showToggle = showToggle,
+        defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+        collapsedTop = collapsedTop,
+        expandedWidth = expandedWidth,
+        alpha = alpha,
+        material = material,
+        stroke = stroke,
+        shadow = shadow,
+        labelStyle = labelStyle,
+        expandContentDescription = expandContentDescription,
+        collapseContentDescription = collapseContentDescription,
+        scrollState = scrollState,
+        glassStyle = style,
+        style = legacyStyle,
+    )
+}
+
+@Deprecated(message = GLASS_NAVIGATION_DEPRECATION, level = DeprecationLevel.WARNING)
+@Composable
+fun GlassNavigationRail(
+    items: List<GlassNavigationItem>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    backdrop: Backdrop?,
+    modifier: Modifier = Modifier,
+    state: GlassNavigationRailState = rememberGlassNavigationRailState(),
+    secondaryItems: List<GlassNavigationItem> = emptyList(),
+    showToggle: Boolean = true,
+    defaultWindowInsetsPadding: Boolean = true,
+    collapsedTop: Dp = GlassNavigationRailDefaults.CollapsedTop,
+    expandedWidth: Dp = GlassNavigationRailDefaults.ExpandedWidth,
+    style: GlassStyle = GlassDefaults.Style,
+    alpha: Float = 1f,
+    material: GlassMaterial? = GlassNavigationRailDefaults.material(),
+    stroke: EdgeStroke? = GlassNavigationRailDefaults.stroke(),
+    shadow: GlassShadow? = GlassShadows.Float,
+    selectedColor: Color = if (MiuixTheme.isDynamicColor) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface,
+    unselectedColor: Color = MiuixTheme.colorScheme.onSurface,
+    indicatorColor: Color,
+    labelStyle: TextStyle = MiuixTheme.textStyles.body1,
+    expandContentDescription: String = GlassNavigationRailDefaults.ExpandContentDescription,
+    collapseContentDescription: String = GlassNavigationRailDefaults.CollapseContentDescription,
+    scrollState: ScrollState = rememberScrollState(),
+) {
+    val legacyStyle = remember(selectedColor, unselectedColor, indicatorColor) {
+        legacyNavigationStyle(selectedColor = selectedColor, unselectedColor = unselectedColor, indicatorColor = indicatorColor)
+    }
+    GlassNavigationRail(
+        items = items,
+        selectedIndex = selectedIndex,
+        onSelect = onSelect,
+        backdrop = backdrop,
+        modifier = modifier,
+        state = state,
+        secondaryItems = secondaryItems,
+        showToggle = showToggle,
+        defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+        collapsedTop = collapsedTop,
+        expandedWidth = expandedWidth,
+        alpha = alpha,
+        material = material,
+        stroke = stroke,
+        shadow = shadow,
+        labelStyle = labelStyle,
+        expandContentDescription = expandContentDescription,
+        collapseContentDescription = collapseContentDescription,
+        scrollState = scrollState,
+        glassStyle = style,
+        style = legacyStyle,
+    )
+}
+
+@Deprecated(message = GLASS_NAVIGATION_DEPRECATION, level = DeprecationLevel.WARNING)
+@Composable
+fun GlassNavigationRail(
+    items: List<GlassNavigationItem>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    backdrop: Backdrop?,
+    modifier: Modifier = Modifier,
+    state: GlassNavigationRailState = rememberGlassNavigationRailState(),
+    secondaryItems: List<GlassNavigationItem> = emptyList(),
+    showToggle: Boolean = true,
+    defaultWindowInsetsPadding: Boolean = true,
+    collapsedTop: Dp = GlassNavigationRailDefaults.CollapsedTop,
+    expandedWidth: Dp = GlassNavigationRailDefaults.ExpandedWidth,
+    style: GlassStyle = GlassDefaults.Style,
+    alpha: Float = 1f,
+    material: GlassMaterial? = GlassNavigationRailDefaults.material(),
+    stroke: EdgeStroke? = GlassNavigationRailDefaults.stroke(),
+    shadow: GlassShadow? = GlassShadows.Float,
+    selectedColor: Color = if (MiuixTheme.isDynamicColor) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface,
+    unselectedColor: Color = MiuixTheme.colorScheme.onSurface,
+    indicatorColor: Color = GlassNavigationBarDefaults.indicatorColor(),
+    indicatorPressedColor: Color,
+    labelStyle: TextStyle = MiuixTheme.textStyles.body1,
+    expandContentDescription: String = GlassNavigationRailDefaults.ExpandContentDescription,
+    collapseContentDescription: String = GlassNavigationRailDefaults.CollapseContentDescription,
+    scrollState: ScrollState = rememberScrollState(),
+) {
+    val legacyStyle = remember(selectedColor, unselectedColor, indicatorColor, indicatorPressedColor) {
+        legacyNavigationStyle(selectedColor = selectedColor, unselectedColor = unselectedColor, indicatorColor = indicatorColor, indicatorPressedColor = indicatorPressedColor)
+    }
+    GlassNavigationRail(
+        items = items,
+        selectedIndex = selectedIndex,
+        onSelect = onSelect,
+        backdrop = backdrop,
+        modifier = modifier,
+        state = state,
+        secondaryItems = secondaryItems,
+        showToggle = showToggle,
+        defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+        collapsedTop = collapsedTop,
+        expandedWidth = expandedWidth,
+        alpha = alpha,
+        material = material,
+        stroke = stroke,
+        shadow = shadow,
+        labelStyle = labelStyle,
+        expandContentDescription = expandContentDescription,
+        collapseContentDescription = collapseContentDescription,
+        scrollState = scrollState,
+        glassStyle = style,
+        style = legacyStyle,
     )
 }
 

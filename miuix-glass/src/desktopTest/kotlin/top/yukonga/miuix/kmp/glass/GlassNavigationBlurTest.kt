@@ -57,8 +57,7 @@ class GlassNavigationBlurTest {
                         stroke = null,
                         shadow = null,
                         material = null,
-                        indicatorColor = Color.Transparent,
-                        indicatorPressedColor = Color.Transparent,
+                        style = navigationTestStyle(indicator = Color.Transparent, indicatorPressed = Color.Transparent),
                     )
                 }
             }

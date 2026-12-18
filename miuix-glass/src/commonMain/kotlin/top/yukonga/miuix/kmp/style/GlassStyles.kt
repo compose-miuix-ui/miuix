@@ -19,6 +19,10 @@ object GlassStyleSlots {
     val GlassPopup = MiuixStyleSlotKey("Miuix.GlassPopup")
     val GlassDropdownPopup = MiuixStyleSlotKey("Miuix.GlassDropdownPopup")
     val GlassPopupItem = MiuixStyleSlotKey("Miuix.GlassPopupItem")
+    val GlassNavigationBar = MiuixStyleSlotKey("Miuix.GlassNavigationBar")
+    val GlassNavigationRail = MiuixStyleSlotKey("Miuix.GlassNavigationRail")
+    val GlassTabRow = MiuixStyleSlotKey("Miuix.GlassTabRow")
+    val GlassSegmentedTabRow = MiuixStyleSlotKey("Miuix.GlassSegmentedTabRow")
 }
 
 val MiuixStyles.glassCard: MiuixStyle
@@ -100,4 +104,40 @@ var MiuixStyles.Builder.glassPopupItem: MiuixStyle
     get() = this[GlassStyleSlots.GlassPopupItem]
     set(value) {
         this[GlassStyleSlots.GlassPopupItem] = value
+    }
+
+val MiuixStyles.glassNavigationBar: MiuixStyle
+    get() = this[GlassStyleSlots.GlassNavigationBar]
+
+var MiuixStyles.Builder.glassNavigationBar: MiuixStyle
+    get() = this[GlassStyleSlots.GlassNavigationBar]
+    set(value) {
+        this[GlassStyleSlots.GlassNavigationBar] = value
+    }
+
+val MiuixStyles.glassNavigationRail: MiuixStyle
+    get() = this[GlassStyleSlots.GlassNavigationRail]
+
+var MiuixStyles.Builder.glassNavigationRail: MiuixStyle
+    get() = this[GlassStyleSlots.GlassNavigationRail]
+    set(value) {
+        this[GlassStyleSlots.GlassNavigationRail] = value
+    }
+
+val MiuixStyles.glassTabRow: MiuixStyle
+    get() = this[GlassStyleSlots.GlassTabRow]
+
+var MiuixStyles.Builder.glassTabRow: MiuixStyle
+    get() = this[GlassStyleSlots.GlassTabRow]
+    set(value) {
+        this[GlassStyleSlots.GlassTabRow] = value
+    }
+
+val MiuixStyles.glassSegmentedTabRow: MiuixStyle
+    get() = this[GlassStyleSlots.GlassSegmentedTabRow]
+
+var MiuixStyles.Builder.glassSegmentedTabRow: MiuixStyle
+    get() = this[GlassStyleSlots.GlassSegmentedTabRow]
+    set(value) {
+        this[GlassStyleSlots.GlassSegmentedTabRow] = value
     }
