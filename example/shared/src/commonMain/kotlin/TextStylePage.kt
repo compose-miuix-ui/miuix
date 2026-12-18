@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -24,7 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.basic.Card
+import component.groupedCardItems
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -34,17 +35,12 @@ import top.yukonga.miuix.kmp.basic.VerticalScrollBar
 import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
-import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import utils.AdaptiveTopAppBar
 import utils.BlurredBar
 import utils.pageContentPadding
 import utils.pageScrollModifiers
 import utils.rememberBlurBackdrop
-
-private val TextStyleCardStyle = MiuixStyle {
-    contentPadding(horizontal = 16.dp)
-}
 
 @Immutable
 private data class TextStyleEntry(
@@ -118,86 +114,11 @@ fun TextStylePage(
                 overscrollEffect = null,
                 contentPadding = contentPadding,
             ) {
-                item(key = "title_header", contentType = "header") {
-                    SmallTitle("Title Styles")
-                }
-                item(key = "title_card", contentType = "card") {
-                    Card(
-                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
-                        style = TextStyleCardStyle,
-                    ) {
-                        styleEntries.subList(0, 4).forEachIndexed { index, entry ->
-                            if (index > 0) {
-                                HorizontalDivider(modifier = Modifier.padding(vertical = 2.dp))
-                            }
-                            TextStyleItem(entry)
-                        }
-                    }
-                }
-                item(key = "headline_header", contentType = "header") {
-                    SmallTitle("Headline Styles")
-                }
-                item(key = "headline_card", contentType = "card") {
-                    Card(
-                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
-                        style = TextStyleCardStyle,
-                    ) {
-                        styleEntries.subList(4, 6).forEachIndexed { index, entry ->
-                            if (index > 0) {
-                                HorizontalDivider(modifier = Modifier.padding(vertical = 2.dp))
-                            }
-                            TextStyleItem(entry)
-                        }
-                    }
-                }
-                item(key = "body_header", contentType = "header") {
-                    SmallTitle("Body Styles")
-                }
-                item(key = "body_card", contentType = "card") {
-                    Card(
-                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
-                        style = TextStyleCardStyle,
-                    ) {
-                        styleEntries.subList(6, 12).forEachIndexed { index, entry ->
-                            if (index > 0) {
-                                HorizontalDivider(modifier = Modifier.padding(vertical = 2.dp))
-                            }
-                            TextStyleItem(entry)
-                        }
-                    }
-                }
-                item(key = "footnote_header", contentType = "header") {
-                    SmallTitle("Footnote Styles")
-                }
-                item(key = "footnote_card", contentType = "card") {
-                    Card(
-                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
-                        style = TextStyleCardStyle,
-                    ) {
-                        styleEntries.subList(12, 14).forEachIndexed { index, entry ->
-                            if (index > 0) {
-                                HorizontalDivider(modifier = Modifier.padding(vertical = 2.dp))
-                            }
-                            TextStyleItem(entry)
-                        }
-                    }
-                }
-                item(key = "all_header", contentType = "header") {
-                    SmallTitle("All Styles Overview")
-                }
-                item(key = "all_card", contentType = "card") {
-                    Card(
-                        modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
-                        style = TextStyleCardStyle,
-                    ) {
-                        styleEntries.forEachIndexed { index, entry ->
-                            if (index > 0) {
-                                HorizontalDivider(modifier = Modifier.padding(vertical = 2.dp))
-                            }
-                            TextStyleItem(entry)
-                        }
-                    }
-                }
+                textStyleSection("title", "Title Styles", styleEntries.subList(0, 4))
+                textStyleSection("headline", "Headline Styles", styleEntries.subList(4, 6))
+                textStyleSection("body", "Body Styles", styleEntries.subList(6, 12))
+                textStyleSection("footnote", "Footnote Styles", styleEntries.subList(12, 14))
+                textStyleSection("all", "All Styles Overview", styleEntries)
             }
             VerticalScrollBar(
                 adapter = rememberScrollBarAdapter(lazyListState),
@@ -205,6 +126,29 @@ fun TextStylePage(
                 trackPadding = contentPadding,
                 topAppBarScrollBehavior = topAppBarScrollBehavior.takeIf { appState.showTopAppBar },
             )
+        }
+    }
+}
+
+private fun LazyListScope.textStyleSection(
+    keyPrefix: String,
+    title: String,
+    entries: List<TextStyleEntry>,
+) {
+    item(key = "${keyPrefix}_header", contentType = "header") {
+        SmallTitle(title)
+    }
+    groupedCardItems(
+        count = entries.size,
+        key = { "${keyPrefix}_${entries[it].name}" },
+        contentType = "text_style_row",
+        outerBottomPadding = 12.dp,
+    ) { index, modifier ->
+        Column(modifier.padding(horizontal = 16.dp)) {
+            if (index > 0) {
+                HorizontalDivider(modifier = Modifier.padding(vertical = 2.dp))
+            }
+            TextStyleItem(entries[index])
         }
     }
 }

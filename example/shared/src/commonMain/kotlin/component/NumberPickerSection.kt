@@ -3,11 +3,6 @@
 
 package component
 
-import androidx.compose.animation.CapturedAnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -150,45 +146,52 @@ fun LazyListScope.numberPickerSection(glassBackdrop: Backdrop?) {
         }
 
         SmallTitle(text = "Settings")
-        Card(modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
-            GlassDropdownPreference(
-                title = "Demo",
-                items = NumberPickerDemos,
-                selectedIndex = demoIndex,
-                onSelectedIndexChange = { demoIndex = it },
-                backdrop = glassBackdrop,
-            )
-            SwitchPreference(title = "Enabled", checked = enabled, onCheckedChange = { enabled = it })
-            SwitchPreference(title = "Wrap Around", checked = wrapAround, onCheckedChange = { wrapAround = it })
-            CapturedAnimatedVisibility(
-                visible = !weekdayDemo,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically(),
-            ) {
-                SwitchPreference(title = "Leading Zero", checked = leadingZero, onCheckedChange = { leadingZero = it })
-            }
-
-            HorizontalDivider(Modifier.fillMaxWidth().padding(horizontal = 16.dp))
-
-            SliderPreference(
-                title = "Visible Items",
-                value = visibleItemCount.toFloat(),
-                valueText = visibleItemCount.toString(),
-                onValueChange = { visibleItemCount = it.roundToInt() },
-                valueRange = 3f..7f,
-                steps = 1,
-                style = CompactSliderPreferenceStyle,
-            )
-            SliderPreference(
-                title = "Item Height",
-                value = itemHeight.toFloat(),
-                valueText = "$itemHeight dp",
-                onValueChange = { itemHeight = it.roundToInt() },
-                valueRange = 36f..56f,
-                steps = 19,
-                style = LastSliderPreferenceStyle,
+        val items = remember(weekdayDemo, glassBackdrop) {
+            listOf(
+                CardItem("demo") {
+                    GlassDropdownPreference(
+                        title = "Demo",
+                        items = NumberPickerDemos,
+                        selectedIndex = demoIndex,
+                        onSelectedIndexChange = { demoIndex = it },
+                        backdrop = glassBackdrop,
+                    )
+                },
+                CardItem("enabled") {
+                    SwitchPreference(title = "Enabled", checked = enabled, onCheckedChange = { enabled = it })
+                },
+                CardItem("wrapAround") {
+                    SwitchPreference(title = "Wrap Around", checked = wrapAround, onCheckedChange = { wrapAround = it })
+                },
+                CardItem("leadingZero", visible = !weekdayDemo) {
+                    SwitchPreference(title = "Leading Zero", checked = leadingZero, onCheckedChange = { leadingZero = it })
+                },
+                CardItem("visibleItems") {
+                    HorizontalDivider(Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+                    SliderPreference(
+                        title = "Visible Items",
+                        value = visibleItemCount.toFloat(),
+                        valueText = visibleItemCount.toString(),
+                        onValueChange = { visibleItemCount = it.roundToInt() },
+                        valueRange = 3f..7f,
+                        steps = 1,
+                        style = CompactSliderPreferenceStyle,
+                    )
+                },
+                CardItem("itemHeight") {
+                    SliderPreference(
+                        title = "Item Height",
+                        value = itemHeight.toFloat(),
+                        valueText = "$itemHeight dp",
+                        onValueChange = { itemHeight = it.roundToInt() },
+                        valueRange = 36f..56f,
+                        steps = 19,
+                        style = LastSliderPreferenceStyle,
+                    )
+                },
             )
         }
+        GroupedCardItems(items)
     }
 }
 
