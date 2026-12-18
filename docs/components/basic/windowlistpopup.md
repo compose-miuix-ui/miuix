@@ -21,6 +21,10 @@ popupHost: None
 ```kotlin
 import top.yukonga.miuix.kmp.window.WindowListPopup
 import top.yukonga.miuix.kmp.basic.ListPopupColumn
+import top.yukonga.miuix.kmp.basic.ListPopupDefaults
+import top.yukonga.miuix.kmp.basic.DropdownDefaults
+import top.yukonga.miuix.kmp.basic.DropdownImpl
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## Basic Usage
@@ -63,20 +67,36 @@ Box {
 
 ## Properties
 
+::: tip Styles System
+`WindowListPopup` styles its container via the unified [Styles System](/guide/styles) (`ListPopupDefaults.DefaultStyle` → `MiuixTheme.styles.listPopup` → `style`, supporting `background`, `cornerRadius`, and `border`), while `DropdownImpl` rows resolve styles through `DropdownDefaults.DefaultStyle` (or `DropdownDefaults.DialogDefaultStyle` in dialog mode) → `MiuixTheme.styles.dropdownItem` → `style`. Legacy `dropdownColors` overloads on `DropdownImpl` remain `@Deprecated` for one release.
+:::
+
 ### WindowListPopup
 
-| Property Name         | Type                        | Description                                                      | Default Value                              |
-| --------------------- | --------------------------- | ---------------------------------------------------------------- | ------------------------------------------ |
-| show                  | Boolean                     | Whether to show the popup.                                       | -                                          |
-| popupModifier         | Modifier                    | Modifier applied to the popup container.                         | Modifier                                   |
-| popupPositionProvider | PopupPositionProvider       | Provides position calculation logic for the popup.               | ListPopupDefaults.DropdownPositionProvider |
-| alignment             | PopupPositionProvider.Align | Specifies the alignment of the popup relative to the anchor.     | PopupPositionProvider.Align.Start          |
-| enableWindowDim       | Boolean                     | Whether to dim the background when popup is shown.               | true                                       |
-| onDismissRequest      | (() -> Unit)?               | Called when the user requests dismissal (e.g., clicking outside) | null                                       |
-| onDismissFinished     | (() -> Unit)?               | Invoked after the hide animation completes; not invoked if the hide is cancelled mid-flight (e.g., `show` toggled back to true) | null         |
-| maxHeight             | Dp?                         | Maximum height of the popup, capped by the available safe area after margins. | null                                       |
-| minWidth              | Dp                          | Minimum width of the popup content.                              | ListPopupDefaults.MinWidth                 |
-| content               | @Composable () -> Unit      | The content to display inside the popup.                         | -                                          |
+| Property Name         | Type                        | Description                                                                                     | Default Value                              |
+| --------------------- | --------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| show                  | Boolean                     | Whether to show the popup.                                                                      | -                                          |
+| popupModifier         | Modifier                    | Modifier applied to the popup container.                                                        | Modifier                                   |
+| popupPositionProvider | PopupPositionProvider       | Provides position calculation logic for the popup.                                              | ListPopupDefaults.DropdownPositionProvider |
+| alignment             | PopupPositionProvider.Align | Specifies the alignment of the popup relative to the anchor.                                    | PopupPositionProvider.Align.Start          |
+| enableWindowDim       | Boolean                     | Whether to dim the background when popup is shown.                                              | true                                       |
+| onDismissRequest      | (() -> Unit)?               | Called when the user requests dismissal (e.g., clicking outside)                                | null                                       |
+| onDismissFinished     | (() -> Unit)?               | Invoked after the hide animation completes; not invoked if the hide is cancelled mid-flight (e.g., `show` toggled back to true) | null                                       |
+| maxHeight             | Dp?                         | Maximum height of the popup, capped by the available safe area after margins.                   | null                                       |
+| minWidth              | Dp                          | Minimum width of the popup content.                                                             | ListPopupDefaults.MinWidth                 |
+| style                 | MiuixStyle                  | Style overrides merged on top of `ListPopupDefaults.DefaultStyle` and `MiuixTheme.styles.listPopup`. | MiuixStyle                                 |
+| content               | @Composable () -> Unit      | The content to display inside the popup.                                                        | -                                          |
+
+### ListPopupDefaults
+
+| Constant Name               | Type                  | Default Value                | Description                                                |
+| --------------------------- | --------------------- | ---------------------------- | ---------------------------------------------------------- |
+| DefaultStyle                | MiuixStyle            | `MiuixStyle { ... }`         | Built-in default style for list popup containers           |
+| MinWidth                    | Dp                    | 200.dp                       | Default minimum width of the popup                         |
+| CornerRadius                | Dp                    | 16.dp                        | Default corner radius of the popup container               |
+| MinPopupHeight              | Dp                    | 50.dp                        | Default minimum height floor for popup measurement         |
+| DropdownPositionProvider    | PopupPositionProvider | `dropdownPositionProvider()` | Default position provider anchoring below/above the anchor |
+| ContextMenuPositionProvider | PopupPositionProvider | -                            | Position provider anchoring to a corner for context menus  |
 
 ### ListPopupColumn
 
@@ -99,15 +119,27 @@ DropdownImpl(
 )
 ```
 
-| Property Name         | Type           | Description                          | Default Value                     |
-| --------------------- | -------------- | ------------------------------------ | --------------------------------- |
-| text                  | String         | Text shown for the option            | -                                 |
-| optionSize            | Int            | Total number of options              | -                                 |
-| isSelected            | Boolean        | Whether this option is selected      | -                                 |
-| index                 | Int            | Index of this option                 | -                                 |
-| dropdownColors        | DropdownColors | Color configuration for the option   | DropdownDefaults.dropdownColors() |
-| enabled               | Boolean        | Whether this option can be clicked   | true                              |
-| onSelectedIndexChange | (Int) -> Unit  | Callback when this option is clicked | -                                 |
+| Property Name         | Type          | Description                                                                                                                     | Default Value |
+| --------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| text                  | String        | Text shown for the option                                                                                                       | -             |
+| optionSize            | Int           | Total number of options                                                                                                         | -             |
+| isSelected            | Boolean       | Whether this option is selected                                                                                                 | -             |
+| index                 | Int           | Index of this option                                                                                                            | -             |
+| enabled               | Boolean       | Whether this option can be clicked                                                                                              | true          |
+| dialogMode            | Boolean       | Whether the item is shown in dialog mode                                                                                        | false         |
+| style                 | MiuixStyle    | Style overrides merged on top of `DropdownDefaults.DefaultStyle` (or `DialogDefaultStyle`) and `MiuixTheme.styles.dropdownItem` | MiuixStyle    |
+| onSelectedIndexChange | (Int) -> Unit | Callback when this option is clicked                                                                                            | -             |
+
+### DropdownDefaults
+
+| Constant Name      | Type              | Description                                                                                               |
+| ------------------ | ----------------- | --------------------------------------------------------------------------------------------------------- |
+| DefaultStyle       | MiuixStyle        | Built-in default style for popup-mode `DropdownImpl` rows                                                 |
+| DialogDefaultStyle | MiuixStyle        | Built-in default style for dialog-mode `DropdownImpl` rows                                                |
+| SummaryPart        | MiuixStylePartKey | Sub-part key targeting the summary text and submenu chevron (`MiuixStylePartKey("DropdownItem.Summary")`) |
+| IndicatorPart      | MiuixStylePartKey | Sub-part key targeting the trailing selection checkmark (`MiuixStylePartKey("DropdownItem.Indicator")`)   |
+
+> `DropdownDefaults.dropdownColors()`, `DropdownDefaults.dialogDropdownColors()`, and `DropdownColors` are `@Deprecated`; use `MiuixStyle` instead.
 
 ### PopupPositionProvider.Align
 

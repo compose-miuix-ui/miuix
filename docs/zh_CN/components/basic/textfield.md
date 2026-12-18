@@ -11,6 +11,9 @@
 ```kotlin
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.basic.TextFieldDefaults
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.rememberMiuixStyle
 ```
 
 ## 基本用法
@@ -82,50 +85,54 @@ TextField(
 
 ## 属性
 
-| 属性名                | 类型                                                | 说明                           | 默认值                                        | 是否必须 |
-| --------------------- | --------------------------------------------------- | ------------------------------ | --------------------------------------------- | -------- |
-| state                 | TextFieldState                                      | 保存文本与选择的状态对象       | -                                             | 是       |
-| modifier              | Modifier                                            | 应用于输入框的修饰符           | Modifier                                      | 否       |
-| insideMargin          | DpSize                                              | 输入框内部边距                 | TextFieldDefaults.InsideMargin                | 否       |
-| colors                | TextFieldColors                                     | 输入框使用的颜色               | TextFieldDefaults.textFieldColors()           | 否       |
-| cornerRadius          | Dp                                                  | 输入框圆角半径                 | TextFieldDefaults.CornerRadius                | 否       |
-| label                 | String                                              | 输入框标签文本                 | ""                                            | 否       |
-| useLabelAsPlaceholder | Boolean                                             | 是否使用标签作为占位符         | false                                         | 否       |
-| enabled               | Boolean                                             | 输入框是否可用                 | true                                          | 否       |
-| readOnly              | Boolean                                             | 输入框是否只读                 | false                                         | 否       |
-| inputTransformation   | InputTransformation?                                | 输入变换器                     | null                                          | 否       |
-| textStyle             | TextStyle                                           | 输入文本样式                   | MiuixTheme.textStyles.main                    | 否       |
-| keyboardOptions       | KeyboardOptions                                     | 键盘选项配置                   | KeyboardOptions.Default                       | 否       |
-| onKeyboardAction      | KeyboardActionHandler?                              | 键盘动作处理器                 | null                                          | 否       |
-| lineLimits            | TextFieldLineLimits                                 | 行数限制                       | TextFieldLineLimits.Default                   | 否       |
-| leadingIcon           | @Composable (() -> Unit)?                           | 前置图标                       | null                                          | 否       |
-| trailingIcon          | @Composable (() -> Unit)?                           | 后置图标                       | null                                          | 否       |
-| onTextLayout          | Density.(getResult: () -> TextLayoutResult?) -> Unit | 文本布局回调（带 Density 接收） | null                                          | 否       |
-| interactionSource     | MutableInteractionSource?                           | 交互源                         | null                                          | 否       |
-| cursorBrush           | Brush                                               | 光标画刷                       | SolidColor(colors.borderColor)                | 否       |
-| outputTransformation  | OutputTransformation?                               | 输出变换器                     | null                                          | 否       |
-| scrollState           | ScrollState                                         | 滚动状态                       | rememberScrollState()                         | 否       |
+::: tip 样式系统
+`TextField` 统一通过[样式系统](/zh_CN/guide/styles)解析视觉外观（`TextFieldDefaults.DefaultStyle` → `MiuixTheme.styles.textField` → `style`）。聚焦边框通过 `focused { animate { border(...) } }` 在绘制阶段动画过渡，`contentColor` 应用于前置/后置 Miuix 图标，`part(TextFieldDefaults.LabelPart)` 控制浮动或占位标签。输入文字颜色仍遵循 `textStyle` / `LocalContentColor`，光标使用 `cursorBrush`。原有的 `insideMargin`、`colors` 与 `cornerRadius` 重载已标为 `@Deprecated`，保留一个过渡版本。
+:::
+
+| 属性名                | 类型                                                   | 说明                                                                                     | 默认值                      | 是否必须 |
+| --------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------- | --------------------------- | -------- |
+| state                 | TextFieldState                                         | 保存文本与选择的状态对象                                                                 | -                           | 是       |
+| modifier              | Modifier                                               | 应用于输入框的修饰符                                                                     | Modifier                    | 否       |
+| style                 | MiuixStyle                                             | 覆盖在 `TextFieldDefaults.DefaultStyle` 与 `MiuixTheme.styles.textField` 之上的样式定义   | MiuixStyle                  | 否       |
+| label                 | String                                                 | 输入框标签文本                                                                           | ""                          | 否       |
+| useLabelAsPlaceholder | Boolean                                                | 是否使用标签作为占位符                                                                   | false                       | 否       |
+| enabled               | Boolean                                                | 输入框是否可用                                                                           | true                        | 否       |
+| readOnly              | Boolean                                                | 输入框是否只读                                                                           | false                       | 否       |
+| inputTransformation   | InputTransformation?                                   | 输入变换器                                                                               | null                        | 否       |
+| textStyle             | TextStyle                                              | 输入文本样式                                                                             | MiuixTheme.textStyles.main  | 否       |
+| keyboardOptions       | KeyboardOptions                                        | 键盘选项配置                                                                             | KeyboardOptions.Default     | 否       |
+| onKeyboardAction      | KeyboardActionHandler?                                 | 键盘动作处理器                                                                           | null                        | 否       |
+| lineLimits            | TextFieldLineLimits                                    | 行数限制                                                                                 | TextFieldLineLimits.Default | 否       |
+| leadingIcon           | @Composable (() -> Unit)?                              | 前置图标                                                                                 | null                        | 否       |
+| trailingIcon          | @Composable (() -> Unit)?                              | 后置图标                                                                                 | null                        | 否       |
+| onTextLayout          | (Density.(getResult: () -> TextLayoutResult?) -> Unit)? | 文本布局回调（带 Density 接收）                                                          | null                        | 否       |
+| interactionSource     | MutableInteractionSource?                              | 交互源                                                                                   | null                        | 否       |
+| cursorBrush           | Brush?                                                 | 光标画刷；为 `null` 时默认使用 `SolidColor(MiuixTheme.colorScheme.primary)`               | null                        | 否       |
+| outputTransformation  | OutputTransformation?                                  | 输出变换器                                                                               | null                        | 否       |
+| scrollState           | ScrollState                                            | 滚动状态                                                                                 | rememberScrollState()       | 否       |
 
 ### TextFieldDefaults 对象
 
-TextFieldDefaults 对象提供了 TextField 组件的默认值。
+TextFieldDefaults 对象提供了 TextField 组件的默认样式、子部位键与尺寸常量。
 
 #### 常量
 
-| 常量名       | 类型   | 说明           | 默认值                |
-| ------------ | ------ | -------------- | --------------------- |
-| CornerRadius | Dp     | 输入框圆角半径 | 16.dp                 |
-| InsideMargin | DpSize | 输入框内部边距 | DpSize(16.dp, 16.dp) |
+| 常量名       | 类型              | 说明                                                            | 默认值                                 |
+| ------------ | ----------------- | --------------------------------------------------------------- | -------------------------------------- |
+| DefaultStyle | MiuixStyle        | 默认样式，包含背景、圆角、内边距、获焦边框与 `LabelPart` 定义   | `MiuixStyle { ... }`                   |
+| LabelPart    | MiuixStylePartKey | 浮动/占位标签的子部位键（支持 `contentColor` 与图形层变换）     | `MiuixStylePartKey("TextField.Label")` |
+| CornerRadius | Dp                | 输入框圆角半径                                                  | 16.dp                                  |
+| InsideMargin | DpSize            | 输入框内部边距                                                  | DpSize(16.dp, 16.dp)                   |
 
-#### `textFieldColors()` 工厂
+#### `textFieldColors()` 工厂（已弃用）
 
-构造 [TextFieldColors] 实例。按需覆盖任意子集，未指定的参数回退到 Miuix 主题默认值。
+> 已弃用。请改用 `TextFieldDefaults.DefaultStyle` 搭配 `TextField(style = ...)`，`TextFieldColors` 亦已弃用。
 
-| 参数             | 类型  | 默认值                                            |
-| ---------------- | ----- | ------------------------------------------------- |
-| backgroundColor  | Color | MiuixTheme.colorScheme.secondaryContainer         |
-| labelColor       | Color | MiuixTheme.colorScheme.onSecondaryContainer       |
-| borderColor      | Color | MiuixTheme.colorScheme.primary                    |
+| 参数            | 类型  | 默认值                                      |
+| --------------- | ----- | ------------------------------------------- |
+| backgroundColor | Color | MiuixTheme.colorScheme.secondaryContainer   |
+| labelColor      | Color | MiuixTheme.colorScheme.onSecondaryContainer |
+| borderColor     | Color | MiuixTheme.colorScheme.primary              |
 
 ## 进阶用法
 
@@ -195,14 +202,17 @@ val email = emailState.text
 val errorColor = MiuixTheme.colorScheme.error
 val emailPattern = remember { Regex("[a-zA-Z0-9._-]+@[a-z]+\\.+[a-z]+") }
 val isError = email.isNotEmpty() && !emailPattern.matches(email)
+val fieldStyle = rememberMiuixStyle(isError) {
+    part(TextFieldDefaults.LabelPart) {
+        contentColor(if (isError) colors.error else colors.onSecondaryContainer)
+    }
+}
 
 Column {
     TextField(
         state = emailState,
         label = "电子邮箱",
-        colors = TextFieldDefaults.textFieldColors(
-            labelColor = if (isError) errorColor else MiuixTheme.colorScheme.onSecondaryContainer,
-        ),
+        style = fieldStyle,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
     )
     if (isError) {
@@ -224,10 +234,10 @@ val textState = rememberTextFieldState()
 TextField(
     state = textState,
     label = "自定义输入框",
-    cornerRadius = 8.dp,
-    colors = TextFieldDefaults.textFieldColors(
-        backgroundColor = MiuixTheme.colorScheme.primary.copy(alpha = 0.1f),
-    ),
+    style = MiuixStyle {
+        cornerRadius(8.dp)
+        background(colors.primary.copy(alpha = 0.1f))
+    },
     textStyle = TextStyle(
         fontWeight = FontWeight.Medium,
         fontSize = 16.sp,

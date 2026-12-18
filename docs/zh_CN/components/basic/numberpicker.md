@@ -10,6 +10,8 @@
 
 ```kotlin
 import top.yukonga.miuix.kmp.basic.NumberPicker
+import top.yukonga.miuix.kmp.basic.NumberPickerDefaults
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## 基本用法
@@ -58,37 +60,44 @@ NumberPicker(
 
 ### NumberPicker 属性
 
-| 属性名           | 类型               | 说明                                                 | 默认值                           | 是否必须 |
-| ---------------- | ------------------ | ---------------------------------------------------- | -------------------------------- | -------- |
-| value            | Int                | 当前选中的值，超出 range 时会自动修正                | -                                | 是       |
-| onValueChange    | (Int) -> Unit      | 选中值变化时的回调函数                               | -                                | 是       |
-| modifier         | Modifier           | 应用于选择器的修饰符                                 | Modifier                         | 否       |
-| enabled          | Boolean            | 是否启用用户交互                                     | true                             | 否       |
-| range            | IntRange           | 可选择的值范围                                       | 0..10                            | 否       |
-| label            | (Int) -> String    | 将值转换为显示字符串的函数                           | { it.toString() }                | 否       |
-| visibleItemCount | Int                | 可见项数。必须为奇数且不小于 3                       | 5                                | 否       |
-| wrapAround       | Boolean            | 是否启用循环滚动（无限滚动）                         | false                            | 否       |
-| colors           | NumberPickerColors | 选择器的颜色配置                                     | NumberPickerDefaults.colors()    | 否       |
-| textStyle        | TextStyle          | 选择器项目的文本样式                                 | MiuixTheme.textStyles.title1     | 否       |
-| itemHeight       | Dp                 | 相邻项中心的垂直间距                   | NumberPickerDefaults.ItemHeight   | 否       |
+| 属性名           | 类型            | 说明                                                                                              | 默认值                          | 是否必须 |
+| ---------------- | --------------- | ------------------------------------------------------------------------------------------------- | ------------------------------- | -------- |
+| value            | Int             | 当前选中的值，超出 range 时会自动修正                                                             | -                               | 是       |
+| onValueChange    | (Int) -> Unit   | 选中值变化时的回调函数                                                                            | -                               | 是       |
+| modifier         | Modifier        | 应用于选择器的修饰符                                                                              | Modifier                        | 否       |
+| enabled          | Boolean         | 是否启用用户交互                                                                                  | true                            | 否       |
+| range            | IntRange        | 可选择的值范围                                                                                    | 0..10                           | 否       |
+| label            | (Int) -> String | 将值转换为显示字符串的函数                                                                        | { it.toString() }               | 否       |
+| visibleItemCount | Int             | 可见项数。必须为奇数且不小于 3                                                                    | 5                               | 否       |
+| wrapAround       | Boolean         | 是否启用循环滚动（无限滚动）                                                                      | false                           | 否       |
+| style            | MiuixStyle      | 样式覆盖，合并在 `NumberPickerDefaults.DefaultStyle` 与 `MiuixTheme.styles.numberPicker` 之上     | MiuixStyle                      | 否       |
+| textStyle        | TextStyle       | 选择器项目的文本样式                                                                              | MiuixTheme.textStyles.title1    | 否       |
+| itemHeight       | Dp              | 相邻项中心的垂直间距                                                                              | NumberPickerDefaults.ItemHeight | 否       |
+
+::: tip 样式系统
+`NumberPicker` 已接入统一的[样式系统](/zh_CN/guide/styles)（主题插槽：`MiuixTheme.styles.numberPicker`）。根作用域的 `contentColor` 控制未选中项文字颜色，`selected` 状态块控制居中选中项颜色，`disabled` 状态块控制禁用态颜色。旧版 `colors` 重载已标记为 `@Deprecated`，并将在一个过渡版本内保持兼容。
+:::
 
 ### NumberPickerDefaults 对象
 
-NumberPickerDefaults 对象提供了 NumberPicker 组件的默认配置。
+`NumberPickerDefaults` 对象提供了 `NumberPicker` 组件的默认行高和内置样式。
 
 #### 属性
 
-| 属性名     | 类型 | 说明                 | 默认值  |
-| ---------- | ---- | -------------------- | ------- |
-| ItemHeight | Dp   | 每个项目的默认高度   | 42.dp   |
+| 属性名       | 类型       | 说明                                                              | 默认值                              |
+| ------------ | ---------- | ----------------------------------------------------------------- | ----------------------------------- |
+| ItemHeight   | Dp         | 每个项目的默认高度                                                | 42.dp                               |
+| DefaultStyle | MiuixStyle | 内置默认样式（`contentColor` 及 `selected` / `disabled` 状态配色） | `NumberPickerDefaults.DefaultStyle` |
 
-#### 方法
+#### 方法（已废弃）
 
-| 方法名   | 返回类型           | 说明                       |
-| -------- | ------------------ | -------------------------- |
-| colors() | NumberPickerColors | 创建默认的颜色配置         |
+| 方法名   | 返回类型           | 说明                                                     |
+| -------- | ------------------ | -------------------------------------------------------- |
+| colors() | NumberPickerColors | *（已废弃）* 请改用 `MiuixStyle` 搭配 `NumberPicker(style = ...)` |
 
-### NumberPickerColors 类
+### NumberPickerColors 类（已废弃）
+
+*（已废弃）* 请改用 `MiuixStyle` 搭配 `NumberPicker(style = ...)`。
 
 | 属性名                      | 类型  | 说明                       |
 | --------------------------- | ----- | -------------------------- |
@@ -169,9 +178,11 @@ NumberPicker(
     value = value,
     onValueChange = { value = it },
     range = 0..10,
-    colors = NumberPickerDefaults.colors(
-        selectedTextColor = Color.Red,
-        unselectedTextColor = Color.Gray
-    )
+    style = MiuixStyle {
+        contentColor(Color.Gray)
+        selected {
+            contentColor(Color.Red)
+        }
+    },
 )
 ```

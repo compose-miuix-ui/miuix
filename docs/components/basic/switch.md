@@ -10,6 +10,8 @@
 
 ```kotlin
 import top.yukonga.miuix.kmp.basic.Switch
+import top.yukonga.miuix.kmp.basic.SwitchDefaults
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## Basic Usage
@@ -41,27 +43,40 @@ Switch(
 
 ## Properties
 
+::: tip Styles System
+`Switch` resolves visual styling through the unified [Styles System](/guide/styles) (`SwitchDefaults.DefaultStyle` → `MiuixTheme.styles.switch` → `style`). The root scope styles the track (with `checked` and `disabled` states), while `part(SwitchDefaults.ThumbPart)` styles the thumb (size, shape, color, and `pressed` / `hovered` / `dragging` scaling). The legacy `colors` overload remains `@Deprecated` for one release.
+:::
+
 ### Switch Properties
 
-| Property Name   | Type                 | Description                        | Default Value                 | Required |
-| --------------- | -------------------- | ---------------------------------- | ----------------------------- | -------- |
-| checked         | Boolean              | Whether the switch is checked      | -                             | Yes      |
-| onCheckedChange | ((Boolean) -> Unit)? | Callback when switch state changes | -                             | No       |
-| modifier        | Modifier             | Modifier applied to the switch     | Modifier                      | No       |
-| colors          | SwitchColors         | Color configuration for the switch | SwitchDefaults.switchColors() | No       |
-| enabled         | Boolean              | Whether the switch is interactive  | true                          | No       |
+| Property Name   | Type                 | Description                                                                                 | Default Value | Required |
+| --------------- | -------------------- | ------------------------------------------------------------------------------------------- | ------------- | -------- |
+| checked         | Boolean              | Whether the switch is checked                                                               | -             | Yes      |
+| onCheckedChange | ((Boolean) -> Unit)? | Callback when switch state changes (pass `null` for non-interactive display)                | -             | Yes      |
+| modifier        | Modifier             | Modifier applied to the switch                                                              | Modifier      | No       |
+| enabled         | Boolean              | Whether the switch is interactive                                                           | true          | No       |
+| style           | MiuixStyle           | Style overrides merged on top of `SwitchDefaults.DefaultStyle` and `MiuixTheme.styles.switch` | MiuixStyle    | No       |
 
 ### SwitchDefaults Object
 
-The SwitchDefaults object provides default color configurations for the Switch component.
+The SwitchDefaults object provides default styles and sub-part keys for the Switch component.
+
+#### Constants
+
+| Constant Name | Type              | Description                                                                   | Default Value                       |
+| ------------- | ----------------- | ----------------------------------------------------------------------------- | ----------------------------------- |
+| DefaultStyle  | MiuixStyle        | Default style matching standard Miuix switches, including track and `ThumbPart` | `MiuixStyle { ... }`                |
+| ThumbPart     | MiuixStylePartKey | Sub-part key targeting the thumb (`part(SwitchDefaults.ThumbPart) { ... }`)   | `MiuixStylePartKey("Switch.Thumb")` |
 
 #### Methods
 
-| Method Name    | Type         | Description                                 |
-| -------------- | ------------ | ------------------------------------------- |
-| switchColors() | SwitchColors | Creates default color config for the switch |
+| Method Name    | Type         | Description                                                                        |
+| -------------- | ------------ | ---------------------------------------------------------------------------------- |
+| switchColors() | SwitchColors | **Deprecated.** Use `SwitchDefaults.DefaultStyle` with `Switch(style = ...)` instead |
 
-### SwitchColors Class
+### SwitchColors Class (Deprecated)
+
+> Deprecated. Use `MiuixStyle` with `Switch(style = ...)` instead.
 
 | Property Name               | Type  | Description                             | Default Value | Required |
 | --------------------------- | ----- | --------------------------------------- | ------------- | -------- |
@@ -84,10 +99,16 @@ var checked by remember { mutableStateOf(false) }
 Switch(
     checked = checked,
     onCheckedChange = { checked = it },
-    colors = SwitchDefaults.switchColors(
-        checkedTrackColor = Color.Red,
-        checkedThumbColor = Color.White
-    )
+    style = MiuixStyle {
+        checked {
+            background(Color.Red)
+        }
+        part(SwitchDefaults.ThumbPart) {
+            checked {
+                background(Color.White)
+            }
+        }
+    }
 )
 ```
 
@@ -170,4 +191,4 @@ LazyColumn {
         }
     }
 }
-````
+```

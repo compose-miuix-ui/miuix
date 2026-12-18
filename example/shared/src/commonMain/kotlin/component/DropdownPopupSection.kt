@@ -16,7 +16,6 @@ import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.DropdownArrowEndAction
-import top.yukonga.miuix.kmp.basic.DropdownDefaults
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.SmallTitle
@@ -57,7 +56,6 @@ fun LazyListScope.dropdownPopupSection() {
                 },
             )
         }
-        val dropdownColors = DropdownDefaults.dropdownColors()
         val actionColor = MiuixTheme.colorScheme.onSurfaceVariantActions
 
         SmallTitle(text = "Dropdown Popup")
@@ -86,7 +84,6 @@ fun LazyListScope.dropdownPopupSection() {
                             holdOverlay = false
                         },
                         maxHeight = 300.dp,
-                        dropdownColors = dropdownColors,
                         renderInRootScaffold = true,
                         collapseOnSelection = true,
                     )
@@ -112,7 +109,6 @@ fun LazyListScope.dropdownPopupSection() {
                             holdWindow = false
                         },
                         maxHeight = 300.dp,
-                        dropdownColors = dropdownColors,
                         collapseOnSelection = true,
                     )
                 },
@@ -162,7 +158,6 @@ fun LazyListScope.dropdownPopupSection() {
                 ),
             )
         }
-        val dropdownColors = DropdownDefaults.dropdownColors()
         val actionColor = MiuixTheme.colorScheme.onSurfaceVariantActions
 
         SmallTitle(text = "Dropdown Dialog")
@@ -192,7 +187,6 @@ fun LazyListScope.dropdownPopupSection() {
                             showOverlay = false
                             holdOverlay = false
                         },
-                        dropdownColors = dropdownColors,
                         renderInRootScaffold = true,
                         collapseOnSelection = false,
                     )
@@ -219,7 +213,6 @@ fun LazyListScope.dropdownPopupSection() {
                             showWindow = false
                             holdWindow = false
                         },
-                        dropdownColors = dropdownColors,
                         collapseOnSelection = false,
                     )
                 },

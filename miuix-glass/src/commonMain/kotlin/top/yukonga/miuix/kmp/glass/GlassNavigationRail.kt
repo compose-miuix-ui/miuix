@@ -1,10 +1,11 @@
 // Copyright 2026, compose-miuix-ui contributors
 // SPDX-License-Identifier: Apache-2.0
 
+@file:OptIn(InternalMiuixStyleApi::class)
+
 package top.yukonga.miuix.kmp.glass
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationVector1D
@@ -128,12 +129,41 @@ import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.GlassStyle
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.style.InternalMiuixStyleApi
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.bindMiuixStyleResolver
+import top.yukonga.miuix.kmp.style.glassNavigationRail
+import top.yukonga.miuix.kmp.style.then
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.ceil
 
 /** Default values for [GlassNavigationRail]. */
 object GlassNavigationRailDefaults {
+
+    /**
+     * Built-in [MiuixStyle] for [GlassNavigationRail]: destination and toggle tints in
+     * [GlassNavigationBarDefaults.ItemPart] and the indicator fill in
+     * [GlassNavigationBarDefaults.IndicatorPart], with their transition motion.
+     */
+    val DefaultStyle: MiuixStyle = MiuixStyle {
+        part(GlassNavigationBarDefaults.ItemPart) {
+            contentColor(colors.onSurface)
+            selected {
+                animate(GlassMotion.navContentFloat()) {
+                    contentColor(if (isDynamicColor) colors.primary else colors.onSurface)
+                }
+            }
+        }
+        part(GlassNavigationBarDefaults.IndicatorPart) {
+            background(navigationIndicatorFill(colors, isDynamicColor, pressed = false))
+            pressed {
+                animate(toSpec = GlassMotion.springOf(1f, 0.2f), fromSpec = GlassMotion.springOf(0.95f, 0.35f)) {
+                    background(navigationIndicatorFill(colors, isDynamicColor, pressed = true))
+                }
+            }
+        }
+    }
 
     /** Panel width while expanded. */
     val ExpandedWidth: Dp = 250.dp
@@ -245,16 +275,16 @@ fun rememberGlassNavigationRailState(initialExpanded: Boolean = true): GlassNavi
  *   bar and the display cutout. Disable when the caller insets the rail itself.
  * @param collapsedTop Top of the collapsed capsule, relative to the safe area.
  * @param expandedWidth Panel width while expanded.
- * @param style The glass material style.
+ * @param glassStyle The glass optics.
  * @param alpha Opacity multiplier for the material.
  * @param material The surface's own body when sampling a backdrop. `null` omits explicit material
  *   layers; it does not disable sampling. Ignored when [backdrop] is `null`.
  * @param stroke Optional bloom stroke along the rim.
  * @param shadow The shadow the floating surface casts. `null` removes it.
- * @param selectedColor Tint of the selected icon and label.
- * @param unselectedColor Tint of the unselected icons and labels.
- * @param indicatorColor Fill behind the selected destination.
- * @param indicatorPressedColor Fill behind the destination held down in the collapsed capsule.
+ * @param style The [MiuixStyle] for the destinations and indicator, merged over
+ *   [GlassNavigationRailDefaults.DefaultStyle] and `MiuixTheme.styles.glassNavigationRail`:
+ *   [GlassNavigationBarDefaults.ItemPart] tints icons, labels and the toggle (with a `selected`
+ *   state), [GlassNavigationBarDefaults.IndicatorPart] fills the indicator (with a `pressed` state).
  * @param labelStyle The destinations' label style. It also decides the width of a collapsed slot,
  *   so the capsule hugs its labels.
  * @param expandContentDescription The accessible description of the toggle while collapsed.
@@ -274,21 +304,20 @@ fun GlassNavigationRail(
     defaultWindowInsetsPadding: Boolean = true,
     collapsedTop: Dp = GlassNavigationRailDefaults.CollapsedTop,
     expandedWidth: Dp = GlassNavigationRailDefaults.ExpandedWidth,
-    style: GlassStyle = GlassDefaults.Style,
+    glassStyle: GlassStyle = GlassDefaults.Style,
     alpha: Float = 1f,
     material: GlassMaterial? = GlassNavigationRailDefaults.material(),
     stroke: EdgeStroke? = GlassNavigationRailDefaults.stroke(),
     shadow: GlassShadow? = GlassShadows.Float,
-    selectedColor: Color = if (MiuixTheme.isDynamicColor) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface,
-    unselectedColor: Color = MiuixTheme.colorScheme.onSurface,
-    indicatorColor: Color = GlassNavigationBarDefaults.indicatorColor(),
-    indicatorPressedColor: Color = GlassNavigationBarDefaults.indicatorPressedColor(),
+    style: MiuixStyle = MiuixStyle,
     labelStyle: TextStyle = MiuixTheme.textStyles.body1,
     expandContentDescription: String = GlassNavigationRailDefaults.ExpandContentDescription,
     collapseContentDescription: String = GlassNavigationRailDefaults.CollapseContentDescription,
     scrollState: ScrollState = rememberScrollState(),
 ) {
     if (items.isEmpty()) return
+    val themeStyle = MiuixTheme.styles.glassNavigationRail
+    val mergedStyle = remember(themeStyle, style) { GlassNavigationRailDefaults.DefaultStyle then themeStyle then style }
     val totalItems = items.size + secondaryItems.size
     val index = if (selectedIndex in 0 until totalItems) selectedIndex else -1
     val expanded = state.expanded
@@ -405,15 +434,12 @@ fun GlassNavigationRail(
             expandedTop = expandedTop,
             panelHeight = panelHeightProvider,
             backdrop = backdrop,
-            style = style,
+            glassStyle = glassStyle,
             alpha = alpha,
             material = material,
             stroke = stroke,
             shadow = shadow,
-            selectedColor = selectedColor,
-            unselectedColor = unselectedColor,
-            indicatorColor = indicatorColor,
-            indicatorPressedColor = indicatorPressedColor,
+            style = mergedStyle,
             labelStyle = labelStyle,
             toggleContentDescription = if (expanded) collapseContentDescription else expandContentDescription,
             onSelect = onSelect,
@@ -442,15 +468,12 @@ private fun GlassNavigationRailPanel(
     expandedTop: Dp,
     panelHeight: () -> Dp,
     backdrop: Backdrop?,
-    style: GlassStyle,
+    glassStyle: GlassStyle,
     alpha: Float,
     material: GlassMaterial?,
     stroke: EdgeStroke?,
     shadow: GlassShadow?,
-    selectedColor: Color,
-    unselectedColor: Color,
-    indicatorColor: Color,
-    indicatorPressedColor: Color,
+    style: MiuixStyle,
     labelStyle: TextStyle,
     toggleContentDescription: String,
     onSelect: (Int) -> Unit,
@@ -537,7 +560,7 @@ private fun GlassNavigationRailPanel(
             .glassPanel(
                 backdrop = backdrop,
                 shape = shape,
-                style = style,
+                style = glassStyle,
                 alpha = alpha,
                 material = material,
                 stroke = stroke,
@@ -610,9 +633,8 @@ private fun GlassNavigationRailPanel(
                         scrollOffset = scrollOffsetProvider,
                         interaction = interaction,
                         itemWidth = itemWidth,
-                        color = indicatorColor,
+                        style = style,
                         pressed = pressed,
-                        pressedColor = indicatorPressedColor,
                     )
                 }
                 items.forEachIndexed { position, item ->
@@ -636,8 +658,7 @@ private fun GlassNavigationRailPanel(
                             contentStart = contentStart,
                             labelWidth = labelWidths[position],
                             itemWidth = itemWidth,
-                            selectedColor = selectedColor,
-                            unselectedColor = unselectedColor,
+                            style = style,
                             labelStyle = labelStyle,
                             onClick = onRowClick,
                         )
@@ -685,7 +706,7 @@ private fun GlassNavigationRailPanel(
                                 val fraction = dividerProgress().coerceIn(0f, 1f)
                                 this.alpha = ((fraction - 0.35f) / 0.65f).coerceIn(0f, 1f)
                             },
-                        thickness = 0.5.dp,
+                        style = RailDividerStyle,
                     )
                     secondaryItems.forEachIndexed { secondaryPosition, item ->
                         key(secondaryPosition) {
@@ -707,8 +728,7 @@ private fun GlassNavigationRailPanel(
                                 lastSlotWidth = lastSlotWidthProvider,
                                 itemWidth = itemWidth,
                                 secondaryTop = secondaryTop,
-                                selectedColor = selectedColor,
-                                unselectedColor = unselectedColor,
+                                style = style,
                                 labelStyle = labelStyle,
                                 onClick = onSecondaryClick,
                             )
@@ -718,6 +738,7 @@ private fun GlassNavigationRailPanel(
             }
         }
         if (showToggle) {
+            val toggleTint = rememberGlassStyledTint(style, GlassNavigationBarDefaults.ItemPart, selected = false)
             Box(
                 modifier = Modifier
                     .offset {
@@ -727,14 +748,15 @@ private fun GlassNavigationRailPanel(
                             y = lerp(0f, RailExpandedToggleTop.toPx(), fraction).fastRoundToInt(),
                         )
                     }
-                    .size(RailToggleBoxSize),
+                    .size(RailToggleBoxSize)
+                    .bindMiuixStyleResolver(toggleTint.resolver),
                 contentAlignment = Alignment.Center,
             ) {
                 RailToggle(
                     onClick = { state.expanded = !expanded },
                     expanded = expanded,
                     size = if (expanded) RailToggleBoxSize else RailCollapsedRowHeight,
-                    tint = unselectedColor,
+                    tint = toggleTint,
                     contentDescription = toggleContentDescription,
                 )
             }
@@ -748,7 +770,7 @@ private fun RailToggle(
     onClick: () -> Unit,
     expanded: Boolean,
     size: Dp,
-    tint: Color,
+    tint: ColorProducer,
     contentDescription: String,
 ) {
     val collapsedInteractionSource = remember { MutableInteractionSource() }
@@ -809,7 +831,7 @@ private fun RailToggle(
 
 @Composable
 private fun RailToggleGlyph(
-    tint: Color,
+    tint: ColorProducer,
     topBarAlpha: () -> Float,
     sideBarAlpha: () -> Float,
     contentAlpha: () -> Float,
@@ -855,17 +877,11 @@ private fun NavigationRailRow(
     contentStart: Dp,
     labelWidth: Dp,
     itemWidth: Dp,
-    selectedColor: Color,
-    unselectedColor: Color,
+    style: MiuixStyle,
     labelStyle: TextStyle,
     onClick: () -> Unit,
 ) {
-    val tintState = animateColorAsState(
-        targetValue = if (selected) selectedColor else unselectedColor,
-        animationSpec = GlassMotion.navContent(),
-        label = "glassNavigationRailTint",
-    )
-    val tintProducer = remember { ColorProducer { tintState.value } }
+    val tintProducer = rememberGlassStyledTint(style, GlassNavigationBarDefaults.ItemPart, selected)
     val badgeVisibility = animateFloatAsState(
         targetValue = if (item.badge != null) 1f else 0f,
         animationSpec = RailMorphMotion,
@@ -903,6 +919,7 @@ private fun NavigationRailRow(
     // This box is the actual slot, not the wider row retaining its invisible icon column.
     Box(
         modifier = Modifier
+            .bindMiuixStyleResolver(tintProducer.resolver)
             .layout { measurable, constraints ->
                 val fraction = rowProgress().fastCoerceIn(0f, 1f)
                 val width = lerp(slotWidth.value, itemWidth.toPx(), fraction).fastRoundToInt().coerceAtLeast(0)
@@ -1055,19 +1072,14 @@ private fun SecondaryNavigationRailRow(
     lastSlotWidth: () -> Float,
     itemWidth: Dp,
     secondaryTop: Dp,
-    selectedColor: Color,
-    unselectedColor: Color,
+    style: MiuixStyle,
     labelStyle: TextStyle,
     onClick: () -> Unit,
 ) {
-    val tintState = animateColorAsState(
-        targetValue = if (selected) selectedColor else unselectedColor,
-        animationSpec = GlassMotion.navContent(),
-        label = "glassNavigationRailSecondaryTint",
-    )
-    val tintProducer = remember { ColorProducer { tintState.value } }
+    val tintProducer = rememberGlassStyledTint(style, GlassNavigationBarDefaults.ItemPart, selected)
     Box(
         modifier = Modifier
+            .bindMiuixStyleResolver(tintProducer.resolver)
             .layout { measurable, constraints ->
                 val fraction = rowProgress().fastCoerceIn(0f, 1f)
                 val width = lerp(lastSlotWidth(), itemWidth.toPx(), fraction)
@@ -1152,15 +1164,14 @@ private fun NavigationRailIndicator(
     scrollOffset: () -> Int,
     interaction: NavigationRailInteraction,
     itemWidth: Dp,
-    color: Color,
+    style: MiuixStyle,
     pressed: Boolean,
-    pressedColor: Color,
 ) {
     GlassNavigationIndicator(
         pressed = pressed,
+        style = style,
+        partKey = GlassNavigationBarDefaults.IndicatorPart,
         height = RailCollapsedRowHeight,
-        color = color,
-        pressedColor = pressedColor,
         modifier = Modifier.layout { measurable, constraints ->
             val fraction = rowProgress().fastCoerceIn(0f, 1f)
             val width: Int
@@ -1256,6 +1267,10 @@ private fun railHeightMotion(expanded: Boolean, distance: Dp): SpringSpec<Dp> {
         dampingRatio = dampingRatio,
         visibilityThreshold = (distance * 0.001f).coerceAtLeast(0.1.dp),
     )
+}
+
+private val RailDividerStyle = MiuixStyle {
+    height(0.5.dp)
 }
 
 private val RailMorphEasing = CubicBezierEasing(0.4f, 0f, 0.2f, 1f)

@@ -12,6 +12,8 @@
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator // Linear progress bar
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator // Circular progress indicator
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator // Infinite spinning indicator
+import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## Basic Usage
@@ -90,74 +92,80 @@ CircularProgressIndicator(progress = null)
 
 ### LinearProgressIndicator Properties
 
-| Property Name | Type                    | Description                                    | Default Value                                                  | Required |
-| ------------- | ----------------------- | ---------------------------------------------- | -------------------------------------------------------------- | -------- |
-| modifier      | Modifier                | Modifier applied to the progress bar           | Modifier                                                       | No       |
-| progress      | Float?                  | Current progress value, null for indeterminate | null                                                           | No       |
-| colors        | ProgressIndicatorColors | Color configuration for the progress bar       | ProgressIndicatorDefaults.progressIndicatorColors()            | No       |
-| height        | Dp                      | Height of the progress bar                     | ProgressIndicatorDefaults.DefaultLinearProgressIndicatorHeight | No       |
+| Property Name | Type       | Description                                                                                                                   | Default Value | Required |
+| ------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------- | -------- |
+| modifier      | Modifier   | Modifier applied to the progress bar                                                                                          | Modifier      | No       |
+| progress      | Float?     | Current progress value (0.0-1.0), null for indeterminate                                                                      | null          | No       |
+| style         | MiuixStyle | Style overrides merged on top of `ProgressIndicatorDefaults.LinearDefaultStyle` and `MiuixTheme.styles.linearProgressIndicator` | MiuixStyle    | No       |
 
 ### LinearProgressIndicator (lambda-based) Properties
 
-| Property Name | Type                    | Description                                     | Default Value                                                  | Required |
-| ------------- | ----------------------- | ----------------------------------------------- | -------------------------------------------------------------- | -------- |
-| progress      | () -> Float             | Progress provider (0.0-1.0), read in draw phase | -                                                              | Yes      |
-| modifier      | Modifier                | Modifier applied to the progress bar            | Modifier                                                       | No       |
-| colors        | ProgressIndicatorColors | Color configuration for the progress bar        | ProgressIndicatorDefaults.progressIndicatorColors()            | No       |
-| height        | Dp                      | Height of the progress bar                      | ProgressIndicatorDefaults.DefaultLinearProgressIndicatorHeight | No       |
+| Property Name | Type        | Description                                                                                                                   | Default Value | Required |
+| ------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------- | -------- |
+| progress      | () -> Float | Progress provider (0.0-1.0), read in draw phase                                                                               | -             | Yes      |
+| modifier      | Modifier    | Modifier applied to the progress bar                                                                                          | Modifier      | No       |
+| style         | MiuixStyle  | Style overrides merged on top of `ProgressIndicatorDefaults.LinearDefaultStyle` and `MiuixTheme.styles.linearProgressIndicator` | MiuixStyle    | No       |
 
 ### CircularProgressIndicator Properties
 
-| Property Name | Type                    | Description                                    | Default Value                                                         | Required |
-| ------------- | ----------------------- | ---------------------------------------------- | --------------------------------------------------------------------- | -------- |
-| modifier      | Modifier                | Modifier applied to the progress indicator     | Modifier                                                              | No       |
-| progress      | Float?                  | Current progress value, null for indeterminate | null                                                                  | No       |
-| colors        | ProgressIndicatorColors | Color configuration for the progress indicator | ProgressIndicatorDefaults.progressIndicatorColors()                   | No       |
-| strokeWidth   | Dp                      | Stroke width of the circular track             | ProgressIndicatorDefaults.DefaultCircularProgressIndicatorStrokeWidth | No       |
-| size          | Dp                      | Size of the circular indicator                 | ProgressIndicatorDefaults.DefaultCircularProgressIndicatorSize        | No       |
+| Property Name | Type       | Description                                                                                                                       | Default Value | Required |
+| ------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------- | -------- |
+| modifier      | Modifier   | Modifier applied to the progress indicator                                                                                        | Modifier      | No       |
+| progress      | Float?     | Current progress value (0.0-1.0), null for indeterminate                                                                          | null          | No       |
+| style         | MiuixStyle | Style overrides merged on top of `ProgressIndicatorDefaults.CircularDefaultStyle` and `MiuixTheme.styles.circularProgressIndicator` | MiuixStyle    | No       |
 
 ### CircularProgressIndicator (lambda-based) Properties
 
-| Property Name | Type                    | Description                                     | Default Value                                                         | Required |
-| ------------- | ----------------------- | ----------------------------------------------- | --------------------------------------------------------------------- | -------- |
-| progress      | () -> Float             | Progress provider (0.0-1.0), read in draw phase | -                                                                     | Yes      |
-| modifier      | Modifier                | Modifier applied to the progress indicator      | Modifier                                                              | No       |
-| colors        | ProgressIndicatorColors | Color configuration for the progress indicator  | ProgressIndicatorDefaults.progressIndicatorColors()                   | No       |
-| strokeWidth   | Dp                      | Stroke width of the circular track              | ProgressIndicatorDefaults.DefaultCircularProgressIndicatorStrokeWidth | No       |
-| size          | Dp                      | Size of the circular indicator                  | ProgressIndicatorDefaults.DefaultCircularProgressIndicatorSize        | No       |
+| Property Name | Type        | Description                                                                                                                       | Default Value | Required |
+| ------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------- | -------- |
+| progress      | () -> Float | Progress provider (0.0-1.0), read in draw phase                                                                                   | -             | Yes      |
+| modifier      | Modifier    | Modifier applied to the progress indicator                                                                                        | Modifier      | No       |
+| style         | MiuixStyle  | Style overrides merged on top of `ProgressIndicatorDefaults.CircularDefaultStyle` and `MiuixTheme.styles.circularProgressIndicator` | MiuixStyle    | No       |
 
 ### InfiniteProgressIndicator Properties
 
-| Property Name   | Type     | Description                        | Default Value                                                             | Required |
-| --------------- | -------- | ---------------------------------- | ------------------------------------------------------------------------- | -------- |
-| modifier        | Modifier | Modifier applied to the indicator  | Modifier                                                                  | No       |
-| color           | Color    | Color of the progress indicator    | Color.Gray                                                                | No       |
-| size            | Dp       | Size of the indicator              | ProgressIndicatorDefaults.DefaultInfiniteProgressIndicatorSize            | No       |
-| strokeWidth     | Dp       | Stroke width of the circular track | ProgressIndicatorDefaults.DefaultInfiniteProgressIndicatorStrokeWidth     | No       |
-| orbitingDotSize | Dp       | Size of the orbiting dot           | ProgressIndicatorDefaults.DefaultInfiniteProgressIndicatorOrbitingDotSize | No       |
+| Property Name   | Type       | Description                                                                                                                       | Default Value                                                             | Required |
+| --------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | -------- |
+| modifier        | Modifier   | Modifier applied to the indicator                                                                                                 | Modifier                                                                  | No       |
+| style           | MiuixStyle | Style overrides merged on top of `ProgressIndicatorDefaults.InfiniteDefaultStyle` and `MiuixTheme.styles.infiniteProgressIndicator` | MiuixStyle                                                                | No       |
+| orbitingDotSize | Dp         | Size of the orbiting dot                                                                                                          | ProgressIndicatorDefaults.DefaultInfiniteProgressIndicatorOrbitingDotSize | No       |
+
+::: tip Styles System
+Progress indicators use the unified [Styles System](/guide/styles) with theme slots `MiuixTheme.styles.linearProgressIndicator`, `MiuixTheme.styles.circularProgressIndicator`, and `MiuixTheme.styles.infiniteProgressIndicator`:
+- **`LinearProgressIndicator`**: `background(...)` (track), `contentColor(...)` (active bar), `height(...)` (thickness), `cornerRadius(...)`, `border(...)`.
+- **`CircularProgressIndicator`**: `background(...)` (track ring), `contentColor(...)` (active arc), `size(...)` (diameter), `borderWidth(...)` (stroke width).
+- **`InfiniteProgressIndicator`**: `contentColor(...)` (ring & dot), `size(...)` (diameter), `borderWidth(...)` (stroke width).
+
+Legacy `colors`, `height`, `strokeWidth`, `size`, and `color` overloads remain `@Deprecated` for one release.
+:::
 
 ### ProgressIndicatorDefaults Object
 
-The ProgressIndicatorDefaults object provides default values and color configurations for progress indicator components.
+The `ProgressIndicatorDefaults` object provides default dimensions and built-in styles for progress indicator components.
 
 #### Constants
 
-| Constant Name                                   | Type | Default Value | Description                                     |
-| ----------------------------------------------- | ---- | ------------- | ----------------------------------------------- |
-| DefaultLinearProgressIndicatorHeight            | Dp   | 6.dp          | Default height of linear progress bar           |
-| DefaultCircularProgressIndicatorStrokeWidth     | Dp   | 4.dp          | Default stroke width of circular indicator      |
-| DefaultCircularProgressIndicatorSize            | Dp   | 30.dp         | Default size of circular indicator              |
-| DefaultInfiniteProgressIndicatorStrokeWidth     | Dp   | 2.dp          | Default stroke width of infinite indicator      |
-| DefaultInfiniteProgressIndicatorOrbitingDotSize | Dp   | 2.dp          | Default orbiting dot size of infinite indicator |
-| DefaultInfiniteProgressIndicatorSize            | Dp   | 20.dp         | Default size of infinite indicator              |
+| Constant Name                                   | Type       | Default Value                                    | Description                                                |
+| ----------------------------------------------- | ---------- | ------------------------------------------------ | ---------------------------------------------------------- |
+| DefaultLinearProgressIndicatorHeight            | Dp         | 6.dp                                             | Default height of linear progress bar                      |
+| DefaultCircularProgressIndicatorStrokeWidth     | Dp         | 4.dp                                             | Default stroke width of circular indicator                 |
+| DefaultCircularProgressIndicatorSize            | Dp         | 30.dp                                            | Default size of circular indicator                         |
+| DefaultInfiniteProgressIndicatorStrokeWidth     | Dp         | 2.dp                                             | Default stroke width of infinite indicator                 |
+| DefaultInfiniteProgressIndicatorOrbitingDotSize | Dp         | 2.dp                                             | Default orbiting dot size of infinite indicator            |
+| DefaultInfiniteProgressIndicatorSize            | Dp         | 20.dp                                            | Default size of infinite indicator                         |
+| LinearDefaultStyle                              | MiuixStyle | `ProgressIndicatorDefaults.LinearDefaultStyle`   | Built-in default style for `LinearProgressIndicator`       |
+| CircularDefaultStyle                            | MiuixStyle | `ProgressIndicatorDefaults.CircularDefaultStyle` | Built-in default style for `CircularProgressIndicator`     |
+| InfiniteDefaultStyle                            | MiuixStyle | `ProgressIndicatorDefaults.InfiniteDefaultStyle` | Built-in default style for `InfiniteProgressIndicator`     |
 
-#### Methods
+#### Methods *(Deprecated)*
 
-| Method Name               | Type                    | Description                                        |
-| ------------------------- | ----------------------- | -------------------------------------------------- |
-| progressIndicatorColors() | ProgressIndicatorColors | Creates default color configuration for indicators |
+| Method Name               | Type                    | Description                                                                                             |
+| ------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------- |
+| progressIndicatorColors() | ProgressIndicatorColors | *(Deprecated)* Use `ProgressIndicatorDefaults.LinearDefaultStyle` / `CircularDefaultStyle` with `style` |
 
-### ProgressIndicatorColors Class
+### ProgressIndicatorColors Class *(Deprecated)*
+
+*(Deprecated)* Use `MiuixStyle` with `LinearProgressIndicator(style = ...)` or `CircularProgressIndicator(style = ...)` instead.
 
 | Property Name           | Type  | Description                                 |
 | ----------------------- | ----- | ------------------------------------------- |
@@ -174,10 +182,10 @@ var progress by remember { mutableStateOf(0.4f) }
 
 LinearProgressIndicator(
     progress = progress,
-    colors = ProgressIndicatorDefaults.progressIndicatorColors(
-        foregroundColor = Color.Red,
-        backgroundColor = Color.LightGray
-    )
+    style = MiuixStyle {
+        contentColor(Color.Red)
+        background(Color.LightGray)
+    },
 )
 ```
 
@@ -188,8 +196,10 @@ var progress by remember { mutableStateOf(0.75f) }
 
 CircularProgressIndicator(
     progress = progress,
-    size = 50.dp,
-    strokeWidth = 6.dp
+    style = MiuixStyle {
+        size(50.dp)
+        borderWidth(6.dp)
+    },
 )
 ```
 
@@ -208,16 +218,17 @@ Button(
             isLoading = false
         }
     },
-    enabled = !isLoading
+    enabled = !isLoading,
 ) {
-     AnimatedVisibility(
-        visible = isLoading
+    AnimatedVisibility(
+        visible = isLoading,
     ) {
         CircularProgressIndicator(
-            modifier = Modifier
-                .padding(end = 8.dp),
-            size = 20.dp,
-            strokeWidth = 4.dp
+            modifier = Modifier.padding(end = 8.dp),
+            style = MiuixStyle {
+                size(20.dp)
+                borderWidth(4.dp)
+            },
         )
     }
     Text("Submit")
@@ -228,10 +239,12 @@ Button(
 
 ```kotlin
 InfiniteProgressIndicator(
-    color = MiuixTheme.colorScheme.primary,
-    size = 40.dp,
-    strokeWidth = 3.dp,
-    orbitingDotSize = 4.dp
+    style = MiuixStyle {
+        contentColor(colors.primary)
+        size(40.dp)
+        borderWidth(3.dp)
+    },
+    orbitingDotSize = 4.dp,
 )
 ```
 

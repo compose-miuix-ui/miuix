@@ -10,6 +10,8 @@
 
 ```kotlin
 import top.yukonga.miuix.kmp.basic.RadioButton
+import top.yukonga.miuix.kmp.basic.RadioButtonDefaults
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## 基本用法
@@ -49,25 +51,37 @@ RadioButton(
 
 ### RadioButton 属性
 
-| 属性名    | 类型              | 说明                                              | 默认值                                    | 是否必须 |
-| --------- | ----------------- | ------------------------------------------------- | ----------------------------------------- | -------- |
-| selected  | Boolean           | 单选按钮是否被选中                                | -                                         | 是       |
-| onClick   | (() -> Unit)?     | 点击时的回调；为 `null` 时组件不可交互            | -                                         | 是       |
-| modifier  | Modifier          | 应用于单选按钮的修饰符                            | Modifier                                  | 否       |
-| colors    | RadioButtonColors | 单选按钮的颜色配置                                | RadioButtonDefaults.radioButtonColors()   | 否       |
-| enabled   | Boolean           | 单选按钮是否可交互                                | true                                      | 否       |
+| 属性名   | 类型          | 说明                                                                                       | 默认值     | 是否必须 |
+| -------- | ------------- | ------------------------------------------------------------------------------------------ | ---------- | -------- |
+| selected | Boolean       | 单选按钮是否被选中                                                                         | -          | 是       |
+| onClick  | (() -> Unit)? | 点击时的回调；为 `null` 时组件不可交互                                                     | -          | 是       |
+| modifier | Modifier      | 应用于单选按钮的修饰符                                                                     | Modifier   | 否       |
+| enabled  | Boolean       | 单选按钮是否可交互                                                                         | true       | 否       |
+| style    | MiuixStyle    | 样式覆盖，合并在 `RadioButtonDefaults.DefaultStyle` 与 `MiuixTheme.styles.radioButton` 之上 | MiuixStyle | 否       |
+
+::: tip 样式系统
+`RadioButton` 已接入统一的[样式系统](/zh_CN/guide/styles)（主题插槽：`MiuixTheme.styles.radioButton`）。对勾颜色通过 `contentColor(...)` 控制（响应 `selected` 与 `disabled` 状态），同时支持定制 `size(...)`、`cornerRadius(...)`、`background(...)` 与 `border(...)`。旧版 `colors` 重载已标记为 `@Deprecated`，并将在一个过渡版本内保持兼容。
+:::
 
 ### RadioButtonDefaults 对象
 
-RadioButtonDefaults 对象提供了 RadioButton 组件的默认颜色配置。
+`RadioButtonDefaults` 对象提供了 `RadioButton` 组件的内置默认样式。
 
-#### 方法
+#### 常量
 
-| 方法名              | 类型              | 说明                       |
-| ------------------- | ----------------- | -------------------------- |
-| radioButtonColors() | RadioButtonColors | 创建单选按钮的默认颜色配置 |
+| 常量名       | 类型       | 说明                                                                     | 默认值                             |
+| ------------ | ---------- | ------------------------------------------------------------------------ | ---------------------------------- |
+| DefaultStyle | MiuixStyle | 内置默认样式（26.dp 圆形区域、`colors.primary` 对勾色与禁用态覆盖）      | `RadioButtonDefaults.DefaultStyle` |
 
-### RadioButtonColors 类
+#### 方法（已废弃）
+
+| 方法名              | 类型              | 说明                                                                       |
+| ------------------- | ----------------- | -------------------------------------------------------------------------- |
+| radioButtonColors() | RadioButtonColors | *（已废弃）* 请改用 `RadioButtonDefaults.DefaultStyle` 搭配 `RadioButton(style = ...)` |
+
+### RadioButtonColors 类（已废弃）
+
+*（已废弃）* 请改用 `MiuixStyle` 搭配 `RadioButton(style = ...)`。
 
 | 属性名                | 类型  | 说明                     |
 | --------------------- | ----- | ------------------------ |
@@ -84,9 +98,9 @@ var selected by remember { mutableStateOf(false) }
 RadioButton(
     selected = selected,
     onClick = { selected = !selected },
-    colors = RadioButtonDefaults.radioButtonColors(
-        selectedColor = Color.Red
-    )
+    style = MiuixStyle {
+        contentColor(Color.Red)
+    },
 )
 ```
 

@@ -17,8 +17,10 @@ import top.yukonga.miuix.kmp.basic.NavigationBar
 import top.yukonga.miuix.kmp.basic.NavigationBarDefaults
 import top.yukonga.miuix.kmp.basic.NavigationBarItem
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBar
+import top.yukonga.miuix.kmp.basic.FloatingNavigationBarDefaults
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBarItem
 import top.yukonga.miuix.kmp.basic.NavigationBarDisplayMode
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## 基本用法
@@ -75,13 +77,21 @@ Scaffold(
 
 ### 自定义颜色
 
-两种导航项都支持通过 `NavigationBarDefaults.navigationBarItemColors()` 创建的 `colors`。例如，使用主题主色显示选中项：
+两种导航项都支持通过 `style: MiuixStyle` 搭配 `selected`、`pressed` 与 `disabled` 状态块定制外观。例如，将选中项设为主题主色：
 
 ```kotlin
-val itemColors = NavigationBarDefaults.navigationBarItemColors(
-    unselectedContentColor = MiuixTheme.colorScheme.onSurfaceContainer,
-    selectedContentColor = MiuixTheme.colorScheme.primary,
-)
+val itemStyle = MiuixStyle {
+    contentColor(colors.onSurfaceContainer.copy(alpha = NavigationBarDefaults.UnselectedAlpha))
+    pressed {
+        contentColor(colors.onSurfaceContainer.copy(alpha = NavigationBarDefaults.UnselectedPressedAlpha))
+    }
+    selected {
+        contentColor(colors.primary)
+        pressed {
+            contentColor(colors.primary.copy(alpha = NavigationBarDefaults.SelectedPressedAlpha))
+        }
+    }
+}
 
 NavigationBar {
     items.forEachIndexed { index, label ->
@@ -90,15 +100,13 @@ NavigationBar {
             onClick = { selectedIndex = index },
             icon = icons[index],
             label = label,
-            colors = itemColors,
+            style = itemStyle,
         )
     }
 }
 ```
 
-在 `FloatingNavigationBar` 内向 `FloatingNavigationBarItem` 传入同样的 `colors = itemColors`，即可自定义其图标颜色。
-
-传入的颜色是基础颜色：未选中时 alpha 乘以 `0.4`，未选中且按下时乘以 `0.6`，选中且按下时乘以 `0.5`。选中且未按下时直接使用传入的颜色。`Color.Transparent` 在所有状态下均保持透明。
+在 `FloatingNavigationBar` 内向 `FloatingNavigationBarItem` 传入同样的 `style = itemStyle`，即可自定义其图标颜色。状态驱动的颜色变化在绘制阶段解析，不会触发重组。
 
 ## 组件状态
 
@@ -110,98 +118,102 @@ NavigationBar {
 
 ### NavigationBar 属性
 
-| 属性名                     | 类型                    | 说明                       | 默认值                                | 是否必须 |
-| -------------------------- | ----------------------- | -------------------------- | ------------------------------------- | -------- |
-| modifier                   | Modifier                | 应用于导航栏的修饰符       | Modifier                              | 否       |
-| color                      | Color                   | 导航栏背景颜色             | MiuixTheme.colorScheme.surface        | 否       |
-| showDivider                | Boolean                 | 是否显示顶部分割线         | true                                  | 否       |
-| defaultWindowInsetsPadding | Boolean                 | 是否应用默认窗口嵌入边距   | true                                  | 否       |
-| mode                       | NavigationBarDisplayMode   | 导航项的显示模式           | NavigationBarDisplayMode.IconAndText     | 否       |
-| content                    | @Composable RowScope.() | 导航栏的内容               | -                                     | 是       |
+| 属性名                     | 类型                            | 说明                                                                                               | 默认值                               | 是否必须 |
+| -------------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------ | -------- |
+| modifier                   | Modifier                        | 应用于导航栏的修饰符                                                                               | Modifier                             | 否       |
+| showDivider                | Boolean                         | 是否显示顶部分割线                                                                                 | true                                 | 否       |
+| defaultWindowInsetsPadding | Boolean                         | 是否应用默认窗口嵌入边距                                                                           | true                                 | 否       |
+| mode                       | NavigationBarDisplayMode        | 导航项的显示模式                                                                                   | NavigationBarDisplayMode.IconAndText | 否       |
+| style                      | MiuixStyle                      | 样式覆盖，合并在 `NavigationBarDefaults.DefaultStyle` 与 `MiuixTheme.styles.navigationBar` 之上    | MiuixStyle                           | 否       |
+| content                    | @Composable RowScope.() -> Unit | 导航栏的内容                                                                                       | -                                    | 是       |
 
 ### NavigationBarItem 属性
 
-| 属性名 | 类型        | 说明             | 默认值 | 是否必须 |
-| ------ | ----------- | ---------------- | ------ | -------- |
-| selected | Boolean     | 是否选中         | -      | 是       |
-| onClick  | () -> Unit  | 点击时的回调     | -      | 是       |
-| icon     | ImageVector | 图标             | -      | 是       |
-| label    | String      | 文本标签         | -      | 是       |
-| modifier | Modifier    | 应用于导航项的修饰符 | Modifier | 否       |
-| enabled  | Boolean     | 是否启用         | true     | 否       |
-| colors | NavigationBarItemColors | 图标和文本的基础颜色 | NavigationBarDefaults.navigationBarItemColors() | 否 |
-| badge    | (@Composable () -> Unit)? | 显示在该项图标上的可选徽章，通常是一个 `Badge` | null | 否 |
+| 属性名   | 类型                      | 说明                                                                                                      | 默认值     | 是否必须 |
+| -------- | ------------------------- | --------------------------------------------------------------------------------------------------------- | ---------- | -------- |
+| selected | Boolean                   | 是否选中                                                                                                  | -          | 是       |
+| onClick  | () -> Unit                | 点击时的回调                                                                                              | -          | 是       |
+| icon     | ImageVector               | 图标                                                                                                      | -          | 是       |
+| label    | String                    | 文本标签                                                                                                  | -          | 是       |
+| modifier | Modifier                  | 应用于导航项的修饰符                                                                                      | Modifier   | 否       |
+| enabled  | Boolean                   | 是否启用                                                                                                  | true       | 否       |
+| style    | MiuixStyle                | 样式覆盖，合并在 `NavigationBarDefaults.ItemDefaultStyle` 与 `MiuixTheme.styles.navigationBarItem` 之上   | MiuixStyle | 否       |
+| badge    | (@Composable () -> Unit)? | 显示在该项图标上的可选徽章，通常是一个 `Badge`                                                            | null       | 否       |
 
 ### FloatingNavigationBar 属性
 
-| 属性名                     | 类型                      | 说明                               | 默认值                                  | 是否必须 |
-| -------------------------- | ------------------------- | ---------------------------------- | --------------------------------------- | -------- |
-| modifier                   | Modifier                  | 应用于导航栏的修饰符               | Modifier                                | 否       |
-| color                      | Color                     | 导航栏背景颜色                     | MiuixTheme.colorScheme.surfaceContainer | 否       |
-| cornerRadius               | Dp                        | 导航栏的圆角半径                   | FloatingToolbarDefaults.CornerRadius    | 否       |
-| horizontalAlignment        | Alignment.Horizontal      | 导航栏在其父容器中的水平对齐方式   | CenterHorizontally                      | 否       |
-| horizontalOutSidePadding   | Dp                        | 导航栏外部的水平内边距             | FloatingNavigationBarDefaults.HorizontalOutSidePadding | 否       |
-| shadowElevation            | Dp                        | 导航栏的阴影高度                   | FloatingNavigationBarDefaults.ShadowElevation          | 否       |
-| showDivider                | Boolean                   | 是否显示导航栏周围的分割线         | false                                   | 否       |
-| defaultWindowInsetsPadding | Boolean                   | 是否应用默认窗口嵌入边距           | true                                    | 否       |
-| content                    | @Composable () -> Unit    | 导航栏的内容                       | -                                       | 是       |
+| 属性名                     | 类型                   | 说明                                                                                                                  | 默认值                                                 | 是否必须 |
+| -------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | -------- |
+| modifier                   | Modifier               | 应用于导航栏的修饰符                                                                                                  | Modifier                                               | 否       |
+| horizontalAlignment        | Alignment.Horizontal   | 导航栏在其父容器中的水平对齐方式                                                                                      | CenterHorizontally                                     | 否       |
+| horizontalOutSidePadding   | Dp                     | 导航栏外部的水平内边距                                                                                                | FloatingNavigationBarDefaults.HorizontalOutSidePadding | 否       |
+| showDivider                | Boolean                | 是否显示导航栏周围的分割线边框                                                                                        | false                                                  | 否       |
+| defaultWindowInsetsPadding | Boolean                | 是否应用默认窗口嵌入边距                                                                                              | true                                                   | 否       |
+| style                      | MiuixStyle             | 样式覆盖，合并在 `FloatingNavigationBarDefaults.DefaultStyle` 与 `MiuixTheme.styles.floatingNavigationBar` 之上       | MiuixStyle                                             | 否       |
+| content                    | @Composable () -> Unit | 导航栏的内容                                                                                                          | -                                                      | 是       |
 
 ### FloatingNavigationBarItem 属性
 
-| 属性名 | 类型        | 说明             | 默认值 | 是否必须 |
-| ------ | ----------- | ---------------- | ------ | -------- |
-| selected | Boolean     | 是否选中         | -      | 是       |
-| onClick  | () -> Unit  | 点击时的回调     | -      | 是       |
-| icon     | ImageVector | 图标             | -      | 是       |
-| label    | String      | 文本标签         | -      | 是       |
-| modifier | Modifier    | 应用于导航项的修饰符 | Modifier | 否       |
-| enabled  | Boolean     | 是否启用         | true     | 否       |
-| colors | NavigationBarItemColors | 图标和文本的基础颜色 | NavigationBarDefaults.navigationBarItemColors() | 否 |
-| badge    | (@Composable () -> Unit)? | 显示在该项图标上的可选徽章，通常是一个 `Badge` | null | 否 |
+| 属性名   | 类型                      | 说明                                                                                                      | 默认值     | 是否必须 |
+| -------- | ------------------------- | --------------------------------------------------------------------------------------------------------- | ---------- | -------- |
+| selected | Boolean                   | 是否选中                                                                                                  | -          | 是       |
+| onClick  | () -> Unit                | 点击时的回调                                                                                              | -          | 是       |
+| icon     | ImageVector               | 图标                                                                                                      | -          | 是       |
+| label    | String                    | 文本标签                                                                                                  | -          | 是       |
+| modifier | Modifier                  | 应用于导航项的修饰符                                                                                      | Modifier   | 否       |
+| enabled  | Boolean                   | 是否启用                                                                                                  | true       | 否       |
+| style    | MiuixStyle                | 样式覆盖，合并在 `NavigationBarDefaults.ItemDefaultStyle` 与 `MiuixTheme.styles.navigationBarItem` 之上   | MiuixStyle | 否       |
+| badge    | (@Composable () -> Unit)? | 显示在该项图标上的可选徽章，通常是一个 `Badge`                                                            | null       | 否       |
+
+::: tip 样式系统
+`NavigationBar`（`MiuixTheme.styles.navigationBar`）、`FloatingNavigationBar`（`MiuixTheme.styles.floatingNavigationBar`）与两种导航项（`MiuixTheme.styles.navigationBarItem`）均已接入统一的[样式系统](/zh_CN/guide/styles)。旧版 `color`、`cornerRadius`、`shadowElevation` 与 `colors` 重载已标记为 `@Deprecated`，并将在一个过渡版本内保持兼容。
+:::
 
 ### NavigationBarDefaults 对象
 
-NavigationBarDefaults 对象提供了 NavigationBar 和 NavigationBarItem 组件的默认值。
+`NavigationBarDefaults` 对象提供了 `NavigationBar`、`NavigationBarItem` 与 `FloatingNavigationBarItem` 的默认尺寸和内置样式。
 
 #### 常量
 
-| 常量名                 | 类型     | 说明                       | 默认值 |
-| ---------------------- | -------- | -------------------------- | ------ |
-| ItemHeight             | Dp       | 导航项的基准高度           | 56.dp  |
-| IconSize               | Dp       | 图标尺寸                   | 26.dp  |
-| LabelFontSize          | TextUnit | 标签字号                   | 12.sp  |
-| IconTopPadding         | Dp       | 图标顶部内边距             | 8.dp   |
-| BottomPadding          | Dp       | 导航项高度最多可缩减的量   | 8.dp   |
-| SelectedPressedAlpha   | Float    | 选中项按压时的透明度       | 0.5f   |
-| UnselectedPressedAlpha | Float    | 未选中项按压时的透明度     | 0.6f   |
-| UnselectedAlpha        | Float    | 未选中项的透明度           | 0.4f   |
+| 常量名                 | 类型       | 说明                                                                          | 默认值                                   |
+| ---------------------- | ---------- | ----------------------------------------------------------------------------- | ---------------------------------------- |
+| ItemHeight             | Dp         | 导航项的基准高度                                                              | 56.dp                                    |
+| IconSize               | Dp         | 图标尺寸                                                                      | 26.dp                                    |
+| LabelFontSize          | TextUnit   | 标签字号                                                                      | 12.sp                                    |
+| IconTopPadding         | Dp         | 图标顶部内边距                                                                | 8.dp                                     |
+| BottomPadding          | Dp         | 导航项高度最多可缩减的量                                                      | 8.dp                                     |
+| SelectedPressedAlpha   | Float      | 选中项按压时的透明度                                                          | 0.5f                                     |
+| UnselectedPressedAlpha | Float      | 未选中项按压时的透明度                                                        | 0.6f                                     |
+| UnselectedAlpha        | Float      | 未选中项的透明度                                                              | 0.4f                                     |
+| DefaultStyle           | MiuixStyle | `NavigationBar` 内置默认样式（`background(colors.surface)`）                  | `NavigationBarDefaults.DefaultStyle`     |
+| ItemDefaultStyle       | MiuixStyle | `NavigationBarItem` 与 `FloatingNavigationBarItem` 的内置默认样式             | `NavigationBarDefaults.ItemDefaultStyle` |
 
-#### navigationBarItemColors()
+#### navigationBarItemColors()（已废弃）
 
-此可组合工厂函数返回通过 `remember` 缓存的 `NavigationBarItemColors`，供两种导航项共用。不传入 `colors` 时保持默认主题效果。
+*（已废弃）* 请改用 `MiuixStyle` 搭配 `NavigationBarItem(style = ...)` / `FloatingNavigationBarItem(style = ...)`。`NavigationBarItemColors` 同样已标记为 `@Deprecated`。
 
-| 参数 | 类型 | 说明 | 默认值 |
-| ---- | ---- | ---- | ------ |
+| 参数                   | 类型  | 说明                 | 默认值                                    |
+| ---------------------- | ----- | -------------------- | ----------------------------------------- |
 | unselectedContentColor | Color | 未选中内容的基础颜色 | MiuixTheme.colorScheme.onSurfaceContainer |
-| selectedContentColor | Color | 选中内容的基础颜色 | MiuixTheme.colorScheme.onSurfaceContainer |
+| selectedContentColor   | Color | 选中内容的基础颜色   | MiuixTheme.colorScheme.onSurfaceContainer |
 
 ### FloatingNavigationBarDefaults 对象
 
-FloatingNavigationBarDefaults 对象提供了 FloatingNavigationBar 和 FloatingNavigationBarItem 组件的默认值。
+`FloatingNavigationBarDefaults` 对象提供了 `FloatingNavigationBar` 与 `FloatingNavigationBarItem` 的默认尺寸和内置样式。
 
 #### 常量
 
-| 常量名                   | 类型  | 说明                       | 默认值 |
-| ------------------------ | ----- | -------------------------- | ------ |
-| HorizontalOutSidePadding | Dp    | 外部水平内边距             | 36.dp  |
-| ShadowElevation          | Dp    | 阴影高度                   | 1.dp   |
-| HorizontalPadding        | Dp    | 内部水平内边距             | 12.dp  |
-| ItemSpacing              | Dp    | 项目间距                   | 12.dp  |
-| IconSize                 | Dp    | 图标尺寸                   | 28.dp  |
-| IconPadding              | Dp    | 图标周围的内边距           | 10.dp  |
-| SelectedPressedAlpha     | Float | 选中项按压时的透明度       | 0.5f   |
-| UnselectedPressedAlpha   | Float | 未选中项按压时的透明度     | 0.6f   |
-| UnselectedAlpha          | Float | 未选中项的透明度           | 0.4f   |
+| 常量名                   | 类型       | 说明                                                                                 | 默认值                                       |
+| ------------------------ | ---------- | ------------------------------------------------------------------------------------ | -------------------------------------------- |
+| HorizontalOutSidePadding | Dp         | 外部水平内边距                                                                       | 36.dp                                        |
+| ShadowElevation          | Dp         | 阴影高度                                                                             | 1.dp                                         |
+| HorizontalPadding        | Dp         | 内部水平内边距                                                                       | 12.dp                                        |
+| ItemSpacing              | Dp         | 项目间距                                                                             | 12.dp                                        |
+| IconSize                 | Dp         | 图标尺寸                                                                             | 28.dp                                        |
+| IconPadding              | Dp         | 图标周围的内边距                                                                     | 10.dp                                        |
+| UnselectedAlpha          | Float      | 未选中项的透明度                                                                     | 0.4f                                         |
+| MinHeight                | Dp         | 悬浮导航栏的默认最小高度                                                             | 52.dp                                        |
+| DefaultStyle             | MiuixStyle | 内置默认样式（`background`、`cornerRadius`、`clip`、`minHeight`、`contentPadding`、`dropShadow`） | `FloatingNavigationBarDefaults.DefaultStyle` |
 
 ### NavigationBarDisplayMode 枚举
 
@@ -219,7 +231,9 @@ FloatingNavigationBarDefaults 对象提供了 FloatingNavigationBar 和 Floating
 
 ```kotlin
 NavigationBar(
-    color = Color.Red.copy(alpha = 0.3f)
+    style = MiuixStyle {
+        background(Color.Red.copy(alpha = 0.3f))
+    },
 ) {
     // ... items ...
 }
@@ -251,8 +265,10 @@ NavigationBar(
 
 ```kotlin
 FloatingNavigationBar(
-    color = MiuixTheme.colorScheme.primaryContainer,
-    cornerRadius = 28.dp
+    style = MiuixStyle {
+        background(colors.primaryContainer)
+        cornerRadius(28.dp)
+    },
 ) {
     // ... items ...
 }

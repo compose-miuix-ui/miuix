@@ -80,7 +80,7 @@ fun ButtonDemo() {
                         clickCount2++
                         buttonText2 = "TextButton: $clickCount2"
                     },
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
+                    style = ButtonDefaults.PrimaryStyle,
                 )
             }
             Row(
@@ -90,7 +90,7 @@ fun ButtonDemo() {
                 Button(
                     enabled = false,
                     onClick = {},
-                    colors = ButtonDefaults.buttonColorsPrimary(),
+                    style = ButtonDefaults.PrimaryStyle,
                 ) {
                     Icon(
                         painter = rememberSymbolPainter(MiuixIcons.Symbol.Contacts),

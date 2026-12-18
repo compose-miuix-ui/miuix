@@ -6,7 +6,6 @@ package top.yukonga.miuix.kmp.preference
 import androidx.annotation.IntRange
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,19 +21,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.BasicComponentColors
-import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.RangeSlider
 import top.yukonga.miuix.kmp.basic.Slider
-import top.yukonga.miuix.kmp.basic.SliderColors
 import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Next
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.sliderPreference
+import top.yukonga.miuix.kmp.style.then
 import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -46,13 +44,16 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * This component is typically used in settings screens for value adjustment scenarios such as volume, brightness,
  * or font size controls.
  *
+ * Row styles are merged from `BasicComponentDefaults.DefaultStyle` ->
+ * `MiuixTheme.styles.basicComponent` -> `MiuixTheme.styles.sliderPreference` -> [style].
+ * The embedded [Slider] merges `SliderDefaults.DefaultStyle` -> `MiuixTheme.styles.slider` ->
+ * [sliderStyle].
+ *
  * @param value The current value of the [Slider]. If outside of [valueRange] provided, value will be coerced to this range.
  * @param onValueChange The callback to be called when the value changes.
  * @param modifier The modifier to be applied to the [SliderPreference].
  * @param title The title of the [SliderPreference].
- * @param titleColor The color of the title.
  * @param summary The summary of the [SliderPreference].
- * @param summaryColor The color of the summary.
  * @param startAction The [Composable] content on the start side of the [SliderPreference].
  * @param valueText A nullable [String] representing the current slider value, displayed in the end area with summary-style formatting.
  *   If null, no value text is shown. The text is rendered inside the existing [Row] layout structure with [Alignment.CenterVertically]
@@ -70,15 +71,14 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  *   (use [onValueChange] instead), but rather to know when the user has completed selecting a new value by ending a drag or a click.
  * @param reverseDirection Controls the direction of this slider. When false (default), slider increases from left to right.
  *   When true, slider increases from right to left (useful for RTL layouts or custom direction requirements).
- * @param sliderHeight The height of the [Slider].
- * @param sliderColors The [SliderColors] of the [Slider].
  * @param hapticEffect The haptic effect of the [Slider].
  * @param showKeyPoints Whether to show the key points (step indicators) on the slider. Only works when [keyPoints] is not null.
  * @param keyPoints Custom key point values to display on the slider. If null, uses step positions from [steps] parameter.
  *   Values should be within [valueRange]. For example, for a range of 0f..100f, you might specify listOf(0f, 25f, 50f, 75f, 100f).
  * @param magnetThreshold The magnetic snap threshold as a fraction (0.0 to 1.0). When the slider value is within this
  *   distance from a key point, it will snap to that point. Default is 0.02 (2%). Only applies when [keyPoints] is set.
- * @param insideMargin The margin inside the [SliderPreference].
+ * @param style [MiuixStyle] overrides applied to the underlying [BasicComponent] row.
+ * @param sliderStyle [MiuixStyle] overrides applied to the embedded [Slider].
  */
 @Composable
 fun SliderPreference(
@@ -86,9 +86,7 @@ fun SliderPreference(
     onValueChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
     title: String? = null,
-    titleColor: BasicComponentColors = BasicComponentDefaults.titleColor(),
     summary: String? = null,
-    summaryColor: BasicComponentColors = BasicComponentDefaults.summaryColor(),
     startAction: @Composable (() -> Unit)? = null,
     valueText: String? = null,
     endActions: @Composable (RowScope.() -> Unit)? = null,
@@ -100,26 +98,24 @@ fun SliderPreference(
     @IntRange(from = 0) steps: Int = 0,
     onValueChangeFinished: (() -> Unit)? = null,
     reverseDirection: Boolean = false,
-    sliderHeight: Dp = SliderDefaults.MinHeight,
-    sliderColors: SliderColors = SliderDefaults.sliderColors(),
     hapticEffect: SliderDefaults.SliderHapticEffect = SliderDefaults.DefaultHapticEffect,
     showKeyPoints: Boolean = false,
     keyPoints: List<Float>? = null,
     magnetThreshold: Float = 0.02f,
-    insideMargin: PaddingValues = BasicComponentDefaults.InsideMargin,
+    style: MiuixStyle = MiuixStyle,
+    sliderStyle: MiuixStyle = MiuixStyle,
 ) {
     val currentOnValueChange by rememberUpdatedState(onValueChange)
     val stableOnValueChange = remember { { v: Float -> currentOnValueChange(v) } }
     val showArrow = onClick != null
     val showEndArea = valueText != null || endActions != null || showArrow
+    val themeStyle = MiuixTheme.styles.sliderPreference
+    val mergedStyle = remember(themeStyle, style) { themeStyle then style }
 
     BasicComponent(
         modifier = modifier,
-        insideMargin = insideMargin,
         title = title,
-        titleColor = titleColor,
         summary = summary,
-        summaryColor = summaryColor,
         startAction = startAction,
         endActions = if (showEndArea) {
             {
@@ -158,8 +154,7 @@ fun SliderPreference(
                         steps = steps,
                         onValueChangeFinished = onValueChangeFinished,
                         reverseDirection = reverseDirection,
-                        height = sliderHeight,
-                        colors = sliderColors,
+                        style = sliderStyle,
                         hapticEffect = hapticEffect,
                         showKeyPoints = showKeyPoints,
                         keyPoints = keyPoints,
@@ -176,8 +171,7 @@ fun SliderPreference(
                     steps = steps,
                     onValueChangeFinished = onValueChangeFinished,
                     reverseDirection = reverseDirection,
-                    height = sliderHeight,
-                    colors = sliderColors,
+                    style = sliderStyle,
                     hapticEffect = hapticEffect,
                     showKeyPoints = showKeyPoints,
                     keyPoints = keyPoints,
@@ -188,6 +182,7 @@ fun SliderPreference(
         onClick = onClick,
         holdDownState = holdDownState,
         enabled = enabled,
+        style = mergedStyle,
     )
 }
 
@@ -198,13 +193,16 @@ fun SliderPreference(
  * This component is typically used in settings screens for range selection scenarios such as price filters,
  * frequency bands, or dual-threshold controls.
  *
+ * Row styles are merged from `BasicComponentDefaults.DefaultStyle` ->
+ * `MiuixTheme.styles.basicComponent` -> `MiuixTheme.styles.sliderPreference` -> [style].
+ * The embedded [RangeSlider] merges `SliderDefaults.DefaultStyle` -> `MiuixTheme.styles.slider` ->
+ * [sliderStyle].
+ *
  * @param value Current values of the [RangeSlider]. If either value is outside of [valueRange] provided, it will be coerced to this range.
  * @param onValueChange Lambda in which values should be updated.
  * @param modifier The modifier to be applied to the [RangeSliderPreference].
  * @param title The title of the [RangeSliderPreference].
- * @param titleColor The color of the title.
  * @param summary The summary of the [RangeSliderPreference].
- * @param summaryColor The color of the summary.
  * @param startAction The [Composable] content on the start side of the [RangeSliderPreference].
  * @param valueText A nullable [String] representing the current slider value, displayed in the end area with summary-style formatting.
  *   If null, no value text is shown. The text is rendered inside the existing [Row] layout structure with [Alignment.CenterVertically]
@@ -217,15 +215,14 @@ fun SliderPreference(
  * @param valueRange Range of values that [RangeSlider] values can take. Passed [value] will be coerced to this range.
  * @param steps If positive, specifies the amount of discrete allowable values between the endpoints of [valueRange].
  * @param onValueChangeFinished Lambda to be invoked when value change has ended.
- * @param sliderHeight The height of the [RangeSlider].
- * @param sliderColors The [SliderColors] of the [RangeSlider].
  * @param hapticEffect The haptic effect of the [RangeSlider].
  * @param showKeyPoints Whether to show the key points (step indicators) on the slider. Only works when [keyPoints] is not null.
  * @param keyPoints Custom key point values to display on the slider. If null, uses step positions from [steps] parameter.
  *   Values should be within [valueRange].
  * @param magnetThreshold The magnetic snap threshold as a fraction (0.0 to 1.0). When the slider value is within this
  *   distance from a key point, it will snap to that point. Default is 0.02 (2%). Only applies when [keyPoints] is set.
- * @param insideMargin The margin inside the [RangeSliderPreference].
+ * @param style [MiuixStyle] overrides applied to the underlying [BasicComponent] row.
+ * @param sliderStyle [MiuixStyle] overrides applied to the embedded [RangeSlider].
  */
 @Composable
 fun RangeSliderPreference(
@@ -233,9 +230,7 @@ fun RangeSliderPreference(
     onValueChange: (ClosedFloatingPointRange<Float>) -> Unit,
     modifier: Modifier = Modifier,
     title: String? = null,
-    titleColor: BasicComponentColors = BasicComponentDefaults.titleColor(),
     summary: String? = null,
-    summaryColor: BasicComponentColors = BasicComponentDefaults.summaryColor(),
     startAction: @Composable (() -> Unit)? = null,
     valueText: String? = null,
     endActions: @Composable (RowScope.() -> Unit)? = null,
@@ -246,26 +241,24 @@ fun RangeSliderPreference(
     valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
     @IntRange(from = 0) steps: Int = 0,
     onValueChangeFinished: (() -> Unit)? = null,
-    sliderHeight: Dp = SliderDefaults.MinHeight,
-    sliderColors: SliderColors = SliderDefaults.sliderColors(),
     hapticEffect: SliderDefaults.SliderHapticEffect = SliderDefaults.DefaultHapticEffect,
     showKeyPoints: Boolean = false,
     keyPoints: List<Float>? = null,
     magnetThreshold: Float = 0.02f,
-    insideMargin: PaddingValues = BasicComponentDefaults.InsideMargin,
+    style: MiuixStyle = MiuixStyle,
+    sliderStyle: MiuixStyle = MiuixStyle,
 ) {
     val currentOnValueChange by rememberUpdatedState(onValueChange)
     val stableOnValueChange = remember { { r: ClosedFloatingPointRange<Float> -> currentOnValueChange(r) } }
     val showArrow = onClick != null
     val showEndArea = valueText != null || endActions != null || showArrow
+    val themeStyle = MiuixTheme.styles.sliderPreference
+    val mergedStyle = remember(themeStyle, style) { themeStyle then style }
 
     BasicComponent(
         modifier = modifier,
-        insideMargin = insideMargin,
         title = title,
-        titleColor = titleColor,
         summary = summary,
-        summaryColor = summaryColor,
         startAction = startAction,
         endActions = if (showEndArea) {
             {
@@ -303,8 +296,7 @@ fun RangeSliderPreference(
                         valueRange = valueRange,
                         steps = steps,
                         onValueChangeFinished = onValueChangeFinished,
-                        height = sliderHeight,
-                        colors = sliderColors,
+                        style = sliderStyle,
                         hapticEffect = hapticEffect,
                         showKeyPoints = showKeyPoints,
                         keyPoints = keyPoints,
@@ -320,8 +312,7 @@ fun RangeSliderPreference(
                     valueRange = valueRange,
                     steps = steps,
                     onValueChangeFinished = onValueChangeFinished,
-                    height = sliderHeight,
-                    colors = sliderColors,
+                    style = sliderStyle,
                     hapticEffect = hapticEffect,
                     showKeyPoints = showKeyPoints,
                     keyPoints = keyPoints,
@@ -332,6 +323,7 @@ fun RangeSliderPreference(
         onClick = onClick,
         holdDownState = holdDownState,
         enabled = enabled,
+        style = mergedStyle,
     )
 }
 

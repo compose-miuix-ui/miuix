@@ -119,6 +119,43 @@ Scaffold {
 }
 ```
 
+## Custom Style
+
+Customize the trigger `IconButton` via `style` and the popup option rows via `dropdownStyle`:
+
+```kotlin
+var sortIndex by remember { mutableStateOf(0) }
+val entry = DropdownEntry(
+    items = listOf("Name", "Date", "Size").mapIndexed { index, text ->
+        DropdownItem(text = text, selected = sortIndex == index, onClick = { sortIndex = index })
+    }
+)
+
+Scaffold {
+    OverlayIconDropdownMenu(
+        entry = entry,
+        style = MiuixStyle {
+            background(colors.secondaryVariant)
+            cornerRadius(12.dp)
+            minSize(width = 44.dp, height = 44.dp)
+        },
+        dropdownStyle = MiuixStyle {
+            selected {
+                background(colors.tertiaryContainer)
+                contentColor(colors.onTertiaryContainer)
+            }
+            part(DropdownDefaults.IndicatorPart) {
+                selected {
+                    contentColor(colors.onTertiaryContainer)
+                }
+            }
+        }
+    ) {
+        Icon(imageVector = MiuixIcons.Sort, contentDescription = "Sort")
+    }
+}
+```
+
 ## Component States
 
 ### Disabled State
@@ -136,23 +173,24 @@ The menu is also implicitly disabled when no `DropdownEntry` contains any items.
 
 ## Properties
 
+::: tip Styling & Theme Slots
+The trigger `IconButton` merges `IconButtonDefaults.DefaultStyle` → `MiuixTheme.styles.iconButton` → `MiuixTheme.styles.iconDropdownMenu` → `style`, while dropdown option rows merge `DropdownDefaults.DefaultStyle` → `MiuixTheme.styles.dropdownItem` → `dropdownStyle`. See the [Styles System](/guide/styles) guide for DSL details; legacy color, corner radius, and size overloads remain `@Deprecated` for one release.
+:::
+
 ### OverlayIconDropdownMenu Properties (Entries Overload)
 
-| Property Name        | Type                      | Description                                                                                                                                                                  | Default Value                       | Required |
-| -------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- | -------- |
-| entries              | List\<DropdownEntry>      | Dropdown entry groups separated by dividers                                                                                                                                  | -                                   | Yes      |
-| modifier             | Modifier                  | Modifier applied to the wrapping `Box`                                                                                                                                       | Modifier                            | No       |
-| enabled              | Boolean                   | Whether the icon button is interactive                                                                                                                                       | true                                | No       |
-| maxHeight            | Dp?                       | Maximum height of the dropdown popup                                                                                                                                         | null                                | No       |
-| dropdownColors       | DropdownColors            | Color configuration for dropdown items                                                                                                                                       | DropdownDefaults.dropdownColors()   | No       |
-| renderInRootScaffold | Boolean                   | Whether to render the popup in the root (outermost) Scaffold. When true, the popup covers the full screen. When false, it renders within the current Scaffold's bounds with position compensation | true | No |
-| collapseOnSelection  | Boolean                   | Whether to close the popup after each selection                                                                                                                              | entries.size <= 1                   | No       |
-| onExpandedChange     | ((Boolean) -> Unit)?      | Callback when the expanded state changes                                                                                                                                     | null                                | No       |
-| backgroundColor      | Color                     | Background color of the underlying `IconButton`                                                                                                                              | Color.Unspecified                   | No       |
-| cornerRadius         | Dp                        | Corner radius of the underlying `IconButton`                                                                                                                                 | IconButtonDefaults.CornerRadius     | No       |
-| minHeight            | Dp                        | Minimum height of the underlying `IconButton`                                                                                                                                | IconButtonDefaults.MinHeight        | No       |
-| minWidth             | Dp                        | Minimum width of the underlying `IconButton`                                                                                                                                 | IconButtonDefaults.MinWidth         | No       |
-| content              | @Composable () -> Unit    | The icon (or other composable) shown inside the button                                                                                                                       | -                                   | Yes      |
+| Property Name        | Type                   | Description                                                                                                                                                                  | Default Value     | Required |
+| -------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | -------- |
+| entries              | List\<DropdownEntry>   | Dropdown entry groups separated by dividers                                                                                                                                  | -                 | Yes      |
+| modifier             | Modifier               | Modifier applied to the wrapping `Box`                                                                                                                                       | Modifier          | No       |
+| enabled              | Boolean                | Whether the icon button is interactive                                                                                                                                       | true              | No       |
+| maxHeight            | Dp?                    | Maximum height of the dropdown popup                                                                                                                                         | null              | No       |
+| renderInRootScaffold | Boolean                | Whether to render the popup in the root (outermost) Scaffold. When true, the popup covers the full screen. When false, it renders within the current Scaffold's bounds with position compensation | true | No |
+| collapseOnSelection  | Boolean                | Whether to close the popup after each selection                                                                                                                              | entries.size <= 1 | No       |
+| onExpandedChange     | ((Boolean) -> Unit)?   | Callback when the expanded state changes                                                                                                                                     | null              | No       |
+| style                | MiuixStyle             | Style overrides applied to the underlying `IconButton` trigger                                                                                                               | MiuixStyle        | No       |
+| dropdownStyle        | MiuixStyle             | Style overrides applied to each dropdown option row (`DropdownImpl`)                                                                                                         | MiuixStyle        | No       |
+| content              | @Composable () -> Unit | The icon (or other composable) shown inside the button                                                                                                                       | -                 | Yes      |
 
 ### Entry Overload Properties
 
@@ -181,15 +219,3 @@ All other parameters are identical to the entries overload above.
 | icon          | @Composable ((Modifier) -> Unit)? | Icon shown before the item text                          | null          | No       |
 | summary       | String?                           | Summary text shown below the item text                   | null          | No       |
 | children      | List\<DropdownItem>?              | Optional submenu items; cascading variants only          | null          | No       |
-
-### DropdownColors Properties
-
-| Property Name          | Type  | Description                             |
-| ---------------------- | ----- | --------------------------------------- |
-| contentColor           | Color | Color of the option title               |
-| summaryColor           | Color | Color of the option summary             |
-| containerColor         | Color | Background color of the option          |
-| selectedContentColor   | Color | Title color of the selected option      |
-| selectedSummaryColor   | Color | Summary color of the selected option    |
-| selectedContainerColor | Color | Background color of the selected option |
-| selectedIndicatorColor | Color | Color of the selected indicator icon    |

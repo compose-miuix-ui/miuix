@@ -12,8 +12,10 @@ The `highlightIndex` is decoupled from the `items` list: the caller may show the
 
 ```kotlin
 import top.yukonga.miuix.kmp.basic.BreadcrumbBar
+import top.yukonga.miuix.kmp.basic.BreadcrumbBarDefaults
 import top.yukonga.miuix.kmp.basic.BreadcrumbItem
 import top.yukonga.miuix.kmp.basic.joinToPath
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## Basic Usage
@@ -75,19 +77,22 @@ BreadcrumbBar(
 
 ### BreadcrumbBar Properties
 
-| Property Name     | Type                      | Description                                                                     | Default Value                               | Required |
-| ----------------- | ------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------- | -------- |
-| items             | List\<BreadcrumbItem>     | The list of breadcrumb items to display                                         | -                                           | Yes      |
-| onItemClick       | (Int) -> Unit             | Callback invoked with the index of the clicked item                             | -                                           | Yes      |
-| modifier          | Modifier                  | Modifier applied to the breadcrumb bar                                          | Modifier                                    | No       |
-| highlightIndex    | Int                       | Index of the highlighted segment; negative to disable highlight and auto-scroll | items.lastIndex                             | No       |
-| enabled           | Boolean                   | Whether items are clickable; horizontal scrolling remains active when disabled  | true                                        | No       |
-| colors            | BreadcrumbBarColors       | Color configuration for the breadcrumb bar                                      | BreadcrumbBarDefaults.breadcrumbBarColors() | No       |
-| insideMargin      | PaddingValues             | Internal padding of the breadcrumb bar                                          | BreadcrumbBarDefaults.InsideMargin          | No       |
-| itemMaxWidth      | Dp                        | Maximum width of each capsule-shaped item; text beyond this is truncated        | BreadcrumbBarDefaults.ItemMaxWidth          | No       |
-| listState         | LazyListState?            | Lazy list state for horizontal scrolling; pass an externally hoisted state to preserve scroll position across recompositions | null | No    |
-| interactionSource | MutableInteractionSource? | Interaction source for the items                                                | null                                        | No       |
-| indication        | Indication?               | Indication for click interactions                                               | LocalIndication.current                     | No       |
+| Property Name     | Type                      | Description                                                                                                                | Default Value                      | Required |
+| ----------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | -------- |
+| items             | List\<BreadcrumbItem>     | The list of breadcrumb items to display                                                                                    | -                                  | Yes      |
+| onItemClick       | (Int) -> Unit             | Callback invoked with the index of the clicked item                                                                        | -                                  | Yes      |
+| modifier          | Modifier                  | Modifier applied to the breadcrumb bar                                                                                     | Modifier                           | No       |
+| highlightIndex    | Int                       | Index of the highlighted segment; negative to disable highlight and auto-scroll                                            | items.lastIndex                    | No       |
+| enabled           | Boolean                   | Whether items are clickable; horizontal scrolling remains active when disabled                                             | true                               | No       |
+| style             | MiuixStyle                | Style overrides merged on top of `BreadcrumbBarDefaults.DefaultStyle` and `MiuixTheme.styles.breadcrumbBar`                | MiuixStyle                         | No       |
+| itemMaxWidth      | Dp                        | Maximum width of each capsule-shaped item; text beyond this is truncated                                                   | BreadcrumbBarDefaults.ItemMaxWidth | No       |
+| listState         | LazyListState?            | Lazy list state for horizontal scrolling; pass an externally hoisted state to preserve scroll position across recompositions | null                               | No       |
+| interactionSource | MutableInteractionSource? | Interaction source for the items                                                                                           | null                               | No       |
+| indication        | Indication?               | Indication for click interactions                                                                                          | LocalIndication.current            | No       |
+
+::: tip Styles System
+`BreadcrumbBar` uses the unified [Styles System](/guide/styles) (`MiuixTheme.styles.breadcrumbBar`). The root scope styles container padding and surface, `part(BreadcrumbBarDefaults.ItemPart)` styles each segment pill (supporting `selected` for the highlighted item and `disabled`), and `part(BreadcrumbBarDefaults.SeparatorPart)` styles the chevron separator. Legacy `colors` and `insideMargin` overloads remain `@Deprecated` for one release.
+:::
 
 ### BreadcrumbItem Properties
 
@@ -98,24 +103,29 @@ BreadcrumbBar(
 
 ### BreadcrumbBarDefaults Object
 
-The BreadcrumbBarDefaults object provides default values and color configurations for breadcrumb bar components.
+The `BreadcrumbBarDefaults` object provides default values, part keys, and built-in style for `BreadcrumbBar`.
 
 #### Constants
 
-| Constant Name         | Type          | Description                            | Default Value |
-| --------------------- | ------------- | -------------------------------------- | ------------- |
-| InsideMargin          | PaddingValues | Internal padding of the breadcrumb bar | PaddingValues(horizontal = 12.dp, vertical = 8.dp) |
-| ItemHeight            | Dp            | Height of each capsule-shaped item     | 32.dp         |
-| ItemHorizontalPadding | Dp            | Horizontal padding of each item (equals the corner radius for full semicircle ends) | 10.dp |
-| ItemMaxWidth          | Dp            | Maximum width of each capsule-shaped item; text beyond this is truncated | 160.dp |
+| Constant Name         | Type              | Description                                                                             | Default Value                                    |
+| --------------------- | ----------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| ItemPart              | MiuixStylePartKey | Sub-part key targeting each segment pill inside `BreadcrumbBar`                         | `MiuixStylePartKey("BreadcrumbBar.Item")`        |
+| SeparatorPart         | MiuixStylePartKey | Sub-part key targeting the chevron separator between segments                           | `MiuixStylePartKey("BreadcrumbBar.Separator")`   |
+| InsideMargin          | PaddingValues     | Internal padding of the breadcrumb bar                                                  | PaddingValues(horizontal = 12.dp, vertical = 8.dp) |
+| ItemHeight            | Dp                | Height of each capsule-shaped item                                                      | 32.dp                                            |
+| ItemHorizontalPadding | Dp                | Horizontal padding of each item (equals the corner radius for full semicircle ends)     | 10.dp                                            |
+| ItemMaxWidth          | Dp                | Maximum width of each capsule-shaped item; text beyond this is truncated                | 160.dp                                           |
+| DefaultStyle          | MiuixStyle        | Built-in default style (container padding, `ItemPart`, and `SeparatorPart`)             | `BreadcrumbBarDefaults.DefaultStyle`             |
 
 #### Methods
 
-| Method Name           | Type                | Description                                        |
-| --------------------- | ------------------- | -------------------------------------------------- |
-| breadcrumbBarColors() | BreadcrumbBarColors | Creates color configuration for the breadcrumb bar |
+| Method Name           | Type                | Description                                                                                                       |
+| --------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| breadcrumbBarColors() | BreadcrumbBarColors | *(Deprecated)* Creates color configuration; use `BreadcrumbBarDefaults.ItemPart` / `SeparatorPart` in `MiuixStyle` |
 
-### BreadcrumbBarColors
+### BreadcrumbBarColors *(Deprecated)*
+
+*(Deprecated)* Use `MiuixStyle` with `BreadcrumbBarDefaults.ItemPart` and `BreadcrumbBarDefaults.SeparatorPart` instead.
 
 | Property Name            | Type  | Description                                 |
 | ------------------------ | ----- | ------------------------------------------- |
@@ -135,12 +145,19 @@ The BreadcrumbBarDefaults object provides default values and color configuration
 BreadcrumbBar(
     items = items,
     onItemClick = { index -> /* Handle click */ },
-    colors = BreadcrumbBarDefaults.breadcrumbBarColors(
-        color = MiuixTheme.colorScheme.onBackground.copy(alpha = 0.55f),
-        highlightColor = MiuixTheme.colorScheme.primary,
-        backgroundColor = MiuixTheme.colorScheme.onBackground.copy(alpha = 0.1f),
-        highlightBackgroundColor = MiuixTheme.colorScheme.primary.copy(alpha = 0.2f),
-    ),
+    style = MiuixStyle {
+        part(BreadcrumbBarDefaults.ItemPart) {
+            contentColor(colors.onBackground.copy(alpha = 0.55f))
+            background(colors.onBackground.copy(alpha = 0.1f))
+            selected {
+                contentColor(colors.primary)
+                background(colors.primary.copy(alpha = 0.2f))
+            }
+        }
+        part(BreadcrumbBarDefaults.SeparatorPart) {
+            contentColor(colors.onSurfaceVariantActions)
+        }
+    },
 )
 ```
 

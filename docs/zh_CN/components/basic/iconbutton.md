@@ -10,6 +10,8 @@
 
 ```kotlin
 import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.IconButtonDefaults
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## 基本用法
@@ -75,29 +77,33 @@ Scaffold {
 
 ### IconButton 属性
 
-| 属性名          | 类型                   | 说明                  | 默认值                          | 是否必须 |
-| --------------- | ---------------------- | --------------------- | ------------------------------- | -------- |
-| onClick         | () -> Unit             | 点击按钮时触发的回调  | -                               | 是       |
-| modifier        | Modifier               | 应用于按钮的修饰符    | Modifier                        | 否       |
-| enabled         | Boolean                | 按钮是否可点击        | true                            | 否       |
-| holdDownState   | Boolean                | 是否处于按下状态      | false                           | 否       |
-| backgroundColor | Color                  | 按钮的背景颜色        | Color.Unspecified               | 否       |
-| cornerRadius    | Dp                     | 按钮圆角半径          | IconButtonDefaults.CornerRadius | 否       |
-| minHeight       | Dp                     | 按钮最小高度          | IconButtonDefaults.MinHeight    | 否       |
-| minWidth        | Dp                     | 按钮最小宽度          | IconButtonDefaults.MinWidth     | 否       |
-| content         | @Composable () -> Unit | 按钮内容，通常是 Icon | -                               | 是       |
+| 属性名            | 类型                      | 说明                                                                                     | 默认值                  | 是否必须 |
+| ----------------- | ------------------------- | ---------------------------------------------------------------------------------------- | ----------------------- | -------- |
+| onClick           | () -> Unit                | 点击按钮时触发的回调                                                                     | -                       | 是       |
+| modifier          | Modifier                  | 应用于按钮的修饰符                                                                       | Modifier                | 否       |
+| enabled           | Boolean                   | 按钮是否可点击                                                                           | true                    | 否       |
+| holdDownState     | Boolean                   | 是否处于按下状态                                                                         | false                   | 否       |
+| style             | MiuixStyle                | 样式覆盖，合并在 `IconButtonDefaults.DefaultStyle` 与 `MiuixTheme.styles.iconButton` 之上 | MiuixStyle              | 否       |
+| interactionSource | MutableInteractionSource? | 可选的外部提升交互源                                                                     | null                    | 否       |
+| indication        | Indication?               | 交互时显示的反馈效果                                                                     | LocalIndication.current | 否       |
+| content           | @Composable () -> Unit    | 按钮内容，通常是 `Icon`                                                                  | -                       | 是       |
+
+::: tip 样式系统
+`IconButton` 已接入统一的[样式系统](/zh_CN/guide/styles)（主题插槽：`MiuixTheme.styles.iconButton`），可通过 `style = MiuixStyle { ... }` 定制背景、内容颜色、最小尺寸、圆角、内边距以及交互态（`pressed`、`hovered`、`focused`、`disabled`、`holdDown`）。旧版 `backgroundColor`、`cornerRadius`、`minHeight` 与 `minWidth` 重载已标记为 `@Deprecated`，并将在一个过渡版本内保持兼容。
+:::
 
 ### IconButtonDefaults 对象
 
-IconButtonDefaults 对象提供了图标按钮组件的默认值。
+`IconButtonDefaults` 对象提供了图标按钮组件的默认尺寸与内置样式。
 
 #### 常量
 
-| 常量名       | 类型 | 说明           | 默认值 |
-| ------------ | ---- | -------------- | ------ |
-| MinWidth     | Dp   | 按钮的最小宽度 | 40.dp  |
-| MinHeight    | Dp   | 按钮的最小高度 | 40.dp  |
-| CornerRadius | Dp   | 按钮的圆角半径 | 40.dp  |
+| 常量名       | 类型       | 说明                                             | 默认值                            |
+| ------------ | ---------- | ------------------------------------------------ | --------------------------------- |
+| MinWidth     | Dp         | 按钮默认最小宽度                                 | 40.dp                             |
+| MinHeight    | Dp         | 按钮默认最小高度                                 | 40.dp                             |
+| CornerRadius | Dp         | 按钮默认圆角半径                                 | 40.dp                             |
+| DefaultStyle | MiuixStyle | 内置默认样式（40.dp 圆形透明容器并开启裁切）     | `IconButtonDefaults.DefaultStyle` |
 
 ## 进阶用法
 
@@ -106,11 +112,13 @@ IconButtonDefaults 对象提供了图标按钮组件的默认值。
 ```kotlin
 IconButton(
     onClick = { /* 处理点击事件 */ },
-    backgroundColor = Color.LightGray.copy(alpha = 0.3f)
+    style = MiuixStyle {
+        background(Color.LightGray.copy(alpha = 0.3f))
+    },
 ) {
     Icon(
         imageVector = MiuixIcons.Favorites,
-        contentDescription = "Favorites"
+        contentDescription = "Favorites",
     )
 }
 ```
@@ -120,13 +128,14 @@ IconButton(
 ```kotlin
 IconButton(
     onClick = { /* 处理点击事件 */ },
-    minWidth = 48.dp,
-    minHeight = 48.dp,
-    cornerRadius = 12.dp
+    style = MiuixStyle {
+        minSize(width = 48.dp, height = 48.dp)
+        cornerRadius(12.dp)
+    },
 ) {
     Icon(
         imageVector = MiuixIcons.Favorites,
-        contentDescription = "Favorites"
+        contentDescription = "Favorites",
     )
 }
 ```

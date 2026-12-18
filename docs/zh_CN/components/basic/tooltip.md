@@ -19,6 +19,7 @@ import top.yukonga.miuix.kmp.basic.TooltipState
 import top.yukonga.miuix.kmp.basic.rememberTooltipState
 import top.yukonga.miuix.kmp.basic.TooltipDefaults
 import top.yukonga.miuix.kmp.basic.TooltipAnchorPosition
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## 基本用法
@@ -79,19 +80,28 @@ TooltipBox(
 
 `PlainTooltip` 是渲染在 Miuix 反色表面上的短标签、不可交互。它是 `TooltipScope` 扩展，用于 `TooltipBox` 的 `tooltip` 槽内。
 
+::: tip 样式系统
+`PlainTooltip` 与 `RichTooltip` 统一通过[样式系统](/zh_CN/guide/styles)解析视觉外观（`TooltipDefaults.PlainDefaultStyle` → `MiuixTheme.styles.plainTooltip` → `style`，以及 `TooltipDefaults.RichDefaultStyle` → `MiuixTheme.styles.richTooltip` → `style`）。原有的 `cornerRadius`、`containerColor`、`contentColor`、`colors` 与 `insideMargin` 重载已标为 `@Deprecated`，保留一个过渡版本。
+:::
+
 ```kotlin
 @Composable
 fun TooltipScope.PlainTooltip(
     modifier: Modifier = Modifier,
     caretShape: Shape? = null,
     maxWidth: Dp = TooltipDefaults.PlainTooltipMaxWidth,
-    cornerRadius: Dp = TooltipDefaults.PlainTooltipCornerRadius,
-    containerColor: Color = TooltipDefaults.plainTooltipContainerColor,
-    contentColor: Color = TooltipDefaults.plainTooltipContentColor,
-    insideMargin: PaddingValues = TooltipDefaults.PlainTooltipInsideMargin,
+    style: MiuixStyle = MiuixStyle,
     content: @Composable () -> Unit,
 )
 ```
+
+| 参数名     | 类型                   | 说明                                                                                                 | 默认值                               | 是否必须 |
+| ---------- | ---------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------ | -------- |
+| modifier   | Modifier               | 应用于 tooltip 的修饰符                                                                              | Modifier                             | 否       |
+| caretShape | Shape?                 | 非空时绘制指向锚点的箭头（`TooltipDefaults.caretShape()`）                                            | null                                 | 否       |
+| maxWidth   | Dp                     | tooltip 的最大宽度                                                                                   | TooltipDefaults.PlainTooltipMaxWidth | 否       |
+| style      | MiuixStyle             | 覆盖在 `TooltipDefaults.PlainDefaultStyle` 与 `MiuixTheme.styles.plainTooltip` 之上的样式定义        | MiuixStyle                           | 否       |
+| content    | @Composable () -> Unit | tooltip 内容，通常为简短的 `Text`                                                                    | -                                    | 是       |
 
 默认情况下 plain tooltip 采用反色表面（浅色主题为深色气泡，深色主题为浅色气泡）。传入 `caretShape = TooltipDefaults.caretShape()` 可绘制指向锚点的箭头；默认无箭头。
 
@@ -107,12 +117,20 @@ fun TooltipScope.RichTooltip(
     action: (@Composable () -> Unit)? = null,
     caretShape: Shape? = null,
     maxWidth: Dp = TooltipDefaults.RichTooltipMaxWidth,
-    cornerRadius: Dp = TooltipDefaults.RichTooltipCornerRadius,
-    colors: RichTooltipColors = TooltipDefaults.richTooltipColors(),
-    insideMargin: PaddingValues = TooltipDefaults.RichTooltipInsideMargin,
+    style: MiuixStyle = MiuixStyle,
     text: @Composable () -> Unit,
 )
 ```
+
+| 参数名     | 类型                      | 说明                                                                                               | 默认值                              | 是否必须 |
+| ---------- | ------------------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------- | -------- |
+| modifier   | Modifier                  | 应用于 tooltip 的修饰符                                                                            | Modifier                            | 否       |
+| title      | (@Composable () -> Unit)? | 正文上方的可选标题（通过 `TooltipDefaults.TitlePart` 定制样式）                                    | null                                | 否       |
+| action     | (@Composable () -> Unit)? | 正文下方的可选操作（通过 `TooltipDefaults.ActionPart` 定制样式）                                   | null                                | 否       |
+| caretShape | Shape?                    | 非空时绘制指向锚点的箭头（`TooltipDefaults.caretShape()`）                                          | null                                | 否       |
+| maxWidth   | Dp                        | tooltip 的最大宽度                                                                                 | TooltipDefaults.RichTooltipMaxWidth | 否       |
+| style      | MiuixStyle                | 覆盖在 `TooltipDefaults.RichDefaultStyle` 与 `MiuixTheme.styles.richTooltip` 之上的样式定义        | MiuixStyle                          | 否       |
+| text       | @Composable () -> Unit    | tooltip 正文内容（继承根作用域的 `contentColor`）                                                  | -                                   | 是       |
 
 rich tooltip 可交互，因此需在 `TooltipBox` 上设 `focusable = true`（便捷的 `RichTooltipBox` 已替你设好），以便点外部关闭、操作可达。
 
@@ -174,7 +192,7 @@ fun rememberTooltipState(
 
 ## TooltipDefaults
 
-`TooltipDefaults` 提供定位 provider、颜色、caret 与尺寸常量。
+`TooltipDefaults` 提供定位 provider、默认样式、子部位键、caret 与尺寸常量。
 
 ### 定位 provider
 
@@ -188,23 +206,44 @@ fun TooltipDefaults.rememberTooltipPositionProvider(
 
 `TooltipAnchorPosition` 选择优先方位：`Above`、`Below`、`Left`、`Right`、`Start`、`End`。tooltip 在交叉轴上居中，空间不足时翻转到对侧。
 
-### 颜色
+### 样式与子部位
+
+通过传入 `MiuixStyle` 定制 tooltip 外观（会依次叠加在 `TooltipDefaults.PlainDefaultStyle` / `TooltipDefaults.RichDefaultStyle` 与 `MiuixTheme.styles.plainTooltip` / `MiuixTheme.styles.richTooltip` 之上）：
 
 ```kotlin
-// plain tooltip（反色表面）
-val plainContainer = TooltipDefaults.plainTooltipContainerColor   // onSecondaryVariant
-val plainContent = TooltipDefaults.plainTooltipContentColor       // secondaryVariant
+// Plain tooltip
+PlainTooltip(
+    style = MiuixStyle {
+        background(colors.primary)
+        contentColor(colors.onPrimary)
+        cornerRadius(10.dp)
+    },
+) {
+    Text("自定义纯文本提示")
+}
 
-// rich tooltip（surface container）
-val richColors = TooltipDefaults.richTooltipColors(
-    containerColor = MiuixTheme.colorScheme.surfaceContainer,
-    contentColor = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-    titleContentColor = MiuixTheme.colorScheme.onSurfaceContainer,
-    actionContentColor = MiuixTheme.colorScheme.primary,
-)
+// Rich tooltip
+RichTooltip(
+    title = { Text("提示") },
+    style = MiuixStyle {
+        background(colors.surfaceContainer)
+        contentColor(colors.onSurfaceContainerVariant)
+        part(TooltipDefaults.TitlePart) {
+            contentColor(colors.onSurfaceContainer)
+        }
+        part(TooltipDefaults.ActionPart) {
+            contentColor(colors.primary)
+        }
+    },
+) {
+    Text("自定义富文本提示正文")
+}
 ```
 
-`RichTooltipColors` 是包含 `containerColor`、`contentColor`、`titleContentColor`、`actionContentColor` 的数据类。
+#### 已弃用的颜色 API
+
+- `TooltipDefaults.plainTooltipContainerColor`、`TooltipDefaults.plainTooltipContentColor` — **已弃用。** 请改用 `TooltipDefaults.PlainDefaultStyle` 或直接读取 `MiuixTheme.colorScheme`。
+- `TooltipDefaults.richTooltipColors(...)` 与 `RichTooltipColors` — **已弃用。** 请改用 `MiuixStyle` 搭配 `RichTooltip` / `RichTooltipBox`。
 
 ### Caret
 
@@ -217,18 +256,22 @@ val TooltipDefaults.caretSize: DpSize // 16 x 8 dp
 
 ### 常量
 
-| 常量名                         | 类型          | 说明                     | 默认值                                             |
-| ------------------------------ | ------------- | ------------------------ | -------------------------------------------------- |
-| SpacingBetweenTooltipAndAnchor | Dp            | tooltip 与锚点之间的间距 | 8.dp                                               |
-| PlainTooltipMaxWidth           | Dp            | plain tooltip 的最大宽度 | 200.dp                                             |
-| PlainTooltipCornerRadius       | Dp            | plain tooltip 的圆角半径 | 12.dp                                              |
-| PlainTooltipInsideMargin       | PaddingValues | plain tooltip 的内边距   | PaddingValues(horizontal = 12.dp, vertical = 8.dp) |
-| RichTooltipMaxWidth            | Dp            | rich tooltip 的最大宽度  | 320.dp                                             |
-| RichTooltipCornerRadius        | Dp            | rich tooltip 的圆角半径  | 16.dp                                              |
-| RichTooltipInsideMargin        | PaddingValues | rich tooltip 的内边距    | PaddingValues(all = 16.dp)                         |
-| RichTooltipActionCornerRadius  | Dp            | rich tooltip 操作按钮的圆角半径 | 8.dp                                          |
-| RichTooltipActionInsideMargin  | PaddingValues | rich tooltip 操作按钮的内边距   | PaddingValues(horizontal = 12.dp, vertical = 6.dp) |
-| caretSize                      | DpSize        | caret 的尺寸             | DpSize(16.dp, 8.dp)                                |
+| 常量名                         | 类型              | 说明                                                       | 默认值                                             |
+| ------------------------------ | ----------------- | ---------------------------------------------------------- | -------------------------------------------------- |
+| PlainDefaultStyle              | MiuixStyle        | `PlainTooltip` 内置默认样式                                | `MiuixStyle { ... }`                               |
+| RichDefaultStyle               | MiuixStyle        | `RichTooltip` 内置默认样式（含 `TitlePart` 与 `ActionPart`） | `MiuixStyle { ... }`                               |
+| TitlePart                      | MiuixStylePartKey | `RichTooltip` 标题子部位键                                 | `MiuixStylePartKey("Tooltip.Title")`               |
+| ActionPart                     | MiuixStylePartKey | `RichTooltip` 操作区子部位键                               | `MiuixStylePartKey("Tooltip.Action")`              |
+| SpacingBetweenTooltipAndAnchor | Dp                | tooltip 与锚点之间的间距                                   | 8.dp                                               |
+| PlainTooltipMaxWidth           | Dp                | plain tooltip 的最大宽度                                   | 200.dp                                             |
+| PlainTooltipCornerRadius       | Dp                | plain tooltip 的圆角半径                                   | 12.dp                                              |
+| PlainTooltipInsideMargin       | PaddingValues     | plain tooltip 的内边距                                     | PaddingValues(horizontal = 12.dp, vertical = 8.dp) |
+| RichTooltipMaxWidth            | Dp                | rich tooltip 的最大宽度                                    | 320.dp                                             |
+| RichTooltipCornerRadius        | Dp                | rich tooltip 的圆角半径                                    | 16.dp                                              |
+| RichTooltipInsideMargin        | PaddingValues     | rich tooltip 的内边距                                      | PaddingValues(all = 16.dp)                         |
+| RichTooltipActionCornerRadius  | Dp                | rich tooltip 操作按钮的圆角半径                            | 8.dp                                               |
+| RichTooltipActionInsideMargin  | PaddingValues     | rich tooltip 操作按钮的内边距                              | PaddingValues(horizontal = 12.dp, vertical = 6.dp) |
+| caretSize                      | DpSize            | caret 的尺寸                                               | DpSize(16.dp, 8.dp)                                |
 
 ## 便捷重载
 
@@ -244,8 +287,7 @@ fun TooltipBox(
     state: TooltipState = rememberTooltipState(isPersistent = false),
     enabled: Boolean = true,
     positioning: TooltipAnchorPosition = TooltipAnchorPosition.Below,
-    containerColor: Color = TooltipDefaults.plainTooltipContainerColor,
-    contentColor: Color = TooltipDefaults.plainTooltipContentColor,
+    style: MiuixStyle = MiuixStyle,
     content: @Composable () -> Unit,
 )
 ```
@@ -263,7 +305,7 @@ fun RichTooltipBox(
     onActionClick: (() -> Unit)? = null,
     enabled: Boolean = true,
     positioning: TooltipAnchorPosition = TooltipAnchorPosition.Below,
-    colors: RichTooltipColors = TooltipDefaults.richTooltipColors(),
+    style: MiuixStyle = MiuixStyle,
     content: @Composable () -> Unit,
 )
 ```

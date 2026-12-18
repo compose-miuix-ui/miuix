@@ -19,6 +19,7 @@ title: GlassCard
 ```kotlin
 import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.glass.GlassCardDefaults
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## 基本用法
@@ -38,7 +39,7 @@ GlassBottomSheet(
     ) {
         GlassCard(
             modifier = Modifier.fillMaxWidth(),
-            insideMargin = PaddingValues(horizontal = 16.dp, vertical = 18.dp),
+            style = MiuixStyle { contentPadding(horizontal = 16.dp, vertical = 18.dp) },
             onClick = { /* 处理点击 */ },
         ) {
             Text("从相册选择")
@@ -57,15 +58,17 @@ GlassBottomSheet(
 | 属性名 | 类型 | 说明 | 默认值 | 是否必须 |
 | --- | --- | --- | --- | --- |
 | modifier | Modifier | 应用于卡片的修饰符 | Modifier | 否 |
-| cornerRadius | Dp | 卡片圆角半径 | GlassCardDefaults.CornerRadius | 否 |
-| insideMargin | PaddingValues | 卡片内边距 | GlassCardDefaults.InsideMargin | 否 |
-| colors | CardColors | 填充色与内容色 | GlassCardDefaults.colors() | 否 |
-| pressFeedbackType | PressFeedbackType | 按压反馈类型（可交互重载） | PressFeedbackType.None | 否 |
-| showIndication | Boolean | 交互时是否显示指示效果（可交互重载） | false | 否 |
-| holdDownState | Boolean | 卡片是否处于按下状态（可交互重载） | false | 否 |
-| onClick | (() -> Unit)? | 点击回调（可交互重载） | null | 否 |
-| onLongPress | (() -> Unit)? | 长按回调（可交互重载） | null | 否 |
+| style | MiuixStyle | 叠加在 `GlassCardDefaults.DefaultStyle` 与 `MiuixTheme.styles.glassCard` 之上的样式覆盖 | MiuixStyle | 否 |
+| pressFeedbackType | PressFeedbackType | 按压反馈类型 | PressFeedbackType.None | 否 |
+| showIndication | Boolean | 交互时是否显示指示效果 | false | 否 |
+| holdDownState | Boolean | 卡片是否处于按下状态 | false | 否 |
+| onClick | (() -> Unit)? | 点击回调；为 `null` 时卡片不可交互 | null | 否 |
+| onLongPress | (() -> Unit)? | 长按回调 | null | 否 |
 | content | @Composable ColumnScope.() -> Unit | 卡片内容 | - | 是 |
+
+::: tip 样式系统
+`GlassCard` 使用统一的[样式系统](/zh_CN/guide/styles)。样式按 `CardDefaults.DefaultStyle` → `MiuixTheme.styles.card` → `GlassCardDefaults.DefaultStyle` → `MiuixTheme.styles.glassCard` → `style` 的顺序合并，因此 `background`、`contentColor`、`cornerRadius`、`contentPadding`、`border` 及各交互状态均可使用。旧的 `cornerRadius`、`insideMargin`、`colors` 重载保留一个版本，并标记为 `@Deprecated`。
+:::
 
 ### GlassCardDefaults 对象
 
@@ -75,13 +78,14 @@ GlassBottomSheet(
 | --- | --- | --- | --- |
 | CornerRadius | Dp | 默认圆角半径 | 20.dp |
 | InsideMargin | PaddingValues | 默认内边距 | CardDefaults.InsideMargin |
+| DefaultStyle | MiuixStyle | 内置样式：半透明玻璃填充、`onSurfaceContainer` 内容色、`CornerRadius` 与 `InsideMargin` | `GlassCardDefaults.DefaultStyle` |
 
-#### 方法
+#### 方法 *(已弃用)*
 
 | 方法名 | 返回类型 | 说明 |
 | --- | --- | --- |
-| color() | Color | 基于当前主题配色方案派生的半透明填充 |
-| colors(color, contentColor) | CardColors | 卡片颜色；默认使用 `color()` 与 `onSurfaceContainer` |
+| color() | Color | *(已弃用)* 请改用 `GlassCardDefaults.DefaultStyle` 配合 `GlassCard(style = ...)` |
+| colors(color, contentColor) | CardColors | *(已弃用)* 请改用 `GlassCard(style = MiuixStyle { background(...); contentColor(...) })` |
 
 ## 进阶用法
 
@@ -89,7 +93,7 @@ GlassBottomSheet(
 
 ```kotlin
 GlassCard(
-    colors = GlassCardDefaults.colors(color = Color(0x33FFFFFF)),
+    style = MiuixStyle { background(Color(0x33FFFFFF)) },
 ) {
     Text("更强的填充")
 }

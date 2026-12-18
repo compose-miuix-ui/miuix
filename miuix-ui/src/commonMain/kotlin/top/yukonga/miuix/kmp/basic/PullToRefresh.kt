@@ -20,7 +20,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
+import androidx.compose.foundation.style.MutableStyleState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -47,6 +48,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -60,6 +62,7 @@ import androidx.compose.ui.layout.LayoutModifier
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.TextStyle
@@ -80,6 +83,16 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.MiuixStyleProperties
+import top.yukonga.miuix.kmp.style.MiuixStyleResolver
+import top.yukonga.miuix.kmp.style.ProvideMiuixStyleContent
+import top.yukonga.miuix.kmp.style.bindMiuixStyleResolver
+import top.yukonga.miuix.kmp.style.dpOrNull
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleResolver
+import top.yukonga.miuix.kmp.style.then
+import top.yukonga.miuix.kmp.theme.LocalContentColor
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.LocalOverScrollState
 import top.yukonga.miuix.kmp.utils.OverScrollState
 import top.yukonga.miuix.kmp.utils.SpringEngine
@@ -119,8 +132,9 @@ import kotlin.math.sin
  * correctly offset the refresh indicator.
  * @param topAppBarScrollBehavior An optional [ScrollBehavior] for a `TopAppBar` to coordinate
  * scrolling between the app bar and the pull-to-refresh gesture.
- * @param color The color of the refresh indicator.
- * @param circleSize The size of the refresh indicator's animated circle.
+ * @param style [MiuixStyle] overrides applied on top of [PullToRefreshDefaults.DefaultStyle] and
+ * `MiuixTheme.styles.pullToRefresh`. `contentColor` styles the indicator color and `size`/`width`
+ * styles the indicator circle size.
  * @param refreshTexts A list of strings representing the text shown in different states.
  * @param refreshTextStyle The [TextStyle] for the refresh indicator text.
  * @param onPullProgress A callback that observes [PullToRefreshState.fullDragProgress]: the drag
@@ -132,6 +146,7 @@ import kotlin.math.sin
  * real time.
  * @param content The content to be displayed inside the container.
  */
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
 fun PullToRefresh(
     isRefreshing: Boolean,
@@ -140,8 +155,7 @@ fun PullToRefresh(
     pullToRefreshState: PullToRefreshState = rememberPullToRefreshState(),
     contentPadding: PaddingValues = PaddingValues(0.dp),
     topAppBarScrollBehavior: ScrollBehavior? = null,
-    color: Color = PullToRefreshDefaults.color,
-    circleSize: Dp = PullToRefreshDefaults.circleSize,
+    style: MiuixStyle = MiuixStyle,
     refreshTexts: List<String> = PullToRefreshDefaults.refreshTexts,
     refreshTextStyle: TextStyle = PullToRefreshDefaults.refreshTextStyle,
     onPullProgress: ((Float) -> Unit)? = null,
@@ -225,11 +239,19 @@ fun PullToRefresh(
         }
     }
 
+    val themeStyle = MiuixTheme.styles.pullToRefresh
+    val mergedStyle = remember(themeStyle, style) {
+        PullToRefreshDefaults.DefaultStyle then themeStyle then style
+    }
+    val styleState = remember { MutableStyleState(null) }
+    val resolver = rememberMiuixStyleResolver(mergedStyle, styleState)
+
     CompositionLocalProvider(
         LocalPullToRefreshState provides pullToRefreshState,
     ) {
-        val boxModifier = remember(modifier, nestedScrollConnection, pointerModifier) {
+        val boxModifier = remember(modifier, resolver, nestedScrollConnection, pointerModifier) {
             modifier
+                .bindMiuixStyleResolver(resolver)
                 .nestedScroll(nestedScrollConnection)
                 .then(pointerModifier)
         }
@@ -242,8 +264,7 @@ fun PullToRefresh(
             Column {
                 RefreshHeader(
                     pullToRefreshState = pullToRefreshState,
-                    circleSize = circleSize,
-                    color = color,
+                    resolver = resolver,
                     refreshTexts = refreshTexts,
                     refreshTextStyle = refreshTextStyle,
                     modifier = headerModifier,
@@ -725,11 +746,11 @@ private fun createPullToRefreshConnection(
     }
 }
 
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
 private fun RefreshHeader(
     pullToRefreshState: PullToRefreshState,
-    circleSize: Dp,
-    color: Color,
+    resolver: MiuixStyleResolver,
     refreshTexts: List<String>,
     refreshTextStyle: TextStyle,
     modifier: Modifier = Modifier,
@@ -782,35 +803,55 @@ private fun RefreshHeader(
         }
     }
 
+    val circleSizeProvider: () -> Dp = remember(resolver) {
+        var lastSize = PullToRefreshDefaults.circleSize
+        {
+            resolver.resolve(lastSize) {
+                MiuixStyleProperties.Width.value.dpOrNull() ?: PullToRefreshDefaults.circleSize
+            }.also { lastSize = it }
+        }
+    }
+    val uncoloredTextStyle = remember(refreshTextStyle) {
+        if (refreshTextStyle.color == PullToRefreshDefaults.color) {
+            refreshTextStyle.copy(color = Color.Unspecified)
+        } else {
+            refreshTextStyle
+        }
+    }
+
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .then(RefreshHeightModifier(pullToRefreshState, circleSize + 36.dp)),
+            .then(RefreshHeightModifier(pullToRefreshState) { circleSizeProvider() + 36.dp }),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Top,
     ) {
         RefreshIndicator(
             pullToRefreshState = pullToRefreshState,
-            circleSize = circleSize,
-            color = color,
-            modifier = Modifier.then(RefreshHeightModifier(pullToRefreshState, circleSize)),
+            resolver = resolver,
+            circleSizeProvider = circleSizeProvider,
+            modifier = Modifier.then(RefreshHeightModifier(pullToRefreshState, circleSizeProvider)),
         )
-        Text(
-            text = refreshText,
-            style = refreshTextStyle,
-            color = color,
-            modifier = Modifier.padding(top = 6.dp).graphicsLayer { alpha = refreshTextAlpha },
-        )
+        CompositionLocalProvider(LocalContentColor provides PullToRefreshDefaults.color) {
+            ProvideMiuixStyleContent(resolver) {
+                Text(
+                    text = refreshText,
+                    style = uncoloredTextStyle,
+                    modifier = Modifier.padding(top = 6.dp).graphicsLayer { alpha = refreshTextAlpha },
+                )
+            }
+        }
     }
 }
 
 /** Applies the animated height during measurement, retaining height(Dp) constraint and intrinsic behavior. */
 private data class RefreshHeightModifier(
     val state: PullToRefreshState,
-    val baseHeight: Dp,
+    val baseHeightProvider: () -> Dp,
 ) : LayoutModifier {
     private val Density.targetConstraints: Constraints
         get() {
+            val baseHeight = baseHeightProvider()
             val height = if (state.refreshState == RefreshState.Idle) {
                 0.dp
             } else {
@@ -846,11 +887,12 @@ private data class RefreshHeightModifier(
     }
 }
 
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
 private fun RefreshIndicator(
     pullToRefreshState: PullToRefreshState,
-    circleSize: Dp,
-    color: Color,
+    resolver: MiuixStyleResolver,
+    circleSizeProvider: () -> Dp,
     modifier: Modifier = Modifier,
 ) {
     Box(
@@ -863,7 +905,20 @@ private fun RefreshIndicator(
         } else {
             null
         }
-        Canvas(modifier = Modifier.size(circleSize)) {
+        val colorCache = remember { arrayOf(PullToRefreshDefaults.color) }
+        Canvas(
+            modifier = Modifier.layout { measurable, constraints ->
+                val sizePx = circleSizeProvider().roundToPx().coerceAtLeast(0)
+                val placeable = measurable.measure(Constraints.fixed(sizePx, sizePx))
+                layout(placeable.width, placeable.height) {
+                    placeable.placeRelative(0, 0)
+                }
+            },
+        ) {
+            val circleSize = circleSizeProvider()
+            val color = resolver.resolve(colorCache[0]) { MiuixStyleProperties.ContentColor.value }
+                .takeOrElse { PullToRefreshDefaults.color }
+                .also { colorCache[0] = it }
             val ringStrokeWidthPx = circleSize.toPx() / 11
             val indicatorRadiusPx = max(size.minDimension / 2, circleSize.toPx() / 3.5f)
             val center = Offset(circleSize.toPx() / 2, circleSize.toPx() / 1.8f)
@@ -1061,4 +1116,10 @@ object PullToRefreshDefaults {
         fontWeight = FontWeight.Bold,
         color = color,
     )
+
+    /** Built-in default [MiuixStyle] for [PullToRefresh]. */
+    val DefaultStyle: MiuixStyle = MiuixStyle {
+        contentColor(color)
+        size(circleSize)
+    }
 }

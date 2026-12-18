@@ -1,9 +1,12 @@
 // Copyright 2026, compose-miuix-ui contributors
 // SPDX-License-Identifier: Apache-2.0
 
+@file:OptIn(ExperimentalFoundationStyleApi::class, InternalMiuixStyleApi::class)
+
 package top.yukonga.miuix.kmp.glass
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -15,7 +18,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
+import androidx.compose.foundation.style.rememberUpdatedStyleState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
@@ -53,13 +59,35 @@ import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.GlassStyle
 import top.yukonga.miuix.kmp.squircle.squircleClip
+import top.yukonga.miuix.kmp.style.InternalMiuixStyleApi
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.MiuixStylePartKey
+import top.yukonga.miuix.kmp.style.ProvideMiuixStyleContent
+import top.yukonga.miuix.kmp.style.bindMiuixStyleResolver
+import top.yukonga.miuix.kmp.style.glassPopup
+import top.yukonga.miuix.kmp.style.glassPopupItem
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleModifiers
+import top.yukonga.miuix.kmp.style.rememberMiuixStylePartResolver
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleResolver
+import top.yukonga.miuix.kmp.style.then
 import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.MiuixIndication
 
 /** Default values for [GlassPopup]. */
 object GlassPopupDefaults {
+
+    /**
+     * Built-in [MiuixStyle] for [GlassPopup], [GlassSecondaryPopup] and [GlassTransformPopup]:
+     * the expanded [CornerRadius] and vertical [ContentPaddingVertical] around the rows.
+     * The panel's fill comes from [GlassPopupVisuals], not from `background`.
+     */
+    val DefaultStyle: MiuixStyle = MiuixStyle {
+        cornerRadius(CornerRadius)
+        contentPadding(vertical = ContentPaddingVertical)
+    }
 
     /** Minimum popup width. */
     val MinWidth: Dp = 200.dp
@@ -125,6 +153,45 @@ object GlassPopupDefaults {
         Color.White.copy(alpha = 0.1f)
     } else {
         Color.Black.copy(alpha = 0.1f)
+    }
+
+    /** Press feedback for [GlassPopupItem], tinted with [pressedColor]. */
+    @Composable
+    fun itemIndication(pressedColor: Color = itemPressedColor()): Indication = remember(pressedColor) {
+        MiuixIndication(color = pressedColor.copy(alpha = 1f), pressAlpha = pressedColor.alpha)
+    }
+
+    /** Style part for a [GlassPopupItem]'s summary line and submenu chevron. */
+    val ItemSummaryPart = MiuixStylePartKey("GlassPopupItem.Summary")
+
+    /** Style part for a [GlassPopupItem]'s selection tick. */
+    val ItemIndicatorPart = MiuixStylePartKey("GlassPopupItem.Indicator")
+
+    /**
+     * Built-in [MiuixStyle] for [GlassPopupItem]: label colours for the normal, `selected` and
+     * `disabled` states, the summary and tick parts, the pressed-highlight corner and the row
+     * padding inside the press inset.
+     */
+    val ItemStyle: MiuixStyle = MiuixStyle {
+        contentColor(colors.onSurfaceContainer)
+        cornerRadius(ItemPressRadius)
+        clip(true)
+        contentPadding(horizontal = ItemPaddingHorizontal - ItemPressInset, vertical = ItemPaddingVertical)
+        selected {
+            contentColor(colors.primary)
+        }
+        disabled {
+            contentColor(colors.onSurfaceContainer.copy(alpha = 0.4f))
+        }
+        part(ItemSummaryPart) {
+            contentColor(colors.onSurfaceContainerVariant)
+        }
+        part(ItemIndicatorPart) {
+            contentColor(Color.Transparent)
+            selected {
+                contentColor(colors.primary)
+            }
+        }
     }
 
     /** Overlay color for a primary menu behind a secondary menu. */
@@ -193,11 +260,12 @@ object GlassPopupDefaults {
  * @param modifier Modifier applied to the panel.
  * @param sizing Panel size limits and window margin.
  * @param visuals Panel surface appearance.
- * @param cornerRadius Expanded panel corner radius.
  * @param secondary Whether to use [GlassSecondaryPopup] geometry. Use that component directly
  *   to share the primary popup's appearance through `materialAnchor`.
  * @param horizontalAlignment Horizontal alignment of the popup relative to [anchorBounds].
- * @param contentPadding Padding around the items.
+ * @param style The [MiuixStyle] for the panel: the expanded `cornerRadius` and `contentPadding`
+ *   around the items, merged over [GlassPopupDefaults.DefaultStyle] and
+ *   `MiuixTheme.styles.glassPopup`.
  * @param content Menu items.
  */
 @Composable
@@ -209,10 +277,9 @@ fun BoxScope.GlassPopup(
     modifier: Modifier = Modifier,
     sizing: GlassPopupSizing = GlassPopupSizing(),
     visuals: GlassPopupVisuals = GlassPopupDefaults.visuals(),
-    cornerRadius: Dp = GlassPopupDefaults.CornerRadius,
     secondary: Boolean = false,
     horizontalAlignment: Alignment.Horizontal = Alignment.End,
-    contentPadding: PaddingValues = PaddingValues(vertical = GlassPopupDefaults.ContentPaddingVertical),
+    style: MiuixStyle = MiuixStyle,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     if (secondary) {
@@ -224,8 +291,7 @@ fun BoxScope.GlassPopup(
             modifier = modifier,
             sizing = sizing,
             visuals = visuals,
-            cornerRadius = cornerRadius,
-            contentPadding = contentPadding,
+            style = style,
             content = content,
         )
         return
@@ -260,17 +326,32 @@ fun BoxScope.GlassPopup(
 
     val startRadius = GlassMotion.POPUP_START_CORNER_DP.dp
     val layoutDirection = LocalLayoutDirection.current
+    val popupStyle = rememberGlassPopupStyle(
+        defaultStyle = GlassPopupDefaults.DefaultStyle,
+        themeStyle = MiuixTheme.styles.glassPopup,
+        style = style,
+        fallbackRadius = GlassPopupDefaults.CornerRadius,
+    )
     GlassPopupSurface(
         onDismissRequest = onDismissRequest,
         backdrop = backdrop,
         sizing = sizing,
         visuals = visuals,
-        contentPadding = contentPadding,
+        contentPadding = popupStyle.contentPadding,
         panelLayer = {},
         overlay = {},
         frame = { end, windowBounds ->
             val settled = placeGlassPopup(anchorBounds, end, sizing.safeMargin.toPx(), windowBounds, layoutDirection, horizontalAlignment)
-            directionFrame(anchorBounds, settled, end, progress.value, startRadius, cornerRadius, layoutDirection, horizontalAlignment)
+            directionFrame(
+                anchorBounds,
+                settled,
+                end,
+                progress.value,
+                startRadius,
+                popupStyle.cornerRadius(),
+                layoutDirection,
+                horizontalAlignment,
+            )
         },
         contentLayer = { _, _ ->
             val t = progress.value.coerceAtLeast(0f)
@@ -281,7 +362,7 @@ fun BoxScope.GlassPopup(
             renderEffect = if (blur > 0.5f) BlurEffect(blur, blur, TileMode.Decal) else null
             alpha = fade.value
         },
-        modifier = modifier,
+        modifier = popupStyle.bind(modifier),
         scrollable = true,
         content = content,
     )
@@ -323,6 +404,11 @@ internal fun directionFrame(
 /**
  * A menu item with an optional icon, summary, selection checkmark and submenu chevron.
  *
+ * Styles are merged from [GlassPopupDefaults.ItemStyle] -> `MiuixTheme.styles.glassPopupItem` ->
+ * [style]. The root `contentColor` (with `selected` / `disabled` states) colours the label and
+ * icon, [GlassPopupDefaults.ItemSummaryPart] the second line and chevron, and
+ * [GlassPopupDefaults.ItemIndicatorPart] the tick.
+ *
  * @param text The label.
  * @param onClick Called when the row is tapped.
  * @param modifier The modifier applied to the row.
@@ -333,10 +419,9 @@ internal fun directionFrame(
  * @param showArrow Whether to show a submenu chevron.
  * @param arrowRotation Chevron rotation in degrees. An open submenu uses
  *   [CascadingPopupDefaults.arrowRotation].
- * @param contentColor Colour of the label and the icon.
- * @param summaryColor Colour of the second line.
- * @param selectedContentColor Colour of a selected row's label and its tick.
- * @param pressedColor Pressed background color.
+ * @param style The [MiuixStyle] for the row: content colours, the pressed-highlight
+ *   `cornerRadius` and `contentPadding`.
+ * @param indication Press feedback drawn behind the row content.
  */
 @Composable
 fun GlassPopupItem(
@@ -349,91 +434,104 @@ fun GlassPopupItem(
     selected: Boolean = false,
     showArrow: Boolean = false,
     arrowRotation: () -> Float = { 0f },
-    contentColor: Color = MiuixTheme.colorScheme.onSurfaceContainer,
-    summaryColor: Color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-    selectedContentColor: Color = MiuixTheme.colorScheme.primary,
-    pressedColor: Color = GlassPopupDefaults.itemPressedColor(),
+    style: MiuixStyle = MiuixStyle,
+    indication: Indication? = GlassPopupDefaults.itemIndication(),
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val itemIndication = remember(pressedColor) {
-        MiuixIndication(
-            color = pressedColor.copy(alpha = 1f),
-            pressAlpha = pressedColor.alpha,
-        )
+    val themeStyle = MiuixTheme.styles.glassPopupItem
+    val mergedStyle = remember(themeStyle, style) { GlassPopupDefaults.ItemStyle then themeStyle then style }
+    val styleState = rememberUpdatedStyleState(interactionSource) { state ->
+        state.isSelected = selected
+        state.isEnabled = enabled
     }
-    val color = when {
-        !enabled -> contentColor.copy(alpha = 0.4f)
-        selected -> selectedContentColor
-        else -> contentColor
-    }
+    val rootResolver = rememberMiuixStyleResolver(mergedStyle, styleState)
+    val rootModifiers = rememberMiuixStyleModifiers(rootResolver)
+    val summaryResolver = rememberMiuixStylePartResolver(mergedStyle, GlassPopupDefaults.ItemSummaryPart, styleState)
+    val indicatorResolver = rememberMiuixStylePartResolver(mergedStyle, GlassPopupDefaults.ItemIndicatorPart, styleState)
+    val colors = MiuixTheme.colorScheme
     Row(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = GlassPopupDefaults.ItemMinHeight)
             .padding(horizontal = GlassPopupDefaults.ItemPressInset)
-            .squircleClip(GlassPopupDefaults.ItemPressRadius)
+            .then(rootModifiers.outer)
+            .bindMiuixStyleResolver(summaryResolver)
+            .bindMiuixStyleResolver(indicatorResolver)
             .selectable(
                 selected = selected,
                 enabled = enabled,
                 interactionSource = interactionSource,
-                indication = itemIndication,
+                indication = indication,
             ) { onClick() }
-            .padding(
-                horizontal = GlassPopupDefaults.ItemPaddingHorizontal - GlassPopupDefaults.ItemPressInset,
-                vertical = GlassPopupDefaults.ItemPaddingVertical,
-            ),
+            .then(rootModifiers.overlay)
+            .then(rootModifiers.contentPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier
-                    .padding(end = GlassPopupDefaults.ItemIconGap)
-                    .size(
-                        width = maxOf(GlassPopupDefaults.ItemIconSize, icon.defaultWidth),
-                        height = maxOf(GlassPopupDefaults.ItemIconSize, icon.defaultHeight),
-                    ),
-                tint = color,
-            )
+        CompositionLocalProvider(LocalContentColor provides colors.onSurfaceContainer) {
+            ProvideMiuixStyleContent(rootResolver) {
+                if (icon != null) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        modifier = Modifier
+                            .padding(end = GlassPopupDefaults.ItemIconGap)
+                            .size(
+                                width = maxOf(GlassPopupDefaults.ItemIconSize, icon.defaultWidth),
+                                height = maxOf(GlassPopupDefaults.ItemIconSize, icon.defaultHeight),
+                            ),
+                    )
+                }
+            }
         }
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = text,
-                fontSize = MiuixTheme.textStyles.body1.fontSize,
-                fontWeight = FontWeight.Medium,
-                color = color,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            CompositionLocalProvider(LocalContentColor provides colors.onSurfaceContainer) {
+                ProvideMiuixStyleContent(rootResolver) {
+                    Text(
+                        text = text,
+                        fontSize = MiuixTheme.textStyles.body1.fontSize,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
             if (summary != null) {
-                Text(
-                    text = summary,
-                    style = MiuixTheme.textStyles.body2,
-                    color = summaryColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                CompositionLocalProvider(LocalContentColor provides colors.onSurfaceContainerVariant) {
+                    ProvideMiuixStyleContent(summaryResolver) {
+                        Text(
+                            text = summary,
+                            style = MiuixTheme.textStyles.body2,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+        CompositionLocalProvider(LocalContentColor provides colors.primary) {
+            ProvideMiuixStyleContent(indicatorResolver) {
+                Icon(
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Ok, weight = SymbolWeights.Max),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .padding(start = GlassPopupDefaults.ItemIconGap)
+                        .size(GlassPopupDefaults.ItemTickSize),
                 )
             }
         }
-        Icon(
-            painter = rememberSymbolPainter(MiuixIcons.Symbol.Ok, weight = SymbolWeights.Max),
-            contentDescription = null,
-            modifier = Modifier
-                .padding(start = GlassPopupDefaults.ItemIconGap)
-                .size(GlassPopupDefaults.ItemTickSize),
-            tint = if (selected) selectedContentColor else Color.Transparent,
-        )
         if (showArrow) {
-            Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.Next),
-                contentDescription = null,
-                modifier = Modifier
-                    .padding(start = GlassPopupDefaults.ItemIconGap)
-                    .size(width = GlassPopupDefaults.ItemTickSize, height = GlassPopupDefaults.ItemArrowSize)
-                    .graphicsLayer { rotationZ = arrowRotation() },
-                tint = summaryColor,
-            )
+            CompositionLocalProvider(LocalContentColor provides colors.onSurfaceContainerVariant) {
+                ProvideMiuixStyleContent(summaryResolver) {
+                    Icon(
+                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Next),
+                        contentDescription = null,
+                        modifier = Modifier
+                            .padding(start = GlassPopupDefaults.ItemIconGap)
+                            .size(width = GlassPopupDefaults.ItemTickSize, height = GlassPopupDefaults.ItemArrowSize)
+                            .graphicsLayer { rotationZ = arrowRotation() },
+                    )
+                }
+            }
         }
     }
 }

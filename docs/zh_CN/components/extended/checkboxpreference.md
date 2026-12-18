@@ -88,25 +88,27 @@ CheckboxPreference(
 
 ## 属性
 
+::: tip 样式与主题插槽
+行样式按 `BasicComponentDefaults.DefaultStyle` → `MiuixTheme.styles.basicComponent` → `MiuixTheme.styles.checkboxPreference` → `style` 顺序合并，内嵌 `Checkbox` 按 `CheckboxDefaults.DefaultStyle` → `MiuixTheme.styles.checkbox` → `checkboxStyle` 顺序合并。详见[样式系统](/zh_CN/guide/styles)；旧版颜色与边距参数重载在当前过渡版本中保留为 `@Deprecated`。
+:::
+
 ### CheckboxPreference 属性
 
-| 属性名              | 类型                                 | 说明          | 默认值                                   | 是否必须 |
-|------------------|------------------------------------|-------------|---------------------------------------|------|
-| title            | String                             | 复选框项的标题     | -                                     | 是    |
-| checked          | Boolean                            | 复选框的选中状态    | -                                     | 是    |
-| onCheckedChange  | ((Boolean) -> Unit)?               | 复选框状态变化时的回调 | -                                     | 否    |
-| modifier         | Modifier                           | 应用于组件的修饰符   | Modifier                              | 否    |
-| titleColor       | BasicComponentColors               | 标题文本的颜色配置   | BasicComponentDefaults.titleColor()   | 否    |
-| summary          | String?                            | 复选框项的摘要说明   | null                                  | 否    |
-| summaryColor     | BasicComponentColors               | 摘要文本的颜色配置   | BasicComponentDefaults.summaryColor() | 否    |
-| checkboxColors   | CheckboxColors                     | 复选框控件的颜色配置  | CheckboxDefaults.checkboxColors()     | 否    |
-| startAction      | @Composable (() -> Unit)?          | 复选框后的自定义内容  | null                                  | 否    |
-| endActions       | @Composable (RowScope.() -> Unit)? | 复选框前的自定义内容  | null                                  | 否    |
-| checkboxLocation | CheckboxLocation                   | 复选框的位置      | CheckboxLocation.Start                | 否    |
-| bottomAction     | @Composable (() -> Unit)?          | 底部自定义内容     | null                                  | 否    |
-| insideMargin     | PaddingValues                      | 组件内部内容的边距   | BasicComponentDefaults.InsideMargin   | 否    |
-| holdDownState    | Boolean                            | 组件是否处于按下状态  | false                                 | 否    |
-| enabled          | Boolean                            | 组件是否可交互     | true                                  | 否    |
+| 属性名           | 类型                               | 说明                                 | 默认值                 | 是否必须 |
+| ---------------- | ---------------------------------- | ------------------------------------ | ---------------------- | -------- |
+| title            | String                             | 复选框项的标题                       | -                      | 是       |
+| checked          | Boolean                            | 复选框的选中状态                     | -                      | 是       |
+| onCheckedChange  | ((Boolean) -> Unit)?               | 复选框状态变化时的回调               | -                      | 是       |
+| modifier         | Modifier                           | 应用于组件的修饰符                   | Modifier               | 否       |
+| summary          | String?                            | 复选框项的摘要说明                   | null                   | 否       |
+| startAction      | @Composable (() -> Unit)?          | 左侧自定义内容                       | null                   | 否       |
+| endActions       | @Composable (RowScope.() -> Unit)? | 右侧自定义内容                       | null                   | 否       |
+| checkboxLocation | CheckboxLocation                   | 复选框的位置                         | CheckboxLocation.Start | 否       |
+| bottomAction     | @Composable (() -> Unit)?          | 底部自定义内容                       | null                   | 否       |
+| holdDownState    | Boolean                            | 组件是否处于按下状态                 | false                  | 否       |
+| enabled          | Boolean                            | 组件是否可交互                       | true                   | 否       |
+| style            | MiuixStyle                         | 应用于底层 `BasicComponent` 行的样式 | MiuixStyle             | 否       |
+| checkboxStyle    | MiuixStyle                         | 应用于内嵌 `Checkbox` 控件的样式     | MiuixStyle             | 否       |
 
 ## 进阶用法
 
@@ -179,26 +181,30 @@ Column {
 }
 ```
 
-### 自定义颜色
+### 自定义样式
 
 ```kotlin
 var customChecked by remember { mutableStateOf(false) }
 
 CheckboxPreference(
-    title = "自定义颜色",
-    titleColor = BasicComponentDefaults.titleColor(
-        color = MiuixTheme.colorScheme.primary
-    ),
-    summary = "使用自定义颜色的复选框",
-    summaryColor = BasicComponentDefaults.summaryColor(
-        color = MiuixTheme.colorScheme.secondary
-    ),
+    title = "自定义样式",
+    summary = "使用自定义行样式与复选框样式",
     checked = customChecked,
     onCheckedChange = { customChecked = it },
-    checkboxColors = CheckboxDefaults.checkboxColors(
-        checkedForegroundColor = Color.Red,
-        checkedBackgroundColor = MiuixTheme.colorScheme.secondary
-    )
+    style = MiuixStyle {
+        part(BasicComponentDefaults.TitlePart) {
+            contentColor(colors.primary)
+        }
+        part(BasicComponentDefaults.SummaryPart) {
+            contentColor(colors.secondary)
+        }
+    },
+    checkboxStyle = MiuixStyle {
+        triStateToggleOn {
+            background(colors.secondary)
+            contentColor(Color.Red)
+        }
+    }
 )
 ```
 
@@ -251,7 +257,7 @@ Scaffold {
                 text = "确认",
                 onClick = { showDialog = false }, // 关闭对话框
                 modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.textButtonColorsPrimary() // 使用主题颜色
+                style = ButtonDefaults.PrimaryStyle
             )
         }
     }

@@ -5,9 +5,10 @@ package top.yukonga.miuix.kmp.basic
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
+import androidx.compose.foundation.style.rememberUpdatedStyleState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -15,35 +16,47 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.MiuixStyleProperties
+import top.yukonga.miuix.kmp.style.bindMiuixStyleResolver
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleResolver
+import top.yukonga.miuix.kmp.style.then
 
 /**
  * A search input's clear button. The translucent circle has a cutout that reveals the input background.
  *
+ * Styles are merged from [SearchClearButtonDefaults.DefaultStyle] -> [style].
+ *
  * @param onClick The callback that clears the search query.
  * @param modifier The modifier applied to the button.
  * @param contentDescription The accessibility label for the clear action.
+ * @param style [MiuixStyle] overrides applied on top of [SearchClearButtonDefaults.DefaultStyle].
  */
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
 fun SearchClearButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     contentDescription: String = "Clear",
+    style: MiuixStyle = MiuixStyle,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val pressed = interactionSource.collectIsPressedAsState()
-    val tint = MiuixTheme.colorScheme.onSurfaceVariantActions
-    val gray = (tint.red + tint.green + tint.blue) / 3f
-    val neutralTint = tint.copy(red = gray, green = gray, blue = gray)
+    val mergedStyle = remember(style) { SearchClearButtonDefaults.DefaultStyle then style }
+    val styleState = rememberUpdatedStyleState(interactionSource)
+    val resolver = rememberMiuixStyleResolver(mergedStyle, styleState)
+
     Box(
         modifier = modifier
+            .bindMiuixStyleResolver(resolver)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -85,10 +98,28 @@ fun SearchClearButton(
                         addOval(Rect(Offset(10f, 10f), 10f))
                         transform(Matrix().apply { scale(unit, unit) })
                     }
+                    var lastTint = Color.Transparent
                     onDrawBehind {
-                        drawPath(path, neutralTint.copy(alpha = if (pressed.value) 0.4f else 77f / 255f))
+                        val tint = resolver.resolve(lastTint) { MiuixStyleProperties.ContentColor.value }
+                            .takeOrElse { Color.Transparent }
+                        lastTint = tint
+                        drawPath(path, tint)
                     }
                 },
         )
+    }
+}
+
+/** Contains default values used by [SearchClearButton]. */
+object SearchClearButtonDefaults {
+    /** Built-in default [MiuixStyle] for [SearchClearButton]. */
+    val DefaultStyle: MiuixStyle = MiuixStyle {
+        val tint = colors.onSurfaceVariantActions
+        val gray = (tint.red + tint.green + tint.blue) / 3f
+        val neutralTint = tint.copy(red = gray, green = gray, blue = gray)
+        contentColor(neutralTint.copy(alpha = 77f / 255f))
+        pressed {
+            contentColor(neutralTint.copy(alpha = 0.4f))
+        }
     }
 }

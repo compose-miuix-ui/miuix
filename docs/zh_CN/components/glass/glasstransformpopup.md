@@ -83,9 +83,8 @@ Box(Modifier.fillMaxSize()) {
 | visuals | GlassPopupVisuals | 展开面板外观 | GlassPopupDefaults.visuals() | 否 |
 | anchorAlpha | Float | 没有共享按钮表面时的锚点背景透明度 | 1f | 否 |
 | maskColor | Color | 叠层时覆盖一级菜单的颜色 | GlassPopupDefaults.maskColor() | 否 |
-| cornerRadius | Dp | 稳定面板圆角 | GlassPopupDefaults.CornerRadius（24.dp） | 否 |
 | gap | Dp | 计算稳定面板位置前，将锚点向下偏移的距离；并非保证的边到边间距 | 0.dp | 否 |
-| contentPadding | PaddingValues | 菜单行周围的内边距 | PaddingValues(vertical = GlassPopupDefaults.ContentPaddingVertical) | 否 |
+| style | MiuixStyle | 面板样式，叠加在 `GlassPopupDefaults.DefaultStyle` 与 `MiuixTheme.styles.glassPopup` 之上：`cornerRadius`（稳定状态圆角）与菜单行周围的 `contentPadding` | MiuixStyle | 否 |
 | onMeasured | ((Size) -> Unit)? | 以像素传回稳定面板尺寸 | null | 否 |
 | content | @Composable ColumnScope.() -> Unit | 菜单行 | - | 是 |
 

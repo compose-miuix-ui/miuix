@@ -9,14 +9,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
+import androidx.compose.foundation.style.MutableStyleState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
@@ -24,28 +28,40 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
-import top.yukonga.miuix.kmp.basic.DropdownColors
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownImpl
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.ListPopupColumn
+import top.yukonga.miuix.kmp.basic.ListPopupDefaults
 import top.yukonga.miuix.kmp.basic.PopupLayoutPosition
 import top.yukonga.miuix.kmp.basic.popupClipReveal
 import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
+import top.yukonga.miuix.kmp.squircle.squircleBorder
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.MiuixStyleProperties
+import top.yukonga.miuix.kmp.style.bindMiuixStyleResolver
+import top.yukonga.miuix.kmp.style.brushOrNull
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleResolver
+import top.yukonga.miuix.kmp.style.then
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private var deeperChildrenWarned = false
+
+private val CascadingDividerStyle: MiuixStyle = MiuixStyle {
+    height(1.5.dp)
+}
 
 private val CascadeShadow: Shadow = Shadow(
     radius = 24.dp,
@@ -56,6 +72,7 @@ private val CascadeShadow: Shadow = Shadow(
 
 /** Primary side of a cascading popup. While a secondary is expanded, scales to
  *  [PRIMARY_SHRUNK_SCALE] under a translucent mask. */
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
 internal fun CascadingPrimaryContent(
     entries: List<DropdownEntry>,
@@ -67,8 +84,8 @@ internal fun CascadingPrimaryContent(
     enterAlpha: () -> Float,
     popupLayoutPosition: () -> PopupLayoutPosition,
     transformOrigin: () -> TransformOrigin,
-    surfaceColor: Color,
-    dropdownColors: DropdownColors,
+    popupStyle: MiuixStyle,
+    dropdownStyle: MiuixStyle,
     primaryScale: () -> Float,
     maskAlpha: () -> Float,
     maskColor: Color,
@@ -77,6 +94,48 @@ internal fun CascadingPrimaryContent(
 ) {
     val isExpanded = expandedItem != null
     val shape = remember { RoundedCornerShape(CascadingPopupCornerRadius) }
+    val themePopupStyle = MiuixTheme.styles.listPopup
+    val mergedPopupStyle = remember(themePopupStyle, popupStyle) {
+        ListPopupDefaults.DefaultStyle then themePopupStyle then popupStyle
+    }
+    val popupResolver = rememberMiuixStyleResolver(mergedPopupStyle, remember { MutableStyleState(null) })
+    val popupSurfaceDecoration = remember(popupResolver) {
+        var lastBg = Color.Transparent
+        var lastCorner = CascadingPopupCornerRadius
+        var lastBorderWidth = 0.dp
+        var lastBorderColor = Color.Transparent
+        var lastBorderBrush: Brush? = null
+        val cornerProvider = {
+            popupResolver.resolve(lastCorner) { MiuixStyleProperties.CornerTopStart.value }
+                .also { lastCorner = it }
+        }
+        val bgAndBorder = Modifier
+            .dropShadow(shape = shape, shadow = CascadeShadow)
+            .drawBehind {
+                val bg = popupResolver.resolve(lastBg) { MiuixStyleProperties.Background.value.asColor() }
+                    .also { lastBg = it }
+                    .takeOrElse { Color.Transparent }
+                if (bg != Color.Transparent) {
+                    drawRect(bg)
+                }
+            }
+            .squircleBorder(
+                width = {
+                    popupResolver.resolve(lastBorderWidth) { MiuixStyleProperties.BorderWidth.value }
+                        .also { lastBorderWidth = it }
+                },
+                color = {
+                    popupResolver.resolve(lastBorderColor) { MiuixStyleProperties.BorderFill.value.asColor() }
+                        .also { lastBorderColor = it }
+                },
+                cornerRadius = cornerProvider,
+                brush = {
+                    popupResolver.resolve(lastBorderBrush) { MiuixStyleProperties.BorderFill.value.brushOrNull() }
+                        .also { lastBorderBrush = it }
+                },
+            )
+        cornerProvider to bgAndBorder
+    }
     Box(
         modifier = Modifier
             .graphicsLayer {
@@ -92,11 +151,18 @@ internal fun CascadingPrimaryContent(
                 scaleY = s
                 this.transformOrigin = transformOrigin()
             }
-            .popupClipReveal(enterFraction, popupLayoutPosition, CascadingPopupCornerRadius, isSquircleEnabled())
-            .then(
-                surface?.invoke(shape)
-                    ?: Modifier.dropShadow(shape = shape, shadow = CascadeShadow).background(color = surfaceColor),
-            ),
+            .bindMiuixStyleResolver(popupResolver)
+            .popupClipReveal(
+                enterFraction,
+                popupLayoutPosition,
+                if (surface != null) {
+                    { CascadingPopupCornerRadius }
+                } else {
+                    popupSurfaceDecoration.first
+                },
+                isSquircleEnabled(),
+            )
+            .then(surface?.invoke(shape) ?: popupSurfaceDecoration.second),
     ) {
         Box {
             ListPopupColumn {
@@ -116,7 +182,7 @@ internal fun CascadingPrimaryContent(
                                 entryEnabled = entry.enabled,
                                 isFirst = isFirstEntry && itemIndex == 0,
                                 isLast = isLastEntry && itemIndex == lastItemIdx,
-                                dropdownColors = dropdownColors,
+                                dropdownStyle = dropdownStyle,
                                 onClick = {
                                     val children = item.children?.takeIf { it.isNotEmpty() }
                                     if (children != null) {
@@ -143,7 +209,7 @@ internal fun CascadingPrimaryContent(
                             HorizontalDivider(
                                 modifier = Modifier
                                     .padding(horizontal = 20.dp, vertical = 4.dp),
-                                thickness = 1.5.dp,
+                                style = CascadingDividerStyle,
                             )
                         }
                     }
@@ -173,7 +239,7 @@ private fun CascadingPrimaryRow(
     entryEnabled: Boolean,
     isFirst: Boolean,
     isLast: Boolean,
-    dropdownColors: DropdownColors,
+    dropdownStyle: MiuixStyle,
     onClick: () -> Unit,
     onAnchorBounds: (CascadingItemPosition, IntRect) -> Unit,
 ) {
@@ -207,11 +273,11 @@ private fun CascadingPrimaryRow(
             optionSize = optionSize,
             isSelected = item.selected,
             index = index,
-            dropdownColors = dropdownColors,
             enabled = rowEnabled,
             hasSubmenu = hasSubmenu,
             isFirst = isFirst,
             isLast = isLast,
+            style = dropdownStyle,
             onSelectedIndexChange = { onClick() },
         )
     }
@@ -219,6 +285,7 @@ private fun CascadingPrimaryRow(
 
 /** Secondary side of a cascading popup. Laid out at union size (primary ∪ secondary) with a
  *  single dynamic clip path that interpolates from the anchor row to the secondary rect. */
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
 internal fun CascadingSecondaryContent(
     triggerItem: DropdownItem,
@@ -237,13 +304,24 @@ internal fun CascadingSecondaryContent(
     arrowRotation: () -> Float,
     onCollapseSecondary: () -> Unit,
     onLeafSelected: (DropdownItem) -> Unit,
-    dropdownColors: DropdownColors,
-    surfaceColor: Color,
+    popupStyle: MiuixStyle,
+    dropdownStyle: MiuixStyle,
 ) {
-    val cornerPx = with(LocalDensity.current) { CascadingPopupCornerRadius.toPx() }
     val anchorTopLeft = anchorLocalInUnion.topLeft
     val secondaryTopLeft = secondaryLocalInUnion.topLeft
     val secondaryWidth = secondaryLocalInUnion.width
+    val themePopupStyle = MiuixTheme.styles.listPopup
+    val mergedPopupStyle = remember(themePopupStyle, popupStyle) {
+        ListPopupDefaults.DefaultStyle then themePopupStyle then popupStyle
+    }
+    val popupResolver = rememberMiuixStyleResolver(mergedPopupStyle, remember { MutableStyleState(null) })
+    val cornerProvider = remember(popupResolver) {
+        var lastCorner = CascadingPopupCornerRadius
+        {
+            popupResolver.resolve(lastCorner) { MiuixStyleProperties.CornerTopStart.value }
+                .also { lastCorner = it }
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -254,10 +332,16 @@ internal fun CascadingSecondaryContent(
                 alpha = enterAlpha()
                 this.transformOrigin = transformOrigin()
             }
-            .popupClipReveal(enterFraction, popupLayoutPosition, CascadingPopupCornerRadius, isSquircleEnabled())
+            .bindMiuixStyleResolver(popupResolver)
+            .popupClipReveal(enterFraction, popupLayoutPosition, cornerProvider, isSquircleEnabled())
             .drawWithCache {
                 val innerPath = Path()
+                var lastBg = Color.Transparent
                 onDrawWithContent {
+                    val cornerPx = cornerProvider().toPx()
+                    val surfaceColor = popupResolver.resolve(lastBg) {
+                        MiuixStyleProperties.Background.value.asColor()
+                    }.also { lastBg = it }.takeOrElse { Color.Transparent }
                     val frac = expandFraction()
                     val rAnim = cornerPx * frac
                     // First/last-row anchors share primary's rounded top/bottom — keep those corners
@@ -349,7 +433,7 @@ internal fun CascadingSecondaryContent(
         ) {
             CascadingSecondaryColumn(
                 triggerItem = triggerItem,
-                dropdownColors = dropdownColors,
+                dropdownStyle = dropdownStyle,
                 expandFraction = expandFraction,
                 arrowRotation = arrowRotation,
                 anchorHeightPx = anchorLocalInUnion.height,
@@ -366,7 +450,7 @@ internal fun CascadingSecondaryContent(
 @Composable
 internal fun CascadingSecondaryColumn(
     triggerItem: DropdownItem,
-    dropdownColors: DropdownColors,
+    dropdownStyle: MiuixStyle,
     expandFraction: () -> Float,
     arrowRotation: () -> Float,
     anchorHeightPx: Int,
@@ -382,13 +466,13 @@ internal fun CascadingSecondaryColumn(
             expandFraction = expandFraction,
             anchorHeightPx = anchorHeightPx,
             anchorPaddingTopPx = anchorPaddingTopPx,
-            dropdownColors = dropdownColors,
+            dropdownStyle = dropdownStyle,
             onClick = onHeaderClick,
         )
         HorizontalDivider(
             modifier = Modifier
                 .padding(horizontal = 20.dp, vertical = 4.dp),
-            thickness = 1.5.dp,
+            style = CascadingDividerStyle,
         )
         val lastChildIdx = children.lastIndex
         children.forEachIndexed { index, child ->
@@ -402,12 +486,12 @@ internal fun CascadingSecondaryColumn(
                         optionSize = children.size,
                         isSelected = child.selected,
                         index = index,
-                        dropdownColors = dropdownColors,
                         enabled = child.enabled,
                         hasSubmenu = false,
                         // Header owns popup-global "first"; only the trailing child owns "last".
                         isFirst = false,
                         isLast = index == lastChildIdx,
+                        style = dropdownStyle,
                         onSelectedIndexChange = { onLeafSelected(child) },
                     )
                 }

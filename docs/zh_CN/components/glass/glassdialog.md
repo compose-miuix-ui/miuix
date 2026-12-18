@@ -97,23 +97,20 @@ Scaffold { padding ->
 | renderInRootScaffold | Boolean | 使用最外层 Scaffold；false 使用当前 Scaffold | true | 否 |
 | largeScreen | Boolean? | 覆盖大屏呈现样式。大屏时居中缩放淡入淡出。为 null 时根据窗口尺寸自动检测 | null | 否 |
 | title | String? | 对话框标题 | null | 否 |
-| titleColor | Color | 标题文本颜色 | DialogDefaults.titleColor() | 否 |
 | summary | String? | 辅助说明 | null | 否 |
-| summaryColor | Color | 说明文本颜色 | DialogDefaults.summaryColor() | 否 |
-| cornerRadius | Dp? | 圆角覆盖值；null 使用宿主当前呈现方式的默认值 | null | 否 |
 | maxWidth | Dp | 对话框最大宽度 | DialogDefaults.MaxWidth | 否 |
 | outsideMargin | DpSize | 外部边距 | DialogDefaults.outsideMargin | 否 |
-| insideMargin | DpSize | 内容内边距 | DialogDefaults.insideMargin | 否 |
 | material | GlassMaterial | 模糊及有序颜色层 | GlassDialogDefaults.material() | 否 |
 | stroke | EdgeStroke? | 辉光描边；null 移除描边 | GlassDialogDefaults.stroke() | 否 |
 | containerColor | Color | 不透明回退填充色 | GlassDialogDefaults.containerColor() | 否 |
 | dimColor | Color | 应用动画进度之前的遮罩颜色 | GlassDialogDefaults.ScrimColor | 否 |
+| style | MiuixStyle | 面板样式，叠加在 `OverlayDialog` 默认值、`MiuixTheme.styles.dialog` 与 `MiuixTheme.styles.glassDialog` 之上：`cornerRadius`、`contentPadding` 以及 `DialogDefaults.TitlePart` / `SummaryPart` 颜色。填充由 `material` 与 `containerColor` 决定，`background` 不生效 | MiuixStyle | 否 |
 | onDismissFinished | (() -> Unit)? | 隐藏动画完成后调用；隐藏被取消时不调用 | null | 否 |
 | content | @Composable () -> Unit | 在材质上方清晰绘制的对话框内容 | - | 是 |
 
 ### GlassDialogButton 属性 {#glassdialogbutton}
 
-`GlassDialogButton` 在对话框材质上绘制操作按钮，不单独进行背景采样或模糊。它提供 `LocalContentColor`，文字可使用 `MiuixTheme.textStyles.button`；按钮行宽度由调用方控制，单独使用此按钮不需要 `Scaffold`。
+`GlassDialogButton` 在对话框材质上绘制操作按钮，不单独进行背景采样或模糊。它是一个 [Button](../basic/button)，样式按 `ButtonDefaults.DefaultStyle` → `MiuixTheme.styles.button` → `GlassDialogButtonDefaults.DefaultStyle` → 角色样式 → `MiuixTheme.styles.glassDialogButton` → `style` 的顺序合并。其中的 `Text` 与 `Icon` 会使用样式的内容颜色，文字可使用 `MiuixTheme.textStyles.button`；按钮行宽度由调用方控制，单独使用此按钮不需要 `Scaffold`。
 
 | 属性名 | 类型 | 说明 | 默认值 | 是否必须 |
 | --- | --- | --- | --- | --- |
@@ -121,13 +118,9 @@ Scaffold { padding ->
 | modifier | Modifier | 应用于按钮的修饰符 | Modifier | 否 |
 | enabled | Boolean | 是否接受输入 | true | 否 |
 | role | GlassDialogButtonRole | 操作按钮的配色样式 | GlassDialogButtonRole.Normal | 否 |
-| cornerRadius | Dp | 按钮圆角半径 | GlassDialogButtonDefaults.CornerRadius | 否 |
-| minWidth | Dp | 按钮最小宽度 | GlassDialogButtonDefaults.MinWidth | 否 |
-| minHeight | Dp | 按钮最小高度 | GlassDialogButtonDefaults.MinHeight | 否 |
-| colors | ButtonColors | 启用和禁用时的填充及内容颜色 | GlassDialogButtonDefaults.buttonColors(role) | 否 |
-| pressedColor | Color | 按压时的前景叠加色 | GlassDialogButtonDefaults.pressedColor() | 否 |
-| insideMargin | PaddingValues | 内容内边距 | GlassDialogButtonDefaults.InsideMargin | 否 |
+| style | MiuixStyle | 填充色与内容色（含 `disabled`）、`cornerRadius`、最小尺寸与 `contentPadding` | MiuixStyle | 否 |
 | interactionSource | MutableInteractionSource? | 用于观察或驱动交互的来源 | null | 否 |
+| indication | Indication? | 覆盖在填充与内容之上的按压反馈 | GlassDialogButtonDefaults.indication() | 否 |
 | content | @Composable RowScope.() -> Unit | 居中的按钮内容 | - | 是 |
 
 `GlassDialogButtonRole` 提供三个值：
@@ -141,7 +134,7 @@ Scaffold { padding ->
 
 ### glassDialogSurface 属性 {#glassdialogsurface}
 
-`glassDialogSurface` 返回 `@Composable DialogSurfaceScope.() -> Modifier`，用于 `OverlayDialog` 的 `surface` 插槽。它使用宿主圆角、遮罩和缩放，不创建宿主或处理关闭。
+`glassDialogSurface` 返回 `@Composable DialogSurfaceScope.() -> Modifier`，用于 `OverlayDialog` 的 `surface` 插槽。它使用宿主的遮罩、缩放与圆角——`DialogSurfaceScope.cornerTopStart` … `cornerBottomStart` 会跟随对话框 `style` 中设置的 `cornerRadius`；不创建宿主或处理关闭。
 
 | 属性名 | 类型 | 说明 | 默认值 | 是否必须 |
 | --- | --- | --- | --- | --- |
@@ -176,13 +169,18 @@ Scaffold { padding ->
 | MinWidth | Dp | 默认最小宽度 | 0.dp |
 | MinHeight | Dp | 默认最小高度 | 50.dp |
 | InsideMargin | PaddingValues | 默认内容内边距 | PaddingValues(horizontal = 24.dp) |
+| DefaultStyle | MiuixStyle | `Normal` 角色的内置样式：色调填充与内容色、圆角、最小尺寸和内边距 | `GlassDialogButtonDefaults.DefaultStyle` |
+| PrimaryStyle | MiuixStyle | `Primary` 角色的覆盖样式 | `GlassDialogButtonDefaults.PrimaryStyle` |
+| DestructiveStyle | MiuixStyle | `Destructive` 角色的覆盖样式 | `GlassDialogButtonDefaults.DestructiveStyle` |
 
 #### 方法
 
 | 方法名 | 返回类型 | 说明 |
 | --- | --- | --- |
-| buttonColors(role: GlassDialogButtonRole = GlassDialogButtonRole.Normal) | ButtonColors | 随主题和角色变化的启用及禁用颜色 |
+| roleStyle(role) | MiuixStyle | 叠加在 `DefaultStyle` 之上的角色覆盖样式 |
 | pressedColor() | Color | 主题 `onBackground`，浅色模式透明度为 `31/255`，深色为 `36/255` |
+| indication(pressedColor = pressedColor()) | Indication | 以 `pressedColor` 着色的按压叠加效果 |
+| buttonColors(role) | ButtonColors | *(已弃用)* 请改用 `DefaultStyle` / `roleStyle(role)` 配合 `GlassDialogButton(style = ...)` |
 
 ## 进阶用法
 

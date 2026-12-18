@@ -152,7 +152,7 @@ private fun SliderDialog(
                         onDismissRequest()
                     },
                     modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
+                    style = ButtonDefaults.PrimaryStyle,
                 )
             }
         },

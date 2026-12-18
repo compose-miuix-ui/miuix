@@ -12,6 +12,8 @@
 
 ```kotlin
 import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## 基本用法
@@ -116,61 +118,67 @@ BasicComponent(
 
 ### BasicComponent 属性（标题和摘要变体）
 
-| 属性名            | 类型                               | 说明                 | 默认值                                | 是否必须 |
-| ----------------- | ---------------------------------- | -------------------- | ------------------------------------- | -------- |
-| modifier          | Modifier                           | 应用于组件的修饰符   | Modifier                              | 否       |
-| title             | String?                            | 组件标题             | null                                  | 否       |
-| titleColor        | BasicComponentColors               | 标题颜色配置         | BasicComponentDefaults.titleColor()   | 否       |
-| summary           | String?                            | 组件摘要             | null                                  | 否       |
-| summaryColor      | BasicComponentColors               | 摘要颜色配置         | BasicComponentDefaults.summaryColor() | 否       |
-| startAction       | @Composable (() -> Unit)?          | 组件左侧的可组合内容 | null                                  | 否       |
-| endActions        | @Composable (RowScope.() -> Unit)? | 组件右侧的可组合内容 | null                                  | 否       |
-| bottomAction      | @Composable (() -> Unit)?          | 组件底部的可组合内容 | null                                  | 否       |
-| insideMargin      | PaddingValues                      | 组件内部边距         | BasicComponentDefaults.InsideMargin   | 否       |
-| onClick           | (() -> Unit)?                      | 点击组件时触发的回调 | null                                  | 否       |
-| onClickLabel      | String?                            | 无障碍点击操作描述   | null                                  | 否       |
-| role              | Role?                              | 无障碍语义角色       | null                                  | 否       |
-| holdDownState     | Boolean                            | 显示按下反馈，无需 `onClick` | false                                 | 否       |
-| enabled           | Boolean                            | 组件是否可用         | true                                  | 否       |
-| interactionSource | MutableInteractionSource?          | 组件的交互源         | null                                  | 否       |
+| 属性名            | 类型                               | 说明                                                                                                 | 默认值     | 是否必须 |
+| ----------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------- | ---------- | -------- |
+| modifier          | Modifier                           | 应用于组件的修饰符                                                                                   | Modifier   | 否       |
+| title             | String?                            | 组件标题                                                                                             | null       | 否       |
+| summary           | String?                            | 组件摘要                                                                                             | null       | 否       |
+| startAction       | @Composable (() -> Unit)?          | 组件左侧的可组合内容                                                                                 | null       | 否       |
+| endActions        | @Composable (RowScope.() -> Unit)? | 组件右侧的可组合内容                                                                                 | null       | 否       |
+| bottomAction      | @Composable (() -> Unit)?          | 组件底部的可组合内容                                                                                 | null       | 否       |
+| onClick           | (() -> Unit)?                      | 点击组件时触发的回调                                                                                 | null       | 否       |
+| onClickLabel      | String?                            | 无障碍点击操作描述                                                                                   | null       | 否       |
+| role              | Role?                              | 无障碍语义角色                                                                                       | null       | 否       |
+| holdDownState     | Boolean                            | 显示按下反馈，无需 `onClick`                                                                         | false      | 否       |
+| enabled           | Boolean                            | 组件是否可用                                                                                         | true       | 否       |
+| style             | MiuixStyle                         | 样式覆盖，合并在 `BasicComponentDefaults.DefaultStyle` 与 `MiuixTheme.styles.basicComponent` 之上    | MiuixStyle | 否       |
+| interactionSource | MutableInteractionSource?          | 组件的交互源                                                                                         | null       | 否       |
 
 ### BasicComponent 属性（自定义内容变体）
 
-| 属性名            | 类型                               | 说明                 | 默认值                              | 是否必须 |
-| ----------------- | ---------------------------------- | -------------------- | ----------------------------------- | -------- |
-| modifier          | Modifier                           | 应用于组件的修饰符   | Modifier                            | 否       |
-| startAction       | @Composable (() -> Unit)?          | 组件左侧的可组合内容 | null                                | 否       |
-| endActions        | @Composable (RowScope.() -> Unit)? | 组件右侧的可组合内容 | null                                | 否       |
-| bottomAction      | @Composable (() -> Unit)?          | 组件底部的可组合内容 | null                                | 否       |
-| insideMargin      | PaddingValues                      | 组件内部边距         | BasicComponentDefaults.InsideMargin | 否       |
-| onClick           | (() -> Unit)?                      | 点击组件时触发的回调 | null                                | 否       |
-| onClickLabel      | String?                            | 无障碍点击操作描述   | null                                | 否       |
-| role              | Role?                              | 无障碍语义角色       | null                                | 否       |
-| holdDownState     | Boolean                            | 显示按下反馈，无需 `onClick` | false                               | 否       |
-| enabled           | Boolean                            | 组件是否可用         | true                                | 否       |
-| interactionSource | MutableInteractionSource?          | 组件的交互源         | null                                | 否       |
-| content           | @Composable ColumnScope.() -> Unit | 组件内部的可组合内容 | -                                   | 是       |
+| 属性名            | 类型                               | 说明                                                                                                 | 默认值     | 是否必须 |
+| ----------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------- | ---------- | -------- |
+| modifier          | Modifier                           | 应用于组件的修饰符                                                                                   | Modifier   | 否       |
+| startAction       | @Composable (() -> Unit)?          | 组件左侧的可组合内容                                                                                 | null       | 否       |
+| endActions        | @Composable (RowScope.() -> Unit)? | 组件右侧的可组合内容                                                                                 | null       | 否       |
+| bottomAction      | @Composable (() -> Unit)?          | 组件底部的可组合内容                                                                                 | null       | 否       |
+| onClick           | (() -> Unit)?                      | 点击组件时触发的回调                                                                                 | null       | 否       |
+| onClickLabel      | String?                            | 无障碍点击操作描述                                                                                   | null       | 否       |
+| role              | Role?                              | 无障碍语义角色                                                                                       | null       | 否       |
+| holdDownState     | Boolean                            | 显示按下反馈，无需 `onClick`                                                                         | false      | 否       |
+| enabled           | Boolean                            | 组件是否可用                                                                                         | true       | 否       |
+| style             | MiuixStyle                         | 样式覆盖，合并在 `BasicComponentDefaults.DefaultStyle` 与 `MiuixTheme.styles.basicComponent` 之上    | MiuixStyle | 否       |
+| interactionSource | MutableInteractionSource?          | 组件的交互源                                                                                         | null       | 否       |
+| content           | @Composable ColumnScope.() -> Unit | 组件内部的可组合内容                                                                                 | -          | 是       |
+
+::: tip 样式系统
+`BasicComponent` 已接入统一的[样式系统](/zh_CN/guide/styles)（主题插槽：`MiuixTheme.styles.basicComponent`）。根作用域用于设置内边距（`contentPadding`）、最小高度（`minHeight`）、背景/边框与交互态（`pressed`、`hovered`、`focused`、`disabled`、`holdDown`）；标题与摘要文本分别通过 `part(BasicComponentDefaults.TitlePart)` 与 `part(BasicComponentDefaults.SummaryPart)` 定制。旧版 `titleColor`、`summaryColor` 与 `insideMargin` 重载已标记为 `@Deprecated`，并将在一个过渡版本内保持兼容。
+:::
 
 ### BasicComponentDefaults 对象
 
-BasicComponentDefaults 对象提供了 BasicComponent 组件的默认值和颜色配置。
+`BasicComponentDefaults` 对象提供了 `BasicComponent` 的默认尺寸、子部位键和内置样式。
 
 #### BasicComponentDefaults 常量
 
-| 常量名       | 类型          | 说明           | 默认值               |
-| ------------ | ------------- | -------------- | -------------------- |
-| InsideMargin | PaddingValues | 组件的内部边距 | PaddingValues(16.dp) |
+| 常量名       | 类型              | 说明                                                | 默认值                                       |
+| ------------ | ----------------- | --------------------------------------------------- | -------------------------------------------- |
+| TitlePart    | MiuixStylePartKey | 标题文本子部位键                                    | `MiuixStylePartKey("BasicComponent.Title")`  |
+| SummaryPart  | MiuixStylePartKey | 摘要文本子部位键                                    | `MiuixStylePartKey("BasicComponent.Summary")` |
+| InsideMargin | PaddingValues     | 组件默认内部边距                                    | `PaddingValues(16.dp)`                       |
+| MinHeight    | Dp                | 组件默认最小高度                                    | `56.dp`                                      |
+| DefaultStyle | MiuixStyle        | 内置默认样式（最小高度、内边距及标题/摘要子部位）   | `BasicComponentDefaults.DefaultStyle`        |
 
 #### BasicComponentDefaults 方法
 
-| 方法名         | 类型                 | 说明             |
-| -------------- | -------------------- | ---------------- |
-| titleColor()   | BasicComponentColors | 创建标题颜色配置 |
-| summaryColor() | BasicComponentColors | 创建摘要颜色配置 |
+| 方法名         | 类型                 | 说明                                                                         |
+| -------------- | -------------------- | ---------------------------------------------------------------------------- |
+| titleColor()   | BasicComponentColors | *（已废弃）* 创建标题颜色配置，请改用 `BasicComponentDefaults.TitlePart`     |
+| summaryColor() | BasicComponentColors | *（已废弃）* 创建摘要颜色配置，请改用 `BasicComponentDefaults.SummaryPart`   |
 
-### BasicComponentColors 类
+### BasicComponentColors 类（已废弃）
 
-用于配置组件的颜色状态。
+*（已废弃）* 请改用 `MiuixStyle` 搭配 `BasicComponentDefaults.TitlePart` 与 `BasicComponentDefaults.SummaryPart`。
 
 | 属性名        | 类型  | 说明           |
 | ------------- | ----- | -------------- |
@@ -185,9 +193,9 @@ BasicComponentDefaults 对象提供了 BasicComponent 组件的默认值和颜�
 BasicComponent(
     title = "音量",
     summary = "媒体音量：70%",
-        startAction = {
+    startAction = {
         Icon(
-        modifier = Modifier.padding(end = 16.dp),
+            modifier = Modifier.padding(end = 16.dp),
             imageVector = MiuixIcons.Play,
             contentDescription = "音量图标",
             tint = MiuixTheme.colorScheme.onBackground
@@ -219,16 +227,22 @@ BasicComponent(
 BasicComponent(
     title = "自定义组件",
     summary = "使用自定义颜色",
-    titleColor = BasicComponentColors(
-        color = Color.Blue,
-        disabledColor = Color.Gray
-    ),
-    summaryColor = BasicComponentColors(
-        color = Color.DarkGray,
-        disabledColor = Color.LightGray
-    ),
-    insideMargin = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
-    onClick = { /* 处理选项点击 */ }
+    style = MiuixStyle {
+        contentPadding(horizontal = 24.dp, vertical = 12.dp)
+        part(BasicComponentDefaults.TitlePart) {
+            contentColor(Color.Blue)
+            disabled {
+                contentColor(Color.Gray)
+            }
+        }
+        part(BasicComponentDefaults.SummaryPart) {
+            contentColor(Color.DarkGray)
+            disabled {
+                contentColor(Color.LightGray)
+            }
+        }
+    },
+    onClick = { /* 处理选项点击 */ },
 )
 ```
 

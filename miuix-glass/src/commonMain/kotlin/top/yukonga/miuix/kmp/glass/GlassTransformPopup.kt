@@ -64,6 +64,9 @@ import top.yukonga.miuix.kmp.material.EdgeStroke
 import top.yukonga.miuix.kmp.material.GlassMaterial
 import top.yukonga.miuix.kmp.material.GlassShadow
 import top.yukonga.miuix.kmp.material.GlassStyle
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.glassPopup
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * Anchor geometry and appearance for a [GlassTransformPopup] or [GlassDropdownPopup].
@@ -596,9 +599,10 @@ internal fun Modifier.glassPopupAnchorValue(anchor: GlassPopupAnchor, trackBound
  * @param horizontalAlignment Horizontal alignment of the expanded panel relative to [anchor].
  * @param visuals Expanded panel appearance, blended from a [GlassIconButton] anchor's surface.
  * @param anchorAlpha Background opacity for anchors without a shared button surface.
- * @param cornerRadius Expanded panel corner radius.
  * @param gap Gap between the control and the panel.
- * @param contentPadding Padding around the items.
+ * @param style The [MiuixStyle] for the panel: the expanded `cornerRadius` and `contentPadding`
+ *   around the items, merged over [GlassPopupDefaults.DefaultStyle] and
+ *   `MiuixTheme.styles.glassPopup`.
  * @param onMeasured Called with the final panel size. Use its width as the submenu's minimum width.
  * @param content The items.
  */
@@ -617,9 +621,8 @@ fun BoxScope.GlassTransformPopup(
     visuals: GlassPopupVisuals = GlassPopupDefaults.visuals(),
     anchorAlpha: Float = 1f,
     maskColor: Color = GlassPopupDefaults.maskColor(),
-    cornerRadius: Dp = GlassPopupDefaults.CornerRadius,
     gap: Dp = 0.dp,
-    contentPadding: PaddingValues = PaddingValues(vertical = GlassPopupDefaults.ContentPaddingVertical),
+    style: MiuixStyle = MiuixStyle,
     onMeasured: ((Size) -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -788,13 +791,19 @@ fun BoxScope.GlassTransformPopup(
         }
     }
 
+    val popupStyle = rememberGlassPopupStyle(
+        defaultStyle = GlassPopupDefaults.DefaultStyle,
+        themeStyle = MiuixTheme.styles.glassPopup,
+        style = style,
+        fallbackRadius = GlassPopupDefaults.CornerRadius,
+    )
     GlassPopupSurface(
         onDismissRequest = onDismissRequest,
         backdrop = menuBackdrop,
         sizing = sizing,
         visuals = visuals,
         shadowAlpha = shadowAlpha,
-        contentPadding = contentPadding,
+        contentPadding = popupStyle.contentPadding,
         panelLayer = {
             val rect = startRect()
             alpha = panelAlpha()
@@ -833,7 +842,7 @@ fun BoxScope.GlassTransformPopup(
                 sizeFraction = geometryProgress(),
                 positionFraction = centerProgress(),
                 startRadius = anchor.cornerRadius,
-                endRadius = cornerRadius,
+                endRadius = popupStyle.cornerRadius(),
             )
         },
         contentLayer = { end, _ ->
@@ -847,7 +856,7 @@ fun BoxScope.GlassTransformPopup(
             val blur = GlassMotion.TRANSFORM_BLUR_PX * (1f - fraction)
             renderEffect = if (blur > 0.5f) BlurEffect(blur, blur, TileMode.Decal) else null
         },
-        modifier = modifier,
+        modifier = popupStyle.bind(modifier),
         surface = { shape ->
             if (drawAnchorSurface && anchorSurface != null && anchorVisuals != null) {
                 GlassPopupBackground(

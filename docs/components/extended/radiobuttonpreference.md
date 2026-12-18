@@ -62,67 +62,61 @@ RadioButtonPreference(
 
 ## Properties
 
+::: tip Styling & Theme Slots
+Row styles merge `BasicComponentDefaults.DefaultStyle` → `MiuixTheme.styles.basicComponent` → (`RadioButtonPreferenceDefaults.SelectedStyle` when `selected`) → `MiuixTheme.styles.radioButtonPreference` → `style`, while the embedded `RadioButton` merges `RadioButtonDefaults.DefaultStyle` → `MiuixTheme.styles.radioButton` → `radioButtonStyle`. See the [Styles System](/guide/styles) guide for DSL details; legacy color and margin overloads remain `@Deprecated` for one release.
+:::
+
 ### RadioButtonPreference Properties
 
-| Property Name     | Type                            | Description                             | Default Value                             | Required |
-| ----------------- | ------------------------------- | --------------------------------------- | ----------------------------------------- | -------- |
-| title             | String                          | Title of the radio button item          | -                                         | Yes      |
-| selected          | Boolean                         | Radio button selected state             | -                                         | Yes      |
-| onClick           | (() -> Unit)?                   | Callback when radio button is clicked   | -                                         | Yes      |
-| modifier          | Modifier                        | Modifier applied to component           | Modifier                                  | No       |
-| summary           | String?                         | Summary description                     | null                                      | No       |
-| colors            | RadioButtonPreferenceColors     | Title and summary color configuration   | RadioButtonPreferenceDefaults.radioButtonPreferenceColors() | No |
-| radioButtonColors | RadioButtonColors               | RadioButton control color configuration | RadioButtonDefaults.radioButtonColors()   | No       |
-| startAction       | @Composable (() -> Unit)?       | Custom start content                    | null                                      | No       |
-| endActions        | @Composable (RowScope.() -> Unit)? | Custom end content                   | null                                      | No       |
-| radioButtonLocation | RadioButtonLocation           | Radio button position (Start or End)    | RadioButtonLocation.Start                 | No       |
-| bottomAction      | @Composable (() -> Unit)?       | Custom bottom content                   | null                                      | No       |
-| insideMargin      | PaddingValues                   | Internal content padding                | BasicComponentDefaults.InsideMargin       | No       |
-| holdDownState     | Boolean                         | Whether the component is held down      | false                                     | No       |
-| enabled           | Boolean                         | Whether component is interactive        | true                                      | No       |
+| Property Name       | Type                               | Description                                                    | Default Value             | Required |
+| ------------------- | ---------------------------------- | -------------------------------------------------------------- | ------------------------- | -------- |
+| title               | String                             | Title of the radio button item                                 | -                         | Yes      |
+| selected            | Boolean                            | Radio button selected state                                    | -                         | Yes      |
+| onClick             | (() -> Unit)?                      | Callback when radio button is clicked                          | -                         | Yes      |
+| modifier            | Modifier                           | Modifier applied to component                                  | Modifier                  | No       |
+| summary             | String?                            | Summary description                                            | null                      | No       |
+| startAction         | @Composable (() -> Unit)?          | Custom start content                                           | null                      | No       |
+| endActions          | @Composable (RowScope.() -> Unit)? | Custom end content                                             | null                      | No       |
+| radioButtonLocation | RadioButtonLocation                | Radio button position (`Start` or `End`)                       | RadioButtonLocation.Start | No       |
+| bottomAction        | @Composable (() -> Unit)?          | Custom bottom content                                          | null                      | No       |
+| holdDownState       | Boolean                            | Whether the component is held down                             | false                     | No       |
+| enabled             | Boolean                            | Whether component is interactive                               | true                      | No       |
+| style               | MiuixStyle                         | Style overrides applied to the underlying `BasicComponent` row | MiuixStyle                | No       |
+| radioButtonStyle    | MiuixStyle                         | Style overrides applied to the embedded `RadioButton`          | MiuixStyle                | No       |
 
 ### RadioButtonPreferenceDefaults Object
 
-The RadioButtonPreferenceDefaults object provides default color configurations for the RadioButtonPreference component.
+The `RadioButtonPreferenceDefaults` object provides the built-in selected-row accent style for `RadioButtonPreference`.
 
-#### Methods
+#### Constants
 
-| Method Name                   | Type                        | Description                                         |
-| ----------------------------- | --------------------------- | --------------------------------------------------- |
-| radioButtonPreferenceColors() | RadioButtonPreferenceColors | Creates default color config for title and summary |
-
-### RadioButtonPreferenceColors Class
-
-| Property Name        | Type                 | Description                    |
-| -------------------- | -------------------- | ------------------------------ |
-| titleColor           | BasicComponentColors | Title text color               |
-| selectedTitleColor   | BasicComponentColors | Title text color when selected |
-| summaryColor         | BasicComponentColors | Summary text color             |
-| selectedSummaryColor | BasicComponentColors | Summary text color when selected |
+| Constant Name | Type       | Description                                                                                                       |
+| ------------- | ---------- | ----------------------------------------------------------------------------------------------------------------- |
+| SelectedStyle | MiuixStyle | Selected-row accent style applied to `BasicComponentDefaults.TitlePart` and `SummaryPart` when `selected` is true |
 
 ## Advanced Usage
 
-### Custom Colors
+### Custom Style
 
 ```kotlin
 var selected by remember { mutableStateOf(false) }
 
 RadioButtonPreference(
-    title = "Custom Colors",
-    summary = "RadioButton with custom colors",
-    colors = RadioButtonPreferenceDefaults.radioButtonPreferenceColors(
-        titleColor = BasicComponentDefaults.titleColor(
-            color = MiuixTheme.colorScheme.primary
-        ),
-        summaryColor = BasicComponentDefaults.summaryColor(
-            color = MiuixTheme.colorScheme.secondary
-        )
-    ),
+    title = "Custom Style",
+    summary = "RadioButton with custom row and control styles",
     selected = selected,
     onClick = { selected = !selected },
-    radioButtonColors = RadioButtonDefaults.radioButtonColors(
-        selectedColor = Color.Red
-    )
+    style = MiuixStyle {
+        part(BasicComponentDefaults.TitlePart) {
+            contentColor(colors.primary)
+        }
+        part(BasicComponentDefaults.SummaryPart) {
+            contentColor(colors.secondary)
+        }
+    },
+    radioButtonStyle = MiuixStyle {
+        contentColor(Color.Red)
+    }
 )
 ```
 
@@ -169,7 +163,7 @@ Scaffold {
                 text = "Confirm",
                 onClick = { showDialog = false },
                 modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.textButtonColorsPrimary()
+                style = ButtonDefaults.PrimaryStyle
             )
         }
     }

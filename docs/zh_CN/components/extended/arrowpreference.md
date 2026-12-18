@@ -73,22 +73,24 @@ Scaffold {
 
 ## 属性
 
+::: tip 样式与主题插槽
+行样式按 `BasicComponentDefaults.DefaultStyle` → `MiuixTheme.styles.basicComponent` → `MiuixTheme.styles.arrowPreference` → `style` 顺序合并。详见[样式系统](/zh_CN/guide/styles)；旧版颜色与边距参数重载在当前过渡版本中保留为 `@Deprecated`。
+:::
+
 ### ArrowPreference 属性
 
-| 属性名        | 类型                            | 说明                       | 默认值                                | 是否必须 |
-| ------------- | ------------------------------- | -------------------------- | ------------------------------------- | -------- |
-| title         | String                          | 箭头项的标题               | -                                     | 是       |
-| modifier      | Modifier                        | 应用于组件的修饰符         | Modifier                              | 否       |
-| titleColor    | BasicComponentColors            | 标题文本的颜色配置         | BasicComponentDefaults.titleColor()   | 否       |
-| summary       | String?                         | 箭头项的摘要说明           | null                                  | 否       |
-| summaryColor  | BasicComponentColors            | 摘要文本的颜色配置         | BasicComponentDefaults.summaryColor() | 否       |
-| startAction   | @Composable (() -> Unit)?       | 左侧自定义内容             | null                                  | 否       |
-| endActions    | @Composable RowScope.() -> Unit | 右侧自定义内容插槽（slot） | {}                                    | 否       |
-| bottomAction  | @Composable (() -> Unit)?       | 底部自定义内容             | null                                  | 否       |
-| insideMargin  | PaddingValues                   | 组件内部内容的边距         | BasicComponentDefaults.InsideMargin   | 否       |
-| onClick       | (() -> Unit)?                   | 点击时触发的回调           | null                                  | 否       |
-| holdDownState | Boolean                         | 组件是否处于按下状态       | false                                 | 否       |
-| enabled       | Boolean                         | 组件是否可交互             | true                                  | 否       |
+| 属性名        | 类型                            | 说明                                 | 默认值     | 是否必须 |
+| ------------- | ------------------------------- | ------------------------------------ | ---------- | -------- |
+| title         | String                          | 箭头项的标题                         | -          | 是       |
+| modifier      | Modifier                        | 应用于组件的修饰符                   | Modifier   | 否       |
+| summary       | String?                         | 箭头项的摘要说明                     | null       | 否       |
+| startAction   | @Composable (() -> Unit)?       | 左侧自定义内容                       | null       | 否       |
+| endActions    | @Composable RowScope.() -> Unit | 右侧自定义内容插槽（slot）           | {}         | 否       |
+| bottomAction  | @Composable (() -> Unit)?       | 底部自定义内容                       | null       | 否       |
+| onClick       | (() -> Unit)?                   | 点击时触发的回调                     | null       | 否       |
+| holdDownState | Boolean                         | 组件是否处于按下状态                 | false      | 否       |
+| enabled       | Boolean                         | 组件是否可交互                       | true       | 否       |
+| style         | MiuixStyle                      | 应用于底层 `BasicComponent` 行的样式 | MiuixStyle | 否       |
 
 ### ArrowPreferenceDefaults 对象
 
@@ -139,6 +141,25 @@ ArrowPreference(
 )
 ```
 
+### 自定义样式
+
+```kotlin
+ArrowPreference(
+    title = "自定义样式",
+    summary = "通过 MiuixStyle 自定义标题、摘要和内边距",
+    onClick = { /* 处理点击事件 */ },
+    style = MiuixStyle {
+        contentPadding(horizontal = 20.dp, vertical = 14.dp)
+        part(BasicComponentDefaults.TitlePart) {
+            contentColor(colors.primary)
+        }
+        part(BasicComponentDefaults.SummaryPart) {
+            contentColor(colors.secondary)
+        }
+    }
+)
+```
+
 ### 结合对话框使用
 
 ```kotlin
@@ -146,15 +167,15 @@ var showDialog by remember { mutableStateOf(false) }
 var language by remember { mutableStateOf("简体中文") }
 
 Scaffold {
-ArrowPreference(
-    title = "语言设置",
-    summary = "选择应用显示语言",
-    endActions = {
-        Text(language)
-    },
-    onClick = { showDialog = true },
-    holdDownState = showDialog
-)
+    ArrowPreference(
+        title = "语言设置",
+        summary = "选择应用显示语言",
+        endActions = {
+            Text(language)
+        },
+        onClick = { showDialog = true },
+        holdDownState = showDialog
+    )
     OverlayDialog(
         title = "选择语言",
         show = showDialog,

@@ -30,19 +30,27 @@ import component.BackNavigationIcon
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.squircle.squircleClip
+import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import utils.AdaptiveTopAppBar
 import utils.BlurredBar
 import utils.pageContentPadding
 import utils.rememberBlurBackdrop
 import kotlin.time.Duration.Companion.milliseconds
+
+private val LoadMoreHintCardStyle = MiuixStyle {
+    contentPadding(16.dp)
+}
+
+private val LoadMoreSpinnerStyle = MiuixStyle {
+    size(20.dp)
+}
 
 @Composable
 fun OverscrollLoadMorePage(
@@ -130,11 +138,7 @@ fun OverscrollLoadMorePage(
                             .fillMaxWidth()
                             .padding(horizontal = 12.dp)
                             .padding(bottom = 8.dp),
-                        cornerRadius = 16.dp,
-                        insideMargin = PaddingValues(16.dp),
-                        colors = CardDefaults.defaultColors(
-                            color = MiuixTheme.colorScheme.surfaceContainer,
-                        ),
+                        style = LoadMoreHintCardStyle,
                     ) {
                         Text(
                             text = "Fling to the bottom fast: new items load while the bounce-back plays. " +
@@ -194,7 +198,7 @@ fun OverscrollLoadMorePage(
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            InfiniteProgressIndicator(size = 20.dp)
+                            InfiniteProgressIndicator(style = LoadMoreSpinnerStyle)
                             Text(
                                 text = "Loading more…",
                                 modifier = Modifier.padding(start = 8.dp),

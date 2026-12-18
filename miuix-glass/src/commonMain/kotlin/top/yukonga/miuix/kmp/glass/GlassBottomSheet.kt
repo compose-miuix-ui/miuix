@@ -52,6 +52,9 @@ import top.yukonga.miuix.kmp.material.GlassMaterial
 import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.glassBottomSheet
+import top.yukonga.miuix.kmp.style.then
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private val SheetHeaderProgressiveGradient = ProgressiveBlur.Top.copy(curve = 0.25f)
@@ -71,6 +74,10 @@ private val SheetHeaderProgressiveGradient = ProgressiveBlur.Top.copy(curve = 0.
  *
  * It opens, closes and settles with [SheetMotion.Glass], the HyperOS launcher's sheet motion.
  *
+ * Styles are merged from `BottomSheetDefaults.DefaultStyle` -> `MiuixTheme.styles.bottomSheet` ->
+ * [GlassBottomSheetDefaults.DefaultStyle] -> `MiuixTheme.styles.glassBottomSheet` -> [style]. The
+ * panel fill comes from [material] and [containerColor], so a `background` in [style] has no effect.
+ *
  * @param onDismissRequest Called on an allowed outside tap, drag dismissal or back gesture.
  * @param show Whether the sheet is shown.
  * @param backdrop Page backdrop; `null` uses an opaque fill.
@@ -85,15 +92,14 @@ private val SheetHeaderProgressiveGradient = ProgressiveBlur.Top.copy(curve = 0.
  * @param startAction Optional leading header action.
  * @param endAction Optional trailing header action.
  * @param headerBottomContent Content pinned below the title inside the header.
- * @param cornerRadius Top-corner radius; bottom corners remain square.
  * @param sheetMaxWidth Maximum panel width.
  * @param outsideMargin Panel external margins.
- * @param insideMargin Panel content padding.
- * @param dragHandleColor Handle color before its press opacity is applied.
  * @param material Blur input and ordered color layers.
  * @param stroke Optional bloom stroke, omitted on the overscroll extension.
  * @param containerColor Opaque fallback fill.
  * @param dimColor Scrim color before the host applies animation progress.
+ * @param style The [MiuixStyle] for the sheet: top `cornerRadius`, `contentPadding`, and
+ *   `BottomSheetDefaults.TitlePart` / `DragHandlePart` colors.
  * @param onDismissFinished Called after the hide animation completes.
  * @param scrollOffset External scroll offset in pixels (e.g. active pager page); `null` tracks nested scroll.
  * @param content Sheet content receiving top header padding as [PaddingValues] when [progressiveBlur] is `true` (`0.dp` when `false`).
@@ -114,11 +120,8 @@ fun GlassBottomSheet(
     startAction: @Composable (() -> Unit)? = null,
     endAction: @Composable (() -> Unit)? = null,
     headerBottomContent: @Composable () -> Unit = {},
-    cornerRadius: Dp = BottomSheetDefaults.cornerRadius,
     sheetMaxWidth: Dp = BottomSheetDefaults.maxWidth,
     outsideMargin: DpSize = BottomSheetDefaults.outsideMargin,
-    insideMargin: DpSize = GlassBottomSheetDefaults.InsideMargin,
-    dragHandleColor: Color = BottomSheetDefaults.dragHandleColor(),
     material: GlassMaterial = GlassBottomSheetDefaults.material(),
     stroke: EdgeStroke? = GlassBottomSheetDefaults.stroke(),
     containerColor: Color = if (backdrop != null && isRuntimeShaderSupported()) {
@@ -127,10 +130,15 @@ fun GlassBottomSheet(
         GlassBottomSheetDefaults.containerColor()
     },
     dimColor: Color = GlassBottomSheetDefaults.ScrimColor,
+    style: MiuixStyle = MiuixStyle,
     onDismissFinished: (() -> Unit)? = null,
     scrollOffset: (() -> Float)? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
+    val themeStyle = MiuixTheme.styles.glassBottomSheet
+    val mergedStyle = remember(themeStyle, style) {
+        GlassBottomSheetDefaults.DefaultStyle then themeStyle then style
+    }
     val blurActive = backdrop != null && isRuntimeShaderSupported()
     val useOpaqueCards = !blurActive && (MiuixTheme.isDynamicColor || MiuixTheme.colorScheme.background.luminance() >= 0.5f)
     val sheetContent: @Composable (PaddingValues) -> Unit = { padding ->
@@ -146,16 +154,12 @@ fun GlassBottomSheet(
             startAction = startAction,
             endAction = endAction,
             headerBottomContent = headerBottomContent,
-            backgroundColor = containerColor,
             enableWindowDim = enableWindowDim,
-            cornerRadius = cornerRadius,
             sheetMaxWidth = sheetMaxWidth,
             onDismissRequest = onDismissRequest,
             onDismissFinished = onDismissFinished,
             outsideMargin = outsideMargin,
-            insideMargin = insideMargin,
             defaultWindowInsetsPadding = defaultWindowInsetsPadding,
-            dragHandleColor = dragHandleColor,
             allowDismiss = allowDismiss,
             enableNestedScroll = enableNestedScroll,
             renderInRootScaffold = renderInRootScaffold,
@@ -163,6 +167,7 @@ fun GlassBottomSheet(
             motion = SheetMotion.Glass,
             overlayHeader = false,
             surface = glassBottomSheetSurface(backdrop, material, stroke, containerColor),
+            style = mergedStyle,
             content = sheetContent,
         )
         return
@@ -359,7 +364,6 @@ fun GlassBottomSheet(
         endAction = wrappedEndAction,
         headerBottomContent = wrappedHeaderBottomContent,
         enableWindowDim = enableWindowDim,
-        cornerRadius = cornerRadius,
         sheetMaxWidth = sheetMaxWidth,
         onDismissRequest = onDismissRequest,
         onDismissFinished = {
@@ -367,9 +371,7 @@ fun GlassBottomSheet(
             onDismissFinished?.invoke()
         },
         outsideMargin = outsideMargin,
-        insideMargin = insideMargin,
         defaultWindowInsetsPadding = defaultWindowInsetsPadding,
-        dragHandleColor = dragHandleColor,
         allowDismiss = allowDismiss,
         enableNestedScroll = enableNestedScroll,
         renderInRootScaffold = renderInRootScaffold,
@@ -382,6 +384,7 @@ fun GlassBottomSheet(
         backgroundModifier = backgroundModifier,
         bodyModifier = bodyModifier,
         scrollOffset = scrollOffset,
+        style = mergedStyle,
         content = sheetContent,
     )
 }

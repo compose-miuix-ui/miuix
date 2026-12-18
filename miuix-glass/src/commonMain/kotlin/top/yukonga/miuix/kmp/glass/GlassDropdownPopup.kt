@@ -26,6 +26,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.glassDropdownPopup
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** Default values for [GlassDropdownPopup]. */
 object GlassDropdownDefaults {
@@ -35,6 +38,16 @@ object GlassDropdownDefaults {
 
     /** Initial panel corner radius. */
     val StartCornerRadius: Dp = 4.dp
+
+    /**
+     * Built-in [MiuixStyle] for [GlassDropdownPopup]: the expanded [CornerRadius] and vertical
+     * [GlassPopupDefaults.ContentPaddingVertical] around the rows. The panel's fill comes from
+     * [GlassPopupVisuals], not from `background`.
+     */
+    val DefaultStyle: MiuixStyle = MiuixStyle {
+        cornerRadius(CornerRadius)
+        contentPadding(vertical = GlassPopupDefaults.ContentPaddingVertical)
+    }
 }
 
 /**
@@ -53,8 +66,9 @@ object GlassDropdownDefaults {
  *   to bounds reported by [glassPopupAnchorValue], or [anchorBounds] if unavailable.
  * @param sizing Panel size limits and window margin.
  * @param visuals Panel surface appearance.
- * @param cornerRadius Expanded panel corner radius.
- * @param contentPadding Padding around the rows.
+ * @param style The [MiuixStyle] for the panel: the expanded `cornerRadius` and `contentPadding`
+ *   around the rows, merged over [GlassDropdownDefaults.DefaultStyle] and
+ *   `MiuixTheme.styles.glassDropdownPopup`.
  * @param content The rows. [GlassPopupItem] with `selected` shows a tick.
  */
 @Composable
@@ -67,8 +81,7 @@ fun BoxScope.GlassDropdownPopup(
     anchor: GlassPopupAnchor? = null,
     sizing: GlassPopupSizing = GlassPopupSizing(),
     visuals: GlassPopupVisuals = GlassPopupDefaults.visuals(),
-    cornerRadius: Dp = GlassDropdownDefaults.CornerRadius,
-    contentPadding: PaddingValues = PaddingValues(vertical = GlassPopupDefaults.ContentPaddingVertical),
+    style: MiuixStyle = MiuixStyle,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     GlassDropdownPopupContent(
@@ -80,8 +93,7 @@ fun BoxScope.GlassDropdownPopup(
         anchor = anchor,
         sizing = sizing,
         visuals = visuals,
-        cornerRadius = cornerRadius,
-        contentPadding = contentPadding,
+        style = style,
         content = content,
     )
 }
@@ -97,8 +109,7 @@ internal fun BoxScope.GlassDropdownPopupContent(
     anchor: GlassPopupAnchor? = null,
     sizing: GlassPopupSizing = GlassPopupSizing(),
     visuals: GlassPopupVisuals = GlassPopupDefaults.visuals(),
-    cornerRadius: Dp = GlassDropdownDefaults.CornerRadius,
-    contentPadding: PaddingValues = PaddingValues(vertical = GlassPopupDefaults.ContentPaddingVertical),
+    style: MiuixStyle = MiuixStyle,
     onDismissFinished: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -163,12 +174,18 @@ internal fun BoxScope.GlassDropdownPopupContent(
     if (!standingDown) return
 
     val startRadius = GlassDropdownDefaults.StartCornerRadius
+    val popupStyle = rememberGlassPopupStyle(
+        defaultStyle = GlassDropdownDefaults.DefaultStyle,
+        themeStyle = MiuixTheme.styles.glassDropdownPopup,
+        style = style,
+        fallbackRadius = GlassDropdownDefaults.CornerRadius,
+    )
     GlassPopupSurface(
         onDismissRequest = onDismissRequest,
         backdrop = backdrop,
         sizing = sizing,
         visuals = visuals,
-        contentPadding = contentPadding,
+        contentPadding = popupStyle.contentPadding,
         panelLayer = {
             alpha = if (show && geometryProgress() <= GlassMotion.ARC_VISIBLE_FRACTION) 0f else fadeProgress()
             val blur = (1f - sharpnessProgress()) * GlassMotion.ARC_EXIT_BLUR_DP * this.density
@@ -185,7 +202,7 @@ internal fun BoxScope.GlassDropdownPopupContent(
                 geometryProgress(),
                 positionProgress(),
                 startRadius,
-                cornerRadius,
+                popupStyle.cornerRadius(),
                 layoutDirection,
             )
         },
@@ -195,7 +212,7 @@ internal fun BoxScope.GlassDropdownPopupContent(
             scaleX = scale
             scaleY = scale
         },
-        modifier = modifier,
+        modifier = popupStyle.bind(modifier),
         interactive = show,
         scrollable = true,
         content = content,

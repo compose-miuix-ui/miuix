@@ -52,7 +52,6 @@ import component.BackNavigationIcon
 import component.CardItem
 import component.groupedCardItems
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Slider
@@ -74,6 +73,7 @@ import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.squircle.squircleClip
+import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.Colors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -465,6 +465,12 @@ fun ThemeSettingsPage(
     }
 }
 
+private val ThemeModePreviewCardStyle = MiuixStyle {
+    cornerRadius(26.dp)
+    contentPadding(vertical = 6.dp)
+    background(Color.Transparent)
+}
+
 @Composable
 private fun ThemeModePreview(
     title: String,
@@ -480,9 +486,7 @@ private fun ThemeModePreview(
             role = Role.RadioButton
             selected = isSelected
         },
-        cornerRadius = 26.dp,
-        insideMargin = PaddingValues(vertical = 6.dp),
-        colors = CardDefaults.defaultColors(color = Color.Transparent),
+        style = ThemeModePreviewCardStyle,
         onClick = onClick,
     ) {
         Box(

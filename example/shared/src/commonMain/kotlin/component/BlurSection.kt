@@ -54,9 +54,18 @@ import top.yukonga.miuix.kmp.preference.SliderPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.shared.generated.resources.Res
 import top.yukonga.miuix.kmp.shared.generated.resources.blur_test
+import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import ui.isInDarkTheme
 import androidx.compose.ui.graphics.BlendMode as ComposeBlendMode
+
+private val SheetSmallTitleStyle = MiuixStyle {
+    contentPadding(horizontal = 16.dp, vertical = 8.dp)
+}
+
+private val BlurSliderPreferenceStyle = MiuixStyle {
+    contentPadding(PaddingValues(16.dp, 16.dp, 16.dp, 0.dp))
+}
 
 fun LazyListScope.textureBlurSection() {
     if (!isRuntimeShaderSupported()) return
@@ -169,7 +178,7 @@ private fun ProgressiveBlurDemo() {
             }
         }
 
-        SmallTitle(text = "Settings", insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp))
+        SmallTitle(text = "Settings", style = SheetSmallTitleStyle)
         Card(modifier = Modifier.padding(bottom = 12.dp)) {
             GlassDropdownPreference(
                 backdrop = preferenceBackdrop,
@@ -194,7 +203,7 @@ private fun ProgressiveBlurDemo() {
                 valueText = "${blurRadius.toInt()}",
                 value = blurRadius / 50f,
                 onValueChange = { blurRadius = it * 50f },
-                insideMargin = PaddingValues(16.dp, 16.dp, 16.dp, 0.dp),
+                style = BlurSliderPreferenceStyle,
             )
 
             SliderPreference(
@@ -202,7 +211,7 @@ private fun ProgressiveBlurDemo() {
                 valueText = "${(noiseCoefficient * 10000).toInt() / 10000f}",
                 value = noiseCoefficient / 0.1f,
                 onValueChange = { noiseCoefficient = it * 0.1f },
-                insideMargin = PaddingValues(16.dp, 16.dp, 16.dp, 0.dp),
+                style = BlurSliderPreferenceStyle,
             )
 
             SliderPreference(
@@ -210,7 +219,7 @@ private fun ProgressiveBlurDemo() {
                 valueText = "${(startFraction * 100).toInt() / 100f}",
                 value = startFraction,
                 onValueChange = { startFraction = it },
-                insideMargin = PaddingValues(16.dp, 16.dp, 16.dp, 0.dp),
+                style = BlurSliderPreferenceStyle,
             )
 
             SliderPreference(
@@ -218,7 +227,7 @@ private fun ProgressiveBlurDemo() {
                 valueText = "${(endFraction * 100).toInt() / 100f}",
                 value = endFraction,
                 onValueChange = { endFraction = it },
-                insideMargin = PaddingValues(16.dp, 16.dp, 16.dp, 0.dp),
+                style = BlurSliderPreferenceStyle,
             )
 
             SliderPreference(
@@ -338,7 +347,7 @@ private fun BlurDemo() {
             }
         }
 
-        SmallTitle(text = "Settings", insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp))
+        SmallTitle(text = "Settings", style = SheetSmallTitleStyle)
         Card(modifier = Modifier.padding(bottom = 12.dp)) {
             GlassDropdownPreference(
                 backdrop = preferenceBackdrop,
@@ -366,7 +375,7 @@ private fun BlurDemo() {
                     blurRadiusX = it * 100f
                     blurRadiusY = it * 100f
                 },
-                insideMargin = PaddingValues(16.dp, 16.dp, 16.dp, 0.dp),
+                style = BlurSliderPreferenceStyle,
             )
 
             SliderPreference(
@@ -374,7 +383,7 @@ private fun BlurDemo() {
                 valueText = "${(noiseCoefficient * 10000).toInt() / 10000f}",
                 value = noiseCoefficient / 0.1f,
                 onValueChange = { noiseCoefficient = it * 0.1f },
-                insideMargin = PaddingValues(16.dp, 16.dp, 16.dp, 0.dp),
+                style = BlurSliderPreferenceStyle,
             )
 
             SliderPreference(
@@ -382,7 +391,7 @@ private fun BlurDemo() {
                 valueText = "${(brightness * 100).toInt() / 100f}",
                 value = (brightness + 1f) / 2f,
                 onValueChange = { brightness = it * 2f - 1f },
-                insideMargin = PaddingValues(16.dp, 16.dp, 16.dp, 0.dp),
+                style = BlurSliderPreferenceStyle,
             )
 
             SliderPreference(
@@ -390,7 +399,7 @@ private fun BlurDemo() {
                 valueText = "${(contrast * 100).toInt() / 100f}",
                 value = contrast / 3f,
                 onValueChange = { contrast = it * 3f },
-                insideMargin = PaddingValues(16.dp, 16.dp, 16.dp, 0.dp),
+                style = BlurSliderPreferenceStyle,
             )
 
             SliderPreference(
@@ -492,7 +501,7 @@ private fun ForegroundBlurDemo() {
             }
         }
 
-        SmallTitle(text = "Settings", insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp))
+        SmallTitle(text = "Settings", style = SheetSmallTitleStyle)
         Card(modifier = Modifier.padding(bottom = 12.dp)) {
             val effectVariantOptions = listOf("OS2", "OS3")
             GlassDropdownPreference(
@@ -527,7 +536,7 @@ private fun ForegroundBlurDemo() {
                     blurRadiusX = it * 100f
                     blurRadiusY = it * 100f
                 },
-                insideMargin = PaddingValues(16.dp, 16.dp, 16.dp, 0.dp),
+                style = BlurSliderPreferenceStyle,
             )
 
             SliderPreference(
@@ -535,7 +544,7 @@ private fun ForegroundBlurDemo() {
                 valueText = "${(noiseCoefficient * 10000).toInt() / 10000f}",
                 value = noiseCoefficient / 0.1f,
                 onValueChange = { noiseCoefficient = it * 0.1f },
-                insideMargin = PaddingValues(16.dp, 16.dp, 16.dp, 0.dp),
+                style = BlurSliderPreferenceStyle,
             )
 
             SliderPreference(
@@ -543,7 +552,7 @@ private fun ForegroundBlurDemo() {
                 valueText = "${(brightness * 100).toInt() / 100f}",
                 value = (brightness + 1f) / 2f,
                 onValueChange = { brightness = it * 2f - 1f },
-                insideMargin = PaddingValues(16.dp, 16.dp, 16.dp, 0.dp),
+                style = BlurSliderPreferenceStyle,
             )
 
             SliderPreference(
@@ -551,7 +560,7 @@ private fun ForegroundBlurDemo() {
                 valueText = "${(contrast * 100).toInt() / 100f}",
                 value = contrast / 3f,
                 onValueChange = { contrast = it * 3f },
-                insideMargin = PaddingValues(16.dp, 16.dp, 16.dp, 0.dp),
+                style = BlurSliderPreferenceStyle,
             )
 
             SliderPreference(

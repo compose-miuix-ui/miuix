@@ -67,10 +67,24 @@ fun LazyListScope.otherPageSection() {
                     modifier = Modifier.navTransitionSource(
                         Route.OverscrollLoadMore,
                         containerColor = MiuixTheme.colorScheme.surfaceContainer,
-                        corners = NavTransitionCorners(0.dp, 0.dp, CardDefaults.CornerRadius, CardDefaults.CornerRadius),
+                        cornerRadius = 0.dp,
                         sourceKey = "overscrollLoadMoreTest",
                     ),
                     onClick = { navigator.push(Route.OverscrollLoadMore) },
+                )
+            },
+            CardItem("stylesApiTest") {
+                val navigator = LocalNavigator.current
+                ArrowPreference(
+                    title = "Styles API",
+                    summary = "Compose Styles v2 design system & stateful controls",
+                    modifier = Modifier.navTransitionSource(
+                        Route.Styles,
+                        containerColor = MiuixTheme.colorScheme.surfaceContainer,
+                        corners = NavTransitionCorners(0.dp, 0.dp, CardDefaults.CornerRadius, CardDefaults.CornerRadius),
+                        sourceKey = "stylesApiTest",
+                    ),
+                    onClick = { navigator.push(Route.Styles) },
                 )
             },
         ),

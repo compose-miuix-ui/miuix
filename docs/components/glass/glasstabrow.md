@@ -16,7 +16,7 @@ Record an opaque background without the glass surface itself. See [Glass Surface
 import top.yukonga.miuix.kmp.glass.GlassTabRow
 import top.yukonga.miuix.kmp.glass.GlassScrollableTabRow
 import top.yukonga.miuix.kmp.glass.GlassTabRowDefaults
-import top.yukonga.miuix.kmp.glass.GlassTabColors
+import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.glass.GlassSegmentedTabRow
 import top.yukonga.miuix.kmp.glass.GlassSegmentedTabRowDefaults
 ```
@@ -54,7 +54,7 @@ GlassTabRow(
     backdrop = backdrop,
     modifier = Modifier.fillMaxWidth(),
     height = GlassTabRowDefaults.NeutralHeight,
-    colors = GlassTabRowDefaults.neutralColors(),
+    style = GlassTabRowDefaults.NeutralStyle,
 )
 ```
 
@@ -106,7 +106,7 @@ Provide bounded width and distinct labels. Tabs select on click or horizontal dr
 | onSelect | (Int) -> Unit | Callback with the clicked tab index | - | Yes |
 | backdrop | Backdrop? | Background sampling source; may be null | - | Yes |
 | modifier | Modifier | Modifier applied to the row | Modifier | No |
-| style | GlassStyle | Blur style when material is null | GlassDefaults.Style | No |
+| glassStyle | GlassStyle | Blur style when material is null | GlassDefaults.Style | No |
 | alpha | Float | Material color-layer, stroke and shadow opacity multiplier; without a backdrop, multiplies the entire pill drawing | 1f | No |
 | surfaceAlpha | Float | Material progress, clamped to 0–1; without a backdrop, also multiplies the entire pill drawing | 1f | No |
 | stroke | EdgeStroke? | Stroke on each pill; null removes it | GlassTabRowDefaults.stroke() | No |
@@ -114,7 +114,8 @@ Provide bounded width and distinct labels. Tabs select on click or horizontal dr
 | material | GlassMaterial? | Pill material; null uses style-based blur | GlassTabRowDefaults.material() | No |
 | height | Dp | Fixed pill height | GlassTabRowDefaults.Height | No |
 | tabGap | Dp | Gap between pills | GlassTabRowDefaults.TabGap | No |
-| colors | GlassTabColors | Selection, resting and press colors | GlassTabRowDefaults.primaryColors() | No |
+| style | MiuixStyle | Tab colors and padding merged over `GlassTabRowDefaults.DefaultStyle` and `MiuixTheme.styles.glassTabRow`: `TabPart` sets the fill once material is up, the label color and padding; `RestingPart` sets the fill at zero material progress (`background`) and the resting stroke strength (`alpha`). Both support `selected` | MiuixStyle | No |
+| indication | Indication? | Overlay feedback on a pressed pill | GlassTabRowDefaults.indication() | No |
 
 
 ### GlassScrollableTabRow Properties {#glassscrollabletabrow}
@@ -127,7 +128,7 @@ Provide bounded width and distinct labels. Tabs select on click or horizontal dr
 | backdrop | Backdrop? | Background sampling source; may be null | - | Yes |
 | modifier | Modifier | Modifier applied to the row | Modifier | No |
 | contentPadding | PaddingValues | Padding around the scrollable tab list | PaddingValues(0.dp) | No |
-| style | GlassStyle | Blur style when material is null | GlassDefaults.Style | No |
+| glassStyle | GlassStyle | Blur style when material is null | GlassDefaults.Style | No |
 | alpha | Float | Material color-layer, stroke and shadow opacity multiplier; without a backdrop, multiplies the entire pill drawing | 1f | No |
 | surfaceAlpha | Float | Material progress, clamped to 0–1; without a backdrop, also multiplies the entire pill drawing | 1f | No |
 | stroke | EdgeStroke? | Stroke on each pill; null removes it | GlassTabRowDefaults.stroke() | No |
@@ -136,7 +137,8 @@ Provide bounded width and distinct labels. Tabs select on click or horizontal dr
 | height | Dp | Fixed pill height | GlassTabRowDefaults.Height | No |
 | tabGap | Dp | Gap between pills | GlassTabRowDefaults.TabGap | No |
 | minTabWidth | Dp | Minimum width of each pill | GlassTabRowDefaults.MinTabWidth | No |
-| colors | GlassTabColors | Selection, resting and press colors | GlassTabRowDefaults.primaryColors() | No |
+| style | MiuixStyle | Tab style, as for GlassTabRow | MiuixStyle | No |
+
 ### GlassSegmentedTabRow Properties {#glasssegmentedtabrow}
 
 | Property Name | Type | Description | Default Value | Required |
@@ -146,21 +148,18 @@ Provide bounded width and distinct labels. Tabs select on click or horizontal dr
 | onSelect | (Int) -> Unit | Callback with the clicked tab index | - | Yes |
 | backdrop | Backdrop | Background sampling source | - | Yes |
 | modifier | Modifier | Modifier applied to the track | Modifier | No |
-| style | GlassStyle | Blur style when material is null | GlassDefaults.Style | No |
+| glassStyle | GlassStyle | Blur style when material is null | GlassDefaults.Style | No |
 | alpha | Float | Material color-layer, stroke and shadow opacity multiplier | 1f | No |
 | surfaceAlpha | Float | Material progress, clamped to 0–1 | 1f | No |
 | stroke | EdgeStroke? | Track stroke; null removes it | GlassSegmentedTabRowDefaults.stroke() | No |
 | shadow | GlassShadow? | Track shadow; null removes it | GlassShadows.Float | No |
 | material | GlassMaterial? | Track material; null uses style-based blur | GlassSegmentedTabRowDefaults.material() | No |
 | height | Dp | Fixed track height | GlassSegmentedTabRowDefaults.Height | No |
-| trackColor | Color | Track fill at zero material progress | GlassSegmentedTabRowDefaults.restingTrackColor() | No |
-| indicatorColor | Color | Sliding indicator fill | GlassSegmentedTabRowDefaults.indicatorColor() | No |
-| selectedContentColor | Color | Selected label color | MiuixTheme.colorScheme.onSurface | No |
-| contentColor | Color | Unselected label color | MiuixTheme.colorScheme.onSurface | No |
+| style | MiuixStyle | Merged over `GlassSegmentedTabRowDefaults.DefaultStyle` and `MiuixTheme.styles.glassSegmentedTabRow`: root `background` is the track fill at zero material progress, `IndicatorPart` the indicator fill (with `pressed`), `TabPart` the label colors and padding (with `selected`) | MiuixStyle | No |
 
-### GlassTabColors Properties {#glasstabcolors}
+### GlassTabColors Properties *(Deprecated)* {#glasstabcolors}
 
-All constructor fields are required. Use a defaults factory and `copy` when customizing a few colors.
+*(Deprecated)* Use `TabPart` / `RestingPart` in `GlassTabRow(style = ...)`, and the `indication` parameter for the pressed overlay.
 
 | Property Name | Type | Description | Default Value | Required |
 | --- | --- | --- | --- | --- |
@@ -183,6 +182,11 @@ All constructor fields are required. Use a defaults factory and `copy` when cust
 | TabGap | Dp | Gap between pills | 12.dp |
 | TabPaddingHorizontal | Dp | Horizontal content padding | 16.dp |
 | TabPaddingVertical | Dp | Vertical content padding | 6.dp |
+| MinTabWidth | Dp | Minimum pill width in GlassScrollableTabRow | 76.dp |
+| TabPart | MiuixStylePartKey | Style part for each tab once material is up | — |
+| RestingPart | MiuixStylePartKey | Style part for each tab before material appears | — |
+| DefaultStyle | MiuixStyle | Accented style: the selected fill is `primary` | `GlassTabRowDefaults.DefaultStyle` |
+| NeutralStyle | MiuixStyle | Neutral style layered over `DefaultStyle`: the selected fill is `#FF383838` in light mode or `#FFE6E6E6` in dark mode; pair it with `NeutralHeight` | `GlassTabRowDefaults.NeutralStyle` |
 
 #### Methods
 
@@ -191,8 +195,10 @@ All constructor fields are required. Use a defaults factory and `copy` when cust
 | shape(height: Dp = Height) | GlassShape | Capsule with radius height / 2 and smoothing 0f |
 | material() | GlassMaterial | Theme-selected `GlassMaterials.puredThinGlass` |
 | stroke() | EdgeStroke | `GlassEdgeStrokes.MiddleLight` in light mode; `MiddleDark` in dark mode |
-| primaryColors(selectedContainerColor: Color = MiuixTheme.colorScheme.primary, containerColor: Color = Color.Transparent) | GlassTabColors | Accented palette; arguments set the selected and material-active unselected fills |
-| neutralColors() | GlassTabColors | Neutral palette; selected fill is `#FF383838` in light mode or `#FFE6E6E6` in dark mode; material-active unselected fill is transparent |
+| pressedOverlayColor() | Color | Pressed overlay: black at 0.05 alpha in light mode; white at 0.16 alpha in dark mode |
+| indication(pressedColor = pressedOverlayColor()) | Indication | Press feedback tinted with `pressedColor` |
+| primaryColors(selectedContainerColor: Color = MiuixTheme.colorScheme.primary, containerColor: Color = Color.Transparent) | GlassTabColors | *(Deprecated)* Accented palette; arguments set the selected and material-active unselected fills |
+| neutralColors() | GlassTabColors | *(Deprecated)* Neutral palette; selected fill is `#FF383838` in light mode or `#FFE6E6E6` in dark mode; material-active unselected fill is transparent |
 
 ### GlassSegmentedTabRowDefaults Object {#glasssegmentedtabrowdefaults}
 
@@ -204,6 +210,9 @@ All constructor fields are required. Use a defaults factory and `copy` when cust
 | TrackPadding | Dp | Inset around tabs and indicator | 3.dp |
 | TabGap | Dp | Gap between tab slots | 8.dp |
 | TabPaddingHorizontal | Dp | Horizontal tab content padding | 16.dp |
+| IndicatorPart | MiuixStylePartKey | Style part for the sliding indicator | — |
+| TabPart | MiuixStylePartKey | Style part for the tab labels | — |
+| DefaultStyle | MiuixStyle | Built-in style: resting track fill, indicator resting and pressed fills, and label colors | `GlassSegmentedTabRowDefaults.DefaultStyle` |
 
 #### Methods
 
@@ -212,9 +221,9 @@ All constructor fields are required. Use a defaults factory and `copy` when cust
 | shape(height: Dp = Height) | GlassShape | Capsule with radius height / 2 and smoothing 0f |
 | material() | GlassMaterial | Theme-selected `GlassMaterials.puredThinGlass` |
 | stroke() | EdgeStroke | `GlassEdgeStrokes.MiddleLight` in light mode; `MiddleDark` in dark mode |
-| restingTrackColor() | Color | White in light mode; white at 0.133 alpha composited over surface in dark mode |
-| indicatorColor() | Color | Black at 0.06 alpha in light mode; white at 0.133 alpha in dark mode |
-| indicatorPressedColor() | Color | Black at 0.14 alpha in light mode; white at 0.26 alpha in dark mode |
+| restingTrackColor() | Color | *(Deprecated)* White in light mode; white at 0.133 alpha composited over surface in dark mode |
+| indicatorColor() | Color | *(Deprecated)* Black at 0.06 alpha in light mode; white at 0.133 alpha in dark mode |
+| indicatorPressedColor() | Color | *(Deprecated)* Black at 0.14 alpha in light mode; white at 0.26 alpha in dark mode |
 
 ## Advanced Usage
 
@@ -227,12 +236,18 @@ GlassTabRow(
     onSelect = { selectedIndex = it },
     backdrop = backdrop,
     modifier = Modifier.fillMaxWidth(),
-    colors = GlassTabRowDefaults.primaryColors().copy(
-        selectedContainerColor = MiuixTheme.colorScheme.primaryContainer,
-        selectedContentColor = MiuixTheme.colorScheme.onPrimaryContainer,
-    ),
+    style = MiuixStyle {
+        part(GlassTabRowDefaults.TabPart) {
+            selected {
+                background(colors.primaryContainer)
+                contentColor(colors.onPrimaryContainer)
+            }
+        }
+    },
 )
 ```
+
+Legacy overloads taking `style: GlassStyle` or `colors`, and `GlassSegmentedTabRow` overloads taking `trackColor`, `indicatorColor`, `selectedContentColor` or `contentColor`, remain `@Deprecated` for one release.
 
 ### Inside GlassTopAppBar {#inside-glasstopappbar}
 

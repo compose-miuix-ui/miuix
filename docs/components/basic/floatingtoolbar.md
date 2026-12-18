@@ -14,6 +14,7 @@ This component is usually used in conjunction with `Scaffold`, placed in a speci
 import top.yukonga.miuix.kmp.basic.FloatingToolbar
 import top.yukonga.miuix.kmp.basic.FloatingToolbarDefaults
 import top.yukonga.miuix.kmp.basic.ToolbarPosition // Used for Scaffold
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## Basic Usage
@@ -43,23 +44,26 @@ Scaffold(
 
 ### FloatingToolbar Properties
 
-| Property Name              | Type                   | Description                            | Default Value                          | Required |
-| -------------------------- | ---------------------- | -------------------------------------- | -------------------------------------- | -------- |
-| modifier                   | Modifier               | Modifier applied to the toolbar        | Modifier                               | No       |
-| color                      | Color                  | Background color of the toolbar        | FloatingToolbarDefaults.defaultColor() | No       |
-| cornerRadius               | Dp                     | Corner radius of the toolbar           | FloatingToolbarDefaults.CornerRadius   | No       |
-| outSidePadding             | PaddingValues          | Padding outside the toolbar            | FloatingToolbarDefaults.OutSidePadding | No       |
-| shadowElevation            | Dp                     | The shadow elevation of the toolbar    | 4.dp                                   | No       |
-| showDivider                | Boolean                | Show divider line around the toolbar   | false                                  | No       |
-| content                    | @Composable () -> Unit | Composable content area of the toolbar | -                                      | Yes      |
+| Property Name  | Type                   | Description                                                                                                 | Default Value                          | Required |
+| -------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------- | -------------------------------------- | -------- |
+| modifier       | Modifier               | Modifier applied to the toolbar                                                                             | Modifier                               | No       |
+| showDivider    | Boolean                | Show divider border around the toolbar                                                                      | false                                  | No       |
+| outSidePadding | PaddingValues          | Padding outside the toolbar                                                                                 | FloatingToolbarDefaults.OutSidePadding | No       |
+| style          | MiuixStyle             | Style overrides merged on top of `FloatingToolbarDefaults.DefaultStyle` and `MiuixTheme.styles.floatingToolbar` | MiuixStyle                             | No       |
+| content        | @Composable () -> Unit | Composable content area of the toolbar                                                                      | -                                      | Yes      |
+
+::: tip Styles System
+`FloatingToolbar` uses the unified [Styles System](/guide/styles) (`MiuixTheme.styles.floatingToolbar`). Customize background, corner radius, shadow (`dropShadow`), border, content padding, and content color via `style = MiuixStyle { ... }`. Legacy `color`, `cornerRadius`, and `shadowElevation` overloads remain `@Deprecated` for one release.
+:::
 
 ### FloatingToolbarDefaults Object
 
-| Property Name  | Type                    | Description              | Value                                   |
-| -------------- | ----------------------- | ------------------------ | --------------------------------------- |
-| CornerRadius   | Dp                      | Default corner radius    | 50.dp                                   |
-| defaultColor() | @Composable () -> Color | Default background color | MiuixTheme.colorScheme.surfaceContainer |
-| OutSidePadding | PaddingValues           | Default outside padding  | PaddingValues(12.dp, 8.dp)              |
+| Property Name  | Type                    | Description                                                                             | Value                                    |
+| -------------- | ----------------------- | --------------------------------------------------------------------------------------- | ---------------------------------------- |
+| CornerRadius   | Dp                      | Default corner radius                                                                   | 50.dp                                    |
+| OutSidePadding | PaddingValues           | Default outside padding                                                                 | PaddingValues(12.dp, 8.dp)               |
+| DefaultStyle   | MiuixStyle              | Built-in default style (`background`, `cornerRadius`, `clip`, `dropShadow`)             | `FloatingToolbarDefaults.DefaultStyle`   |
+| defaultColor() | @Composable () -> Color | *(Deprecated)* Default background color; use `FloatingToolbarDefaults.DefaultStyle` instead | MiuixTheme.colorScheme.surfaceContainer  |
 
 ### ToolbarPosition (for Scaffold)
 
@@ -71,20 +75,23 @@ Please refer to the `ToolbarPosition` options in the [Scaffold](./scaffold#toolb
 
 ```kotlin
 FloatingToolbar(
-    color = MiuixTheme.colorScheme.primaryContainer,
-    cornerRadius = 16.dp,
     outSidePadding = PaddingValues(24.dp),
-    showDivider = false
+    showDivider = false,
+    style = MiuixStyle {
+        background(colors.primaryContainer)
+        contentColor(colors.onPrimaryContainer)
+        cornerRadius(16.dp)
+    },
 ) {
     Row(
         modifier = Modifier.padding(8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) { // or Column
         IconButton(onClick = { /* Action 1 */ }) {
-            Icon(MiuixIcons.Edit, contentDescription = "Edit", tint = MiuixTheme.colorScheme.onPrimaryContainer)
+            Icon(MiuixIcons.Edit, contentDescription = "Edit")
         }
         IconButton(onClick = { /* Action 2 */ }) {
-            Icon(MiuixIcons.Delete, contentDescription = "Delete", tint = MiuixTheme.colorScheme.onPrimaryContainer)
+            Icon(MiuixIcons.Delete, contentDescription = "Delete")
         }
     }
 }

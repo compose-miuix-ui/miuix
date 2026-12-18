@@ -29,6 +29,7 @@ kotlin {
         }
         minSdk = BuildConfig.MIN_SDK
         namespace = "${BuildConfig.LIBRARY_ID}.preference"
+        withHostTest {}
     }
 
     jvm("desktop")
@@ -48,6 +49,16 @@ kotlin {
     applyMiuixSourceSetHierarchy()
 
     sourceSets {
+        commonTest.dependencies {
+            implementation(kotlin("test"))
+        }
+
+        named("desktopTest") {
+            dependencies {
+                implementation(libs.jetbrains.compose.ui.test)
+            }
+        }
+
         commonMain.dependencies {
             api(projects.miuixUi)
             api(libs.jetbrains.compose.foundation)

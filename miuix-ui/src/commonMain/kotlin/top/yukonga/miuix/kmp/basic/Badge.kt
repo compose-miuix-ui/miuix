@@ -3,15 +3,13 @@
 
 package top.yukonga.miuix.kmp.basic
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
+import androidx.compose.foundation.style.MutableStyleState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
@@ -33,6 +31,12 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastFirst
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.MiuixStyleResolver
+import top.yukonga.miuix.kmp.style.ProvideMiuixStyleContent
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleModifiers
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleResolver
+import top.yukonga.miuix.kmp.style.then
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.LocalTextStyles
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -125,62 +129,79 @@ fun BadgedBox(
     }
 }
 
+private val BadgeDotBaseStyle: MiuixStyle = MiuixStyle {
+    minSize(width = BadgeDefaults.Size, height = BadgeDefaults.Size)
+}
+
+private val BadgeContentBaseStyle: MiuixStyle = MiuixStyle {
+    minSize(width = BadgeDefaults.LargeSize, height = BadgeDefaults.LargeSize)
+    contentPadding(horizontal = BadgeWithContentHorizontalPadding)
+}
+
 /**
  * A badge represents dynamic information such as a number of pending requests in a navigation bar.
  *
  * Badges can be icon only or contain short text.
  *
+ * Styles are merged from [BadgeDefaults.DefaultStyle] -> `MiuixTheme.styles.badge` -> [style].
+ * Descendant Miuix `Text` and `Icon` components inherit `contentColor` in the draw phase without
+ * recomposing.
+ *
  * See [BadgedBox] for a top level layout that will properly place the badge relative to content
  * such as text or an icon.
  *
  * @param modifier the [Modifier] to be applied to this badge
- * @param containerColor the color used for the background of this badge
- * @param contentColor the preferred color for content inside this badge
+ * @param style the [MiuixStyle] overrides applied on top of default and theme badge styles
  * @param content optional content to be rendered inside this badge
  */
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
 fun Badge(
     modifier: Modifier = Modifier,
-    containerColor: Color = BadgeDefaults.containerColor,
-    contentColor: Color = BadgeDefaults.contentColor,
+    style: MiuixStyle = MiuixStyle,
     content: @Composable (RowScope.() -> Unit)? = null,
 ) {
-    val size = if (content != null) BadgeDefaults.LargeSize else BadgeDefaults.Size
-    val shape = CircleShape
+    val hasContent = content != null
+    val themeStyle = MiuixTheme.styles.badge
+    val mergedStyle = remember(hasContent, themeStyle, style) {
+        val sizeBase = if (hasContent) BadgeContentBaseStyle else BadgeDotBaseStyle
+        sizeBase then BadgeDefaults.DefaultStyle then themeStyle then style
+    }
+    val styleState = remember { MutableStyleState(null) }
+    val resolver = rememberMiuixStyleResolver(mergedStyle, styleState)
+    val styleModifiers = rememberMiuixStyleModifiers(resolver)
 
-    // Draw badge container.
-    Row(
-        modifier =
-        modifier
-            .defaultMinSize(minWidth = size, minHeight = size)
-            .background(color = containerColor, shape = shape)
-            .then(
-                if (content != null) {
-                    Modifier.padding(horizontal = BadgeWithContentHorizontalPadding)
-                } else {
-                    Modifier
-                },
-            ),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
+    Box(
+        modifier = modifier
+            .then(styleModifiers.outer)
+            .then(styleModifiers.overlay),
+        contentAlignment = Alignment.Center,
+        propagateMinConstraints = true,
     ) {
-        if (content != null) {
-            // Not using Surface composable because it blocks touch propagation behind it.
-            // Center the single-line label within an explicit line height so the digits are
-            // vertically centered consistently across platforms (footnote2 alone carries no
-            // line-height style, leaving placement to platform-dependent font metrics).
-            val baseStyle = MiuixTheme.textStyles.footnote2
-            val style = remember(baseStyle) {
-                baseStyle.copy(
-                    lineHeight = 16.sp,
-                    lineHeightStyle = BadgeLineHeightStyle,
+        Row(
+            modifier = styleModifiers.contentPadding,
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            if (content != null) {
+                // Not using Surface composable because it blocks touch propagation behind it.
+                // Center the single-line label within an explicit line height so the digits are
+                // vertically centered consistently across platforms (footnote2 alone carries no
+                // line-height style, leaving placement to platform-dependent font metrics).
+                val baseStyle = MiuixTheme.textStyles.footnote2
+                val textStyle = remember(baseStyle) {
+                    baseStyle.copy(
+                        lineHeight = 16.sp,
+                        lineHeightStyle = BadgeLineHeightStyle,
+                    )
+                }
+                ProvideBadgeContentStyle(
+                    resolver = resolver,
+                    baselineContentColor = MiuixTheme.colorScheme.onError,
+                    textStyle = textStyle,
+                    content = { content() },
                 )
             }
-            ProvideContentColorTextStyle(
-                contentColor = contentColor,
-                textStyle = style,
-                content = { content() },
-            )
         }
     }
 }
@@ -193,13 +214,29 @@ object BadgeDefaults {
     /** Default size of a badge containing content. */
     val LargeSize = 16.dp
 
+    /** Default [MiuixStyle] for [Badge]. */
+    val DefaultStyle: MiuixStyle = MiuixStyle {
+        background(colors.error)
+        contentColor(colors.onError)
+        cornerRadius(50.dp)
+        squircleExtension(1f)
+    }
+
     /** Default container color for a badge. */
+    @Deprecated(
+        message = "Use BadgeDefaults.DefaultStyle with Badge(style = ...) instead.",
+        level = DeprecationLevel.WARNING,
+    )
     val containerColor: Color
         @Composable
         @ReadOnlyComposable
         get() = MiuixTheme.colorScheme.error
 
     /** Default content color for a badge. */
+    @Deprecated(
+        message = "Use BadgeDefaults.DefaultStyle with Badge(style = ...) instead.",
+        level = DeprecationLevel.WARNING,
+    )
     val contentColor: Color
         @Composable
         @ReadOnlyComposable
@@ -207,12 +244,13 @@ object BadgeDefaults {
 }
 
 /**
- * Provides [contentColor] as [LocalContentColor] and merges [textStyle] into the ambient text style
- * for [content], so a bare [Text] inside the badge picks up the badge label styling automatically.
+ * Provides baseline [LocalContentColor], merged badge [LocalTextStyles], and draw-phase
+ * [ProvideMiuixStyleContent] so bare `Text` / `Icon` children pick up badge styling automatically.
  */
 @Composable
-private fun ProvideContentColorTextStyle(
-    contentColor: Color,
+private fun ProvideBadgeContentStyle(
+    resolver: MiuixStyleResolver,
+    baselineContentColor: Color,
     textStyle: TextStyle,
     content: @Composable () -> Unit,
 ) {
@@ -222,10 +260,11 @@ private fun ProvideContentColorTextStyle(
         textStyles.copy(main = mainStyle.merge(textStyle))
     }
     CompositionLocalProvider(
-        LocalContentColor provides contentColor,
+        LocalContentColor provides baselineContentColor,
         LocalTextStyles provides badgeTextStyles,
-        content = content,
-    )
+    ) {
+        ProvideMiuixStyleContent(resolver, content = content)
+    }
 }
 
 /*@VisibleForTesting*/

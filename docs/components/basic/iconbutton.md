@@ -10,6 +10,8 @@
 
 ```kotlin
 import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.IconButtonDefaults
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## Basic Usage
@@ -75,29 +77,33 @@ Scaffold {
 
 ### IconButton Properties
 
-| Property Name   | Type                   | Description                        | Default Value                   | Required |
-| --------------- | ---------------------- | ---------------------------------- | ------------------------------- | -------- |
-| onClick         | () -> Unit             | Callback triggered on button click | -                               | Yes      |
-| modifier        | Modifier               | Modifier applied to the button     | Modifier                        | No       |
-| enabled         | Boolean                | Whether button is clickable        | true                            | No       |
-| holdDownState   | Boolean                | Whether button is held down        | false                           | No       |
-| backgroundColor | Color                  | Button background color            | Color.Unspecified               | No       |
-| cornerRadius    | Dp                     | Button corner radius               | IconButtonDefaults.CornerRadius | No       |
-| minHeight       | Dp                     | Button minimum height              | IconButtonDefaults.MinHeight    | No       |
-| minWidth        | Dp                     | Button minimum width               | IconButtonDefaults.MinWidth     | No       |
-| content         | @Composable () -> Unit | Button content, typically an Icon  | -                               | Yes      |
+| Property Name     | Type                      | Description                                                                                     | Default Value           | Required |
+| ----------------- | ------------------------- | ----------------------------------------------------------------------------------------------- | ----------------------- | -------- |
+| onClick           | () -> Unit                | Callback triggered on button click                                                              | -                       | Yes      |
+| modifier          | Modifier                  | Modifier applied to the button                                                                  | Modifier                | No       |
+| enabled           | Boolean                   | Whether button is clickable                                                                     | true                    | No       |
+| holdDownState     | Boolean                   | Whether button is held down                                                                     | false                   | No       |
+| style             | MiuixStyle                | Style overrides merged on top of `IconButtonDefaults.DefaultStyle` and `MiuixTheme.styles.iconButton` | MiuixStyle              | No       |
+| interactionSource | MutableInteractionSource? | Optional hoisted interaction source for observing interactions                                  | null                    | No       |
+| indication        | Indication?               | Indication shown when interacted with                                                           | LocalIndication.current | No       |
+| content           | @Composable () -> Unit    | Button content, typically an `Icon`                                                             | -                       | Yes      |
+
+::: tip Styles System
+`IconButton` uses the unified [Styles System](/guide/styles) (`MiuixTheme.styles.iconButton`). Customize background, content color, minimum size, corner radius, padding, and interactive states (`pressed`, `hovered`, `focused`, `disabled`, `holdDown`) via `style = MiuixStyle { ... }`. Legacy `backgroundColor`, `cornerRadius`, `minHeight`, and `minWidth` overloads remain `@Deprecated` for one release.
+:::
 
 ### IconButtonDefaults Object
 
-The IconButtonDefaults object provides default values for the icon button component.
+The `IconButtonDefaults` object provides default dimensions and built-in style for `IconButton`.
 
 #### Constants
 
-| Constant Name | Type | Description           | Default Value |
-| ------------- | ---- | --------------------- | ------------- |
-| MinWidth      | Dp   | Minimum button width  | 40.dp         |
-| MinHeight     | Dp   | Minimum button height | 40.dp         |
-| CornerRadius  | Dp   | Button corner radius  | 40.dp         |
+| Constant Name | Type       | Description                                                                   | Default Value                     |
+| ------------- | ---------- | ----------------------------------------------------------------------------- | --------------------------------- |
+| MinWidth      | Dp         | Default minimum button width                                                  | 40.dp                             |
+| MinHeight     | Dp         | Default minimum button height                                                 | 40.dp                             |
+| CornerRadius  | Dp         | Default button corner radius                                                  | 40.dp                             |
+| DefaultStyle  | MiuixStyle | Built-in default style (40.dp circular transparent container with clip)       | `IconButtonDefaults.DefaultStyle` |
 
 ## Advanced Usage
 
@@ -106,11 +112,13 @@ The IconButtonDefaults object provides default values for the icon button compon
 ```kotlin
 IconButton(
     onClick = { /* Handle click event */ },
-    backgroundColor = Color.LightGray.copy(alpha = 0.3f)
+    style = MiuixStyle {
+        background(Color.LightGray.copy(alpha = 0.3f))
+    },
 ) {
     Icon(
         imageVector = MiuixIcons.Favorites,
-        contentDescription = "Favorites"
+        contentDescription = "Favorites",
     )
 }
 ```
@@ -120,13 +128,14 @@ IconButton(
 ```kotlin
 IconButton(
     onClick = { /* Handle click event */ },
-    minWidth = 48.dp,
-    minHeight = 48.dp,
-    cornerRadius = 12.dp
+    style = MiuixStyle {
+        minSize(width = 48.dp, height = 48.dp)
+        cornerRadius(12.dp)
+    },
 ) {
     Icon(
         imageVector = MiuixIcons.Favorites,
-        contentDescription = "Favorites"
+        contentDescription = "Favorites",
     )
 }
 ```

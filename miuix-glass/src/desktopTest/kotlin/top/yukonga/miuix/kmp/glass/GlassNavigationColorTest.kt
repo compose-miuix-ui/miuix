@@ -78,9 +78,7 @@ class GlassNavigationColorTest {
                                     defaultWindowInsetsPadding = false,
                                     stroke = null,
                                     shadow = null,
-                                    selectedColor = Color.Magenta,
-                                    indicatorColor = Color.Green,
-                                    indicatorPressedColor = Color.Blue,
+                                    style = navigationTestStyle(selected = Color.Magenta, indicator = Color.Green, indicatorPressed = Color.Blue),
                                 )
                             } else {
                                 GlassNavigationBar(

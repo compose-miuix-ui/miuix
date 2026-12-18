@@ -12,10 +12,12 @@
 
 ```kotlin
 import top.yukonga.miuix.kmp.basic.Snackbar
+import top.yukonga.miuix.kmp.basic.SnackbarDefaults
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.SnackbarDuration
 import top.yukonga.miuix.kmp.basic.SnackbarResult
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## 基本用法
@@ -107,66 +109,64 @@ fun SnackbarHost(
 
 `Snackbar` 定义了默认的消息样式。
 
+::: tip 样式系统
+`Snackbar` 统一通过[样式系统](/zh_CN/guide/styles)解析视觉外观（`SnackbarDefaults.DefaultStyle` → `MiuixTheme.styles.snackbar` → `style`）。根作用域控制容器和消息文字（`contentColor`），`SnackbarDefaults.ActionPart` 与 `SnackbarDefaults.DismissActionPart` 分别控制操作胶囊按钮与关闭图标。原有的 `cornerRadius`、`colors` 与 `insideMargin` 重载已标为 `@Deprecated`，保留一个过渡版本。
+:::
+
 ```kotlin
 @Composable
 fun Snackbar(
     data: SnackbarData,
     modifier: Modifier = Modifier,
-    cornerRadius: Dp = SnackbarDefaults.CornerRadius,
-    colors: SnackbarColors = SnackbarDefaults.snackbarColors(),
-    insideMargin: PaddingValues = SnackbarDefaults.InsideMargin,
+    style: MiuixStyle = MiuixStyle,
 )
 ```
 
-| 参数名       | 类型           | 说明                     | 默认值                            | 是否必须 |
-| ------------ | -------------- | ------------------------ | --------------------------------- | -------- |
-| data         | SnackbarData   | 包含消息与操作信息的数据 | -                                 | 是       |
-| modifier     | Modifier       | 应用于 Snackbar 容器的修饰符 | Modifier                      | 否       |
-| cornerRadius | Dp             | Snackbar 的圆角半径      | SnackbarDefaults.CornerRadius     | 否       |
-| colors       | SnackbarColors | Snackbar 的颜色配置      | SnackbarDefaults.snackbarColors() | 否       |
-| insideMargin | PaddingValues  | Snackbar 内容区域的内边距 | SnackbarDefaults.InsideMargin    | 否       |
+| 参数名   | 类型         | 说明                                                                                 | 默认值     | 是否必须 |
+| -------- | ------------ | ------------------------------------------------------------------------------------ | ---------- | -------- |
+| data     | SnackbarData | 包含消息与操作信息的数据                                                             | -          | 是       |
+| modifier | Modifier     | 应用于 Snackbar 容器的修饰符                                                         | Modifier   | 否       |
+| style    | MiuixStyle   | 覆盖在 `SnackbarDefaults.DefaultStyle` 与 `MiuixTheme.styles.snackbar` 之上的样式定义 | MiuixStyle | 否       |
 
-### SnackbarColors 与 SnackbarDefaults
+### SnackbarDefaults
 
-`SnackbarColors` 定义了 Snackbar 使用的颜色集合：
+默认情况下 Snackbar 采用反色表面（浅色主题下为深色条，深色主题下为浅色条），以便在内容之上更醒目。操作标签会渲染为填充胶囊按钮，通过 `SnackbarDefaults.ActionPart` 定制；自定义时建议同步调整 `background` 与 `contentColor` 以保证对比度。
 
 ```kotlin
-data class SnackbarColors(
-    val containerColor: Color,
-    val contentColor: Color,
-    val actionContentColor: Color,
-    val dismissActionContentColor: Color,
-    val actionContainerColor: Color,
+Snackbar(
+    data = snackbarData,
+    style = MiuixStyle {
+        background(colors.onSecondaryVariant)
+        contentColor(colors.secondaryVariant)
+        cornerRadius(16.dp)
+        part(SnackbarDefaults.ActionPart) {
+            background(colors.primary)
+            contentColor(colors.onPrimary)
+        }
+        part(SnackbarDefaults.DismissActionPart) {
+            contentColor(colors.onSurfaceContainerVariant)
+        }
+    },
 )
 ```
-
-可以通过 `SnackbarDefaults.snackbarColors` 创建颜色配置：
-
-```kotlin
-val colors = SnackbarDefaults.snackbarColors(
-    containerColor = MiuixTheme.colorScheme.onSecondaryVariant,
-    contentColor = MiuixTheme.colorScheme.secondaryVariant,
-    actionContentColor = MiuixTheme.colorScheme.onPrimary,
-    dismissActionContentColor = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-    actionContainerColor = MiuixTheme.colorScheme.primary,
-)
-```
-
-默认情况下 Snackbar 采用反色表面（浅色主题下为深色条，深色主题下为浅色条），以便在内容之上更醒目。
-
-操作标签会渲染为一个填充的胶囊按钮：`actionContainerColor` 是其背景色，`actionContentColor` 是其文字色，自定义时请同时调整以保证对比度。
 
 #### 常量
 
-`SnackbarDefaults` 同时提供 `Snackbar` 使用的默认尺寸与内外边距：
+| 常量名             | 类型              | 说明                                                                | 默认值                                                |
+| ------------------ | ----------------- | ------------------------------------------------------------------- | ----------------------------------------------------- |
+| DefaultStyle       | MiuixStyle        | `Snackbar` 默认样式，包含 `ActionPart` 与 `DismissActionPart`       | `MiuixStyle { ... }`                                  |
+| ActionPart         | MiuixStylePartKey | 操作胶囊按钮的子部位键                                              | `MiuixStylePartKey("Snackbar.Action")`                |
+| DismissActionPart  | MiuixStylePartKey | 关闭图标的子部位键（支持 `contentColor` 与图形层变换）              | `MiuixStylePartKey("Snackbar.DismissAction")`         |
+| CornerRadius       | Dp                | Snackbar 的默认圆角半径                                             | 16.dp                                                 |
+| InsideMargin       | PaddingValues     | Snackbar 内容的默认内边距                                           | PaddingValues(all = 12.dp)                            |
+| OuterPadding       | PaddingValues     | Snackbar 的默认外边距                                               | PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp) |
+| ActionCornerRadius | Dp                | 操作胶囊按钮的默认圆角半径                                          | 50.dp                                                 |
+| ActionInsideMargin | PaddingValues     | 操作胶囊按钮的默认内边距                                            | PaddingValues(horizontal = 12.dp, vertical = 0.dp)    |
 
-| 常量名             | 类型          | 说明                       | 默认值                                                |
-| ------------------ | ------------- | -------------------------- | ----------------------------------------------------- |
-| CornerRadius       | Dp            | Snackbar 的默认圆角半径    | 16.dp                                                 |
-| InsideMargin       | PaddingValues | Snackbar 内容的默认内边距  | PaddingValues(all = 12.dp)                            |
-| OuterPadding       | PaddingValues | Snackbar 的默认外边距      | PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp) |
-| ActionCornerRadius | Dp            | 操作胶囊按钮的默认圆角半径 | 50.dp                                                 |
-| ActionInsideMargin | PaddingValues | 操作胶囊按钮的默认内边距   | PaddingValues(horizontal = 12.dp, vertical = 0.dp)    |
+#### 已弃用的方法与类型
+
+- `SnackbarDefaults.snackbarColors(...)` — **已弃用。** 请改用 `SnackbarDefaults.DefaultStyle` 搭配 `Snackbar(style = ...)`。
+- `SnackbarColors` — **已弃用。** 请改用 `MiuixStyle` 搭配 `Snackbar(style = ...)`。
 
 ## SnackbarDuration 与 SnackbarResult
 

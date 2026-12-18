@@ -10,6 +10,8 @@
 
 ```kotlin
 import top.yukonga.miuix.kmp.basic.Checkbox
+import top.yukonga.miuix.kmp.basic.CheckboxDefaults
+import top.yukonga.miuix.kmp.style.MiuixStyle
 import androidx.compose.ui.state.ToggleableState
 ```
 
@@ -62,25 +64,37 @@ Checkbox(
 
 ### Checkbox 属性
 
-| 属性名    | 类型              | 说明                                              | 默认值                            | 是否必须 |
-| --------- | ----------------- | ------------------------------------------------- | --------------------------------- | -------- |
-| state     | ToggleableState   | 复选框当前状态（On、Off 或 Indeterminate）        | -                                 | 是       |
-| onClick   | (() -> Unit)?     | 点击时的回调；为 `null` 时组件不可交互            | -                                 | 是       |
-| modifier  | Modifier          | 应用于复选框的修饰符                              | Modifier                          | 否       |
-| colors    | CheckboxColors    | 复选框的颜色配置                                  | CheckboxDefaults.checkboxColors() | 否       |
-| enabled   | Boolean           | 复选框是否可交互                                  | true                              | 否       |
+| 属性名   | 类型            | 说明                                                                                 | 默认值     | 是否必须 |
+| -------- | --------------- | ------------------------------------------------------------------------------------ | ---------- | -------- |
+| state    | ToggleableState | 复选框当前状态（On、Off 或 Indeterminate）                                           | -          | 是       |
+| onClick  | (() -> Unit)?   | 点击时的回调；为 `null` 时组件不可交互                                               | -          | 是       |
+| modifier | Modifier        | 应用于复选框的修饰符                                                                 | Modifier   | 否       |
+| enabled  | Boolean         | 复选框是否可交互                                                                     | true       | 否       |
+| style    | MiuixStyle      | 样式覆盖，合并在 `CheckboxDefaults.DefaultStyle` 与 `MiuixTheme.styles.checkbox` 之上 | MiuixStyle | 否       |
+
+::: tip 样式系统
+`Checkbox` 已接入统一的[样式系统](/zh_CN/guide/styles)（主题插槽：`MiuixTheme.styles.checkbox`）。可在 `triStateToggleOn`、`triStateToggleOff`、`triStateToggleIndeterminate` 与 `disabled` 状态块内定制底色（`background`）、对勾/横线颜色（`contentColor`）、尺寸、圆角与边框。旧版 `colors` 重载已标记为 `@Deprecated`，并将在一个过渡版本内保持兼容。
+:::
 
 ### CheckboxDefaults 对象
 
-CheckboxDefaults 对象提供了 Checkbox 组件的默认颜色配置。
+`CheckboxDefaults` 对象提供了 `Checkbox` 组件的内置默认样式。
 
-#### 方法
+#### 常量
 
-| 方法名           | 类型           | 说明                     |
-| ---------------- | -------------- | ------------------------ |
-| checkboxColors() | CheckboxColors | 创建复选框的默认颜色配置 |
+| 常量名       | 类型       | 说明                                                                     | 默认值                          |
+| ------------ | ---------- | ------------------------------------------------------------------------ | ------------------------------- |
+| DefaultStyle | MiuixStyle | 内置默认样式（26.dp 圆形复选框，包含选中、半选中与禁用态过渡动画）       | `CheckboxDefaults.DefaultStyle` |
 
-### CheckboxColors 类
+#### 方法（已废弃）
+
+| 方法名           | 类型           | 说明                                                                   |
+| ---------------- | -------------- | ---------------------------------------------------------------------- |
+| checkboxColors() | CheckboxColors | *（已废弃）* 请改用 `CheckboxDefaults.DefaultStyle` 搭配 `Checkbox(style = ...)` |
+
+### CheckboxColors 类（已废弃）
+
+*（已废弃）* 请改用 `MiuixStyle` 搭配 `Checkbox(style = ...)`。
 
 | 属性名                           | 类型  | 说明                         |
 | -------------------------------- | ----- | ---------------------------- |
@@ -93,7 +107,7 @@ CheckboxDefaults 对象提供了 Checkbox 组件的默认颜色配置。
 | disabledCheckedBackgroundColor   | Color | 禁用且选中状态时背景色       |
 | disabledUncheckedBackgroundColor | Color | 禁用且未选中状态时背景色     |
 
-> 半选中状态与选中状态共用同一套颜色。
+> 在 `CheckboxDefaults.DefaultStyle` 中，半选中状态与选中状态默认使用相同的配色。
 
 ## 进阶用法
 
@@ -105,10 +119,16 @@ var state by remember { mutableStateOf(ToggleableState.Off) }
 Checkbox(
     state = state,
     onClick = { state = if (state == ToggleableState.On) ToggleableState.Off else ToggleableState.On },
-    colors = CheckboxDefaults.checkboxColors(
-        checkedBackgroundColor = Color.Red,
-        checkedForegroundColor = Color.White
-    )
+    style = MiuixStyle {
+        triStateToggleOn {
+            background(Color.Red)
+            contentColor(Color.White)
+        }
+        triStateToggleIndeterminate {
+            background(Color.Red)
+            contentColor(Color.White)
+        }
+    },
 )
 ```
 

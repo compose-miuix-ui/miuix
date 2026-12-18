@@ -112,8 +112,7 @@ Box(Modifier.fillMaxSize()) {
 | materialAnchor | GlassPopupAnchor? | Primary anchor whose expanded appearance and Back progress are shared | null | No |
 | sizing | GlassPopupSizing | Panel limits; set minWidth to the primary panel width | GlassPopupSizing() | No |
 | visuals | GlassPopupVisuals | Fallback appearance; published expanded popup visuals take precedence even when their material is null | GlassPopupDefaults.visuals() | No |
-| cornerRadius | Dp | Panel corner radius during the transition | GlassPopupDefaults.CornerRadius (24.dp) | No |
-| contentPadding | PaddingValues | Padding around menu rows | PaddingValues(vertical = GlassPopupDefaults.ContentPaddingVertical) | No |
+| style | MiuixStyle | Panel style merged over `GlassPopupDefaults.DefaultStyle` and `MiuixTheme.styles.glassPopup`: `cornerRadius` (radius during the transition) and `contentPadding` around the rows | MiuixStyle | No |
 | onDismissFinished | (() -> Unit)? | Called after collapse completes following an opening; not called for the initial closed state | null | No |
 | content | @Composable ColumnScope.() -> Unit | Header row followed by secondary choices | - | Yes |
 

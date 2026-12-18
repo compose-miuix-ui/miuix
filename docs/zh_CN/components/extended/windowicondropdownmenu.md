@@ -106,6 +106,41 @@ WindowIconDropdownMenu(entries = entries) {
 }
 ```
 
+## 自定义样式
+
+通过 `style` 定制触发 `IconButton` 的样式，通过 `dropdownStyle` 定制下拉选项行样式：
+
+```kotlin
+var sortIndex by remember { mutableStateOf(0) }
+val entry = DropdownEntry(
+    items = listOf("名称", "日期", "大小").mapIndexed { index, text ->
+        DropdownItem(text = text, selected = sortIndex == index, onClick = { sortIndex = index })
+    }
+)
+
+WindowIconDropdownMenu(
+    entry = entry,
+    style = MiuixStyle {
+        background(colors.secondaryVariant)
+        cornerRadius(12.dp)
+        minSize(width = 44.dp, height = 44.dp)
+    },
+    dropdownStyle = MiuixStyle {
+        selected {
+            background(colors.tertiaryContainer)
+            contentColor(colors.onTertiaryContainer)
+        }
+        part(DropdownDefaults.IndicatorPart) {
+            selected {
+                contentColor(colors.onTertiaryContainer)
+            }
+        }
+    }
+) {
+    Icon(imageVector = MiuixIcons.Sort, contentDescription = "排序")
+}
+```
+
 ## 组件状态
 
 ### 禁用状态
@@ -123,22 +158,23 @@ WindowIconDropdownMenu(
 
 ## 属性
 
+::: tip 样式与主题插槽
+触发按钮按 `IconButtonDefaults.DefaultStyle` → `MiuixTheme.styles.iconButton` → `MiuixTheme.styles.iconDropdownMenu` → `style` 顺序合并，下拉选项行按 `DropdownDefaults.DefaultStyle` → `MiuixTheme.styles.dropdownItem` → `dropdownStyle` 顺序合并。详见[样式系统](/zh_CN/guide/styles)；旧版颜色、圆角与尺寸参数重载在当前过渡版本中保留为 `@Deprecated`。
+:::
+
 ### WindowIconDropdownMenu 属性（Entries 重载）
 
-| 属性名              | 类型                      | 说明                                | 默认值                              | 是否必须 |
-| ------------------- | ------------------------- | ----------------------------------- | ----------------------------------- | -------- |
-| entries             | List\<DropdownEntry>      | 由分割线隔开的下拉选项分组          | -                                   | 是       |
-| modifier            | Modifier                  | 应用于外层 `Box` 的修饰符           | Modifier                            | 否       |
-| enabled             | Boolean                   | 图标按钮是否可交互                  | true                                | 否       |
-| maxHeight           | Dp?                       | 下拉菜单的最大高度                  | null                                | 否       |
-| dropdownColors      | DropdownColors            | 下拉选项的颜色配置                  | DropdownDefaults.dropdownColors()   | 否       |
-| collapseOnSelection | Boolean                   | 每次选中后是否关闭弹出框            | entries.size <= 1                   | 否       |
-| onExpandedChange    | ((Boolean) -> Unit)?      | 展开状态变化时的回调                | null                                | 否       |
-| backgroundColor     | Color                     | 底层 `IconButton` 的背景颜色        | Color.Unspecified                   | 否       |
-| cornerRadius        | Dp                        | 底层 `IconButton` 的圆角半径        | IconButtonDefaults.CornerRadius     | 否       |
-| minHeight           | Dp                        | 底层 `IconButton` 的最小高度        | IconButtonDefaults.MinHeight        | 否       |
-| minWidth            | Dp                        | 底层 `IconButton` 的最小宽度        | IconButtonDefaults.MinWidth         | 否       |
-| content             | @Composable () -> Unit    | 按钮内显示的图标（或其他可组合内容）| -                                   | 是       |
+| 属性名              | 类型                   | 说明                                         | 默认值            | 是否必须 |
+| ------------------- | ---------------------- | -------------------------------------------- | ----------------- | -------- |
+| entries             | List\<DropdownEntry>   | 由分割线隔开的下拉选项分组                   | -                 | 是       |
+| modifier            | Modifier               | 应用于外层 `Box` 的修饰符                    | Modifier          | 否       |
+| enabled             | Boolean                | 图标按钮是否可交互                           | true              | 否       |
+| maxHeight           | Dp?                    | 下拉菜单的最大高度                           | null              | 否       |
+| collapseOnSelection | Boolean                | 每次选中后是否关闭弹出框                     | entries.size <= 1 | 否       |
+| onExpandedChange    | ((Boolean) -> Unit)?   | 展开状态变化时的回调                         | null              | 否       |
+| style               | MiuixStyle             | 应用于底层 `IconButton` 触发按钮的样式       | MiuixStyle        | 否       |
+| dropdownStyle       | MiuixStyle             | 应用于每个下拉选项行（`DropdownImpl`）的样式 | MiuixStyle        | 否       |
+| content             | @Composable () -> Unit | 按钮内显示的图标（或其他可组合内容）         | -                 | 是       |
 
 ### Entry 重载属性
 
@@ -167,15 +203,3 @@ WindowIconDropdownMenu(
 | icon     | @Composable ((Modifier) -> Unit)? | 显示在选项文本前的图标       | null   | 否       |
 | summary  | String?                           | 显示在选项文本下方的摘要文本 | null   | 否       |
 | children | List\<DropdownItem>?              | 可选的子菜单项；仅级联变体   | null   | 否       |
-
-### DropdownColors 属性
-
-| 属性名                 | 类型  | 说明             |
-| ---------------------- | ----- | ---------------- |
-| contentColor           | Color | 选项标题颜色     |
-| summaryColor           | Color | 选项摘要颜色     |
-| containerColor         | Color | 选项背景颜色     |
-| selectedContentColor   | Color | 选中项标题颜色   |
-| selectedSummaryColor   | Color | 选中项摘要颜色   |
-| selectedContainerColor | Color | 选中项背景颜色   |
-| selectedIndicatorColor | Color | 选中指示图标颜色 |

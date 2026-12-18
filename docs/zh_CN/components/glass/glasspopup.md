@@ -81,10 +81,9 @@ GlassPopupItem(
 | modifier | Modifier | 作用于面板的修饰符 | Modifier | 否 |
 | sizing | GlassPopupSizing | 宽度、高度和安全边距限制 | GlassPopupSizing() | 否 |
 | visuals | GlassPopupVisuals | 面板外观 | GlassPopupDefaults.visuals() | 否 |
-| cornerRadius | Dp | 面板稳定状态的圆角 | GlassPopupDefaults.CornerRadius（24.dp） | 否 |
 | secondary | Boolean | 使用二级菜单几何；需要继承一级菜单材质时应使用 GlassSecondaryPopup | false | 否 |
 | horizontalAlignment | Alignment.Horizontal | 面板相对于 anchorBounds 的水平对齐方式 | Alignment.End | 否 |
-| contentPadding | PaddingValues | 菜单行周围的内边距 | PaddingValues(vertical = GlassPopupDefaults.ContentPaddingVertical) | 否 |
+| style | MiuixStyle | 面板样式，叠加在 `GlassPopupDefaults.DefaultStyle` 与 `MiuixTheme.styles.glassPopup` 之上：`cornerRadius`（稳定状态圆角）与菜单行周围的 `contentPadding` | MiuixStyle | 否 |
 | content | @Composable ColumnScope.() -> Unit | 菜单行 | - | 是 |
 
 ### GlassPopupItem 属性 {#glasspopupitem}
@@ -100,10 +99,18 @@ GlassPopupItem(
 | selected | Boolean | 显示末尾勾；启用时标签和前置图标使用选中颜色 | false | 否 |
 | showArrow | Boolean | 显示末尾子菜单箭头 | false | 否 |
 | arrowRotation | () -> Float | 箭头旋转角度 | { 0f } | 否 |
-| contentColor | Color | 标签和图标颜色 | MiuixTheme.colorScheme.onSurfaceContainer | 否 |
-| summaryColor | Color | 摘要和箭头颜色 | MiuixTheme.colorScheme.onSurfaceContainerVariant | 否 |
-| selectedContentColor | Color | 已启用选中行的标签和前置图标颜色；选中勾在禁用时也使用此色 | MiuixTheme.colorScheme.primary | 否 |
-| pressedColor | Color | 按压时菜单行后的填充色 | GlassPopupDefaults.itemPressedColor() | 否 |
+| style | MiuixStyle | 菜单行样式，叠加在 `GlassPopupDefaults.ItemStyle` 与 `MiuixTheme.styles.glassPopupItem` 之上：标签/图标的 `contentColor`（含 `selected` 与 `disabled` 状态）、`GlassPopupDefaults.ItemSummaryPart`（摘要与箭头）和 `ItemIndicatorPart`（选中勾）颜色、按压高亮 `cornerRadius` 以及行 `contentPadding` | MiuixStyle | 否 |
+| indication | Indication? | 菜单行后的按压反馈 | GlassPopupDefaults.itemIndication() | 否 |
+
+两者同时生效时，标签以 `disabled` 优先于 `selected`，而选中勾保持 `selected` 颜色。旧的 `contentColor`、`summaryColor`、`selectedContentColor`、`pressedColor` 重载保留一个版本，并标记为 `@Deprecated`。
+
+```kotlin
+GlassPopupItem(
+    text = "删除",
+    onClick = { /* ... */ },
+    style = MiuixStyle { contentColor(colors.error) },
+)
+```
 
 ### GlassPopupSizing 属性
 
@@ -157,6 +164,10 @@ backdrop 非 null 时使用材质或样式模糊。`material = null` 会移除�
 | `DividerPaddingHorizontal` | `Dp` | 分割线水平内缩 | `20.dp` |
 | `DividerPaddingVertical` | `Dp` | 分割线垂直间距 | `7.75.dp` |
 | `DividerThickness` | `Dp` | 分割线厚度 | `0.5.dp` |
+| `DefaultStyle` | `MiuixStyle` | 锚定弹窗面板样式：`CornerRadius` 与纵向 `ContentPaddingVertical` | `GlassPopupDefaults.DefaultStyle` |
+| `ItemStyle` | `MiuixStyle` | 菜单行样式（见 [GlassPopupItem](#glasspopupitem)） | `GlassPopupDefaults.ItemStyle` |
+| `ItemSummaryPart` | `MiuixStylePartKey` | 行摘要与子菜单箭头的样式部件 | — |
+| `ItemIndicatorPart` | `MiuixStylePartKey` | 选中勾的样式部件 | — |
 
 #### 方法
 
@@ -168,6 +179,7 @@ backdrop 非 null 时使用材质或样式模糊。`material = null` 会移除�
 | `stroke` | — | `EdgeStroke` | 返回按主题选择的辉光描边 |
 | `containerColor` | — | `Color` | 浅色主题为白色，深色主题为 `Color(0xFF2C2C2C)` |
 | `itemPressedColor` | — | `Color` | 浅色主题为 `0.1f` 透明度的黑色，深色主题为同透明度白色 |
+| `itemIndication` | `pressedColor: Color = itemPressedColor()` | `Indication` | 以 `pressedColor` 着色的行按压高亮 |
 | `maskColor` | — | `Color` | 浅色主题为 `0.4f` 透明度的白色，深色主题为同透明度黑色 |
 
 以上方法均为 `@Composable` 并使用当前主题。
@@ -180,6 +192,7 @@ backdrop 非 null 时使用材质或样式模糊。`material = null` 会移除�
 | --- | --- | --- | --- |
 | `CornerRadius` | `Dp` | 下拉菜单稳定圆角 | `24.dp` |
 | `StartCornerRadius` | `Dp` | 下拉菜单开始展开时的圆角 | `4.dp` |
+| `DefaultStyle` | `MiuixStyle` | 下拉菜单面板样式（`CornerRadius`、纵向 `ContentPaddingVertical`），可通过 `MiuixTheme.styles.glassDropdownPopup` 设置主题 | `GlassDropdownDefaults.DefaultStyle` |
 
 ## 进阶用法
 

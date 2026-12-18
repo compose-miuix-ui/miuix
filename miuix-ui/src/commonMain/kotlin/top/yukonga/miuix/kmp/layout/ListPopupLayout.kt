@@ -48,6 +48,7 @@ import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.basic.resolveLocalTransformOrigin
 import top.yukonga.miuix.kmp.basic.resolvePopupLayoutPosition
 import top.yukonga.miuix.kmp.overlay.OverlayListPopup
+import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.theme.LocalDismissState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.LocalWindowComponentFrame
@@ -91,6 +92,7 @@ internal fun ListPopupLayout(
     componentBounds: IntRect? = null,
     useWindowComponentBounds: Boolean = false,
     constrainHeightToViewport: Boolean = false,
+    style: MiuixStyle = MiuixStyle,
     content: @Composable () -> Unit,
 ) {
     val internalVisible = remember { mutableStateOf(false) }
@@ -298,6 +300,7 @@ internal fun ListPopupLayout(
                     alphaProgress = { alphaProgress.value * (1f - backProgress.value) },
                     popupLayoutPosition = { placement.popupLayoutPosition },
                     localTransformOrigin = { placement.localTransformOrigin },
+                    style = style,
                     content = {
                         CompositionLocalProvider(LocalDismissState provides requestDismiss) {
                             content()

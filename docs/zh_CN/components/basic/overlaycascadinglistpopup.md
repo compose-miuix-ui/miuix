@@ -25,8 +25,11 @@ popupHost: MiuixPopupHost
 
 ```kotlin
 import top.yukonga.miuix.kmp.overlay.OverlayCascadingListPopup
+import top.yukonga.miuix.kmp.basic.DropdownDefaults
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
+import top.yukonga.miuix.kmp.basic.ListPopupDefaults
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## 基本用法
@@ -124,23 +127,30 @@ OverlayCascadingListPopup(
 
 ## 属性
 
+::: tip 样式系统
+`OverlayCascadingListPopup` 通过[样式系统](/zh_CN/guide/styles)分别控制弹窗容器与下拉条目：`style` 应用于弹窗容器（`ListPopupDefaults.DefaultStyle` → `MiuixTheme.styles.listPopup` → `style`），`dropdownStyle` 应用于每一行选项（`DropdownDefaults.DefaultStyle` → `MiuixTheme.styles.dropdownItem` → `dropdownStyle`，包含 `DropdownDefaults.SummaryPart` 与 `DropdownDefaults.IndicatorPart`）。原有的 `dropdownColors` 重载已标为 `@Deprecated`，保留一个过渡版本。
+:::
+
 ### OverlayCascadingListPopup
 
-| 属性名                | 类型                        | 说明                                                                                                            | 默认值                                     |
-| --------------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| show                  | Boolean                     | 是否显示弹窗                                                                                                   | -                                          |
-| entries               | List\<DropdownEntry>        | 由分割线分组的下拉条目；顶层中 `children` 非空的项会成为子菜单触发行                                            | -                                          |
-| onDismissRequest      | () -> Unit                  | 用户请求关闭（点击外部、触发返回等）时调用                                                                     | -                                          |
-| popupModifier         | Modifier                    | 应用于弹窗主体的修饰符                                                                                         | Modifier                                   |
-| onDismissFinished     | (() -> Unit)?               | 退出动画结束后调用                                                                                             | null                                       |
-| popupPositionProvider | PopupPositionProvider       | 主弹窗相对锚点的定位策略                                                                                       | ListPopupDefaults.DropdownPositionProvider |
-| alignment             | PopupPositionProvider.Align | 主弹窗的对齐方式                                                                                               | PopupPositionProvider.Align.End            |
-| enableWindowDim       | Boolean                     | 弹窗显示时是否变暗背景                                                                                         | true                                       |
-| maxHeight             | Dp?                         | 主菜单和子菜单的最大高度，均不超过可用安全区高度。                                                             | null                                       |
-| minWidth              | Dp                          | 弹窗的最小宽度                                                                                                 | 200.dp                                     |
+| 属性名                | 类型                        | 说明                                                                                                                  | 默认值                                     |
+| --------------------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| show                  | Boolean                     | 是否显示弹窗                                                                                                          | -                                          |
+| entries               | List\<DropdownEntry>        | 由分割线分组的下拉条目；顶层中 `children` 非空的项会成为子菜单触发行                                                  | -                                          |
+| onDismissRequest      | () -> Unit                  | 用户请求关闭（点击外部、触发返回等）时调用                                                                            | -                                          |
+| popupModifier         | Modifier                    | 应用于弹窗主体的修饰符                                                                                                | Modifier                                   |
+| onDismissFinished     | (() -> Unit)?               | 退出动画结束后调用                                                                                                    | null                                       |
+| popupPositionProvider | PopupPositionProvider       | 主弹窗相对锚点的定位策略                                                                                              | ListPopupDefaults.DropdownPositionProvider |
+| alignment             | PopupPositionProvider.Align | 主弹窗的对齐方式                                                                                                      | PopupPositionProvider.Align.End            |
+| enableWindowDim       | Boolean                     | 弹窗显示时是否变暗背景                                                                                                | true                                       |
+| maxHeight             | Dp?                         | 主菜单和子菜单的最大高度，均不超过可用安全区高度。                                                                    | null                                       |
+| minWidth              | Dp                          | 弹窗的最小宽度                                                                                                        | 200.dp                                     |
 | renderInRootScaffold  | Boolean                     | 是否在根（最外层）Scaffold 中渲染弹窗。为 true 时，弹窗覆盖全屏。为 false 时，在当前 Scaffold 的范围内渲染并进行位置补偿 | true                                       |
-| dropdownColors        | DropdownColors              | 每一行使用的颜色配置                                                                                           | DropdownDefaults.dropdownColors()          |
-| collapseOnSelection   | Boolean                     | 为 true 时，选中任何叶子项后即关闭弹窗                                                                         | true                                       |
+| collapseOnSelection   | Boolean                     | 为 true 时，选中任何叶子项后即关闭弹窗                                                                                | true                                       |
+| style                 | MiuixStyle                  | 应用于弹窗容器的样式覆盖（`ListPopupDefaults.DefaultStyle` → `MiuixTheme.styles.listPopup`）                          | MiuixStyle                                 |
+| dropdownStyle         | MiuixStyle                  | 应用于每一行下拉选项的样式覆盖（`DropdownDefaults.DefaultStyle` → `MiuixTheme.styles.dropdownItem`）                  | MiuixStyle                                 |
+
+另提供一个在 `onDismissRequest` 后接收 `surface: (@Composable (Shape) -> Modifier)?` 的重载，用于替换默认的实心面板背景与阴影（例如传入 `miuix-glass` 的 `glassSurface(...)`）。
 
 ### DropdownEntry
 
@@ -161,7 +171,19 @@ OverlayCascadingListPopup(
 | summary  | String?                           | 显示在选项文本下方的摘要文本                                                  | null   | 否       |
 | children | List\<DropdownItem>?              | 可选的子菜单项；仅级联变体会将其渲染为二级菜单（最多两级）                    | null   | 否       |
 
-### DropdownColors
+### ListPopupDefaults 与 DropdownDefaults
+
+| 常量名                                | 类型              | 说明                                                                          |
+| ------------------------------------- | ----------------- | ----------------------------------------------------------------------------- |
+| `ListPopupDefaults.DefaultStyle`      | MiuixStyle        | 弹窗容器的内置默认样式（`surfaceContainer` 背景、`16.dp` 圆角）               |
+| `DropdownDefaults.DefaultStyle`       | MiuixStyle        | 弹窗模式下下拉条目的内置默认样式                                              |
+| `DropdownDefaults.DialogDefaultStyle` | MiuixStyle        | 对话框模式下下拉条目的内置默认样式                                            |
+| `DropdownDefaults.SummaryPart`        | MiuixStylePartKey | 摘要文本与子菜单箭头的子部位键（`MiuixStylePartKey("DropdownItem.Summary")`） |
+| `DropdownDefaults.IndicatorPart`      | MiuixStylePartKey | 右侧选中勾选图标的子部位键（`MiuixStylePartKey("DropdownItem.Indicator")`）   |
+
+### DropdownColors（已弃用）
+
+> 已弃用。请改用 `OverlayCascadingListPopup` 的 `dropdownStyle: MiuixStyle` 参数。`DropdownDefaults.dropdownColors()` 与 `DropdownDefaults.dialogDropdownColors()` 亦已弃用。
 
 | 属性名                 | 类型  | 说明             |
 | ---------------------- | ----- | ---------------- |

@@ -3,18 +3,19 @@
 
 package top.yukonga.miuix.kmp.basic
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
+import androidx.compose.foundation.style.StyleState
+import androidx.compose.foundation.style.rememberUpdatedStyleState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -52,20 +53,37 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import top.yukonga.miuix.kmp.squircle.squircleBackground
-import top.yukonga.miuix.kmp.squircle.squircleBorder
+import androidx.compose.ui.unit.takeOrElse
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.MiuixStylePartKey
+import top.yukonga.miuix.kmp.style.MiuixStyleProperties
+import top.yukonga.miuix.kmp.style.MiuixStyleResolver
+import top.yukonga.miuix.kmp.style.ProvideMiuixStyleContent
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleModifiers
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleNodeModifier
+import top.yukonga.miuix.kmp.style.rememberMiuixStylePartResolver
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleResolver
+import top.yukonga.miuix.kmp.style.then
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import kotlin.math.roundToInt
 
 /**
  * A [TextField] component with Miuix style.
  *
+ * Styles are merged from [TextFieldDefaults.DefaultStyle] -> `MiuixTheme.styles.textField` ->
+ * [style]. Focus border transitions animate in the draw phase via `focused { animate { ... } }`
+ * without recomposing the text field, and [TextFieldDefaults.LabelPart] targets the floating or
+ * placeholder label.
+ *
+ * Because Foundation's [BasicTextField] does not yet accept draw-phase `ColorProducer` or deferred
+ * cursor brushes, typed text color follows [textStyle] / [LocalContentColor] and the caret uses
+ * [cursorBrush]; `contentColor` in [style] styles leading/trailing Miuix icons and
+ * [TextFieldDefaults.LabelPart] styles the label.
+ *
  * @param state The [TextFieldState] to be shown in the text field.
  * @param modifier The modifier to be applied to the [TextField].
- * @param insideMargin The margin inside the [TextField].
- * @param colors The [TextFieldColors] applied to the [TextField]. Use
- *   [TextFieldDefaults.textFieldColors] to customize.
- * @param cornerRadius The corner radius of the [TextField].
+ * @param style The [MiuixStyle] overrides applied on top of default and theme text field styles.
  * @param label The label to be displayed when the [TextField] is empty.
  * @param useLabelAsPlaceholder Whether to use the label as a placeholder.
  * @param enabled Whether the [TextField] is enabled.
@@ -79,17 +97,16 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * @param trailingIcon The trailing icon to be displayed in the [TextField].
  * @param onTextLayout The callback to be called when the text layout changes.
  * @param interactionSource The interaction source to be applied to the [TextField].
- * @param cursorBrush The brush to be used for the cursor.
+ * @param cursorBrush The brush to be used for the cursor; defaults to the primary theme color.
  * @param outputTransformation The output transformation for the text field.
  * @param scrollState The scroll state for the text field.
  */
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
 fun TextField(
     state: TextFieldState,
     modifier: Modifier = Modifier,
-    insideMargin: DpSize = TextFieldDefaults.InsideMargin,
-    colors: TextFieldColors = TextFieldDefaults.textFieldColors(),
-    cornerRadius: Dp = TextFieldDefaults.CornerRadius,
+    style: MiuixStyle = MiuixStyle,
     label: String = "",
     useLabelAsPlaceholder: Boolean = false,
     enabled: Boolean = true,
@@ -103,13 +120,12 @@ fun TextField(
     trailingIcon: @Composable (() -> Unit)? = null,
     onTextLayout: (Density.(getResult: () -> TextLayoutResult?) -> Unit)? = null,
     interactionSource: MutableInteractionSource? = null,
-    cursorBrush: Brush = remember(colors.borderColor) { SolidColor(colors.borderColor) },
+    cursorBrush: Brush? = null,
     outputTransformation: OutputTransformation? = null,
     scrollState: ScrollState = rememberScrollState(),
 ) {
     @Suppress("NAME_SHADOWING")
     val interactionSource = interactionSource ?: remember { MutableInteractionSource() }
-    val isFocused by interactionSource.collectIsFocusedAsState()
     val labelState by remember(state, label, useLabelAsPlaceholder) {
         computedStateOf {
             when {
@@ -128,6 +144,17 @@ fun TextField(
         val textColor = textStyle.color.takeOrElse { contentColor }
         textStyle.copy(textColor)
     }
+    val primaryColor = MiuixTheme.colorScheme.primary
+    val resolvedCursorBrush = cursorBrush ?: remember(primaryColor) { SolidColor(primaryColor) }
+
+    val themeStyle = MiuixTheme.styles.textField
+    val mergedStyle = remember(themeStyle, style) {
+        TextFieldDefaults.DefaultStyle then themeStyle then style
+    }
+    val styleState = rememberUpdatedStyleState(interactionSource) { s ->
+        s.isEnabled = enabled
+    }
+    val resolver = rememberMiuixStyleResolver(mergedStyle, styleState)
 
     BasicTextField(
         state = state,
@@ -135,7 +162,7 @@ fun TextField(
         enabled = enabled,
         readOnly = readOnly,
         textStyle = resolvedTextStyle,
-        cursorBrush = cursorBrush,
+        cursorBrush = resolvedCursorBrush,
         keyboardOptions = keyboardOptions,
         onKeyboardAction = onKeyboardAction,
         lineLimits = lineLimits,
@@ -148,12 +175,11 @@ fun TextField(
             TextFieldChrome(
                 label = label,
                 labelState = labelState,
-                colors = colors,
-                cornerRadius = cornerRadius,
-                insideMargin = insideMargin,
+                mergedStyle = mergedStyle,
+                styleState = styleState,
+                resolver = resolver,
                 leadingIcon = leadingIcon,
                 trailingIcon = trailingIcon,
-                isFocused = isFocused,
                 innerTextField = innerTextField,
             )
         },
@@ -162,33 +188,8 @@ fun TextField(
 
 /**
  * A [TextField] component with Miuix style.
- *
- * @param value The input [TextFieldValue] to be shown in the text field.
- * @param onValueChange The callback that is triggered when the input service updates values in
- *   [TextFieldValue]. An updated [TextFieldValue] comes as a parameter of the callback.
- * @param modifier The modifier to be applied to the [TextField].
- * @param insideMargin The margin inside the [TextField].
- * @param colors The [TextFieldColors] applied to the [TextField]. Use
- *   [TextFieldDefaults.textFieldColors] to customize.
- * @param cornerRadius The corner radius of the [TextField].
- * @param label The label to be displayed when the [TextField] is empty.
- * @param useLabelAsPlaceholder Whether to use the label as a placeholder.
- * @param enabled Whether the [TextField] is enabled.
- * @param readOnly Whether the [TextField] is read-only.
- * @param textStyle The text style to be applied to the [TextField].
- * @param keyboardOptions The keyboard options to be applied to the [TextField].
- * @param keyboardActions The keyboard actions to be applied to the [TextField].
- * @param leadingIcon The leading icon to be displayed in the [TextField].
- * @param trailingIcon The trailing icon to be displayed in the [TextField].
- * @param singleLine Whether the text field is single line.
- * @param maxLines The maximum number of lines allowed to be displayed in [TextField].
- * @param minLines The minimum number of lines allowed to be displayed in [TextField]. It is required
- *   that 1 <= [minLines] <= [maxLines].
- * @param visualTransformation The visual transformation to be applied to the [TextField].
- * @param onTextLayout The callback to be called when the text layout changes.
- * @param interactionSource The interaction source to be applied to the [TextField].
- * @param cursorBrush The brush to be used for the cursor.
  */
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Deprecated(
     "Use the TextField(state: TextFieldState, ...) overload instead. To migrate: " +
         "create a TextFieldState via rememberTextFieldState(initialText) in composition or " +
@@ -229,7 +230,6 @@ fun TextField(
 ) {
     @Suppress("NAME_SHADOWING")
     val interactionSource = interactionSource ?: remember { MutableInteractionSource() }
-    val isFocused by interactionSource.collectIsFocusedAsState()
     val labelState = remember(value.text, label, useLabelAsPlaceholder) {
         when {
             label.isEmpty() -> LabelAnimState.Hidden
@@ -247,6 +247,15 @@ fun TextField(
         val textColor = textStyle.color.takeOrElse { contentColor }
         textStyle.copy(textColor)
     }
+
+    val themeStyle = MiuixTheme.styles.textField
+    val mergedStyle = remember(themeStyle, colors, cornerRadius, insideMargin) {
+        TextFieldDefaults.DefaultStyle then themeStyle then legacyTextFieldStyle(colors, cornerRadius, insideMargin)
+    }
+    val styleState = rememberUpdatedStyleState(interactionSource) { s ->
+        s.isEnabled = enabled
+    }
+    val resolver = rememberMiuixStyleResolver(mergedStyle, styleState)
 
     BasicTextField(
         value = value,
@@ -268,12 +277,11 @@ fun TextField(
             TextFieldChrome(
                 label = label,
                 labelState = labelState,
-                colors = colors,
-                cornerRadius = cornerRadius,
-                insideMargin = insideMargin,
+                mergedStyle = mergedStyle,
+                styleState = styleState,
+                resolver = resolver,
                 leadingIcon = leadingIcon,
                 trailingIcon = trailingIcon,
-                isFocused = isFocused,
                 innerTextField = innerTextField,
             )
         },
@@ -282,32 +290,8 @@ fun TextField(
 
 /**
  * A text field component with Miuix style.
- *
- * @param value The text to be displayed in the text field.
- * @param onValueChange The callback to be called when the value changes.
- * @param modifier The modifier to be applied to the [TextField].
- * @param insideMargin The margin inside the [TextField].
- * @param colors The [TextFieldColors] applied to the [TextField]. Use
- *   [TextFieldDefaults.textFieldColors] to customize.
- * @param cornerRadius The corner radius of the [TextField].
- * @param label The label to be displayed when the [TextField] is empty.
- * @param useLabelAsPlaceholder Whether to use the label as a placeholder.
- * @param enabled Whether the [TextField] is enabled.
- * @param readOnly Whether the [TextField] is read-only.
- * @param textStyle The text style to be applied to the [TextField].
- * @param keyboardOptions The keyboard options to be applied to the [TextField].
- * @param keyboardActions The keyboard actions to be applied to the [TextField].
- * @param leadingIcon The leading icon to be displayed in the [TextField].
- * @param trailingIcon The trailing icon to be displayed in the [TextField].
- * @param singleLine Whether the text field is single line.
- * @param maxLines The maximum number of lines allowed to be displayed in [TextField].
- * @param minLines The minimum number of lines allowed to be displayed in [TextField]. It is required
- *   that 1 <= [minLines] <= [maxLines].
- * @param visualTransformation The visual transformation to be applied to the [TextField].
- * @param onTextLayout The callback to be called when the text layout changes.
- * @param interactionSource The interaction source to be applied to the [TextField].
- * @param cursorBrush The brush to be used for the cursor.
  */
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Deprecated(
     "Use the TextField(state: TextFieldState, ...) overload instead. To migrate: " +
         "create a TextFieldState via rememberTextFieldState(initialText) in composition or " +
@@ -348,7 +332,6 @@ fun TextField(
 ) {
     @Suppress("NAME_SHADOWING")
     val interactionSource = interactionSource ?: remember { MutableInteractionSource() }
-    val isFocused by interactionSource.collectIsFocusedAsState()
     val labelState = remember(value, label, useLabelAsPlaceholder) {
         when {
             label.isEmpty() -> LabelAnimState.Hidden
@@ -366,6 +349,15 @@ fun TextField(
         val textColor = textStyle.color.takeOrElse { contentColor }
         textStyle.copy(textColor)
     }
+
+    val themeStyle = MiuixTheme.styles.textField
+    val mergedStyle = remember(themeStyle, colors, cornerRadius, insideMargin) {
+        TextFieldDefaults.DefaultStyle then themeStyle then legacyTextFieldStyle(colors, cornerRadius, insideMargin)
+    }
+    val styleState = rememberUpdatedStyleState(interactionSource) { s ->
+        s.isEnabled = enabled
+    }
+    val resolver = rememberMiuixStyleResolver(mergedStyle, styleState)
 
     BasicTextField(
         value = value,
@@ -387,22 +379,51 @@ fun TextField(
             TextFieldChrome(
                 label = label,
                 labelState = labelState,
-                colors = colors,
-                cornerRadius = cornerRadius,
-                insideMargin = insideMargin,
+                mergedStyle = mergedStyle,
+                styleState = styleState,
+                resolver = resolver,
                 leadingIcon = leadingIcon,
                 trailingIcon = trailingIcon,
-                isFocused = isFocused,
                 innerTextField = innerTextField,
             )
         },
     )
 }
 
+@Suppress("DEPRECATION")
+internal fun legacyTextFieldStyle(
+    colors: TextFieldColors,
+    cornerRadius: Dp,
+    insideMargin: DpSize,
+): MiuixStyle = MiuixStyle {
+    background(colors.backgroundColor)
+    cornerRadius(cornerRadius)
+    contentPadding(horizontal = insideMargin.width, vertical = insideMargin.height)
+    animate {
+        border(0.dp, colors.backgroundColor)
+    }
+    focused {
+        animate {
+            border(TextFieldDefaults.BorderWidth, colors.borderColor)
+        }
+    }
+    part(TextFieldDefaults.LabelPart) {
+        contentColor(colors.labelColor)
+    }
+}
+
 private enum class LabelAnimState { Hidden, Placeholder, Normal, Floating }
 
 /** Contains default values used by [TextField]. */
 object TextFieldDefaults {
+    /**
+     * Sub-part key targeting the floating / placeholder label in [TextField].
+     *
+     * Supports `contentColor` and graphics-layer transforms (`alpha`, `scale`, `translation`,
+     * `rotationZ`, `transformOrigin`).
+     */
+    val LabelPart = MiuixStylePartKey("TextField.Label")
+
     /** The default corner radius of the [TextField]. */
     val CornerRadius = 16.dp
 
@@ -419,12 +440,38 @@ object TextFieldDefaults {
     internal val LabelFontSizeNormal = 17.dp
 
     /**
+     * Default [MiuixStyle] for [TextField].
+     */
+    val DefaultStyle: MiuixStyle = MiuixStyle {
+        background(colors.secondaryContainer)
+        cornerRadius(CornerRadius)
+        contentPadding(horizontal = InsideMargin.width, vertical = InsideMargin.height)
+        contentColor(colors.onBackground)
+        animate {
+            border(0.dp, colors.secondaryContainer)
+        }
+        focused {
+            animate {
+                border(BorderWidth, colors.primary)
+            }
+        }
+        part(LabelPart) {
+            contentColor(colors.onSecondaryContainer)
+        }
+    }
+
+    /**
      * Default colors used by the [TextField].
      *
      * @param backgroundColor The background color of the [TextField].
      * @param labelColor The color of the floating / inline label.
      * @param borderColor The color of the border when the [TextField] is focused.
      */
+    @Suppress("DEPRECATION")
+    @Deprecated(
+        message = "Use TextFieldDefaults.DefaultStyle with TextField(style = ...) instead.",
+        level = DeprecationLevel.WARNING,
+    )
     @Composable
     fun textFieldColors(
         backgroundColor: Color = MiuixTheme.colorScheme.secondaryContainer,
@@ -446,6 +493,10 @@ object TextFieldDefaults {
  * @param labelColor The color of the floating / inline label.
  * @param borderColor The color of the border when the [TextField] is focused.
  */
+@Deprecated(
+    message = "Use MiuixStyle with TextField(style = ...) instead.",
+    level = DeprecationLevel.WARNING,
+)
 @Immutable
 data class TextFieldColors(
     val backgroundColor: Color,
@@ -454,128 +505,167 @@ data class TextFieldColors(
 )
 
 /**
- * Builds the shared chrome (background, animated border, floating label, leading/trailing icons,
- * padding) around the inner text field. Centralizes derived state + animations so the three
- * [TextField] overloads only differ in the [BasicTextField] call.
+ * Builds the shared chrome (background, animated focus border, floating label, leading/trailing
+ * icons, padding) around the inner text field using [MiuixStyleResolver].
  */
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
 private fun TextFieldChrome(
     label: String,
     labelState: LabelAnimState,
-    colors: TextFieldColors,
-    cornerRadius: Dp,
-    insideMargin: DpSize,
+    mergedStyle: MiuixStyle,
+    styleState: StyleState,
+    resolver: MiuixStyleResolver,
     leadingIcon: @Composable (() -> Unit)?,
     trailingIcon: @Composable (() -> Unit)?,
-    isFocused: Boolean,
     innerTextField: @Composable () -> Unit,
 ) {
-    val borderWidthState = animateDpAsState(if (isFocused) TextFieldDefaults.BorderWidth else 0.dp)
-    val borderColorState = animateColorAsState(if (isFocused) colors.borderColor else colors.backgroundColor)
-    val labelAnim = animateDpAsState(
-        when (labelState) {
-            LabelAnimState.Floating -> -insideMargin.height / 2
-            LabelAnimState.Placeholder, LabelAnimState.Normal -> 0.dp
-            LabelAnimState.Hidden -> 0.dp
-        },
+    val styleModifiers = rememberMiuixStyleModifiers(resolver)
+    val floatingProgressState = animateFloatAsState(
+        targetValue = if (labelState == LabelAnimState.Floating) 1f else 0f,
     )
-    val labelScale = animateFloatAsState(
-        when (labelState) {
+    val labelScaleState = animateFloatAsState(
+        targetValue = when (labelState) {
             LabelAnimState.Floating -> TextFieldDefaults.LabelFontSizeFloating.value / TextFieldDefaults.LabelFontSizeNormal.value
             else -> 1f
         },
     )
     val hasLeadingIcon = leadingIcon != null
     val hasTrailingIcon = trailingIcon != null
-    val paddingModifier = remember(hasLeadingIcon, hasTrailingIcon, insideMargin) {
-        when {
-            !hasLeadingIcon && !hasTrailingIcon -> Modifier.padding(insideMargin.width, vertical = insideMargin.height)
-            !hasLeadingIcon -> Modifier.padding(start = insideMargin.width).padding(vertical = insideMargin.height)
-            !hasTrailingIcon -> Modifier.padding(end = insideMargin.width).padding(vertical = insideMargin.height)
-            else -> Modifier.padding(vertical = insideMargin.height)
-        }
+    val innerPadding = remember(resolver, hasLeadingIcon, hasTrailingIcon) {
+        TextFieldContentPaddingValues(
+            resolver = resolver,
+            hasLeadingIcon = hasLeadingIcon,
+            hasTrailingIcon = hasTrailingIcon,
+        )
     }
 
-    TextFieldDecorationBox(
-        label = label,
-        labelScale = { labelScale.value },
-        labelColor = colors.labelColor,
-        labelState = labelState,
-        backgroundColor = colors.backgroundColor,
-        borderWidth = { borderWidthState.value },
-        borderColor = { borderColorState.value },
-        cornerRadius = cornerRadius,
-        paddingModifier = paddingModifier,
-        leadingIcon = leadingIcon,
-        trailingIcon = trailingIcon,
-        labelAnim = { labelAnim.value },
-        insideMargin = insideMargin,
-        innerTextField = innerTextField,
-    )
+    ProvideMiuixStyleContent(resolver) {
+        Box(
+            modifier = Modifier
+                .then(styleModifiers.outer)
+                .then(styleModifiers.overlay),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                leadingIcon?.invoke()
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(innerPadding),
+                    contentAlignment = Alignment.TopStart,
+                ) {
+                    if (labelState != LabelAnimState.Hidden && labelState != LabelAnimState.Placeholder) {
+                        val labelResolver = rememberMiuixStylePartResolver(
+                            style = mergedStyle,
+                            partKey = TextFieldDefaults.LabelPart,
+                            styleState = styleState,
+                        )
+                        val labelModifier = rememberMiuixStyleNodeModifier(labelResolver)
+                        val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
+                        var lastLabelTopPad = TextFieldDefaults.InsideMargin.height
+                        ProvideMiuixStyleContent(labelResolver) {
+                            Text(
+                                text = label,
+                                fontSize = TextFieldDefaults.LabelFontSizeNormal.value.sp,
+                                fontWeight = FontWeight.Medium,
+                                modifier = labelModifier
+                                    .offset {
+                                        val verticalPad = resolver.resolve(lastLabelTopPad) {
+                                            MiuixStyleProperties.ContentPaddingTop.value.takeOrElse {
+                                                TextFieldDefaults.InsideMargin.height
+                                            }
+                                        }.also { lastLabelTopPad = it }
+                                        IntOffset(0, (-verticalPad.toPx() * 0.5f * floatingProgressState.value).roundToInt())
+                                    }
+                                    .graphicsLayer {
+                                        val scale = labelScaleState.value
+                                        scaleX = scale
+                                        scaleY = scale
+                                        transformOrigin = TransformOrigin(if (isLtr) 0f else 1f, 0f)
+                                    },
+                                textAlign = TextAlign.Start,
+                            )
+                        }
+                    }
+                    var lastInputTopPad = TextFieldDefaults.InsideMargin.height
+                    Box(
+                        modifier = Modifier.offset {
+                            val verticalPad = resolver.resolve(lastInputTopPad) {
+                                MiuixStyleProperties.ContentPaddingTop.value.takeOrElse {
+                                    TextFieldDefaults.InsideMargin.height
+                                }
+                            }.also { lastInputTopPad = it }
+                            IntOffset(0, (verticalPad.toPx() * 0.5f * floatingProgressState.value).roundToInt())
+                        },
+                        contentAlignment = Alignment.CenterStart,
+                    ) {
+                        innerTextField()
+                    }
+                }
+                trailingIcon?.invoke()
+            }
+        }
+    }
 }
 
-@Composable
-private fun TextFieldDecorationBox(
-    label: String,
-    labelScale: () -> Float,
-    labelColor: Color,
-    labelState: LabelAnimState,
-    backgroundColor: Color,
-    borderWidth: () -> Dp,
-    borderColor: () -> Color,
-    cornerRadius: Dp,
-    paddingModifier: Modifier = Modifier,
-    leadingIcon: @Composable (() -> Unit)? = null,
-    trailingIcon: @Composable (() -> Unit)? = null,
-    labelAnim: () -> Dp = { 0.dp },
-    insideMargin: DpSize = TextFieldDefaults.InsideMargin,
-    innerTextField: @Composable () -> Unit,
-) {
-    Box(
-        modifier = Modifier
-            .squircleBackground(color = backgroundColor, cornerRadius = cornerRadius)
-            .squircleBorder(
-                width = borderWidth,
-                color = borderColor,
-                cornerRadius = cornerRadius,
-            ),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            leadingIcon?.invoke()
-            Box(
-                modifier = Modifier.weight(1f).then(paddingModifier),
-                contentAlignment = Alignment.TopStart,
-            ) {
-                if (labelState != LabelAnimState.Hidden && labelState != LabelAnimState.Placeholder) {
-                    val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
-                    Text(
-                        text = label,
-                        fontSize = TextFieldDefaults.LabelFontSizeNormal.value.sp,
-                        color = labelColor,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier
-                            .offset { IntOffset(0, labelAnim().roundToPx()) }
-                            .graphicsLayer {
-                                val s = labelScale()
-                                scaleX = s
-                                scaleY = s
-                                transformOrigin = TransformOrigin(if (isLtr) 0f else 1f, 0f)
-                            },
-                        textAlign = TextAlign.Start,
-                    )
-                }
-                Box(
-                    modifier = Modifier.offset(y = if (labelState == LabelAnimState.Floating) insideMargin.height / 2 else 0.dp),
-                    contentAlignment = Alignment.CenterStart,
-                ) {
-                    innerTextField()
-                }
+@OptIn(ExperimentalFoundationStyleApi::class)
+private class TextFieldContentPaddingValues(
+    private val resolver: MiuixStyleResolver,
+    private val hasLeadingIcon: Boolean,
+    private val hasTrailingIcon: Boolean,
+) : PaddingValues {
+    private var lastLeft = TextFieldDefaults.InsideMargin.width
+    private var lastTop = TextFieldDefaults.InsideMargin.height
+    private var lastRight = TextFieldDefaults.InsideMargin.width
+    private var lastBottom = TextFieldDefaults.InsideMargin.height
+
+    override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp {
+        val omit = if (layoutDirection == LayoutDirection.Rtl) hasTrailingIcon else hasLeadingIcon
+        if (omit) return 0.dp
+        return resolver.resolve(lastLeft) {
+            val property = if (layoutDirection == LayoutDirection.Rtl) {
+                MiuixStyleProperties.ContentPaddingEnd
+            } else {
+                MiuixStyleProperties.ContentPaddingStart
             }
-            trailingIcon?.invoke()
-        }
+            property.value.takeOrElse { TextFieldDefaults.InsideMargin.width }
+        }.also { lastLeft = it }
+    }
+
+    override fun calculateTopPadding(): Dp = resolver.resolve(lastTop) {
+        MiuixStyleProperties.ContentPaddingTop.value.takeOrElse { TextFieldDefaults.InsideMargin.height }
+    }.also { lastTop = it }
+
+    override fun calculateRightPadding(layoutDirection: LayoutDirection): Dp {
+        val omit = if (layoutDirection == LayoutDirection.Rtl) hasLeadingIcon else hasTrailingIcon
+        if (omit) return 0.dp
+        return resolver.resolve(lastRight) {
+            val property = if (layoutDirection == LayoutDirection.Rtl) {
+                MiuixStyleProperties.ContentPaddingStart
+            } else {
+                MiuixStyleProperties.ContentPaddingEnd
+            }
+            property.value.takeOrElse { TextFieldDefaults.InsideMargin.width }
+        }.also { lastRight = it }
+    }
+
+    override fun calculateBottomPadding(): Dp = resolver.resolve(lastBottom) {
+        MiuixStyleProperties.ContentPaddingBottom.value.takeOrElse { TextFieldDefaults.InsideMargin.height }
+    }.also { lastBottom = it }
+
+    override fun equals(other: Any?): Boolean = other is TextFieldContentPaddingValues &&
+        resolver == other.resolver &&
+        hasLeadingIcon == other.hasLeadingIcon &&
+        hasTrailingIcon == other.hasTrailingIcon
+
+    override fun hashCode(): Int {
+        var result = resolver.hashCode()
+        result = 31 * result + hasLeadingIcon.hashCode()
+        result = 31 * result + hasTrailingIcon.hashCode()
+        return result
     }
 }

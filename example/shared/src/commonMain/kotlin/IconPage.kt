@@ -94,6 +94,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Close1
 import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.symbol.Symbol
 import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
@@ -115,6 +116,9 @@ import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
 private val SearchResultVerticalPadding = 4.dp
+private val IconControlsCardStyle = MiuixStyle {
+    contentPadding(16.dp)
+}
 
 private data class IconSection(
     val title: String,
@@ -405,7 +409,7 @@ fun IconsPage(
                                     .fillMaxWidth()
                                     .padding(top = 12.dp)
                                     .padding(horizontal = 12.dp),
-                                insideMargin = PaddingValues(16.dp),
+                                style = IconControlsCardStyle,
                             ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),

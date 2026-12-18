@@ -14,6 +14,7 @@ Miuix 还提供了 `VerticalSlider` 用于垂直方向的滑块，以及 `RangeS
 import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.VerticalSlider
 import top.yukonga.miuix.kmp.basic.RangeSlider
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## 基本用法
@@ -76,11 +77,15 @@ var value by remember { mutableFloatStateOf(0.5f) }
 Slider(
     value = value,
     onValueChange = { value = it },
-    hapticEffect = SliderHapticEffect.Step
+    hapticEffect = SliderDefaults.SliderHapticEffect.Step
 )
 ```
 
 ## 属性
+
+::: tip 样式系统
+`Slider`、`VerticalSlider` 与 `RangeSlider` 统一通过[样式系统](/zh_CN/guide/styles)解析视觉外观（`SliderDefaults.DefaultStyle` → `MiuixTheme.styles.slider` → `style`）。根作用域中 `background(...)` 控制轨道背景、`contentColor(...)` 控制激活填充、`height(...)` / `width(...)` 控制轨道粗细，可通过 `part(SliderDefaults.ThumbPart)` 与 `part(SliderDefaults.KeyPointPart)` 分别定制滑块圆点与关键点。原有的 `height`、`width` 与 `colors` 重载已标为 `@Deprecated`，保留一个过渡版本。
+:::
 
 ### Slider 属性
 
@@ -93,13 +98,12 @@ Slider(
 | valueRange            | ClosedFloatingPointRange\<Float\> | 滑块可以采用的值范围。传递的值将被强制限制在此范围内                                                             | 0f..1f                             | 否       |
 | steps                 | Int                               | 离散值的数量。如果为 0，滑块将连续运行。必须非负                                                                 | 0                                  | 否       |
 | onValueChangeFinished | (() -> Unit)?                     | 值变化结束时调用                                                                                                 | null                               | 否       |
-| reverseDirection      | Boolean                           | 控制滑块的方向。默认 false，方向跟随 LayoutDirection (LTR 时从左到右，RTL 时从右到左)。为 true 时反转方向。                                      | false                              | 否       |
-| height                | Dp                                | 滑块的高度                                                                                                       | SliderDefaults.MinHeight           | 否       |
-| colors                | SliderColors                      | 滑块的颜色配置                                                                                                   | SliderDefaults.sliderColors()      | 否       |
+| reverseDirection      | Boolean                           | 控制滑块的方向。默认 false，方向跟随 LayoutDirection (LTR 时从左到右，RTL 时从右到左)。为 true 时反转方向。     | false                              | 否       |
+| style                 | MiuixStyle                        | 覆盖在 `SliderDefaults.DefaultStyle` 与 `MiuixTheme.styles.slider` 之上的样式定义                                | MiuixStyle                         | 否       |
 | hapticEffect          | SliderDefaults.SliderHapticEffect | 滑块的触感反馈类型                                                                                               | SliderDefaults.DefaultHapticEffect | 否       |
 | showKeyPoints         | Boolean                           | 是否显示关键点指示器。仅当 keyPoints 不为 null 时有效                                                            | false                              | 否       |
-| keyPoints             | List\<Float\>?                    | 要在滑块上显示的自定义关键点值。如果为 null,则使用 steps 参数的步长位置。值应在 valueRange 范围内                | null                               | 否       |
-| magnetThreshold       | Float                             | 磁吸对齐阈值,以分数表示 (0.0 到 1.0)。当滑块值与关键点的距离在此阈值内时,将对齐到该点。仅在设置 keyPoints 时生效 | 0.02f                              | 否       |
+| keyPoints             | List\<Float\>?                    | 要在滑块上显示的自定义关键点值。如果为 null，则使用 steps 参数的步长位置。值应在 valueRange 范围内               | null                               | 否       |
+| magnetThreshold       | Float                             | 磁吸对齐阈值，以分数表示 (0.0 到 1.0)。当滑块值与关键点的距离在此阈值内时，将对齐到该点。仅在设置 keyPoints 时生效 | 0.02f                              | 否       |
 
 ### VerticalSlider 属性
 
@@ -112,14 +116,13 @@ Slider(
 | valueRange            | ClosedFloatingPointRange\<Float\> | 滑块可以采用的值范围                                                                                             | 0f..1f                             | 否       |
 | steps                 | Int                               | 离散值的数量                                                                                                     | 0                                  | 否       |
 | onValueChangeFinished | (() -> Unit)?                     | 值变化结束时调用                                                                                                 | null                               | 否       |
-| reverseDirection      | Boolean                           | 控制滑块的方向。false 时从下到上增加,true 时从上到下增加                                                         | false                              | 否       |
-| width                 | Dp                                | 垂直滑块的宽度                                                                                                   | SliderDefaults.MinHeight           | 否       |
-| colors                | SliderColors                      | 滑块的颜色配置                                                                                                   | SliderDefaults.sliderColors()      | 否       |
+| reverseDirection      | Boolean                           | 控制滑块的方向。false 时从下到上增加，true 时从上到下增加                                                        | false                              | 否       |
+| style                 | MiuixStyle                        | 覆盖在 `SliderDefaults.DefaultStyle` 与 `MiuixTheme.styles.slider` 之上的样式定义，可通过 `width(...)` 调整轨道宽度 | MiuixStyle                         | 否       |
 | effect                | Boolean                           | 是否显示特殊效果                                                                                                 | false                              | 否       |
 | hapticEffect          | SliderDefaults.SliderHapticEffect | 滑块的触感反馈类型                                                                                               | SliderDefaults.DefaultHapticEffect | 否       |
 | showKeyPoints         | Boolean                           | 是否显示关键点指示器。仅当 keyPoints 不为 null 时有效                                                            | false                              | 否       |
-| keyPoints             | List\<Float\>?                    | 要在滑块上显示的自定义关键点值。如果为 null,则使用 steps 参数的步长位置。值应在 valueRange 范围内                | null                               | 否       |
-| magnetThreshold       | Float                             | 磁吸对齐阈值,以分数表示 (0.0 到 1.0)。当滑块值与关键点的距离在此阈值内时,将对齐到该点。仅在设置 keyPoints 时生效 | 0.02f                              | 否       |
+| keyPoints             | List\<Float\>?                    | 要在滑块上显示的自定义关键点值。如果为 null，则使用 steps 参数的步长位置。值应在 valueRange 范围内               | null                               | 否       |
+| magnetThreshold       | Float                             | 磁吸对齐阈值，以分数表示 (0.0 到 1.0)。当滑块值与关键点的距离在此阈值内时，将对齐到该点。仅在设置 keyPoints 时生效 | 0.02f                              | 否       |
 
 ### RangeSlider 属性
 
@@ -132,24 +135,26 @@ Slider(
 | valueRange            | ClosedFloatingPointRange\<Float\>           | Range Slider 值可以采用的范围                                                                                    | 0f..1f                             | 否       |
 | steps                 | Int                                         | 离散值的数量                                                                                                     | 0                                  | 否       |
 | onValueChangeFinished | (() -> Unit)?                               | 值变化结束时调用                                                                                                 | null                               | 否       |
-| height                | Dp                                          | 滑块的高度                                                                                                       | SliderDefaults.MinHeight           | 否       |
-| colors                | SliderColors                                | 滑块的颜色配置                                                                                                   | SliderDefaults.sliderColors()      | 否       |
+| style                 | MiuixStyle                                  | 覆盖在 `SliderDefaults.DefaultStyle` 与 `MiuixTheme.styles.slider` 之上的样式定义                                | MiuixStyle                         | 否       |
 | hapticEffect          | SliderDefaults.SliderHapticEffect           | 滑块的触感反馈类型                                                                                               | SliderDefaults.DefaultHapticEffect | 否       |
 | showKeyPoints         | Boolean                                     | 是否显示关键点指示器。仅当 keyPoints 不为 null 时有效                                                            | false                              | 否       |
-| keyPoints             | List\<Float\>?                              | 要在滑块上显示的自定义关键点值。如果为 null,则使用 steps 参数的步长位置。值应在 valueRange 范围内                | null                               | 否       |
-| magnetThreshold       | Float                                       | 磁吸对齐阈值,以分数表示 (0.0 到 1.0)。当滑块值与关键点的距离在此阈值内时,将对齐到该点。仅在设置 keyPoints 时生效 | 0.02f                              | 否       |
+| keyPoints             | List\<Float\>?                              | 要在滑块上显示的自定义关键点值。如果为 null，则使用 steps 参数的步长位置。值应在 valueRange 范围内               | null                               | 否       |
+| magnetThreshold       | Float                                       | 磁吸对齐阈值，以分数表示 (0.0 到 1.0)。当滑块值与关键点的距离在此阈值内时，将对齐到该点。仅在设置 keyPoints 时生效 | 0.02f                              | 否       |
 
 ### SliderDefaults 对象
 
-SliderDefaults 对象提供了 Slider 组件的默认配置。
+SliderDefaults 对象提供了 Slider 组件的默认样式、子部位键与基础配置。
 
 #### 常量
 
-| 常量名              | 类型               | 默认值                  | 说明               |
-| ------------------- | ------------------ | ----------------------- | ------------------ |
-| MinHeight           | Dp                 | 28.dp                   | 滑块的默认高度     |
-| KeyPointRadius      | Dp                 | 3.855.dp                | 关键点的默认半径   |
-| DefaultHapticEffect | SliderHapticEffect | SliderHapticEffect.Edge | 默认的触感反馈类型 |
+| 常量名              | 类型               | 默认值                                 | 说明                                                                                              |
+| ------------------- | ------------------ | -------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| DefaultStyle        | MiuixStyle         | `MiuixStyle { ... }`                   | `Slider`、`VerticalSlider` 与 `RangeSlider` 共用的默认样式，包含 `ThumbPart` 与 `KeyPointPart`    |
+| ThumbPart           | MiuixStylePartKey  | `MiuixStylePartKey("Slider.Thumb")`    | 滑块拖拽圆点的子部位键，使用 `background(...)` 设置填充颜色                                       |
+| KeyPointPart        | MiuixStylePartKey  | `MiuixStylePartKey("Slider.KeyPoint")` | 刻度 / 关键点圆点的子部位键，`background(...)` 控制未激活圆点，`contentColor(...)` 控制激活圆点   |
+| MinHeight           | Dp                 | 28.dp                                  | 滑块轨道的默认粗细                                                                                |
+| KeyPointRadius      | Dp                 | 3.855.dp                               | 关键点的默认半径                                                                                  |
+| DefaultHapticEffect | SliderHapticEffect | SliderHapticEffect.Edge                | 默认的触感反馈类型                                                                                |
 
 ### SliderHapticEffect
 
@@ -161,22 +166,24 @@ SliderDefaults 对象提供了 Slider 组件的默认配置。
 
 #### 方法
 
-| 方法名         | 返回类型     | 说明                   |
-| -------------- | ------------ | ---------------------- |
-| sliderColors() | SliderColors | 创建滑块的默认颜色配置 |
+| 方法名         | 返回类型     | 说明                                                                        |
+| -------------- | ------------ | --------------------------------------------------------------------------- |
+| sliderColors() | SliderColors | **已弃用。** 请改用 `SliderDefaults.DefaultStyle` 搭配 `style = MiuixStyle { ... }` |
 
-### SliderColors 类
+### SliderColors 类（已弃用）
 
-| 属性名                  | 类型  | 说明                       |
-| ----------------------- | ----- | -------------------------- |
-| foregroundColor         | Color | 滑块的前景颜色             |
-| disabledForegroundColor | Color | 禁用状态时滑块的前景颜色   |
-| backgroundColor         | Color | 滑块的背景颜色             |
-| disabledBackgroundColor | Color | 禁用状态时滑块的背景颜色   |
-| thumbColor              | Color | 滑块拇指的颜色             |
-| disabledThumbColor      | Color | 禁用状态时拇指的颜色       |
-| keyPointColor           | Color | 背景中关键点指示器的颜色   |
-| keyPointForegroundColor | Color | 前景中关键点指示器的颜色   |
+> 已弃用。请改用 `MiuixStyle` 搭配 `style = ...`。
+
+| 属性名                  | 类型  | 说明                     |
+| ----------------------- | ----- | ------------------------ |
+| foregroundColor         | Color | 滑块的前景颜色           |
+| disabledForegroundColor | Color | 禁用状态时滑块的前景颜色 |
+| backgroundColor         | Color | 滑块的背景颜色           |
+| disabledBackgroundColor | Color | 禁用状态时滑块的背景颜色 |
+| thumbColor              | Color | 滑块拇指的颜色           |
+| disabledThumbColor      | Color | 禁用状态时拇指的颜色     |
+| keyPointColor           | Color | 背景中关键点指示器的颜色 |
+| keyPointForegroundColor | Color | 前景中关键点指示器的颜色 |
 
 ## 进阶用法
 
@@ -219,10 +226,13 @@ var volume by remember { mutableFloatStateOf(0.7f) }
 Slider(
     value = volume,
     onValueChange = { volume = it },
-    colors = SliderDefaults.sliderColors(
-        foregroundColor = Color.Red,
-        backgroundColor = Color.LightGray
-    )
+    style = MiuixStyle {
+        contentColor(Color.Red)
+        background(Color.LightGray)
+        part(SliderDefaults.ThumbPart) {
+            background(Color.White)
+        }
+    }
 )
 ```
 
@@ -234,7 +244,9 @@ var brightness by remember { mutableFloatStateOf(0.8f) }
 Slider(
     value = brightness,
     onValueChange = { brightness = it },
-    height = 40.dp
+    style = MiuixStyle {
+        height(40.dp)
+    }
 )
 ```
 

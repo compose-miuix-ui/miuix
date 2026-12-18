@@ -13,13 +13,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.basic.DropdownColors
-import top.yukonga.miuix.kmp.basic.DropdownDefaults
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.ListPopupDefaults
 import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.layout.CascadingListPopupLayout
+import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.PopupLayout
 
 /**
@@ -39,13 +38,15 @@ fun OverlayCascadingListPopup(
     maxHeight: Dp? = null,
     minWidth: Dp = 200.dp,
     renderInRootScaffold: Boolean = true,
-    dropdownColors: DropdownColors = DropdownDefaults.dropdownColors(),
     collapseOnSelection: Boolean = true,
+    style: MiuixStyle = MiuixStyle,
+    dropdownStyle: MiuixStyle = MiuixStyle,
 ) {
     OverlayCascadingListPopup(
         show = show,
         entries = entries,
         onDismissRequest = onDismissRequest,
+        surface = null,
         popupModifier = popupModifier,
         onDismissFinished = onDismissFinished,
         popupPositionProvider = popupPositionProvider,
@@ -54,9 +55,9 @@ fun OverlayCascadingListPopup(
         maxHeight = maxHeight,
         minWidth = minWidth,
         renderInRootScaffold = renderInRootScaffold,
-        dropdownColors = dropdownColors,
         collapseOnSelection = collapseOnSelection,
-        surface = null,
+        style = style,
+        dropdownStyle = dropdownStyle,
     )
 }
 
@@ -81,8 +82,9 @@ fun OverlayCascadingListPopup(
  * @param maxHeight Maximum height of either side. Null bounds it by the safe area.
  * @param minWidth Minimum width of the popup.
  * @param renderInRootScaffold Whether to render in the outermost Scaffold.
- * @param dropdownColors Colors used by every row.
  * @param collapseOnSelection When true, selecting any leaf dismisses the popup.
+ * @param style [MiuixStyle] overrides applied to the popup container (`MiuixTheme.styles.listPopup`).
+ * @param dropdownStyle [MiuixStyle] overrides applied to every dropdown row (`MiuixTheme.styles.dropdownItem`).
  */
 @Composable
 fun OverlayCascadingListPopup(
@@ -98,8 +100,9 @@ fun OverlayCascadingListPopup(
     maxHeight: Dp? = null,
     minWidth: Dp = 200.dp,
     renderInRootScaffold: Boolean = true,
-    dropdownColors: DropdownColors = DropdownDefaults.dropdownColors(),
     collapseOnSelection: Boolean = true,
+    style: MiuixStyle = MiuixStyle,
+    dropdownStyle: MiuixStyle = MiuixStyle,
 ) {
     CascadingListPopupLayout(
         show = show,
@@ -127,8 +130,9 @@ fun OverlayCascadingListPopup(
         enableWindowDim = enableWindowDim,
         maxHeight = maxHeight,
         minWidth = minWidth,
-        dropdownColors = dropdownColors,
         collapseOnSelection = collapseOnSelection,
         surface = surface,
+        style = style,
+        dropdownStyle = dropdownStyle,
     )
 }

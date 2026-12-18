@@ -4,7 +4,6 @@
 package top.yukonga.miuix.kmp.menu
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,13 +15,12 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.BasicComponentColors
-import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.DropdownArrowEndAction
-import top.yukonga.miuix.kmp.basic.DropdownColors
-import top.yukonga.miuix.kmp.basic.DropdownDefaults
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.popup.OverlayDropdownPopup
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.dropdownMenu
+import top.yukonga.miuix.kmp.style.then
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -33,17 +31,15 @@ fun OverlayDropdownMenu(
     entry: DropdownEntry,
     title: String,
     modifier: Modifier = Modifier,
-    titleColor: BasicComponentColors = BasicComponentDefaults.titleColor(),
     summary: String? = null,
-    summaryColor: BasicComponentColors = BasicComponentDefaults.summaryColor(),
-    dropdownColors: DropdownColors = DropdownDefaults.dropdownColors(),
     startAction: @Composable (() -> Unit)? = null,
     bottomAction: (@Composable () -> Unit)? = null,
-    insideMargin: PaddingValues = BasicComponentDefaults.InsideMargin,
     maxHeight: Dp? = null,
     enabled: Boolean = true,
     renderInRootScaffold: Boolean = true,
     collapseOnSelection: Boolean = true,
+    style: MiuixStyle = MiuixStyle,
+    dropdownStyle: MiuixStyle = MiuixStyle,
     onExpandedChange: ((Boolean) -> Unit)? = null,
 ) {
     val entries = remember(entry) { listOf(entry) }
@@ -51,17 +47,15 @@ fun OverlayDropdownMenu(
         entries = entries,
         title = title,
         modifier = modifier,
-        titleColor = titleColor,
         summary = summary,
-        summaryColor = summaryColor,
-        dropdownColors = dropdownColors,
         startAction = startAction,
         bottomAction = bottomAction,
-        insideMargin = insideMargin,
         maxHeight = maxHeight,
         enabled = enabled,
         renderInRootScaffold = renderInRootScaffold,
         collapseOnSelection = collapseOnSelection,
+        style = style,
+        dropdownStyle = dropdownStyle,
         onExpandedChange = onExpandedChange,
     )
 }
@@ -74,17 +68,15 @@ fun OverlayDropdownMenu(
     entries: List<DropdownEntry>,
     title: String,
     modifier: Modifier = Modifier,
-    titleColor: BasicComponentColors = BasicComponentDefaults.titleColor(),
     summary: String? = null,
-    summaryColor: BasicComponentColors = BasicComponentDefaults.summaryColor(),
-    dropdownColors: DropdownColors = DropdownDefaults.dropdownColors(),
     startAction: @Composable (() -> Unit)? = null,
     bottomAction: (@Composable () -> Unit)? = null,
-    insideMargin: PaddingValues = BasicComponentDefaults.InsideMargin,
     maxHeight: Dp? = null,
     enabled: Boolean = true,
     renderInRootScaffold: Boolean = true,
     collapseOnSelection: Boolean = entries.size <= 1,
+    style: MiuixStyle = MiuixStyle,
+    dropdownStyle: MiuixStyle = MiuixStyle,
     onExpandedChange: ((Boolean) -> Unit)? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -124,15 +116,14 @@ fun OverlayDropdownMenu(
     }
     val onDismissPopup = remember { { setExpanded(false) } }
     val onDismissFinishedPopup = remember { { isHoldDown.value = false } }
+    val themeStyle = MiuixTheme.styles.dropdownMenu
+    val mergedStyle = remember(themeStyle, style) { themeStyle then style }
 
     BasicComponent(
         modifier = modifier,
         interactionSource = interactionSource,
-        insideMargin = insideMargin,
         title = title,
-        titleColor = titleColor,
         summary = summary,
-        summaryColor = summaryColor,
         startAction = startAction,
         endActions = {
             DropdownArrowEndAction(actionColor = actionColor)
@@ -143,9 +134,9 @@ fun OverlayDropdownMenu(
                     onDismiss = onDismissPopup,
                     onDismissFinished = onDismissFinishedPopup,
                     maxHeight = maxHeight,
-                    dropdownColors = dropdownColors,
                     renderInRootScaffold = renderInRootScaffold,
                     collapseOnSelection = collapseOnSelection,
+                    dropdownStyle = dropdownStyle,
                 )
             }
         },
@@ -154,5 +145,6 @@ fun OverlayDropdownMenu(
         role = Role.DropdownList,
         holdDownState = isHoldDown.value,
         enabled = actualEnabled,
+        style = mergedStyle,
     )
 }

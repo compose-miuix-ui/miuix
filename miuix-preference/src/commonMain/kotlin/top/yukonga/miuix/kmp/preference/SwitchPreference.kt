@@ -3,7 +3,6 @@
 
 package top.yukonga.miuix.kmp.preference
 
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
@@ -16,29 +15,32 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.BasicComponentColors
-import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.Switch
-import top.yukonga.miuix.kmp.basic.SwitchColors
-import top.yukonga.miuix.kmp.basic.SwitchDefaults
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.switchPreference
+import top.yukonga.miuix.kmp.style.then
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * A switch with a title and a summary.
+ *
+ * Row styles are merged from `BasicComponentDefaults.DefaultStyle` ->
+ * `MiuixTheme.styles.basicComponent` -> `MiuixTheme.styles.switchPreference` -> [style].
+ * The trailing [Switch] merges `SwitchDefaults.DefaultStyle` -> `MiuixTheme.styles.switch` ->
+ * [switchStyle].
  *
  * @param checked The checked state of the [SwitchPreference].
  * @param onCheckedChange The callback when the checked state of the [SwitchPreference] is changed.
  * @param title The title of the [SwitchPreference].
  * @param modifier The modifier to be applied to the [SwitchPreference].
- * @param titleColor The color of the title.
  * @param summary The summary of the [SwitchPreference].
- * @param summaryColor The color of the summary.
  * @param startAction The [Composable] content on the start side of the [SwitchPreference].
  * @param endActions The [Composable] content on the end side of the [SwitchPreference].
  * @param bottomAction The [Composable] content at the bottom of the [SwitchPreference].
- * @param switchColors The [SwitchColors] of the [SwitchPreference].
- * @param insideMargin The margin inside the [SwitchPreference].
  * @param holdDownState Used to determine whether it is in the pressed state.
  * @param enabled Whether the [SwitchPreference] is clickable.
+ * @param style [MiuixStyle] overrides applied to the underlying [BasicComponent] row.
+ * @param switchStyle [MiuixStyle] overrides applied to the trailing [Switch].
  */
 @Composable
 fun SwitchPreference(
@@ -46,16 +48,14 @@ fun SwitchPreference(
     onCheckedChange: (Boolean) -> Unit,
     title: String,
     modifier: Modifier = Modifier,
-    titleColor: BasicComponentColors = BasicComponentDefaults.titleColor(),
     summary: String? = null,
-    summaryColor: BasicComponentColors = BasicComponentDefaults.summaryColor(),
     startAction: @Composable (() -> Unit)? = null,
-    endActions: @Composable RowScope.() -> Unit = EmptyEndActions,
+    endActions: @Composable RowScope.() -> Unit = EmptySwitchEndActions,
     bottomAction: (@Composable () -> Unit)? = null,
-    switchColors: SwitchColors = SwitchDefaults.switchColors(),
-    insideMargin: PaddingValues = BasicComponentDefaults.InsideMargin,
     holdDownState: Boolean = false,
     enabled: Boolean = true,
+    style: MiuixStyle = MiuixStyle,
+    switchStyle: MiuixStyle = MiuixStyle,
 ) {
     val currentOnCheckedChange by rememberUpdatedState(onCheckedChange)
     val currentChecked by rememberUpdatedState(checked)
@@ -63,16 +63,15 @@ fun SwitchPreference(
     val onRowClick = remember {
         { currentOnCheckedChange.takeIf { currentEnabled }?.invoke(!currentChecked) ?: Unit }
     }
+    val themeStyle = MiuixTheme.styles.switchPreference
+    val mergedStyle = remember(themeStyle, style) { themeStyle then style }
     BasicComponent(
         modifier = modifier,
-        insideMargin = insideMargin,
         title = title,
-        titleColor = titleColor,
         summary = summary,
-        summaryColor = summaryColor,
         startAction = startAction,
         endActions = {
-            if (endActions !== EmptyEndActions) {
+            if (endActions !== EmptySwitchEndActions) {
                 Row(
                     modifier = Modifier
                         .padding(end = 8.dp)
@@ -86,7 +85,7 @@ fun SwitchPreference(
                 checked = checked,
                 onCheckedChange = currentOnCheckedChange,
                 enabled = enabled,
-                switchColors = switchColors,
+                switchStyle = switchStyle,
             )
         },
         bottomAction = bottomAction,
@@ -94,6 +93,7 @@ fun SwitchPreference(
         role = Role.Switch,
         holdDownState = holdDownState,
         enabled = enabled,
+        style = mergedStyle,
     )
 }
 
@@ -102,14 +102,14 @@ private fun SwitchPreferenceEndActions(
     checked: Boolean,
     onCheckedChange: ((Boolean) -> Unit)?,
     enabled: Boolean,
-    switchColors: SwitchColors,
+    switchStyle: MiuixStyle,
 ) {
     Switch(
         checked = checked,
         onCheckedChange = onCheckedChange,
         enabled = enabled,
-        colors = switchColors,
+        style = switchStyle,
     )
 }
 
-private val EmptyEndActions: @Composable RowScope.() -> Unit = {}
+internal val EmptySwitchEndActions: @Composable RowScope.() -> Unit = {}

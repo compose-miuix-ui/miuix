@@ -11,6 +11,7 @@ import top.yukonga.miuix.kmp.basic.ListPopupColumn
 import top.yukonga.miuix.kmp.basic.ListPopupDefaults
 import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.layout.ListPopupLayout
+import top.yukonga.miuix.kmp.style.MiuixStyle
 
 /**
  * A popup with a list of items, rendered at window level without `Scaffold`.
@@ -39,6 +40,7 @@ fun WindowListPopup(
     onDismissFinished: (() -> Unit)? = null,
     maxHeight: Dp? = null,
     minWidth: Dp = ListPopupDefaults.MinWidth,
+    style: MiuixStyle = MiuixStyle,
     content: @Composable () -> Unit,
 ) {
     val currentOnDismissRequest = rememberUpdatedState(onDismissRequest)
@@ -63,6 +65,7 @@ fun WindowListPopup(
         onDismissFinished = onDismissFinished,
         maxHeight = maxHeight,
         minWidth = minWidth,
+        style = style,
         content = content,
     )
 }

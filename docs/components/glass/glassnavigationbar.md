@@ -70,7 +70,7 @@ Use `visible` to show or hide the group. `alpha` controls material opacity.
 | backdrop | Backdrop? | Background sampling source; null uses a solid theme fill | - | Yes |
 | modifier | Modifier | Modifier applied to the capsule and action group | Modifier | No |
 | defaultWindowInsetsPadding | Boolean | Apply default window insets padding | true | No |
-| style | GlassStyle | Rendering style | GlassDefaults.Style | No |
+| glassStyle | GlassStyle | Rendering style | GlassDefaults.Style | No |
 | shape | GlassShape | Capsule shape | GlassShape(CornerSize(50), CornerSize(50), CornerSize(50), CornerSize(50)) | No |
 | alpha | Float | Capsule material opacity multiplier | 1f | No |
 | visible | Boolean | Target visibility of the whole group | true | No |
@@ -78,10 +78,7 @@ Use `visible` to show or hide the group. `alpha` controls material opacity.
 | shadow | GlassShadow? | Capsule shadow; null removes it | GlassShadows.Float | No |
 | height | Dp | Minimum capsule height | GlassNavigationBarDefaults.Height | No |
 | material | GlassMaterial? | Capsule body; null omits explicit material layers | GlassNavigationBarDefaults.material() | No |
-| indicatorColor | Color | Resting indicator fill | GlassNavigationBarDefaults.indicatorColor() | No |
-| indicatorPressedColor | Color | Pressed indicator fill | GlassNavigationBarDefaults.indicatorPressedColor() | No |
-| selectedColor | Color | Selected icon and label tint | MiuixTheme.colorScheme.onBackground | No |
-| unselectedColor | Color | Unselected icon and label tint | MiuixTheme.colorScheme.onBackground | No |
+| style | MiuixStyle | Color style merged over `GlassNavigationBarDefaults.DefaultStyle` and `MiuixTheme.styles.glassNavigationBar`: `GlassNavigationBarDefaults.ItemPart` sets the icon and label tint (`selected` for the selected tint), `IndicatorPart` the indicator fill (`pressed` for the pressed fill) | MiuixStyle | No |
 | trailingAction | (@Composable () -> Unit)? | Independent action outside the capsule; adding or removing it animates scale, opacity, capsule width and spacing | null | No |
 
 ### GlassNavigationItem Properties {#glassnavigationitem}
@@ -110,6 +107,9 @@ Use `visible` to show or hide the group. `alpha` controls material opacity.
 | ContentPaddingHorizontal | Dp | Horizontal destination inset | 8.dp |
 | IndicatorOverhang | Dp | Indicator extension on each side of a destination | 5.dp |
 | PressedAlpha | Float | Pressed destination content opacity | 0.6f |
+| DefaultStyle | MiuixStyle | Built-in colors: `onBackground` content, the dynamic accent when selected under dynamic colors, and the theme indicator fills | `GlassNavigationBarDefaults.DefaultStyle` |
+| ItemPart | MiuixStylePartKey | Part for destination icons and labels (`selected` state) | — |
+| IndicatorPart | MiuixStylePartKey | Part for the selection indicator (`pressed` state) | — |
 
 #### Methods
 
@@ -117,8 +117,24 @@ Use `visible` to show or hide the group. `alpha` controls material opacity.
 | --- | --- | --- |
 | material() | GlassMaterial | Theme-selected `GlassMaterials.puredThinGlass` |
 | stroke() | EdgeStroke | `GlassEdgeStrokes.MiddleLight` in light mode; `MiddleDark` in dark mode |
-| indicatorColor() | Color | Black at 0.06 alpha in light mode; white at 0.12 alpha in dark mode |
-| indicatorPressedColor() | Color | Black at 0.16 alpha in light mode; white at 0.26 alpha in dark mode |
+| indicatorColor() | Color | *(Deprecated)* Black at 0.06 alpha in light mode; white at 0.12 alpha in dark mode. Use `IndicatorPart` in `style` instead |
+| indicatorPressedColor() | Color | *(Deprecated)* Black at 0.16 alpha in light mode; white at 0.26 alpha in dark mode. Use `IndicatorPart` with `pressed` in `style` instead |
+
+Legacy overloads taking `style: GlassStyle`, `indicatorColor`, `indicatorPressedColor`, `selectedColor` or `unselectedColor` remain `@Deprecated` for one release.
+
+```kotlin
+GlassNavigationBar(
+    items = items,
+    selectedIndex = selectedIndex,
+    onSelect = { selectedIndex = it },
+    backdrop = backdrop,
+    style = MiuixStyle {
+        part(GlassNavigationBarDefaults.ItemPart) {
+            selected { contentColor(colors.primary) }
+        }
+    },
+)
+```
 
 ## Advanced Usage
 

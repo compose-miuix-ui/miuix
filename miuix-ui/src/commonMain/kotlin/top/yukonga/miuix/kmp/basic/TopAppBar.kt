@@ -29,7 +29,10 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
+import androidx.compose.foundation.style.MutableStyleState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
@@ -81,6 +84,18 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.anim.folmeSpring
 import top.yukonga.miuix.kmp.basic.TopAppBarState.Companion.Saver
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.MiuixStyleModifierSet
+import top.yukonga.miuix.kmp.style.MiuixStylePartKey
+import top.yukonga.miuix.kmp.style.MiuixStyleResolver
+import top.yukonga.miuix.kmp.style.ProvideMiuixStyleContent
+import top.yukonga.miuix.kmp.style.bindMiuixStyleResolver
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleModifiers
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleNodeModifier
+import top.yukonga.miuix.kmp.style.rememberMiuixStylePartResolver
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleResolver
+import top.yukonga.miuix.kmp.style.then
+import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.abs
 
@@ -92,22 +107,25 @@ import kotlin.math.abs
  * The large title will collapse when the content is scrolled up and expand when
  * the content is scrolled down.
  *
+ * Styles are merged from [TopAppBarDefaults.DefaultStyle] -> `MiuixTheme.styles.topAppBar` ->
+ * [style]. The root scope styles the bar background/border and collapsed title (`contentColor`),
+ * [TopAppBarDefaults.LargeTitlePart] overrides the expanded large title (inheriting root
+ * `contentColor` when unset), and [TopAppBarDefaults.SubtitlePart] styles the subtitle.
+ *
  * @param title The title of the [TopAppBar].
- * @param modifier The modifier to be applied to the  [TopAppBar].
+ * @param modifier The modifier to be applied to the [TopAppBar].
  * @param expandable Whether the large title can expand. `false` keeps the compact title visible.
- * @param color The background color of the [TopAppBar].
- * @param titleColor The color of the collapsed small title text.
  * @param largeTitle The large title of the [TopAppBar].
- * @param largeTitleColor The color of the expanded large title text.
  * @param subtitle The subtitle displayed below the title bar area.
- * @param subtitleColor The color of the subtitle text.
  * @param navigationIcon The [Composable] content that represents the navigation icon.
  * @param actions The [Composable] content that represents the action icons.
  * @param scrollBehavior The [ScrollBehavior] that controls the behavior of the [TopAppBar].
  * @param defaultWindowInsetsPadding Whether to apply default window insets padding to the [TopAppBar].
+ * @param style [MiuixStyle] overrides applied on top of default and theme top app bar styles.
  * @param titlePadding The horizontal padding of the [TopAppBar]'s title & large title.
  * @param navigationIconPadding The start padding of the navigation icon.
  * @param actionIconPadding The end padding of the action icons.
+ * @param centerObstructionStart Optional x-position where a center obstruction begins.
  * @param bottomContent The [Composable] content displayed below the title bar area.
  */
 @Composable
@@ -115,22 +133,20 @@ fun TopAppBar(
     title: String,
     modifier: Modifier = Modifier,
     expandable: Boolean = true,
-    color: Color = MiuixTheme.colorScheme.surface,
-    titleColor: Color = MiuixTheme.colorScheme.onSurface,
     largeTitle: String = title,
-    largeTitleColor: Color = MiuixTheme.colorScheme.onSurface,
     subtitle: String = "",
-    subtitleColor: Color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
     scrollBehavior: ScrollBehavior? = null,
     defaultWindowInsetsPadding: Boolean = true,
+    style: MiuixStyle = MiuixStyle,
     titlePadding: Dp = TopAppBarDefaults.TitlePadding,
     navigationIconPadding: Dp = TopAppBarDefaults.NavigationIconPadding,
     actionIconPadding: Dp = TopAppBarDefaults.ActionIconPadding,
     centerObstructionStart: Dp = Dp.Unspecified,
     bottomContent: @Composable () -> Unit = {},
 ) {
+    val styleResolvers = rememberTopAppBarStyleResolvers(style)
     val actionsRow =
         @Composable {
             Row(
@@ -140,16 +156,16 @@ fun TopAppBar(
             )
         }
 
-    TopAppBarLayout(
+    TopAppBarLayoutImpl(
         title = title,
         expandable = expandable,
-        color = color,
-        titleColor = titleColor,
+        color = Color.Unspecified,
+        titleColor = Color.Unspecified,
         largeTitle = largeTitle,
-        largeTitleColor = largeTitleColor,
+        largeTitleColor = Color.Unspecified,
         titleBlurRadius = 0.dp,
         subtitle = subtitle,
-        subtitleColor = subtitleColor,
+        subtitleColor = Color.Unspecified,
         navigationIcon = navigationIcon,
         actions = actionsRow,
         titlePadding = titlePadding,
@@ -158,8 +174,10 @@ fun TopAppBar(
         scrollBehavior = scrollBehavior,
         modifier = modifier,
         defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+        titleAlpha = { 1f },
         centerObstructionStart = centerObstructionStart,
         bottomContent = bottomContent,
+        styleResolvers = styleResolvers,
     )
 }
 
@@ -167,34 +185,33 @@ fun TopAppBar(
  * A [SmallTopAppBar] with Miuix style.
  *
  * The [SmallTopAppBar] can be configured with a title, a navigation icon, and action icons.
+ * Styles are merged from [TopAppBarDefaults.DefaultStyle] -> `MiuixTheme.styles.topAppBar` ->
+ * [style].
  *
  * @param title The title of the [SmallTopAppBar].
- * @param modifier The modifier to be applied to the  [SmallTopAppBar].
- * @param color The background color of the [SmallTopAppBar].
- * @param titleColor The color of the title text.
+ * @param modifier The modifier to be applied to the [SmallTopAppBar].
  * @param subtitle The subtitle displayed below the title bar area.
- * @param subtitleColor The color of the subtitle text.
  * @param navigationIcon The [Composable] content that represents the navigation icon.
  * @param actions The [Composable] content that represents the action icons.
  * @param scrollBehavior The [ScrollBehavior] that controls the behavior of the [SmallTopAppBar].
  * @param defaultWindowInsetsPadding Whether to apply default window insets padding to the [SmallTopAppBar].
+ * @param style [MiuixStyle] overrides applied on top of default and theme top app bar styles.
  * @param titlePadding The horizontal padding of the [SmallTopAppBar]'s title.
  * @param navigationIconPadding The start padding of the navigation icon.
  * @param actionIconPadding The end padding of the action icons.
+ * @param centerObstructionStart Optional x-position where a center obstruction begins.
  * @param bottomContent The [Composable] content displayed below the title bar area.
  */
 @Composable
 fun SmallTopAppBar(
     title: String,
     modifier: Modifier = Modifier,
-    color: Color = MiuixTheme.colorScheme.surface,
-    titleColor: Color = MiuixTheme.colorScheme.onSurface,
     subtitle: String = "",
-    subtitleColor: Color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
     scrollBehavior: ScrollBehavior? = null,
     defaultWindowInsetsPadding: Boolean = true,
+    style: MiuixStyle = MiuixStyle,
     titlePadding: Dp = TopAppBarDefaults.TitlePadding,
     navigationIconPadding: Dp = TopAppBarDefaults.NavigationIconPadding,
     actionIconPadding: Dp = TopAppBarDefaults.ActionIconPadding,
@@ -211,6 +228,8 @@ fun SmallTopAppBar(
         }
     }
 
+    val styleResolvers = rememberTopAppBarStyleResolvers(style)
+
     // Wrap the given actions in a Row.
     val actionsRow =
         @Composable {
@@ -222,20 +241,17 @@ fun SmallTopAppBar(
         }
 
     // Compose a Surface with a SmallTopAppBarLayout content.
-    // The surface's background color is animated as specified above.
     // The height of the app bar is determined by subtracting the bar's height offset from the
     // app bar's defined constant height value (i.e. the ContainerHeight token).
     SmallTopAppBarLayout(
         title = title,
-        color = color,
-        titleColor = titleColor,
         subtitle = subtitle,
-        subtitleColor = subtitleColor,
         navigationIcon = navigationIcon,
         actions = actionsRow,
         titlePadding = titlePadding,
         navigationIconPadding = navigationIconPadding,
         actionIconPadding = actionIconPadding,
+        styleResolvers = styleResolvers,
         modifier = modifier,
         defaultWindowInsetsPadding = defaultWindowInsetsPadding,
         centerObstructionStart = centerObstructionStart,
@@ -432,6 +448,12 @@ class TopAppBarState(
 
 /** Contains default values used by [TopAppBar] and [SmallTopAppBar]. */
 object TopAppBarDefaults {
+    /** Sub-part key targeting the expanded large title inside [TopAppBar]. */
+    val LargeTitlePart = MiuixStylePartKey("TopAppBar.LargeTitle")
+
+    /** Sub-part key targeting the subtitle inside [TopAppBar] and [SmallTopAppBar]. */
+    val SubtitlePart = MiuixStylePartKey("TopAppBar.Subtitle")
+
     /** The default horizontal padding of the title and large title. */
     val TitlePadding = 26.dp
 
@@ -455,6 +477,55 @@ object TopAppBarDefaults {
 
     /** The bottom padding below the subtitle (both large and small). */
     val SubtitleBottomPadding = 8.dp
+
+    /** Built-in default [MiuixStyle] for [TopAppBar] and [SmallTopAppBar]. */
+    val DefaultStyle: MiuixStyle = MiuixStyle {
+        background(colors.surface)
+        contentColor(colors.onSurface)
+        part(SubtitlePart) {
+            contentColor(colors.onSurfaceVariantSummary)
+        }
+    }
+}
+
+private class TopAppBarStyleResolvers(
+    val rootResolver: MiuixStyleResolver,
+    val rootModifiers: MiuixStyleModifierSet,
+    val largeTitleResolver: MiuixStyleResolver,
+    val largeTitleModifier: Modifier,
+    val subtitleResolver: MiuixStyleResolver,
+)
+
+@OptIn(ExperimentalFoundationStyleApi::class)
+@Composable
+private fun rememberTopAppBarStyleResolvers(style: MiuixStyle): TopAppBarStyleResolvers {
+    val themeStyle = MiuixTheme.styles.topAppBar
+    val mergedStyle = remember(themeStyle, style) {
+        TopAppBarDefaults.DefaultStyle then themeStyle then style
+    }
+    val styleState = remember { MutableStyleState(null) }
+    val rootResolver = rememberMiuixStyleResolver(mergedStyle, styleState)
+    val rootModifiers = rememberMiuixStyleModifiers(rootResolver)
+    val largeTitleResolver = rememberMiuixStylePartResolver(
+        style = mergedStyle,
+        partKey = TopAppBarDefaults.LargeTitlePart,
+        styleState = styleState,
+    )
+    val largeTitleModifier = rememberMiuixStyleNodeModifier(largeTitleResolver)
+    val subtitleResolver = rememberMiuixStylePartResolver(
+        style = mergedStyle,
+        partKey = TopAppBarDefaults.SubtitlePart,
+        styleState = styleState,
+    )
+    return remember(rootResolver, rootModifiers, largeTitleResolver, largeTitleModifier, subtitleResolver) {
+        TopAppBarStyleResolvers(
+            rootResolver = rootResolver,
+            rootModifiers = rootModifiers,
+            largeTitleResolver = largeTitleResolver,
+            largeTitleModifier = largeTitleModifier,
+            subtitleResolver = subtitleResolver,
+        )
+    }
 }
 
 @Stable
@@ -713,6 +784,55 @@ fun TopAppBarLayout(
     centerObstructionStart: Dp = Dp.Unspecified,
     bottomContent: @Composable () -> Unit = {},
 ) {
+    TopAppBarLayoutImpl(
+        title = title,
+        color = color,
+        titleColor = titleColor,
+        largeTitleColor = largeTitleColor,
+        subtitle = subtitle,
+        subtitleColor = subtitleColor,
+        navigationIcon = navigationIcon,
+        actions = actions,
+        titlePadding = titlePadding,
+        navigationIconPadding = navigationIconPadding,
+        actionIconPadding = actionIconPadding,
+        scrollBehavior = scrollBehavior,
+        modifier = modifier,
+        expandable = expandable,
+        largeTitle = largeTitle,
+        titleBlurRadius = titleBlurRadius,
+        defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+        titleAlpha = titleAlpha,
+        centerObstructionStart = centerObstructionStart,
+        bottomContent = bottomContent,
+        styleResolvers = null,
+    )
+}
+
+@Composable
+private fun TopAppBarLayoutImpl(
+    title: String,
+    color: Color,
+    titleColor: Color,
+    largeTitleColor: Color,
+    subtitle: String,
+    subtitleColor: Color,
+    navigationIcon: @Composable () -> Unit,
+    actions: @Composable () -> Unit,
+    titlePadding: Dp,
+    navigationIconPadding: Dp,
+    actionIconPadding: Dp,
+    scrollBehavior: ScrollBehavior?,
+    expandable: Boolean,
+    largeTitle: String,
+    titleBlurRadius: Dp,
+    defaultWindowInsetsPadding: Boolean,
+    titleAlpha: () -> Float,
+    centerObstructionStart: Dp,
+    bottomContent: @Composable () -> Unit,
+    styleResolvers: TopAppBarStyleResolvers?,
+    modifier: Modifier = Modifier,
+) {
     val titleClip = remember { TopAppBarTitleClip() }
     val inputTracker = LocalTopAppBarInputTracker.current
     SideEffect {
@@ -789,18 +909,30 @@ fun TopAppBarLayout(
     val alignmentState = rememberTitleAlignmentState()
     val obstructionState = rememberTitleObstructionTransitionState()
 
-    val animatedTitleColor by animateColorAsState(
-        targetValue = titleColor,
-        animationSpec = tween(durationMillis = 50),
-    )
-    val animatedLargeTitleColor by animateColorAsState(
-        targetValue = largeTitleColor,
-        animationSpec = tween(durationMillis = 50),
-    )
-    val animatedSubtitleColor by animateColorAsState(
-        targetValue = subtitleColor,
-        animationSpec = tween(durationMillis = 50),
-    )
+    val animatedTitleColor = if (styleResolvers == null) {
+        animateColorAsState(
+            targetValue = titleColor,
+            animationSpec = tween(durationMillis = 50),
+        ).value
+    } else {
+        Color.Unspecified
+    }
+    val animatedLargeTitleColor = if (styleResolvers == null) {
+        animateColorAsState(
+            targetValue = largeTitleColor,
+            animationSpec = tween(durationMillis = 50),
+        ).value
+    } else {
+        Color.Unspecified
+    }
+    val animatedSubtitleColor = if (styleResolvers == null) {
+        animateColorAsState(
+            targetValue = subtitleColor,
+            animationSpec = tween(durationMillis = 50),
+        ).value
+    } else {
+        Color.Unspecified
+    }
 
     Layout(
         {
@@ -836,15 +968,30 @@ fun TopAppBarLayout(
                         }
                     },
             ) {
-                Text(
-                    text = title,
-                    color = animatedTitleColor,
-                    fontSize = MiuixTheme.textStyles.title3.fontSize,
-                    fontWeight = FontWeight.Medium,
-                    overflow = TextOverflow.Ellipsis,
-                    softWrap = false,
-                    onTextLayout = { obstructionState.hasOverflow = it.hasVisualOverflow },
-                )
+                if (styleResolvers != null) {
+                    CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onSurface) {
+                        ProvideMiuixStyleContent(styleResolvers.rootResolver) {
+                            Text(
+                                text = title,
+                                fontSize = MiuixTheme.textStyles.title3.fontSize,
+                                fontWeight = FontWeight.Medium,
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
+                                onTextLayout = { obstructionState.hasOverflow = it.hasVisualOverflow },
+                            )
+                        }
+                    }
+                } else {
+                    Text(
+                        text = title,
+                        color = animatedTitleColor,
+                        fontSize = MiuixTheme.textStyles.title3.fontSize,
+                        fontWeight = FontWeight.Medium,
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
+                        onTextLayout = { obstructionState.hasOverflow = it.hasVisualOverflow },
+                    )
+                }
             }
             Box(
                 Modifier
@@ -856,6 +1003,7 @@ fun TopAppBarLayout(
             Box(
                 Modifier
                     .layoutId("largeTitle")
+                    .then(styleResolvers?.largeTitleModifier ?: Modifier)
                     .clipTopAppBarTitle(titleClip) { titleClip.largeTitleOrigin }
                     .padding(top = TopAppBarDefaults.CollapsedHeight)
                     .padding(horizontal = titlePadding)
@@ -885,18 +1033,43 @@ fun TopAppBarLayout(
                         .onSizeChanged { updateHeightOffsetLimit(it.height) },
                 ) {
                     if (expandable) {
-                        Text(
-                            text = largeTitle,
-                            color = animatedLargeTitleColor,
-                            fontSize = MiuixTheme.textStyles.title1.fontSize,
-                            fontWeight = FontWeight.Normal,
-                        )
-                        if (subtitle.isNotEmpty()) {
+                        if (styleResolvers != null) {
+                            CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onSurface) {
+                                ProvideMiuixStyleContent(
+                                    resolver = styleResolvers.largeTitleResolver,
+                                    fallbackResolver = styleResolvers.rootResolver,
+                                ) {
+                                    Text(
+                                        text = largeTitle,
+                                        fontSize = MiuixTheme.textStyles.title1.fontSize,
+                                        fontWeight = FontWeight.Normal,
+                                    )
+                                }
+                            }
+                            if (subtitle.isNotEmpty()) {
+                                CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onSurfaceVariantSummary) {
+                                    ProvideMiuixStyleContent(styleResolvers.subtitleResolver) {
+                                        Text(
+                                            text = subtitle,
+                                            style = MiuixTheme.textStyles.body2,
+                                        )
+                                    }
+                                }
+                            }
+                        } else {
                             Text(
-                                text = subtitle,
-                                color = animatedSubtitleColor,
-                                style = MiuixTheme.textStyles.body2,
+                                text = largeTitle,
+                                color = animatedLargeTitleColor,
+                                fontSize = MiuixTheme.textStyles.title1.fontSize,
+                                fontWeight = FontWeight.Normal,
                             )
+                            if (subtitle.isNotEmpty()) {
+                                Text(
+                                    text = subtitle,
+                                    color = animatedSubtitleColor,
+                                    style = MiuixTheme.textStyles.body2,
+                                )
+                            }
                         }
                     }
                 }
@@ -927,11 +1100,22 @@ fun TopAppBarLayout(
                             }
                         },
                 ) {
-                    Text(
-                        text = subtitle,
-                        color = animatedSubtitleColor,
-                        style = MiuixTheme.textStyles.body2,
-                    )
+                    if (styleResolvers != null) {
+                        CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onSurfaceVariantSummary) {
+                            ProvideMiuixStyleContent(styleResolvers.subtitleResolver) {
+                                Text(
+                                    text = subtitle,
+                                    style = MiuixTheme.textStyles.body2,
+                                )
+                            }
+                        }
+                    } else {
+                        Text(
+                            text = subtitle,
+                            color = animatedSubtitleColor,
+                            style = MiuixTheme.textStyles.body2,
+                        )
+                    }
                 }
             }
             Box(Modifier.layoutId("bottomContent")) {
@@ -939,7 +1123,16 @@ fun TopAppBarLayout(
             }
         },
         modifier = modifier
-            .background(color)
+            .then(
+                if (styleResolvers != null) {
+                    Modifier
+                        .then(styleResolvers.rootModifiers.outer)
+                        .bindMiuixStyleResolver(styleResolvers.subtitleResolver)
+                        .then(styleResolvers.rootModifiers.overlay)
+                } else {
+                    Modifier.background(color)
+                },
+            )
             .then(
                 if (defaultWindowInsetsPadding) {
                     Modifier
@@ -1166,28 +1359,18 @@ private fun Modifier.clipTopAppBarTitle(
 @Composable
 private fun SmallTopAppBarLayout(
     title: String,
-    color: Color,
-    titleColor: Color,
     subtitle: String,
-    subtitleColor: Color,
     navigationIcon: @Composable () -> Unit,
     actions: @Composable () -> Unit,
     titlePadding: Dp,
     navigationIconPadding: Dp,
     actionIconPadding: Dp,
+    styleResolvers: TopAppBarStyleResolvers,
     modifier: Modifier = Modifier,
     defaultWindowInsetsPadding: Boolean = true,
     bottomContent: @Composable () -> Unit = {},
     centerObstructionStart: Dp = Dp.Unspecified,
 ) {
-    val animatedTitleColor by animateColorAsState(
-        targetValue = titleColor,
-        animationSpec = tween(durationMillis = 50),
-    )
-    val animatedSubtitleColor by animateColorAsState(
-        targetValue = subtitleColor,
-        animationSpec = tween(durationMillis = 50),
-    )
     val alignmentState = rememberTitleAlignmentState()
 
     Layout(
@@ -1200,15 +1383,18 @@ private fun SmallTopAppBarLayout(
                 navigationIcon()
             }
             Box(Modifier.layoutId("title")) {
-                Text(
-                    text = title,
-                    color = animatedTitleColor,
-                    maxLines = 1,
-                    fontSize = MiuixTheme.textStyles.title3.fontSize,
-                    fontWeight = FontWeight.Medium,
-                    overflow = TextOverflow.Ellipsis,
-                    softWrap = false,
-                )
+                CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onSurface) {
+                    ProvideMiuixStyleContent(styleResolvers.rootResolver) {
+                        Text(
+                            text = title,
+                            maxLines = 1,
+                            fontSize = MiuixTheme.textStyles.title3.fontSize,
+                            fontWeight = FontWeight.Medium,
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
+                        )
+                    }
+                }
             }
             Box(
                 Modifier
@@ -1219,11 +1405,14 @@ private fun SmallTopAppBarLayout(
             }
             if (subtitle.isNotEmpty()) {
                 Box(Modifier.layoutId("subtitle")) {
-                    Text(
-                        text = subtitle,
-                        color = animatedSubtitleColor,
-                        style = MiuixTheme.textStyles.body2,
-                    )
+                    CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onSurfaceVariantSummary) {
+                        ProvideMiuixStyleContent(styleResolvers.subtitleResolver) {
+                            Text(
+                                text = subtitle,
+                                style = MiuixTheme.textStyles.body2,
+                            )
+                        }
+                    }
                 }
             }
             Box(Modifier.layoutId("bottomContent")) {
@@ -1231,7 +1420,9 @@ private fun SmallTopAppBarLayout(
             }
         },
         modifier = modifier
-            .background(color)
+            .then(styleResolvers.rootModifiers.outer)
+            .bindMiuixStyleResolver(styleResolvers.subtitleResolver)
+            .then(styleResolvers.rootModifiers.overlay)
             .then(
                 if (defaultWindowInsetsPadding) {
                     Modifier

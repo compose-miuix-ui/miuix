@@ -141,7 +141,7 @@ private fun DemoSelection() {
                             text = demo.name,
                             onClick = { backStack.add(DemoScreen.Component(demo.id)) },
                             modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.textButtonColorsPrimary(),
+                            style = ButtonDefaults.PrimaryStyle,
                         )
                     }
                 }

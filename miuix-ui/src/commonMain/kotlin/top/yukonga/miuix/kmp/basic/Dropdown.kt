@@ -4,6 +4,8 @@
 package top.yukonga.miuix.kmp.basic
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,7 +18,10 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
+import androidx.compose.foundation.style.rememberUpdatedStyleState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.Stable
@@ -25,9 +30,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.BlendModeColorFilter
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.semantics.Role
@@ -39,8 +41,17 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.CallOutMenu
 import top.yukonga.miuix.kmp.icon.symbol.Next
 import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.MiuixStylePartKey
+import top.yukonga.miuix.kmp.style.ProvideMiuixStyleContent
+import top.yukonga.miuix.kmp.style.bindMiuixStyleResolver
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleModifiers
+import top.yukonga.miuix.kmp.style.rememberMiuixStylePartResolver
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleResolver
+import top.yukonga.miuix.kmp.style.then
 import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -63,13 +74,17 @@ fun RowScope.DropdownArrowEndAction(
 }
 
 /**
- * The implementation of the dropdown.
+ * The implementation of a dropdown option row.
+ *
+ * Styles are merged from [DropdownDefaults.DefaultStyle] (or [DropdownDefaults.DialogDefaultStyle]
+ * when [dialogMode] is `true`) -> `MiuixTheme.styles.dropdownItem` -> [style]. Root `background`
+ * and `contentColor` style the row surface and title, [DropdownDefaults.SummaryPart] styles the
+ * summary and submenu chevron, and [DropdownDefaults.IndicatorPart] styles the selection checkmark.
  *
  * @param item The item of the current option.
  * @param optionSize The size of the options.
  * @param isSelected Whether the option is selected.
  * @param index The index of the current option in the options.
- * @param dropdownColors The [DropdownColors] used to style the option row.
  * @param enabled Whether the option is clickable. Disabled rows ignore clicks and use the disabled text color.
  * @param dialogMode Whether the item is shown in dialog mode.
  * @param hasSubmenu When true, this row acts as a submenu trigger: a trailing chevron is shown
@@ -80,20 +95,22 @@ fun RowScope.DropdownArrowEndAction(
  * @param isLast Whether this row is the last row of the entire popup. Controls the larger bottom
  *   padding in popup mode. Defaults to `index == optionSize - 1`; multi-entry callers should pass
  *   the popup-global flag.
+ * @param style [MiuixStyle] overrides applied on top of default and theme dropdown item styles.
  * @param onSelectedIndexChange The callback invoked with [index] when the option is selected.
  */
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
 fun DropdownImpl(
     item: DropdownItem,
     optionSize: Int,
     isSelected: Boolean,
     index: Int,
-    dropdownColors: DropdownColors = DropdownDefaults.dropdownColors(),
     enabled: Boolean = item.enabled,
     dialogMode: Boolean = false,
     hasSubmenu: Boolean = false,
     isFirst: Boolean = index == 0,
     isLast: Boolean = index == optionSize - 1,
+    style: MiuixStyle = MiuixStyle,
     onSelectedIndexChange: (Int) -> Unit,
 ) {
     val additionalTopPadding =
@@ -109,30 +126,28 @@ fun DropdownImpl(
             DropdownDefaults.MiddleVerticalPadding
         }
 
-    val backgroundColor = if (isSelected) {
-        dropdownColors.selectedContainerColor
-    } else {
-        dropdownColors.containerColor
+    val interactionSource = remember { MutableInteractionSource() }
+    val themeStyle = MiuixTheme.styles.dropdownItem
+    val mergedStyle = remember(dialogMode, themeStyle, style) {
+        val base = if (dialogMode) DropdownDefaults.DialogDefaultStyle else DropdownDefaults.DefaultStyle
+        base then themeStyle then style
     }
-    val backgroundColorState = rememberUpdatedState(backgroundColor)
-
-    val checkColor = when {
-        !isSelected -> Color.Transparent
-        !enabled -> MiuixTheme.colorScheme.disabledOnSecondaryVariant
-        else -> dropdownColors.selectedIndicatorColor
+    val styleState = rememberUpdatedStyleState(interactionSource) { s ->
+        s.isSelected = isSelected
+        s.isEnabled = enabled
     }
-
-    val titleColor = when {
-        !enabled -> MiuixTheme.colorScheme.disabledOnSecondaryVariant
-        isSelected -> dropdownColors.selectedContentColor
-        else -> dropdownColors.contentColor
-    }
-
-    val summaryColor = when {
-        !enabled -> MiuixTheme.colorScheme.disabledOnSecondaryVariant
-        isSelected -> dropdownColors.selectedSummaryColor
-        else -> dropdownColors.summaryColor
-    }
+    val rootResolver = rememberMiuixStyleResolver(mergedStyle, styleState)
+    val rootModifiers = rememberMiuixStyleModifiers(rootResolver)
+    val summaryResolver = rememberMiuixStylePartResolver(
+        style = mergedStyle,
+        partKey = DropdownDefaults.SummaryPart,
+        styleState = styleState,
+    )
+    val indicatorResolver = rememberMiuixStylePartResolver(
+        style = mergedStyle,
+        partKey = DropdownDefaults.IndicatorPart,
+        styleState = styleState,
+    )
 
     val containerModifier = remember(dialogMode, additionalTopPadding, additionalBottomPadding) {
         val sized = if (dialogMode) {
@@ -156,13 +171,18 @@ fun DropdownImpl(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
         modifier = Modifier
-            .drawBehind { drawRect(backgroundColorState.value) }
+            .then(rootModifiers.outer)
+            .bindMiuixStyleResolver(summaryResolver)
+            .bindMiuixStyleResolver(indicatorResolver)
             .selectable(
                 selected = isSelected,
                 enabled = enabled,
                 role = role,
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
                 onClick = { currentOnSelectedIndexChange(index) },
             )
+            .then(rootModifiers.overlay)
             .then(containerModifier),
     ) {
         Row(
@@ -172,50 +192,51 @@ fun DropdownImpl(
         ) {
             item.icon?.let { it(IconCellModifier) }
             Column {
-                Text(
-                    text = item.text,
-                    fontSize = MiuixTheme.textStyles.body1.fontSize,
-                    fontWeight = FontWeight.Medium,
-                    color = titleColor,
-                )
+                CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onSurfaceContainer) {
+                    ProvideMiuixStyleContent(rootResolver) {
+                        Text(
+                            text = item.text,
+                            fontSize = MiuixTheme.textStyles.body1.fontSize,
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
+                }
                 item.summary?.let {
-                    Text(
-                        text = it,
-                        fontSize = MiuixTheme.textStyles.body2.fontSize,
-                        color = summaryColor,
-                    )
+                    CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onSurfaceVariantSummary) {
+                        ProvideMiuixStyleContent(summaryResolver) {
+                            Text(
+                                text = it,
+                                fontSize = MiuixTheme.textStyles.body2.fontSize,
+                            )
+                        }
+                    }
                 }
             }
         }
 
         if (hasSubmenu) {
-            // Chevron uses the softer summaryColor so the trigger row doesn't visually
-            // compete with selected/leaf items. The chevron is intentionally static —
-            // only the cloned header in the secondary popup rotates during expansion.
-            val chevronColor = when {
-                !enabled -> MiuixTheme.colorScheme.disabledOnSecondaryVariant
-                isSelected -> dropdownColors.selectedContentColor
-                else -> dropdownColors.summaryColor
+            // Chevron uses the softer SummaryPart when unselected so the trigger row doesn't
+            // visually compete with selected/leaf items.
+            val chevronResolver = if (isSelected) rootResolver else summaryResolver
+            CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onSurfaceVariantSummary) {
+                ProvideMiuixStyleContent(chevronResolver) {
+                    Icon(
+                        modifier = ChevronIconBaseModifier,
+                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Next),
+                        contentDescription = null,
+                    )
+                }
             }
-            val chevronColorFilter = remember(chevronColor) {
-                BlendModeColorFilter(chevronColor, BlendMode.SrcIn)
-            }
-            Image(
-                modifier = ChevronIconBaseModifier,
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.Next),
-                colorFilter = chevronColorFilter,
-                contentDescription = null,
-            )
         } else {
-            val checkColorFilter = remember(checkColor) {
-                BlendModeColorFilter(checkColor, BlendMode.SrcIn)
+            CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.primary) {
+                ProvideMiuixStyleContent(indicatorResolver) {
+                    Icon(
+                        modifier = CheckIconBaseModifier,
+                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Ok, weight = SymbolWeights.Max),
+                        contentDescription = null,
+                    )
+                }
             }
-            Image(
-                modifier = CheckIconBaseModifier,
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.Ok, weight = SymbolWeights.Max),
-                colorFilter = checkColorFilter,
-                contentDescription = null,
-            )
         }
     }
 }
@@ -227,9 +248,9 @@ fun DropdownImpl(
     optionSize: Int,
     isSelected: Boolean,
     index: Int,
-    dropdownColors: DropdownColors = DropdownDefaults.dropdownColors(),
     enabled: Boolean = true,
     dialogMode: Boolean = false,
+    style: MiuixStyle = MiuixStyle,
     onSelectedIndexChange: (Int) -> Unit,
 ) {
     val item = remember(text, enabled) { DropdownItem(text = text, enabled = enabled) }
@@ -238,9 +259,9 @@ fun DropdownImpl(
         optionSize = optionSize,
         isSelected = isSelected,
         index = index,
-        dropdownColors = dropdownColors,
         enabled = enabled,
         dialogMode = dialogMode,
+        style = style,
         onSelectedIndexChange = onSelectedIndexChange,
     )
 }
@@ -265,6 +286,7 @@ fun DropdownImpl(
     ),
     level = DeprecationLevel.WARNING,
 )
+@Suppress("DEPRECATION")
 @Composable
 fun SpinnerItemImpl(
     entry: DropdownItem,
@@ -298,6 +320,10 @@ fun SpinnerItemImpl(
  * @param selectedContainerColor The background color of the selected option.
  * @param selectedIndicatorColor The color of the selected indicator icon.
  */
+@Deprecated(
+    message = "Use MiuixStyle with DropdownImpl instead.",
+    level = DeprecationLevel.WARNING,
+)
 @Immutable
 data class DropdownColors(
     val contentColor: Color,
@@ -445,6 +471,12 @@ class DropdownItem(
 }
 
 object DropdownDefaults {
+    /** Sub-part key targeting the summary text and submenu chevron inside [DropdownImpl]. */
+    val SummaryPart = MiuixStylePartKey("DropdownItem.Summary")
+
+    /** Sub-part key targeting the trailing selection checkmark inside [DropdownImpl]. */
+    val IndicatorPart = MiuixStylePartKey("DropdownItem.Indicator")
+
     /** Minimum row height when the dropdown is shown in dialog mode. */
     val MinHeight: Dp = 56.dp
 
@@ -484,6 +516,79 @@ object DropdownDefaults {
     /** Padding between the title/summary block and the trailing check icon. */
     val CheckIconStartPadding: Dp = 12.dp
 
+    /** Built-in default [MiuixStyle] for popup-mode [DropdownImpl] rows. */
+    val DefaultStyle: MiuixStyle = MiuixStyle {
+        background(colors.surfaceContainer)
+        contentColor(colors.onSurfaceContainer)
+        selected {
+            background(colors.surfaceContainer)
+            contentColor(colors.primary)
+        }
+        disabled {
+            contentColor(colors.disabledOnSecondaryVariant)
+        }
+        part(SummaryPart) {
+            contentColor(colors.onSurfaceVariantSummary)
+            selected {
+                contentColor(colors.primary)
+            }
+            disabled {
+                contentColor(colors.disabledOnSecondaryVariant)
+            }
+        }
+        part(IndicatorPart) {
+            contentColor(Color.Transparent)
+            selected {
+                contentColor(colors.primary)
+            }
+            disabled {
+                contentColor(Color.Transparent)
+                selected {
+                    contentColor(colors.disabledOnSecondaryVariant)
+                }
+            }
+        }
+    }
+
+    /** Built-in default [MiuixStyle] for dialog-mode [DropdownImpl] rows. */
+    val DialogDefaultStyle: MiuixStyle = MiuixStyle {
+        background(Color.Transparent)
+        contentColor(colors.onSurfaceContainer)
+        selected {
+            background(colors.tertiaryContainer)
+            contentColor(colors.onTertiaryContainer)
+        }
+        disabled {
+            contentColor(colors.disabledOnSecondaryVariant)
+        }
+        part(SummaryPart) {
+            contentColor(colors.onSurfaceVariantSummary)
+            selected {
+                contentColor(colors.onTertiaryContainer)
+            }
+            disabled {
+                contentColor(colors.disabledOnSecondaryVariant)
+            }
+        }
+        part(IndicatorPart) {
+            contentColor(Color.Transparent)
+            selected {
+                contentColor(colors.onTertiaryContainer)
+            }
+            disabled {
+                contentColor(Color.Transparent)
+                selected {
+                    contentColor(colors.disabledOnSecondaryVariant)
+                }
+            }
+        }
+    }
+
+    @Deprecated(
+        message = "Use DropdownDefaults.DefaultStyle with DropdownImpl(style = ...) instead.",
+        level = DeprecationLevel.WARNING,
+    )
+    @Suppress("DEPRECATION")
     @Composable
     fun dropdownColors(
         contentColor: Color = MiuixTheme.colorScheme.onSurfaceContainer,
@@ -503,6 +608,11 @@ object DropdownDefaults {
         selectedIndicatorColor = selectedIndicatorColor,
     )
 
+    @Deprecated(
+        message = "Use DropdownDefaults.DialogDefaultStyle with DropdownImpl(dialogMode = true, style = ...) instead.",
+        level = DeprecationLevel.WARNING,
+    )
+    @Suppress("DEPRECATION")
     @Composable
     fun dialogDropdownColors(
         contentColor: Color = MiuixTheme.colorScheme.onSurfaceContainer,
@@ -523,6 +633,7 @@ object DropdownDefaults {
     )
 }
 
+@Suppress("DEPRECATION")
 @Composable
 private fun rememberDropdownColorsImpl(
     contentColor: Color,
@@ -568,6 +679,7 @@ private val IconCellModifier = Modifier
     message = "Use DropdownDefaults instead.",
     replaceWith = ReplaceWith("DropdownDefaults"),
 )
+@Suppress("DEPRECATION")
 object SpinnerDefaults {
     @Composable
     fun spinnerColors(
@@ -612,6 +724,7 @@ object SpinnerDefaults {
     message = "Use DropdownColors instead.",
     replaceWith = ReplaceWith("DropdownColors"),
 )
+@Suppress("DEPRECATION")
 typealias SpinnerColors = DropdownColors
 
 @Deprecated(

@@ -52,34 +52,35 @@ RangeSliderPreference(
 
 ## 属性
 
+::: tip 样式与主题插槽
+行样式按 `BasicComponentDefaults.DefaultStyle` → `MiuixTheme.styles.basicComponent` → `MiuixTheme.styles.sliderPreference` → `style` 顺序合并，内嵌 `RangeSlider` 按 `SliderDefaults.DefaultStyle` → `MiuixTheme.styles.slider` → `sliderStyle` 顺序合并。详见[样式系统](/zh_CN/guide/styles)；旧版颜色、高度与边距参数重载在当前过渡版本中保留为 `@Deprecated`。
+:::
+
 ### RangeSliderPreference 属性
 
-| 属性名                | 类型                                        | 说明                                                                                                             | 默认值                             | 是否必须 |
-| --------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------- | -------- |
-| value                 | ClosedFloatingPointRange\<Float\>           | 范围滑块的当前值。如果任一值超出 valueRange，将被强制限制在范围内                                                | -                                  | 是       |
-| onValueChange         | (ClosedFloatingPointRange\<Float\>) -> Unit | 值变化时的回调函数                                                                                               | -                                  | 是       |
-| title                 | String?                                     | 偏好设置的标题                                                                                                   | null                               | 否       |
-| modifier              | Modifier                                    | 应用于组件的修饰符                                                                                               | Modifier                           | 否       |
-| titleColor            | BasicComponentColors                        | 标题文本的颜色配置                                                                                               | BasicComponentDefaults.titleColor() | 否       |
-| summary               | String?                                     | 摘要说明                                                                                                         | null                               | 否       |
-| summaryColor          | BasicComponentColors                        | 摘要文本的颜色配置                                                                                               | BasicComponentDefaults.summaryColor() | 否       |
-| startAction           | @Composable (() -> Unit)?                   | 左侧自定义内容                                                                                                   | null                               | 否       |
-| valueText             | String?                                     | 当前滑块值文本，以摘要样式显示在末尾区域。在 Row 布局中居中垂直对齐并使用权重                                     | null                               | 否       |
-| endActions            | @Composable (RowScope.() -> Unit)?          | 右侧自定义内容，紧跟 valueText 在同一 Row 中渲染                                                                 | null                               | 否       |
-| bottomAction          | @Composable (() -> Unit)?                   | 底部区域顶部的自定义内容，位于范围滑块上方                                                                       | null                               | 否       |
-| onClick               | (() -> Unit)?                               | 点击时触发的回调。当非 null 时，末尾区域显示箭头图标                                                              | null                               | 否       |
-| holdDownState         | Boolean                                     | 组件是否处于按下状态                                                                                             | false                              | 否       |
-| enabled               | Boolean                                     | 是否启用偏好设置                                                                                                 | true                               | 否       |
-| valueRange            | ClosedFloatingPointRange\<Float\>           | 范围滑块值可以采用的范围。传递的值将被强制限制在此范围内                                                         | 0f..1f                             | 否       |
-| steps                 | Int                                         | 离散值的数量。如果为 0，滑块将连续运行。必须非负                                                                 | 0                                  | 否       |
-| onValueChangeFinished | (() -> Unit)?                               | 值变化结束时调用                                                                                                 | null                               | 否       |
-| sliderHeight          | Dp                                          | 范围滑块的高度                                                                                                   | SliderDefaults.MinHeight           | 否       |
-| sliderColors          | SliderColors                                | 范围滑块的颜色配置                                                                                               | SliderDefaults.sliderColors()      | 否       |
-| hapticEffect          | SliderDefaults.SliderHapticEffect           | 滑块的触感反馈类型                                                                                               | SliderDefaults.DefaultHapticEffect | 否       |
-| showKeyPoints         | Boolean                                     | 是否显示关键点指示器。仅当 keyPoints 不为 null 时有效                                                            | false                              | 否       |
-| keyPoints             | List\<Float\>?                              | 要在滑块上显示的自定义关键点值。如果为 null，则使用 steps 参数的步长位置。值应在 valueRange 范围内               | null                               | 否       |
-| magnetThreshold       | Float                                       | 磁吸对齐阈值，以分数表示 (0.0 到 1.0)。当滑块值与关键点的距离在此阈值内时，将对齐到该点。仅在设置 keyPoints 时生效 | 0.02f                              | 否       |
-| insideMargin          | PaddingValues                               | 组件内部内容的边距                                                                                               | BasicComponentDefaults.InsideMargin | 否       |
+| 属性名                | 类型                                        | 说明                                                                                                                | 默认值                             | 是否必须 |
+| --------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | -------- |
+| value                 | ClosedFloatingPointRange\<Float\>           | 范围滑块的当前值。如果任一值超出 valueRange，将被强制限制在范围内                                                   | -                                  | 是       |
+| onValueChange         | (ClosedFloatingPointRange\<Float\>) -> Unit | 值变化时的回调函数                                                                                                  | -                                  | 是       |
+| modifier              | Modifier                                    | 应用于组件的修饰符                                                                                                  | Modifier                           | 否       |
+| title                 | String?                                     | 偏好设置的标题                                                                                                      | null                               | 否       |
+| summary               | String?                                     | 摘要说明                                                                                                            | null                               | 否       |
+| startAction           | @Composable (() -> Unit)?                   | 左侧自定义内容                                                                                                      | null                               | 否       |
+| valueText             | String?                                     | 当前滑块值文本，以摘要样式显示在末尾区域。在 Row 布局中居中垂直对齐并使用权重                                       | null                               | 否       |
+| endActions            | @Composable (RowScope.() -> Unit)?          | 右侧自定义内容，紧跟 valueText 在同一 Row 中渲染                                                                    | null                               | 否       |
+| bottomAction          | @Composable (() -> Unit)?                   | 底部区域顶部的自定义内容，位于范围滑块上方                                                                          | null                               | 否       |
+| onClick               | (() -> Unit)?                               | 点击时触发的回调。当非 null 时，末尾区域显示箭头图标                                                                | null                               | 否       |
+| holdDownState         | Boolean                                     | 组件是否处于按下状态                                                                                                | false                              | 否       |
+| enabled               | Boolean                                     | 是否启用偏好设置                                                                                                    | true                               | 否       |
+| valueRange            | ClosedFloatingPointRange\<Float\>           | 范围滑块值可以采用的范围。传递的值将被强制限制在此范围内                                                            | 0f..1f                             | 否       |
+| steps                 | Int                                         | 离散值的数量。如果为 0，滑块将连续运行。必须非负                                                                    | 0                                  | 否       |
+| onValueChangeFinished | (() -> Unit)?                               | 值变化结束时调用                                                                                                    | null                               | 否       |
+| hapticEffect          | SliderDefaults.SliderHapticEffect           | 滑块的触感反馈类型                                                                                                  | SliderDefaults.DefaultHapticEffect | 否       |
+| showKeyPoints         | Boolean                                     | 是否显示关键点指示器。仅当 keyPoints 不为 null 时有效                                                               | false                              | 否       |
+| keyPoints             | List\<Float\>?                              | 要在滑块上显示的自定义关键点值。如果为 null，则使用 steps 参数的步长位置。值应在 valueRange 范围内                  | null                               | 否       |
+| magnetThreshold       | Float                                       | 磁吸对齐阈值，以分数表示（0.0 到 1.0）。当滑块值与关键点的距离在此阈值内时，将对齐到该点。仅在设置 keyPoints 时生效 | 0.02f                              | 否       |
+| style                 | MiuixStyle                                  | 应用于底层 `BasicComponent` 行的样式                                                                                | MiuixStyle                         | 否       |
+| sliderStyle           | MiuixStyle                                  | 应用于内嵌 `RangeSlider` 控件的样式                                                                                 | MiuixStyle                         | 否       |
 
 ## 进阶用法
 
@@ -136,5 +137,31 @@ RangeSliderPreference(
     showKeyPoints = true,
     keyPoints = listOf(0f, 20f, 40f, 60f, 80f, 100f),
     magnetThreshold = 0.03f
+)
+```
+
+### 自定义样式
+
+```kotlin
+var thresholdRange by remember { mutableStateOf(0.25f..0.75f) }
+
+RangeSliderPreference(
+    value = thresholdRange,
+    onValueChange = { thresholdRange = it },
+    title = "自定义样式",
+    summary = "${(thresholdRange.start * 100).roundToInt()}% - ${(thresholdRange.endInclusive * 100).roundToInt()}%",
+    style = MiuixStyle {
+        contentPadding(horizontal = 20.dp, vertical = 12.dp)
+        part(BasicComponentDefaults.TitlePart) {
+            contentColor(colors.primary)
+        }
+    },
+    sliderStyle = MiuixStyle {
+        height(32.dp)
+        contentColor(colors.primary)
+        part(SliderDefaults.ThumbPart) {
+            background(colors.onPrimary)
+        }
+    }
 )
 ```

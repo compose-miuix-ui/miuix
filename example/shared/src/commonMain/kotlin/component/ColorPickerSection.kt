@@ -42,9 +42,15 @@ import top.yukonga.miuix.kmp.color.api.toHsv
 import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.preference.SliderPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.rememberMiuixStyle
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.abs
 import kotlin.math.roundToInt
+
+private val ColorCardStyle = MiuixStyle {
+    contentPadding(16.dp)
+}
 
 fun LazyListScope.colorPickerSection(glassBackdrop: Backdrop?) {
     item(key = "colorPicker") {
@@ -67,7 +73,7 @@ fun LazyListScope.colorPaletteSection() {
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp)
                 .padding(bottom = 12.dp),
-            insideMargin = PaddingValues(16.dp),
+            style = ColorCardStyle,
         ) {
             ColorPalette(
                 color = selectedColor,
@@ -130,7 +136,9 @@ private fun PaletteSettingSlider(
         valueRange = range.first.toFloat()..range.last.toFloat(),
         steps = range.last - range.first - 1,
         onValueChange = { onValueChange(it.roundToInt()) },
-        insideMargin = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = bottomPadding),
+        style = rememberMiuixStyle(bottomPadding) {
+            contentPadding(PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = bottomPadding))
+        },
     )
 }
 
@@ -147,7 +155,7 @@ private fun ColorPickerDemo(glassBackdrop: Backdrop?) = Column {
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
             .padding(bottom = 12.dp),
-        insideMargin = PaddingValues(16.dp),
+        style = ColorCardStyle,
     ) {
         ColorPicker(
             color = selectedColor,

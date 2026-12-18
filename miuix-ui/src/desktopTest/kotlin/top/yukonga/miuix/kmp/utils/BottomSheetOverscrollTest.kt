@@ -30,6 +30,8 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.channels.Channel
 import top.yukonga.miuix.kmp.layout.BottomSheetContent
+import top.yukonga.miuix.kmp.layout.BottomSheetDefaults
+import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -72,13 +74,9 @@ class BottomSheetOverscrollTest {
                     Box(Modifier.size(360.dp, 600.dp)) {
                         BottomSheetContent(
                             title = null,
-                            backgroundColor = Color.White,
-                            cornerRadius = 16.dp,
                             sheetMaxWidth = 360.dp,
                             outsideMargin = DpSize.Zero,
-                            insideMargin = DpSize.Zero,
                             defaultWindowInsetsPadding = false,
-                            dragHandleColor = Color.Gray,
                             allowDismiss = allowDismiss,
                             sheetHeightPx = remember { mutableIntStateOf(0) },
                             dragOffsetY = sheetOffset,
@@ -88,6 +86,14 @@ class BottomSheetOverscrollTest {
                             modifier = Modifier.graphicsLayer { translationY = sheetOffset.value },
                             enableNestedScroll = enableNestedScroll,
                             topInset = 0.dp,
+                            style = MiuixStyle {
+                                background(Color.White)
+                                cornerRadius(topStart = 16.dp, topEnd = 16.dp)
+                                contentPadding(0.dp)
+                                part(BottomSheetDefaults.DragHandlePart) {
+                                    contentColor(Color.Gray)
+                                }
+                            },
                         ) {
                             LazyColumn(
                                 state = rememberLazyListState(initialFirstVisibleItemIndex = initialIndex),

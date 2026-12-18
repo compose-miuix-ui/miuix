@@ -207,7 +207,7 @@ private fun OverlayDialogDemo(
                     text = "Confirm",
                     onClick = onDismissRequest,
                     modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
+                    style = ButtonDefaults.PrimaryStyle,
                 )
             }
         },
@@ -241,7 +241,7 @@ private fun WindowDialogDemo(
                     text = "Confirm",
                     onClick = { dismissState?.invoke() },
                     modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
+                    style = ButtonDefaults.PrimaryStyle,
                 )
             }
         },
@@ -273,7 +273,7 @@ private fun CenteredOverlayDialogDemo(
                     text = "Confirm",
                     onClick = onDismissRequest,
                     modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
+                    style = ButtonDefaults.PrimaryStyle,
                 )
             }
         },
@@ -376,7 +376,7 @@ private fun WideDialogContent(
                     text = "Allow Once",
                     onClick = { dismissState?.invoke() },
                     modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
+                    style = ButtonDefaults.PrimaryStyle,
                 )
                 TextButton(
                     text = "Always Allow",
@@ -398,7 +398,7 @@ private fun WideDialogContent(
                 text = "Allow Once",
                 onClick = { dismissState?.invoke() },
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.textButtonColorsPrimary(),
+                style = ButtonDefaults.PrimaryStyle,
             )
             TextButton(
                 text = "Always Allow",
