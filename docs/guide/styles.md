@@ -176,7 +176,10 @@ Legacy `colors`, `cornerRadius`, `insideMargin`, and similar visual parameters a
 | `BasicComponent(titleColor = ..., summaryColor = ..., insideMargin = ...)` | `BasicComponent(style = MiuixStyle { contentPadding(...); part(BasicComponentDefaults.TitlePart) { contentColor(...) }; part(BasicComponentDefaults.SummaryPart) { contentColor(...) } })` |
 | `SliderPreference(..., insideMargin = ..., sliderHeight = 28.dp)` | `SliderPreference(..., style = MiuixStyle { contentPadding(...) }, sliderStyle = MiuixStyle { height(28.dp) })` |
 | `OverlayDialog(..., backgroundColor = bg, cornerRadius = 24.dp)` | `OverlayDialog(..., style = MiuixStyle { background(bg); cornerRadius(24.dp) })` |
+| `GlassCard(insideMargin = ..., colors = GlassCardDefaults.colors(color = bg))` | `GlassCard(style = MiuixStyle { contentPadding(...); background(bg) })` |
+| `GlassNavigationBar(..., style = GlassStyles.X, selectedColor = c)` | `GlassNavigationBar(..., glassStyle = GlassStyles.X, style = MiuixStyle { part(GlassNavigationBarDefaults.ItemPart) { selected { contentColor(c) } } })` |
+| `GlassTabRow(..., colors = GlassTabRowDefaults.neutralColors())` | `GlassTabRow(..., style = GlassTabRowDefaults.NeutralStyle)` |
 
-::: tip Scope Note
-`miuix-glass` components continue using `GlassStyle` and `GlassMaterial` for shader/blur rendering, and `ColorPicker` / `ColorPalette` retain their existing APIs.
+::: tip Glass Components
+`miuix-glass` components take `MiuixStyle` for everything it can express — colors, corner radii, padding and state changes — through slots such as `MiuixTheme.styles.glassCard`, `glassDialog`, `glassPopup`, `glassNavigationBar` and `glassTabRow` (import them from `top.yukonga.miuix.kmp.style`). The shader-driven optics stay dedicated parameters: backdrop, `GlassMaterial`, `EdgeStroke`, `GlassShadow`, `GlassShape`, the opaque fallback `containerColor`, and geometry that feeds the glass shape or motion. Where a component already had a `style: GlassStyle` parameter (navigation bar and rail, tab rows), it is now named `glassStyle`, and `style` is the `MiuixStyle`. `GlassTopAppBar`, `GlassSearchOverlay`, `GlassIconButton`, `GlassFloatingActionButton` and `GlassFloatingToolbar` have no style-expressible parameters and keep `style: GlassStyle`. `ColorPicker` / `ColorPalette` retain their existing APIs.
 :::

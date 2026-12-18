@@ -176,7 +176,10 @@ var MiuixStyles.Builder.banner: MiuixStyle
 | `BasicComponent(titleColor = ..., summaryColor = ..., insideMargin = ...)` | `BasicComponent(style = MiuixStyle { contentPadding(...); part(BasicComponentDefaults.TitlePart) { contentColor(...) }; part(BasicComponentDefaults.SummaryPart) { contentColor(...) } })` |
 | `SliderPreference(..., insideMargin = ..., sliderHeight = 28.dp)` | `SliderPreference(..., style = MiuixStyle { contentPadding(...) }, sliderStyle = MiuixStyle { height(28.dp) })` |
 | `OverlayDialog(..., backgroundColor = bg, cornerRadius = 24.dp)` | `OverlayDialog(..., style = MiuixStyle { background(bg); cornerRadius(24.dp) })` |
+| `GlassCard(insideMargin = ..., colors = GlassCardDefaults.colors(color = bg))` | `GlassCard(style = MiuixStyle { contentPadding(...); background(bg) })` |
+| `GlassNavigationBar(..., style = GlassStyles.X, selectedColor = c)` | `GlassNavigationBar(..., glassStyle = GlassStyles.X, style = MiuixStyle { part(GlassNavigationBarDefaults.ItemPart) { selected { contentColor(c) } } })` |
+| `GlassTabRow(..., colors = GlassTabRowDefaults.neutralColors())` | `GlassTabRow(..., style = GlassTabRowDefaults.NeutralStyle)` |
 
-::: tip 适用范围
-`miuix-glass` 玻璃组件沿用基于着色器与模糊管线的 `GlassStyle` / `GlassMaterial`，`ColorPicker` 与 `ColorPalette` 保持原有 API 不变。
+::: tip 玻璃组件
+`miuix-glass` 玻璃组件中凡是 `MiuixStyle` 能表达的部分——颜色、圆角、内边距与状态变化——都通过 `style` 设置，并提供 `MiuixTheme.styles.glassCard`、`glassDialog`、`glassPopup`、`glassNavigationBar`、`glassTabRow` 等主题插槽（从 `top.yukonga.miuix.kmp.style` 导入）。由着色器驱动的光学属性仍为独立参数：背景采样源、`GlassMaterial`、`EdgeStroke`、`GlassShadow`、`GlassShape`、不透明回退色 `containerColor`，以及参与玻璃形状或动效计算的几何尺寸。原本带有 `style: GlassStyle` 参数的组件（导航栏、侧边导航栏、标签栏）现将其改名为 `glassStyle`，`style` 则为 `MiuixStyle`。`GlassTopAppBar`、`GlassSearchOverlay`、`GlassIconButton`、`GlassFloatingActionButton` 与 `GlassFloatingToolbar` 没有可由样式表达的参数，继续使用 `style: GlassStyle`。`ColorPicker` 与 `ColorPalette` 保持原有 API 不变。
 :::
