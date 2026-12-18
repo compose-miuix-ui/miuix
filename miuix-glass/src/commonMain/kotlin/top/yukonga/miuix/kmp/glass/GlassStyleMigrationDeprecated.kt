@@ -1652,7 +1652,9 @@ private fun legacyNavigationStyle(
         if (unselectedColor != null) contentColor(unselectedColor)
         if (selectedColor != null) {
             selected {
-                contentColor(selectedColor)
+                animate(GlassMotion.navContentFloat()) {
+                    contentColor(selectedColor)
+                }
             }
         }
     }
@@ -1660,7 +1662,9 @@ private fun legacyNavigationStyle(
         if (indicatorColor != null) background(indicatorColor)
         if (indicatorPressedColor != null) {
             pressed {
-                background(indicatorPressedColor)
+                animate(toSpec = GlassMotion.springOf(1f, 0.2f), fromSpec = GlassMotion.springOf(0.95f, 0.35f)) {
+                    background(indicatorPressedColor)
+                }
             }
         }
     }
