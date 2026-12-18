@@ -226,7 +226,7 @@ private fun ColorCodeRow(label: String, value: String) {
                 text = value,
                 textAlign = TextAlign.End,
                 style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                color = MiuixTheme.colorScheme.onSurfaceVariantActions,
                 modifier = Modifier
                     .pointerInput(Unit) { detectTapGestures(onLongPress = { copyValue() }) }
                     .semantics {

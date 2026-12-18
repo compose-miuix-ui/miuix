@@ -5,15 +5,9 @@
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.captionBar
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -33,22 +27,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import component.BackNavigationIcon
-import component.liquid.rememberCombinedBackdrop
 import kotlinx.coroutines.delay
+import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.PullToRefresh
 import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.VerticalScrollBar
 import top.yukonga.miuix.kmp.basic.rememberPullToRefreshState
 import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
-import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
@@ -60,12 +53,12 @@ import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.PressFeedbackType
 import utils.AdaptiveTopAppBar
 import utils.BlurredBar
 import utils.pageContentPadding
 import utils.pageScrollModifiers
 import utils.rememberBlurBackdrop
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
@@ -76,7 +69,6 @@ fun PullToRefreshPage(
     val appState = LocalAppState.current
     val isWideScreen = LocalIsWideScreen.current
     var isRefreshing by rememberSaveable { mutableStateOf(false) }
-    var showSettings by remember { mutableStateOf(false) }
     var thresholdValue by remember { mutableFloatStateOf(0.25f) }
     var currentPullProgress by remember { mutableFloatStateOf(0f) }
     val pullToRefreshState = rememberPullToRefreshState(
@@ -86,7 +78,6 @@ fun PullToRefreshPage(
 
     val backdrop = rememberBlurBackdrop()
     val barBackdrop = if (backdrop != null) rememberLayerBackdrop() else null
-    val pageBackdrop = if (backdrop != null && barBackdrop != null) rememberCombinedBackdrop(backdrop, barBackdrop) else null
     val blurActive = backdrop != null
     val barColor = if (blurActive) Color.Transparent else MiuixTheme.colorScheme.surface
 
@@ -177,22 +168,29 @@ fun PullToRefreshPage(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = 12.dp)
-                                    .padding(bottom = 8.dp),
-                                insideMargin = PaddingValues(16.dp),
-                                colors = CardDefaults.defaultColors(
-                                    color = MiuixTheme.colorScheme.surfaceContainer,
-                                ),
-                                pressFeedbackType = PressFeedbackType.Sink,
-                                showIndication = true,
-                                onClick = { showSettings = true },
+                                    .padding(bottom = 12.dp),
                             ) {
-                                PullProgressText(progressProvider = { currentPullProgress })
-                                Text(
-                                    text = "Threshold: ${(thresholdValue * 100).toInt()}%",
-                                    style = MiuixTheme.textStyles.body2,
-                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                BasicComponent(
+                                    title = "Pull Progress",
+                                    endActions = { PullProgressText(progressProvider = { currentPullProgress }) },
                                 )
                             }
+                        }
+                        item(key = "settings") {
+                            SmallTitle(text = "Settings")
+                            Card(modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+                                SliderPreference(
+                                    title = "Refresh Threshold",
+                                    valueText = "${(thresholdValue * 100).roundToInt()}%",
+                                    value = thresholdValue,
+                                    onValueChange = { thresholdValue = it },
+                                    valueRange = 0f..1f,
+                                    steps = 99,
+                                    showKeyPoints = true,
+                                    keyPoints = ThresholdKeyPoints,
+                                )
+                            }
+                            SmallTitle(text = "Dropdown Demos")
                         }
                         items(
                             count = dropdownCount,
@@ -244,46 +242,6 @@ fun PullToRefreshPage(
                 }
             }
         }
-
-        GlassBottomSheet(
-            title = "PullToRefresh Settings",
-            show = showSettings,
-            backdrop = pageBackdrop,
-            onDismissRequest = { showSettings = false },
-        ) { innerPadding ->
-            Column(modifier = Modifier.padding(innerPadding)) {
-                Card(
-                    insideMargin = PaddingValues(),
-                    colors = CardDefaults.defaultColors(
-                        color = MiuixTheme.colorScheme.secondaryContainer,
-                    ),
-                ) {
-                    SliderPreference(
-                        title = "Refresh Threshold",
-                        summary = if (thresholdValue == 0f) {
-                            "Any pull triggers refresh."
-                        } else {
-                            "Pull ${(thresholdValue * 100).toInt()}% of the drag range to refresh."
-                        },
-                        value = thresholdValue,
-                        onValueChange = { thresholdValue = it },
-                        valueRange = 0f..1f,
-                        steps = 99,
-                        showKeyPoints = true,
-                        keyPoints = ThresholdKeyPoints,
-                    )
-                }
-                // The window-owned sheet excludes page/sidebar padding; overlapping safe areas use max.
-                Spacer(
-                    Modifier.padding(
-                        bottom = 12.dp + maxOf(
-                            WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
-                            WindowInsets.captionBar.asPaddingValues().calculateBottomPadding(),
-                        ),
-                    ),
-                )
-            }
-        }
     }
 }
 
@@ -295,9 +253,9 @@ private fun PullProgressText(
         computedStateOf { (progressProvider() * 100).toInt() }
     }
     Text(
-        text = "Pull Progress: $percent%",
-        style = MiuixTheme.textStyles.body1,
-        color = MiuixTheme.colorScheme.onSurface,
+        text = "$percent%",
+        style = MiuixTheme.textStyles.body2,
+        color = MiuixTheme.colorScheme.onSurfaceVariantActions,
     )
 }
 

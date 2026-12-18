@@ -49,8 +49,11 @@ import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.VerticalScrollBar
 import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
+import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import utils.AdaptiveTopAppBar
 import utils.BlurredBar
@@ -71,6 +74,7 @@ fun ComponentPage(
             title = demo.title,
             padding = padding,
             onBack = { navigator.pop() },
+            extraTop = 0.dp,
             snackbarHost = { SnackbarHost(state = snackbarHostState) },
         ) {
             snackbarSection(snackbarHostState)
@@ -80,15 +84,16 @@ fun ComponentPage(
             title = demo.title,
             padding = padding,
             onBack = { navigator.pop() },
+            glassEnabled = (demo == ComponentDemo.Dialog || demo == ComponentDemo.BottomSheet) && isRuntimeShaderSupported(),
             extraTop = when (demo) {
-                ComponentDemo.Slider, ComponentDemo.Preferences -> 0.dp
+                ComponentDemo.Dialog, ComponentDemo.BottomSheet, ComponentDemo.Slider, ComponentDemo.Preferences -> 0.dp
                 else -> 12.dp
             },
-        ) {
+        ) { glassBackdrop ->
             when (demo) {
-                ComponentDemo.Dialog -> dialogSection()
+                ComponentDemo.Dialog -> dialogSection(glassBackdrop)
 
-                ComponentDemo.BottomSheet -> bottomSheetSection()
+                ComponentDemo.BottomSheet -> bottomSheetSection(glassBackdrop)
 
                 ComponentDemo.Slider -> {
                     basicSliderSection()
@@ -131,11 +136,13 @@ private fun ComponentPageContent(
     onBack: () -> Unit,
     extraTop: Dp = 12.dp,
     snackbarHost: @Composable () -> Unit = {},
-    content: LazyListScope.() -> Unit,
+    glassEnabled: Boolean = false,
+    content: LazyListScope.(LayerBackdrop?) -> Unit,
 ) {
     val appState = LocalAppState.current
     val isWideScreen = LocalIsWideScreen.current
     val backdrop = rememberBlurBackdrop()
+    val glassBackdrop = if (glassEnabled) rememberLayerBackdrop() else null
     val topAppBarScrollBehavior = MiuixScrollBehavior()
     val lazyListState = rememberLazyListState()
     val contentUnderTopBar by remember(lazyListState) {
@@ -143,7 +150,7 @@ private fun ComponentPageContent(
     }
 
     Scaffold(
-        modifier = Modifier.imePadding(),
+        modifier = Modifier.imePadding().then(if (glassBackdrop != null) Modifier.layerBackdrop(glassBackdrop) else Modifier),
         topBar = {
             BlurredBar(backdrop, backdrop != null) {
                 AdaptiveTopAppBar(
@@ -176,7 +183,7 @@ private fun ComponentPageContent(
                 overscrollEffect = null,
                 contentPadding = contentPadding,
             ) {
-                content()
+                content(glassBackdrop)
                 item { Spacer(modifier = Modifier.height(12.dp)) }
             }
             VerticalScrollBar(
