@@ -80,6 +80,10 @@ private const val GLASS_POPUP_DEPRECATION =
 private const val GLASS_POPUP_ITEM_DEPRECATION =
     "Use the style-based GlassPopupItem(..., style = ...) overload instead. " +
         "This compatibility overload will be removed in a future release."
+private const val GLASS_TAB_ROW_DEPRECATION =
+    "Use the overload taking glassStyle for the optics and style = MiuixStyle { ... } with " +
+        "GlassTabRowDefaults / GlassSegmentedTabRowDefaults parts for colours. " +
+        "This compatibility overload will be removed in a future release."
 private const val GLASS_NAVIGATION_DEPRECATION =
     "Use the overload taking glassStyle for the optics and style = MiuixStyle { ... } with " +
         "GlassNavigationBarDefaults.ItemPart / IndicatorPart for colours. " +
@@ -2139,6 +2143,397 @@ fun GlassNavigationRail(
         expandContentDescription = expandContentDescription,
         collapseContentDescription = collapseContentDescription,
         scrollState = scrollState,
+        glassStyle = style,
+        style = legacyStyle,
+    )
+}
+
+// endregion
+
+// region GlassTabRow / GlassScrollableTabRow / GlassSegmentedTabRow
+
+private fun legacyGlassTabStyle(colors: GlassTabColors): MiuixStyle = MiuixStyle {
+    glassTabPalette(
+        GlassTabPalette(
+            selectedContainerColor = colors.selectedContainerColor,
+            selectedContentColor = colors.selectedContentColor,
+            restingContainerColor = colors.restingContainerColor,
+            containerColor = colors.containerColor,
+            contentColor = colors.contentColor,
+            pressedOverlayColor = colors.pressedOverlayColor,
+            restingStrokeAlpha = colors.restingStrokeAlpha,
+        ),
+    )
+}
+
+private fun legacySegmentedTabRowStyle(
+    trackColor: Color? = null,
+    indicatorColor: Color? = null,
+    selectedContentColor: Color? = null,
+    contentColor: Color? = null,
+): MiuixStyle = MiuixStyle {
+    if (trackColor != null) background(trackColor)
+    if (indicatorColor != null) {
+        part(GlassSegmentedTabRowDefaults.IndicatorPart) {
+            background(indicatorColor)
+            pressed {
+                animate(toSpec = GlassMotion.springOf(1f, 0.2f), fromSpec = GlassMotion.springOf(0.95f, 0.35f)) {
+                    background(indicatorColor.copy(alpha = (indicatorColor.alpha * 1.8f).coerceAtMost(0.45f)))
+                }
+            }
+        }
+    }
+    part(GlassSegmentedTabRowDefaults.TabPart) {
+        if (contentColor != null) contentColor(contentColor)
+        if (selectedContentColor != null) {
+            selected {
+                animate(GlassMotion.navContentFloat()) {
+                    contentColor(selectedContentColor)
+                }
+            }
+        }
+    }
+}
+
+@Deprecated(message = GLASS_TAB_ROW_DEPRECATION, level = DeprecationLevel.WARNING)
+@Composable
+fun GlassTabRow(
+    tabs: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    backdrop: Backdrop?,
+    modifier: Modifier = Modifier,
+    style: GlassStyle,
+    alpha: Float = 1f,
+    surfaceAlpha: Float = 1f,
+    stroke: EdgeStroke? = GlassTabRowDefaults.stroke(),
+    shadow: GlassShadow? = GlassShadows.Float,
+    material: GlassMaterial? = GlassTabRowDefaults.material(),
+    height: Dp = GlassTabRowDefaults.Height,
+    tabGap: Dp = GlassTabRowDefaults.TabGap,
+) {
+    GlassTabRow(
+        tabs = tabs,
+        selectedIndex = selectedIndex,
+        onSelect = onSelect,
+        backdrop = backdrop,
+        modifier = modifier,
+        alpha = alpha,
+        surfaceAlpha = surfaceAlpha,
+        stroke = stroke,
+        shadow = shadow,
+        material = material,
+        height = height,
+        tabGap = tabGap,
+        glassStyle = style,
+    )
+}
+
+@Deprecated(message = GLASS_TAB_ROW_DEPRECATION, level = DeprecationLevel.WARNING)
+@Composable
+fun GlassTabRow(
+    tabs: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    backdrop: Backdrop?,
+    modifier: Modifier = Modifier,
+    style: GlassStyle = GlassDefaults.Style,
+    alpha: Float = 1f,
+    surfaceAlpha: Float = 1f,
+    stroke: EdgeStroke? = GlassTabRowDefaults.stroke(),
+    shadow: GlassShadow? = GlassShadows.Float,
+    material: GlassMaterial? = GlassTabRowDefaults.material(),
+    height: Dp = GlassTabRowDefaults.Height,
+    tabGap: Dp = GlassTabRowDefaults.TabGap,
+    colors: GlassTabColors,
+) {
+    val legacyStyle = remember(colors) {
+        legacyGlassTabStyle(colors = colors)
+    }
+    GlassTabRow(
+        tabs = tabs,
+        selectedIndex = selectedIndex,
+        onSelect = onSelect,
+        backdrop = backdrop,
+        modifier = modifier,
+        alpha = alpha,
+        surfaceAlpha = surfaceAlpha,
+        stroke = stroke,
+        shadow = shadow,
+        material = material,
+        height = height,
+        tabGap = tabGap,
+        glassStyle = style,
+        style = legacyStyle,
+        indication = GlassTabRowDefaults.indication(colors.pressedOverlayColor),
+    )
+}
+
+@Deprecated(message = GLASS_TAB_ROW_DEPRECATION, level = DeprecationLevel.WARNING)
+@Composable
+fun GlassScrollableTabRow(
+    tabs: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    backdrop: Backdrop?,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+    style: GlassStyle,
+    alpha: Float = 1f,
+    surfaceAlpha: Float = 1f,
+    stroke: EdgeStroke? = GlassTabRowDefaults.stroke(),
+    shadow: GlassShadow? = GlassShadows.Float,
+    material: GlassMaterial? = GlassTabRowDefaults.material(),
+    height: Dp = GlassTabRowDefaults.Height,
+    tabGap: Dp = GlassTabRowDefaults.TabGap,
+    minTabWidth: Dp = GlassTabRowDefaults.MinTabWidth,
+) {
+    GlassScrollableTabRow(
+        tabs = tabs,
+        selectedIndex = selectedIndex,
+        onSelect = onSelect,
+        backdrop = backdrop,
+        modifier = modifier,
+        contentPadding = contentPadding,
+        alpha = alpha,
+        surfaceAlpha = surfaceAlpha,
+        stroke = stroke,
+        shadow = shadow,
+        material = material,
+        height = height,
+        tabGap = tabGap,
+        minTabWidth = minTabWidth,
+        glassStyle = style,
+    )
+}
+
+@Deprecated(message = GLASS_TAB_ROW_DEPRECATION, level = DeprecationLevel.WARNING)
+@Composable
+fun GlassScrollableTabRow(
+    tabs: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    backdrop: Backdrop?,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+    style: GlassStyle = GlassDefaults.Style,
+    alpha: Float = 1f,
+    surfaceAlpha: Float = 1f,
+    stroke: EdgeStroke? = GlassTabRowDefaults.stroke(),
+    shadow: GlassShadow? = GlassShadows.Float,
+    material: GlassMaterial? = GlassTabRowDefaults.material(),
+    height: Dp = GlassTabRowDefaults.Height,
+    tabGap: Dp = GlassTabRowDefaults.TabGap,
+    minTabWidth: Dp = GlassTabRowDefaults.MinTabWidth,
+    colors: GlassTabColors,
+) {
+    val legacyStyle = remember(colors) {
+        legacyGlassTabStyle(colors = colors)
+    }
+    GlassScrollableTabRow(
+        tabs = tabs,
+        selectedIndex = selectedIndex,
+        onSelect = onSelect,
+        backdrop = backdrop,
+        modifier = modifier,
+        contentPadding = contentPadding,
+        alpha = alpha,
+        surfaceAlpha = surfaceAlpha,
+        stroke = stroke,
+        shadow = shadow,
+        material = material,
+        height = height,
+        tabGap = tabGap,
+        minTabWidth = minTabWidth,
+        glassStyle = style,
+        style = legacyStyle,
+    )
+}
+
+@Deprecated(message = GLASS_TAB_ROW_DEPRECATION, level = DeprecationLevel.WARNING)
+@Composable
+fun GlassSegmentedTabRow(
+    tabs: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    backdrop: Backdrop,
+    modifier: Modifier = Modifier,
+    style: GlassStyle,
+    alpha: Float = 1f,
+    surfaceAlpha: Float = 1f,
+    stroke: EdgeStroke? = GlassSegmentedTabRowDefaults.stroke(),
+    shadow: GlassShadow? = GlassShadows.Float,
+    material: GlassMaterial? = GlassSegmentedTabRowDefaults.material(),
+    height: Dp = GlassSegmentedTabRowDefaults.Height,
+) {
+    GlassSegmentedTabRow(
+        tabs = tabs,
+        selectedIndex = selectedIndex,
+        onSelect = onSelect,
+        backdrop = backdrop,
+        modifier = modifier,
+        alpha = alpha,
+        surfaceAlpha = surfaceAlpha,
+        stroke = stroke,
+        shadow = shadow,
+        material = material,
+        height = height,
+        glassStyle = style,
+    )
+}
+
+@Deprecated(message = GLASS_TAB_ROW_DEPRECATION, level = DeprecationLevel.WARNING)
+@Composable
+fun GlassSegmentedTabRow(
+    tabs: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    backdrop: Backdrop,
+    modifier: Modifier = Modifier,
+    style: GlassStyle = GlassDefaults.Style,
+    alpha: Float = 1f,
+    surfaceAlpha: Float = 1f,
+    stroke: EdgeStroke? = GlassSegmentedTabRowDefaults.stroke(),
+    shadow: GlassShadow? = GlassShadows.Float,
+    material: GlassMaterial? = GlassSegmentedTabRowDefaults.material(),
+    height: Dp = GlassSegmentedTabRowDefaults.Height,
+    trackColor: Color,
+) {
+    val legacyStyle = remember(trackColor) {
+        legacySegmentedTabRowStyle(trackColor = trackColor)
+    }
+    GlassSegmentedTabRow(
+        tabs = tabs,
+        selectedIndex = selectedIndex,
+        onSelect = onSelect,
+        backdrop = backdrop,
+        modifier = modifier,
+        alpha = alpha,
+        surfaceAlpha = surfaceAlpha,
+        stroke = stroke,
+        shadow = shadow,
+        material = material,
+        height = height,
+        glassStyle = style,
+        style = legacyStyle,
+    )
+}
+
+@Deprecated(message = GLASS_TAB_ROW_DEPRECATION, level = DeprecationLevel.WARNING)
+@Composable
+fun GlassSegmentedTabRow(
+    tabs: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    backdrop: Backdrop,
+    modifier: Modifier = Modifier,
+    style: GlassStyle = GlassDefaults.Style,
+    alpha: Float = 1f,
+    surfaceAlpha: Float = 1f,
+    stroke: EdgeStroke? = GlassSegmentedTabRowDefaults.stroke(),
+    shadow: GlassShadow? = GlassShadows.Float,
+    material: GlassMaterial? = GlassSegmentedTabRowDefaults.material(),
+    height: Dp = GlassSegmentedTabRowDefaults.Height,
+    trackColor: Color = GlassSegmentedTabRowDefaults.restingTrackColor(),
+    indicatorColor: Color,
+) {
+    val defaultIndicatorColor = GlassSegmentedTabRowDefaults.indicatorColor()
+    val legacyStyle = remember(defaultIndicatorColor, trackColor, indicatorColor) {
+        legacySegmentedTabRowStyle(trackColor = trackColor, indicatorColor = indicatorColor.takeIf { it != defaultIndicatorColor })
+    }
+    GlassSegmentedTabRow(
+        tabs = tabs,
+        selectedIndex = selectedIndex,
+        onSelect = onSelect,
+        backdrop = backdrop,
+        modifier = modifier,
+        alpha = alpha,
+        surfaceAlpha = surfaceAlpha,
+        stroke = stroke,
+        shadow = shadow,
+        material = material,
+        height = height,
+        glassStyle = style,
+        style = legacyStyle,
+    )
+}
+
+@Deprecated(message = GLASS_TAB_ROW_DEPRECATION, level = DeprecationLevel.WARNING)
+@Composable
+fun GlassSegmentedTabRow(
+    tabs: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    backdrop: Backdrop,
+    modifier: Modifier = Modifier,
+    style: GlassStyle = GlassDefaults.Style,
+    alpha: Float = 1f,
+    surfaceAlpha: Float = 1f,
+    stroke: EdgeStroke? = GlassSegmentedTabRowDefaults.stroke(),
+    shadow: GlassShadow? = GlassShadows.Float,
+    material: GlassMaterial? = GlassSegmentedTabRowDefaults.material(),
+    height: Dp = GlassSegmentedTabRowDefaults.Height,
+    trackColor: Color = GlassSegmentedTabRowDefaults.restingTrackColor(),
+    indicatorColor: Color = GlassSegmentedTabRowDefaults.indicatorColor(),
+    selectedContentColor: Color,
+) {
+    val defaultIndicatorColor = GlassSegmentedTabRowDefaults.indicatorColor()
+    val legacyStyle = remember(defaultIndicatorColor, trackColor, indicatorColor, selectedContentColor) {
+        legacySegmentedTabRowStyle(trackColor = trackColor, indicatorColor = indicatorColor.takeIf { it != defaultIndicatorColor }, selectedContentColor = selectedContentColor)
+    }
+    GlassSegmentedTabRow(
+        tabs = tabs,
+        selectedIndex = selectedIndex,
+        onSelect = onSelect,
+        backdrop = backdrop,
+        modifier = modifier,
+        alpha = alpha,
+        surfaceAlpha = surfaceAlpha,
+        stroke = stroke,
+        shadow = shadow,
+        material = material,
+        height = height,
+        glassStyle = style,
+        style = legacyStyle,
+    )
+}
+
+@Deprecated(message = GLASS_TAB_ROW_DEPRECATION, level = DeprecationLevel.WARNING)
+@Composable
+fun GlassSegmentedTabRow(
+    tabs: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    backdrop: Backdrop,
+    modifier: Modifier = Modifier,
+    style: GlassStyle = GlassDefaults.Style,
+    alpha: Float = 1f,
+    surfaceAlpha: Float = 1f,
+    stroke: EdgeStroke? = GlassSegmentedTabRowDefaults.stroke(),
+    shadow: GlassShadow? = GlassShadows.Float,
+    material: GlassMaterial? = GlassSegmentedTabRowDefaults.material(),
+    height: Dp = GlassSegmentedTabRowDefaults.Height,
+    trackColor: Color = GlassSegmentedTabRowDefaults.restingTrackColor(),
+    indicatorColor: Color = GlassSegmentedTabRowDefaults.indicatorColor(),
+    selectedContentColor: Color = if (MiuixTheme.isDynamicColor) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface,
+    contentColor: Color,
+) {
+    val defaultIndicatorColor = GlassSegmentedTabRowDefaults.indicatorColor()
+    val legacyStyle = remember(defaultIndicatorColor, trackColor, indicatorColor, selectedContentColor, contentColor) {
+        legacySegmentedTabRowStyle(trackColor = trackColor, indicatorColor = indicatorColor.takeIf { it != defaultIndicatorColor }, selectedContentColor = selectedContentColor, contentColor = contentColor)
+    }
+    GlassSegmentedTabRow(
+        tabs = tabs,
+        selectedIndex = selectedIndex,
+        onSelect = onSelect,
+        backdrop = backdrop,
+        modifier = modifier,
+        alpha = alpha,
+        surfaceAlpha = surfaceAlpha,
+        stroke = stroke,
+        shadow = shadow,
+        material = material,
+        height = height,
         glassStyle = style,
         style = legacyStyle,
     )
