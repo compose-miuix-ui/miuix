@@ -3,11 +3,6 @@
 
 package component
 
-import androidx.compose.animation.CapturedAnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -73,47 +68,44 @@ fun LazyListScope.switchPreferenceSection() {
         val superSwitchState = remember { mutableStateOf(false) }
         val superSwitchAnimState = remember { mutableStateOf(false) }
 
+        val expanded = superSwitchAnimState.value
         SmallTitle(text = "SwitchPreference")
-        Card(
-            modifier = Modifier
-                .padding(horizontal = 12.dp)
-                .padding(bottom = 12.dp),
-        ) {
-            SwitchPreference(
-                title = "Switch",
-                summary = "Click to expand a Switch",
-                checked = superSwitchAnimState.value,
-                onCheckedChange = {
-                    superSwitchAnimState.value = it
+        val items = remember(expanded) {
+            listOf(
+                CardItem("expand") {
+                    SwitchPreference(
+                        title = "Switch",
+                        summary = "Click to expand a Switch",
+                        checked = superSwitchAnimState.value,
+                        onCheckedChange = { superSwitchAnimState.value = it },
+                    )
+                },
+                CardItem("expandedSwitch", visible = expanded) {
+                    SwitchPreference(
+                        title = "Switch",
+                        checked = superSwitchState.value,
+                        endActions = {
+                            Text(
+                                text = superSwitch.value,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                            )
+                        },
+                        onCheckedChange = {
+                            superSwitchState.value = it
+                            superSwitch.value = "$it"
+                        },
+                    )
+                },
+                CardItem("disabledSwitch") {
+                    SwitchPreference(
+                        title = "Disabled Switch",
+                        checked = true,
+                        enabled = false,
+                        onCheckedChange = {},
+                    )
                 },
             )
-
-            CapturedAnimatedVisibility(
-                visible = superSwitchAnimState.value,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically(),
-            ) {
-                SwitchPreference(
-                    title = "Switch",
-                    checked = superSwitchState.value,
-                    endActions = {
-                        Text(
-                            text = superSwitch.value,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantActions,
-                        )
-                    },
-                    onCheckedChange = {
-                        superSwitchState.value = it
-                        superSwitch.value = "$it"
-                    },
-                )
-            }
-            SwitchPreference(
-                title = "Disabled Switch",
-                checked = true,
-                enabled = false,
-                onCheckedChange = {},
-            )
         }
+        GroupedCardItems(items)
     }
 }

@@ -231,7 +231,7 @@ fun ThemeSettingsPage(
                 }
 
                 item(key = "monetTitle") {
-                    SmallTitle(text = "Dynamic Color", modifier = Modifier.animateItem())
+                    SmallTitle(text = "Dynamic Color")
                 }
 
                 groupedCardItems(
@@ -260,57 +260,53 @@ fun ThemeSettingsPage(
                                 )
                             },
                         )
-                        if (isMonet) {
-                            add(
-                                CardItem("keyColor") {
-                                    GlassDropdownPreference(
-                                        backdrop = backdrop,
-                                        title = "Key Color",
-                                        items = KeyColorOptions,
-                                        selectedIndex = appState.seedIndex,
-                                        onSelectedIndexChange = { updateAppState { state -> state.copy(seedIndex = it) } },
-                                    )
-                                },
-                            )
-                        }
-                        if (isMonet && appState.seedIndex > 0) {
-                            add(
-                                CardItem("paletteStyle") {
-                                    GlassDropdownPreference(
-                                        backdrop = backdrop,
-                                        title = "Palette Style",
-                                        items = PaletteStyleOptions,
-                                        selectedIndex = appState.paletteStyle,
-                                        onSelectedIndexChange = { updateAppState { state -> state.copy(paletteStyle = it) } },
-                                    )
-                                },
-                            )
-                            add(
-                                CardItem("colorSpec") {
-                                    val currentStyle = themePaletteStyleFor(appState.paletteStyle)
-                                    val isCmf = currentStyle == ThemePaletteStyle.Cmf
-                                    val isSpec2025Supported = currentStyle in Spec2025SupportedPaletteStyles
-                                    val (colorSpecItems, colorSpecIndex, colorSpecEnabled) = when {
-                                        isCmf -> Triple(listOf("Spec2026"), 0, false)
-                                        !isSpec2025Supported -> Triple(listOf("Spec2021"), 0, false)
-                                        else -> Triple(ColorSpecOptions, appState.colorSpec, true)
-                                    }
-                                    GlassDropdownPreference(
-                                        backdrop = backdrop,
-                                        title = "Color Spec",
-                                        enabled = colorSpecEnabled,
-                                        items = colorSpecItems,
-                                        selectedIndex = colorSpecIndex,
-                                        onSelectedIndexChange = { updateAppState { state -> state.copy(colorSpec = it) } },
-                                    )
-                                },
-                            )
-                        }
+                        add(
+                            CardItem("keyColor", visible = isMonet) {
+                                GlassDropdownPreference(
+                                    backdrop = backdrop,
+                                    title = "Key Color",
+                                    items = KeyColorOptions,
+                                    selectedIndex = appState.seedIndex,
+                                    onSelectedIndexChange = { updateAppState { state -> state.copy(seedIndex = it) } },
+                                )
+                            },
+                        )
+                        add(
+                            CardItem("paletteStyle", visible = isMonet && appState.seedIndex > 0) {
+                                GlassDropdownPreference(
+                                    backdrop = backdrop,
+                                    title = "Palette Style",
+                                    items = PaletteStyleOptions,
+                                    selectedIndex = appState.paletteStyle,
+                                    onSelectedIndexChange = { updateAppState { state -> state.copy(paletteStyle = it) } },
+                                )
+                            },
+                        )
+                        add(
+                            CardItem("colorSpec", visible = isMonet && appState.seedIndex > 0) {
+                                val currentStyle = themePaletteStyleFor(appState.paletteStyle)
+                                val isCmf = currentStyle == ThemePaletteStyle.Cmf
+                                val isSpec2025Supported = currentStyle in Spec2025SupportedPaletteStyles
+                                val (colorSpecItems, colorSpecIndex, colorSpecEnabled) = when {
+                                    isCmf -> Triple(listOf("Spec2026"), 0, false)
+                                    !isSpec2025Supported -> Triple(listOf("Spec2021"), 0, false)
+                                    else -> Triple(ColorSpecOptions, appState.colorSpec, true)
+                                }
+                                GlassDropdownPreference(
+                                    backdrop = backdrop,
+                                    title = "Color Spec",
+                                    enabled = colorSpecEnabled,
+                                    items = colorSpecItems,
+                                    selectedIndex = colorSpecIndex,
+                                    onSelectedIndexChange = { updateAppState { state -> state.copy(colorSpec = it) } },
+                                )
+                            },
+                        )
                     },
                 )
 
                 item(key = "appearanceTitle") {
-                    SmallTitle(text = "Appearance & Interaction", modifier = Modifier.animateItem())
+                    SmallTitle(text = "Appearance & Interaction")
                 }
 
                 groupedCardItems(
@@ -356,19 +352,17 @@ fun ThemeSettingsPage(
                                 )
                             },
                         )
-                        if (appState.enablePageUserScroll) {
-                            add(
-                                CardItem("pagerGestureMode") {
-                                    GlassDropdownPreference(
-                                        backdrop = backdrop,
-                                        title = "Pager Gesture Mode",
-                                        items = PagerGestureModeOptions,
-                                        selectedIndex = appState.pagerInterceptionMode,
-                                        onSelectedIndexChange = { updateAppState { state -> state.copy(pagerInterceptionMode = it) } },
-                                    )
-                                },
-                            )
-                        }
+                        add(
+                            CardItem("pagerGestureMode", visible = appState.enablePageUserScroll) {
+                                GlassDropdownPreference(
+                                    backdrop = backdrop,
+                                    title = "Pager Gesture Mode",
+                                    items = PagerGestureModeOptions,
+                                    selectedIndex = appState.pagerInterceptionMode,
+                                    onSelectedIndexChange = { updateAppState { state -> state.copy(pagerInterceptionMode = it) } },
+                                )
+                            },
+                        )
                         add(
                             CardItem("densityScale") {
                                 GlobalScalePreference(
@@ -384,7 +378,7 @@ fun ThemeSettingsPage(
                 )
 
                 item(key = "themeNavigationTitle") {
-                    SmallTitle(text = "Navigation", modifier = Modifier.animateItem())
+                    SmallTitle(text = "Navigation")
                 }
 
                 groupedCardItems(
@@ -443,21 +437,19 @@ fun ThemeSettingsPage(
                                 )
                             },
                         )
-                        if (onPredictiveBackChange != null) {
-                            add(
-                                CardItem("predictiveBack") {
-                                    SwitchPreference(
-                                        title = "Predictive Back",
-                                        summary = "Enable predictive back gesture animation",
-                                        checked = appState.enablePredictiveBack,
-                                        onCheckedChange = { checked ->
-                                            updateAppState { state -> state.copy(enablePredictiveBack = checked) }
-                                            onPredictiveBackChange(checked)
-                                        },
-                                    )
-                                },
-                            )
-                        }
+                        add(
+                            CardItem("predictiveBack", visible = onPredictiveBackChange != null) {
+                                SwitchPreference(
+                                    title = "Predictive Back",
+                                    summary = "Enable predictive back gesture animation",
+                                    checked = appState.enablePredictiveBack,
+                                    onCheckedChange = { checked ->
+                                        updateAppState { state -> state.copy(enablePredictiveBack = checked) }
+                                        onPredictiveBackChange?.invoke(checked)
+                                    },
+                                )
+                            },
+                        )
                     },
                 )
 
