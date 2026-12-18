@@ -679,6 +679,7 @@ private val IconCellModifier = Modifier
     message = "Use DropdownDefaults instead.",
     replaceWith = ReplaceWith("DropdownDefaults"),
 )
+@Suppress("DEPRECATION")
 object SpinnerDefaults {
     @Composable
     fun spinnerColors(
@@ -723,6 +724,7 @@ object SpinnerDefaults {
     message = "Use DropdownColors instead.",
     replaceWith = ReplaceWith("DropdownColors"),
 )
+@Suppress("DEPRECATION")
 typealias SpinnerColors = DropdownColors
 
 @Deprecated(

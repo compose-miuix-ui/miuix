@@ -128,6 +128,7 @@ import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.GlassStyle
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.ceil
@@ -685,7 +686,7 @@ private fun GlassNavigationRailPanel(
                                 val fraction = dividerProgress().coerceIn(0f, 1f)
                                 this.alpha = ((fraction - 0.35f) / 0.65f).coerceIn(0f, 1f)
                             },
-                        thickness = 0.5.dp,
+                        style = RailDividerStyle,
                     )
                     secondaryItems.forEachIndexed { secondaryPosition, item ->
                         key(secondaryPosition) {
@@ -1256,6 +1257,10 @@ private fun railHeightMotion(expanded: Boolean, distance: Dp): SpringSpec<Dp> {
         dampingRatio = dampingRatio,
         visibilityThreshold = (distance * 0.001f).coerceAtLeast(0.1.dp),
     )
+}
+
+private val RailDividerStyle = MiuixStyle {
+    height(0.5.dp)
 }
 
 private val RailMorphEasing = CubicBezierEasing(0.4f, 0f, 0.2f, 1f)

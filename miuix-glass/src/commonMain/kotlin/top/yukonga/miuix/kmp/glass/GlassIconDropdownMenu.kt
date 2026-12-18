@@ -34,6 +34,7 @@ import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.layout.CascadingPopupDefaults
+import top.yukonga.miuix.kmp.style.MiuixStyle
 
 /**
  * A glass menu opened from an existing [GlassIconButton] anchor.
@@ -273,6 +274,10 @@ private fun GlassMenuDivider() {
             horizontal = GlassPopupDefaults.DividerPaddingHorizontal,
             vertical = GlassPopupDefaults.DividerPaddingVertical,
         ),
-        thickness = GlassPopupDefaults.DividerThickness,
+        style = GlassMenuDividerStyle,
     )
+}
+
+private val GlassMenuDividerStyle = MiuixStyle {
+    height(GlassPopupDefaults.DividerThickness)
 }
