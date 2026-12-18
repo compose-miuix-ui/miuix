@@ -645,30 +645,6 @@ def format_symbol_file(rec: GlyphRecord) -> str:
     )
 
 
-def format_example_catalog(records: list[GlyphRecord]) -> str:
-    sorted_recs = sorted(records, key=lambda r: r.kotlin_name)
-    imports = "\n".join(
-        f"import top.yukonga.miuix.kmp.icon.symbol.{r.kotlin_name}" for r in sorted_recs
-    )
-    entries = "\n".join(f"        MiuixIcons.Symbol.{r.kotlin_name}," for r in sorted_recs)
-    return (
-        "// Copyright 2026, compose-miuix-ui contributors\n"
-        "// SPDX-License-Identifier: Apache-2.0\n"
-        "\n"
-        "package utils\n"
-        "\n"
-        "import top.yukonga.miuix.kmp.icon.MiuixIcons\n"
-        f"{imports}\n"
-        "import top.yukonga.miuix.kmp.symbol.VariableSymbol\n"
-        "\n"
-        "val AllVariableSymbols: List<VariableSymbol> by lazy {\n"
-        "    listOf(\n"
-        f"{entries}\n"
-        "    )\n"
-        "}\n"
-    )
-
-
 def main() -> None:
     parser = argparse.ArgumentParser(description="Generate built-in VariableSymbol Kotlin files.")
     parser.add_argument(
@@ -712,14 +688,10 @@ def main() -> None:
         total_encoded_chars += len(rec.encoded_data)
         (out_dir / f"{rec.kotlin_name}.kt").write_text(format_symbol_file(rec), encoding="utf-8")
 
-    example_catalog = args.repo_root / "example/shared/src/commonMain/kotlin/utils/SymbolIcons.kt"
-    example_catalog.write_text(format_example_catalog(all_records), encoding="utf-8")
-
     print(
         f"Generated {len(all_records)} symbol files in {out_dir}\n"
         f"Total encoded payload: {total_encoded_chars / 1024:.1f} KiB "
-        f"(avg {total_encoded_chars / len(all_records):.0f} chars/icon)\n"
-        f"Updated example catalog: {example_catalog}"
+        f"(avg {total_encoded_chars / len(all_records):.0f} chars/icon)"
     )
 
 
