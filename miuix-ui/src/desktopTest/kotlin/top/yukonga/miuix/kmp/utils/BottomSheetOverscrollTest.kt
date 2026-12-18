@@ -76,7 +76,6 @@ class BottomSheetOverscrollTest {
                             title = null,
                             sheetMaxWidth = 360.dp,
                             outsideMargin = DpSize.Zero,
-                            insideMargin = DpSize.Zero,
                             defaultWindowInsetsPadding = false,
                             allowDismiss = allowDismiss,
                             sheetHeightPx = remember { mutableIntStateOf(0) },

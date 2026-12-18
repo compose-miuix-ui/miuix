@@ -105,6 +105,7 @@ import top.yukonga.miuix.kmp.style.MiuixStyleResolver
 import top.yukonga.miuix.kmp.style.ProvideMiuixStyleContent
 import top.yukonga.miuix.kmp.style.bindMiuixStyleResolver
 import top.yukonga.miuix.kmp.style.brushOrNull
+import top.yukonga.miuix.kmp.style.contentPaddingValues
 import top.yukonga.miuix.kmp.style.rememberMiuixStyle
 import top.yukonga.miuix.kmp.style.rememberMiuixStyleModifiers
 import top.yukonga.miuix.kmp.style.rememberMiuixStylePartResolver
@@ -127,8 +128,39 @@ internal val LocalBottomSheetNestedScrollConnection = staticCompositionLocalOf<B
 
 /**
  * Shared overlay-hosted bottom sheet layout supporting an overlaid header over scrollable content.
+ *
+ * Styles are merged from [BottomSheetDefaults.DefaultStyle] -> `MiuixTheme.styles.bottomSheet` ->
+ * [style]. With [overlayHeader], the header and body take their horizontal and bottom padding from
+ * the style's `contentPadding`.
+ *
+ * @param show Whether the bottom sheet is shown.
+ * @param modifier The modifier applied to the sheet panel.
+ * @param title Optional title.
+ * @param startAction Optional leading header action.
+ * @param endAction Optional trailing header action.
+ * @param headerBottomContent Content pinned below the title inside the header.
+ * @param enableWindowDim Whether to dim the window behind the sheet.
+ * @param sheetMaxWidth The maximum width of the sheet.
+ * @param onDismissRequest Called on an allowed outside tap, drag dismissal or back gesture.
+ * @param onDismissFinished Called after the hide animation completes.
+ * @param outsideMargin The margin outside the sheet.
+ * @param defaultWindowInsetsPadding Whether to apply default window insets padding.
+ * @param allowDismiss Whether the sheet may be dismissed.
+ * @param enableNestedScroll Whether child scrolling can transfer motion to the sheet.
+ * @param renderInRootScaffold Whether the outermost Scaffold hosts the sheet.
+ * @param dimColor The window dim color.
+ * @param motion The open, close and settle motion.
+ * @param overlayHeader Whether the header overlays the scrolling body.
+ * @param surface Optional replacement for the default surface, including the overscroll fill.
+ * @param foregroundSurface Optional foreground modifier drawn above the header and body.
+ * @param headerBackground Optional content drawn behind the overlaid header.
+ * @param bodyModifier Optional modifier applied to the body.
+ * @param backgroundModifier Optional modifier applied to the sheet background surface.
+ * @param scrollOffset External scroll offset in pixels; `null` tracks nested scroll.
+ * @param style The [MiuixStyle] for the sheet: background, top `cornerRadius`, `contentPadding`,
+ *   and `BottomSheetDefaults.TitlePart` / `DragHandlePart` colors.
+ * @param content The sheet content, receiving the overlaid header's height as top padding.
  */
-@Suppress("DEPRECATION")
 @Composable
 fun BottomSheetOverlayLayout(
     show: Boolean,
@@ -137,16 +169,12 @@ fun BottomSheetOverlayLayout(
     startAction: @Composable (() -> Unit)? = null,
     endAction: @Composable (() -> Unit)? = null,
     headerBottomContent: @Composable () -> Unit = {},
-    backgroundColor: Color = BottomSheetDefaults.backgroundColor(),
     enableWindowDim: Boolean = true,
-    cornerRadius: Dp = BottomSheetDefaults.cornerRadius,
     sheetMaxWidth: Dp = BottomSheetDefaults.maxWidth,
     onDismissRequest: (() -> Unit)? = null,
     onDismissFinished: (() -> Unit)? = null,
     outsideMargin: DpSize = BottomSheetDefaults.outsideMargin,
-    insideMargin: DpSize = BottomSheetDefaults.insideMargin,
     defaultWindowInsetsPadding: Boolean = true,
-    dragHandleColor: Color = BottomSheetDefaults.dragHandleColor(),
     allowDismiss: Boolean = true,
     enableNestedScroll: Boolean = true,
     renderInRootScaffold: Boolean = true,
@@ -159,26 +187,9 @@ fun BottomSheetOverlayLayout(
     bodyModifier: (@Composable (scrollOffset: () -> Float) -> Modifier)? = null,
     backgroundModifier: (@Composable (scrollOffset: () -> Float) -> Modifier)? = null,
     scrollOffset: (() -> Float)? = null,
+    style: MiuixStyle = MiuixStyle,
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    val overlayStyle = rememberMiuixStyle(backgroundColor, cornerRadius, insideMargin, dragHandleColor) {
-        background(backgroundColor)
-        cornerRadius(
-            topStart = cornerRadius,
-            topEnd = cornerRadius,
-            bottomEnd = 0.dp,
-            bottomStart = 0.dp,
-        )
-        contentPadding(
-            start = insideMargin.width,
-            top = 0.dp,
-            end = insideMargin.width,
-            bottom = insideMargin.height,
-        )
-        part(BottomSheetDefaults.DragHandlePart) {
-            contentColor(dragHandleColor.copy(alpha = 0.2f))
-        }
-    }
     BottomSheetContentLayout(
         show = show,
         sheetMaxWidth = sheetMaxWidth,
@@ -203,8 +214,6 @@ fun BottomSheetOverlayLayout(
         endAction = endAction,
         headerBottomContent = headerBottomContent,
         enableWindowDim = enableWindowDim,
-        cornerRadius = cornerRadius,
-        insideMargin = insideMargin,
         onDismissRequest = onDismissRequest,
         onDismissFinished = onDismissFinished,
         defaultWindowInsetsPadding = defaultWindowInsetsPadding,
@@ -220,7 +229,7 @@ fun BottomSheetOverlayLayout(
         bodyModifier = bodyModifier,
         scrollOffset = scrollOffset,
         paddedContent = content,
-        style = overlayStyle,
+        style = style,
         content = {},
     )
 }
@@ -240,7 +249,6 @@ fun BottomSheetOverlayLayout(
  * @param headerBottomContent Optional content pinned below the title inside the header.
  * @param enableWindowDim Whether to dim the window behind the bottom sheet.
  * @param cornerRadius Corner radius passed into [BottomSheetSurfaceScope] when [surface] is set.
- * @param insideMargin Padding used by the overlaid-header layout (`overlayHeader = true`).
  * @param onDismissRequest The callback when the user tries to dismiss the bottom sheet.
  * @param onDismissFinished Invoked when the hide animation completes; not invoked if the hide
  *   is canceled mid-flight (e.g., by [show] toggling back to true).
@@ -276,7 +284,6 @@ internal fun BottomSheetContentLayout(
     headerBottomContent: @Composable () -> Unit = {},
     enableWindowDim: Boolean = true,
     cornerRadius: Dp = BottomSheetDefaults.cornerRadius,
-    insideMargin: DpSize = BottomSheetDefaults.insideMargin,
     onDismissRequest: (() -> Unit)? = null,
     onDismissFinished: (() -> Unit)? = null,
     defaultWindowInsetsPadding: Boolean = true,
@@ -509,7 +516,6 @@ internal fun BottomSheetContentLayout(
                 title = title,
                 sheetMaxWidth = sheetMaxWidth,
                 outsideMargin = outsideMargin,
-                insideMargin = insideMargin,
                 defaultWindowInsetsPadding = defaultWindowInsetsPadding,
                 allowDismiss = allowDismiss,
                 sheetHeightPx = sheetHeightPx,
@@ -565,7 +571,6 @@ internal fun BottomSheetContent(
     title: String?,
     sheetMaxWidth: Dp,
     outsideMargin: DpSize,
-    insideMargin: DpSize,
     defaultWindowInsetsPadding: Boolean,
     allowDismiss: Boolean,
     sheetHeightPx: MutableIntState,
@@ -802,7 +807,6 @@ internal fun BottomSheetContent(
         endAction = endAction,
         sheetMaxWidth = sheetMaxWidth,
         outsideMargin = outsideMargin,
-        insideMargin = insideMargin,
         defaultWindowInsetsPadding = defaultWindowInsetsPadding,
         allowDismiss = allowDismiss,
         windowHeight = windowHeight,
@@ -854,7 +858,6 @@ private fun BottomSheetColumn(
     endAction: (@Composable () -> Unit)?,
     sheetMaxWidth: Dp,
     outsideMargin: DpSize,
-    insideMargin: DpSize,
     defaultWindowInsetsPadding: Boolean,
     allowDismiss: Boolean,
     windowHeight: Dp,
@@ -927,7 +930,6 @@ private fun BottomSheetColumn(
                     startAction = startAction,
                     endAction = endAction,
                     headerBottomContent = headerBottomContent,
-                    insideMargin = insideMargin,
                     rootResolver = rootResolver,
                     titleResolver = titleResolver,
                     dragHandleResolver = dragHandleResolver,
@@ -983,7 +985,6 @@ private fun BottomSheetOverlayColumn(
     title: String?,
     startAction: (@Composable () -> Unit)?,
     endAction: (@Composable () -> Unit)?,
-    insideMargin: DpSize,
     rootResolver: MiuixStyleResolver,
     titleResolver: MiuixStyleResolver,
     dragHandleResolver: MiuixStyleResolver,
@@ -1049,11 +1050,14 @@ private fun BottomSheetOverlayColumn(
             },
         )
     }
+    // Header and body padding follow the sheet style's contentPadding during layout.
+    val headerPadding = remember(rootResolver) { rootResolver.contentPaddingValues(top = false, bottom = false) }
+    val bodyPadding = remember(rootResolver) { rootResolver.contentPaddingValues(top = false) }
     val headerContent: @Composable () -> Unit = remember(
         title,
         startAction,
         endAction,
-        insideMargin.width,
+        headerPadding,
         titleResolver,
         dragHandleResolver,
         allowDismiss,
@@ -1068,7 +1072,7 @@ private fun BottomSheetOverlayColumn(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = insideMargin.width),
+                    .padding(headerPadding),
             ) {
                 DragHandleArea(
                     dragHandleResolver = dragHandleResolver,
@@ -1094,15 +1098,14 @@ private fun BottomSheetOverlayColumn(
         contentPadding,
         bodyModifier,
         scrollOffset,
-        insideMargin,
+        bodyPadding,
     ) {
         {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .then(bodyModifier?.invoke(scrollOffset) ?: Modifier)
-                    .padding(horizontal = insideMargin.width)
-                    .padding(bottom = insideMargin.height),
+                    .padding(bodyPadding),
             ) {
                 content(contentPadding)
             }

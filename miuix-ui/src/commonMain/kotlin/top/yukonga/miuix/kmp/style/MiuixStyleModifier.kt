@@ -367,35 +367,54 @@ private fun Modifier.miuixGraphicsLayer(resolver: MiuixStyleResolver): Modifier 
     }
 }
 
+/**
+ * [PaddingValues] read from [this] resolver's `contentPadding` during layout. Sides that are
+ * excluded resolve to zero, so a host can apply horizontal and bottom padding separately.
+ */
+internal fun MiuixStyleResolver.contentPaddingValues(
+    start: Boolean = true,
+    top: Boolean = true,
+    end: Boolean = true,
+    bottom: Boolean = true,
+): PaddingValues = MiuixStylePaddingValues(
+    resolver = this,
+    start = MiuixStyleProperties.ContentPaddingStart.takeIf { start },
+    top = MiuixStyleProperties.ContentPaddingTop.takeIf { top },
+    end = MiuixStyleProperties.ContentPaddingEnd.takeIf { end },
+    bottom = MiuixStyleProperties.ContentPaddingBottom.takeIf { bottom },
+)
+
 private class MiuixStylePaddingValues(
     private val resolver: MiuixStyleResolver,
-    private val start: StyleProperty<Dp>,
-    private val top: StyleProperty<Dp>,
-    private val end: StyleProperty<Dp>,
-    private val bottom: StyleProperty<Dp>,
+    private val start: StyleProperty<Dp>?,
+    private val top: StyleProperty<Dp>?,
+    private val end: StyleProperty<Dp>?,
+    private val bottom: StyleProperty<Dp>?,
 ) : PaddingValues {
     private var lastLeft = 0.dp
     private var lastTop = 0.dp
     private var lastRight = 0.dp
     private var lastBottom = 0.dp
 
-    override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp = resolver.resolve(lastLeft) {
-        val property = if (layoutDirection == LayoutDirection.Rtl) end else start
-        property.value.takeOrElse { 0.dp }
-    }.also { lastLeft = it }
+    override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp {
+        val property = (if (layoutDirection == LayoutDirection.Rtl) end else start) ?: return 0.dp
+        return resolver.resolve(lastLeft) { property.value.takeOrElse { 0.dp } }.also { lastLeft = it }
+    }
 
-    override fun calculateTopPadding(): Dp = resolver.resolve(lastTop) {
-        top.value.takeOrElse { 0.dp }
-    }.also { lastTop = it }
+    override fun calculateTopPadding(): Dp {
+        val property = top ?: return 0.dp
+        return resolver.resolve(lastTop) { property.value.takeOrElse { 0.dp } }.also { lastTop = it }
+    }
 
-    override fun calculateRightPadding(layoutDirection: LayoutDirection): Dp = resolver.resolve(lastRight) {
-        val property = if (layoutDirection == LayoutDirection.Rtl) start else end
-        property.value.takeOrElse { 0.dp }
-    }.also { lastRight = it }
+    override fun calculateRightPadding(layoutDirection: LayoutDirection): Dp {
+        val property = (if (layoutDirection == LayoutDirection.Rtl) start else end) ?: return 0.dp
+        return resolver.resolve(lastRight) { property.value.takeOrElse { 0.dp } }.also { lastRight = it }
+    }
 
-    override fun calculateBottomPadding(): Dp = resolver.resolve(lastBottom) {
-        bottom.value.takeOrElse { 0.dp }
-    }.also { lastBottom = it }
+    override fun calculateBottomPadding(): Dp {
+        val property = bottom ?: return 0.dp
+        return resolver.resolve(lastBottom) { property.value.takeOrElse { 0.dp } }.also { lastBottom = it }
+    }
 
     override fun equals(other: Any?): Boolean = other is MiuixStylePaddingValues &&
         resolver == other.resolver &&
@@ -406,10 +425,10 @@ private class MiuixStylePaddingValues(
 
     override fun hashCode(): Int {
         var result = resolver.hashCode()
-        result = 31 * result + start.hashCode()
-        result = 31 * result + top.hashCode()
-        result = 31 * result + end.hashCode()
-        result = 31 * result + bottom.hashCode()
+        result = 31 * result + (start?.hashCode() ?: 0)
+        result = 31 * result + (top?.hashCode() ?: 0)
+        result = 31 * result + (end?.hashCode() ?: 0)
+        result = 31 * result + (bottom?.hashCode() ?: 0)
         return result
     }
 }
