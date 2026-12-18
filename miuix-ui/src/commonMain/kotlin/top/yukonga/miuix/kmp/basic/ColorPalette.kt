@@ -34,7 +34,7 @@ import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.withSaveLayer
@@ -51,6 +51,7 @@ import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
 
 /**
  * A palette of color swatches with an optional grayscale column and an alpha slider.
+ * The selection ring scales with the selected swatch.
  *
  * @param color The current color.
  * @param onColorChanged Callback invoked when the selected color changes.
@@ -60,7 +61,6 @@ import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
  * @param includeGrayColumn Whether to include a grayscale column.
  * @param showPreview Whether to show the preview of the selected color.
  * @param cornerRadius Radius of the four outer corners of the grid.
- * @param indicatorRadius Outer radius of the selection ring. A radius of zero hides the ring.
  */
 @Composable
 fun ColorPalette(
@@ -72,7 +72,6 @@ fun ColorPalette(
     includeGrayColumn: Boolean = true,
     showPreview: Boolean = true,
     cornerRadius: Dp = 16.dp,
-    indicatorRadius: Dp = 10.dp,
 ) {
     require(rows > 0)
     require(hueColumns > 0)
@@ -137,7 +136,6 @@ fun ColorPalette(
             rows = rows,
             columns = columns,
             cornerRadius = cornerRadius,
-            indicatorRadius = indicatorRadius,
             swatches = swatches,
             selectedIndexProvider = selectedIndexProvider,
             onSelect = onSelect,
@@ -172,7 +170,6 @@ private fun PaletteGrid(
     rows: Int,
     columns: Int,
     cornerRadius: Dp,
-    indicatorRadius: Dp,
     swatches: List<Color>,
     selectedIndexProvider: () -> Int,
     onSelect: (Int) -> Unit,
@@ -240,17 +237,16 @@ private fun PaletteGrid(
                     }
                 }
 
-                val radius = indicatorRadius.toPx()
-                if (radius <= 0f) return@drawWithCache onDrawBehind { drawLayer(gridLayer) }
-
-                val strokeWidth = minOf(6.dp.toPx(), radius)
-                val glowSpread = 2.dp.toPx()
+                // Cache the ring in units of the swatch's shorter side.
+                val radius = 0.4f
+                val strokeWidth = 0.24f
+                val glowSpread = 0.08f
                 val gradientRadius = radius + glowSpread
                 val innerRadius = radius - strokeWidth
                 val glowColor = Color.Black.copy(alpha = 0.25f)
                 val indicatorStroke = Stroke(strokeWidth)
                 val glowBrush = Brush.radialGradient(
-                    (innerRadius - glowSpread).coerceAtLeast(0f) / gradientRadius to Color.Transparent,
+                    (innerRadius - glowSpread) / gradientRadius to Color.Transparent,
                     innerRadius / gradientRadius to glowColor,
                     radius / gradientRadius to glowColor,
                     1f to Color.Transparent,
@@ -263,9 +259,17 @@ private fun PaletteGrid(
                     val row = index / columns
                     val logicalColumn = index % columns
                     val column = if (isRtl) columns - 1 - logicalColumn else logicalColumn
-                    val centerX = (columnEdges[column] + columnEdges[column + 1]) / 2f
-                    val centerY = (rowEdges[row] + rowEdges[row + 1]) / 2f
-                    translate(centerX, centerY) {
+                    val left = columnEdges[column]
+                    val right = columnEdges[column + 1]
+                    val top = rowEdges[row]
+                    val bottom = rowEdges[row + 1]
+                    val swatchSize = minOf(right - left, bottom - top).toFloat()
+                    if (swatchSize <= 0f) return@onDrawBehind
+
+                    withTransform({
+                        translate((left + right) / 2f, (top + bottom) / 2f)
+                        scale(swatchSize, swatchSize, pivot = Offset.Zero)
+                    }) {
                         drawCircle(glowBrush, radius = gradientRadius, center = Offset.Zero)
                         drawCircle(Color.White, radius = radius - strokeWidth / 2f, center = Offset.Zero, style = indicatorStroke)
                     }

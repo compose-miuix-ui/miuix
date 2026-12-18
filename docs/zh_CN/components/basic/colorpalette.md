@@ -1,6 +1,6 @@
 # ColorPalette
 
-`ColorPalette` 默认按 HSV 生成 7 行色块，包括 12 个色相列和可选的灰度列。白色圆环标记选中的色块。组件内置透明度滑条和颜色预览。
+`ColorPalette` 默认按 HSV 生成 7 行色块，包括 12 个色相列和可选的灰度列。白色选中圆环会随色块大小缩放。组件内置透明度滑条和颜色预览。
 
 <div style="position: relative; height: 400px; border-radius: 10px; overflow: hidden; border: 1px solid #777;">
     <iframe id="demoIframe" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none;" src="../../../compose/index.html?id=colorPalette" title="Demo" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin"></iframe>
@@ -57,9 +57,9 @@ ColorPalette(
 )
 ```
 
-### 自定义网格圆角与选中圆环
+### 自定义网格圆角
 
-通过 `cornerRadius` 调整网格外角，通过 `indicatorRadius` 调整选中圆环的大小。
+通过 `cornerRadius` 调整网格外角。
 
 ```kotlin
 ColorPalette(
@@ -67,8 +67,7 @@ ColorPalette(
     onColorChanged = { newColor ->
         selectedColor = newColor
     },
-    cornerRadius = 20.dp,
-    indicatorRadius = 12.dp
+    cornerRadius = 20.dp
 )
 ```
 
@@ -86,7 +85,6 @@ ColorPalette(
 | includeGrayColumn | Boolean         | 是否显示右侧灰度列           | true     | 否  |
 | showPreview       | Boolean         | 是否显示顶部颜色预览面板        | true     | 否  |
 | cornerRadius      | Dp              | 容器圆角                | 16.dp    | 否  |
-| indicatorRadius   | Dp              | 选中圆环的外半径，设为 `0.dp` 可隐藏圆环 | 10.dp    | 否  |
 
 ## 进阶用法
 
