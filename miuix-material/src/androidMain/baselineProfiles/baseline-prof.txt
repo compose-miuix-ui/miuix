@@ -40,3 +40,4 @@ SPLtop/yukonga/miuix/kmp/material/internal/GlassShaderCoreKt**->**(**)**
 SPLtop/yukonga/miuix/kmp/material/internal/SquircleCorner;->**(**)**
 SPLtop/yukonga/miuix/kmp/material/internal/SquircleGeometry;->**(**)**
 SPLtop/yukonga/miuix/kmp/material/internal/SquircleGeometryKt**->**(**)**
+SPLtop/yukonga/miuix/kmp/material/internal/SquirclePathScratch;->**(**)**
