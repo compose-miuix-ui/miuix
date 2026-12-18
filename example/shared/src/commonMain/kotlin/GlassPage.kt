@@ -311,7 +311,7 @@ fun GlassPage(padding: PaddingValues) {
                             val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
                             layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
                         },
-                        style = style,
+                        glassStyle = style,
                         alpha = alpha,
                         stroke = stroke,
                         material = material ?: GlassNavigationBarDefaults.material(),
