@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.takeOrElse
 import top.yukonga.miuix.kmp.squircle.SquircleDefaults
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.squircle.squircleSurface
+import top.yukonga.miuix.kmp.theme.LocalColorSchemeMode
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 
 /**
@@ -127,7 +128,10 @@ fun rememberMiuixStyleResolver(
     styleState: StyleState = remember { MutableStyleState(null) },
 ): MiuixStyleResolver {
     val commonStyle = remember(style) { style.toInternalCommonStyle() }
-    val raw = remember(commonStyle, styleState) { StyleResolver(commonStyle, styleState) }
+    // Colours are snapshot state, but the colour-scheme mode is a static local that resolved values
+    // do not observe; a new resolver re-reads `isDynamicColor` when only the mode flips.
+    val colorSchemeMode = LocalColorSchemeMode.current
+    val raw = remember(commonStyle, styleState, colorSchemeMode) { StyleResolver(commonStyle, styleState) }
     return remember(raw) { MiuixStyleResolver(raw) }
 }
 
@@ -143,7 +147,8 @@ fun rememberMiuixStylePartResolver(
     styleState: StyleState = remember { MutableStyleState(null) },
 ): MiuixStyleResolver {
     val commonStyle = remember(style, partKey) { style.toPartCommonStyle(partKey) }
-    val raw = remember(commonStyle, styleState) { StyleResolver(commonStyle, styleState) }
+    val colorSchemeMode = LocalColorSchemeMode.current
+    val raw = remember(commonStyle, styleState, colorSchemeMode) { StyleResolver(commonStyle, styleState) }
     return remember(raw) { MiuixStyleResolver(raw) }
 }
 
