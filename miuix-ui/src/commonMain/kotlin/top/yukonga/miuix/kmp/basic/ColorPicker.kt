@@ -446,7 +446,7 @@ fun HsvAlphaSlider(
 }
 
 @Composable
-internal fun HsvAlphaSliderImpl(
+private fun HsvAlphaSliderImpl(
     currentHue: Float,
     currentSaturation: Float,
     currentValue: Float,
@@ -454,11 +454,22 @@ internal fun HsvAlphaSliderImpl(
     onAlphaChanged: (Float) -> Unit,
     hapticEffect: SliderDefaults.SliderHapticEffect,
 ) {
-    val alphaColors = remember(currentHue, currentSaturation, currentValue) {
-        val baseColor = Hsv(currentHue, currentSaturation * 100f, currentValue * 100f).toColor()
+    val baseColor = remember(currentHue, currentSaturation, currentValue) {
+        Hsv(currentHue, currentSaturation * 100f, currentValue * 100f).toColor()
+    }
+    ColorAlphaSlider(baseColor, alphaProvider, onAlphaChanged, hapticEffect)
+}
+
+@Composable
+internal fun ColorAlphaSlider(
+    baseColor: Color,
+    alphaProvider: () -> Float,
+    onAlphaChanged: (Float) -> Unit,
+    hapticEffect: SliderDefaults.SliderHapticEffect,
+) {
+    val alphaColors = remember(baseColor) {
         listOf(baseColor.copy(alpha = 0f), baseColor.copy(alpha = 1f))
     }
-
     ColorSlider(
         valueProvider = alphaProvider,
         onValueChanged = onAlphaChanged,

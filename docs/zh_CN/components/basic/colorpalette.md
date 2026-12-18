@@ -1,8 +1,8 @@
 # ColorPalette
 
-`ColorPalette` 是一个 HSV 网格调色盘组件，内置透明度滑条，支持可选灰度列和实时颜色预览。
+`ColorPalette` 默认按 HSV 生成 7 行色块，包括 12 个色相列和可选的灰度列。白色圆环标记选中的色块。组件内置透明度滑条和颜色预览。
 
-<div style="position: relative; height: 300px; border-radius: 10px; overflow: hidden; border: 1px solid #777;">
+<div style="position: relative; height: 400px; border-radius: 10px; overflow: hidden; border: 1px solid #777;">
     <iframe id="demoIframe" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none;" src="../../../compose/index.html?id=colorPalette" title="Demo" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin"></iframe>
 </div>
 
@@ -57,9 +57,9 @@ ColorPalette(
 )
 ```
 
-### 自定义形状与指示器
+### 自定义网格圆角与选中圆环
 
-可控制容器圆角与选中指示器半径：
+通过 `cornerRadius` 调整网格外角，通过 `indicatorRadius` 调整选中圆环的大小。
 
 ```kotlin
 ColorPalette(
@@ -81,12 +81,12 @@ ColorPalette(
 | color             | Color           | 当前颜色                | -        | 是  |
 | onColorChanged    | (Color) -> Unit | 颜色变化回调              | -        | 是  |
 | modifier          | Modifier        | 组件修饰符               | Modifier | 否  |
-| rows              | Int             | 网格行数（上亮低饱和 → 下暗高饱和） | 7        | 否  |
+| rows              | Int             | 网格行数，色块从上到下由浅到深       | 7        | 否  |
 | hueColumns        | Int             | 色相列数                | 12       | 否  |
 | includeGrayColumn | Boolean         | 是否显示右侧灰度列           | true     | 否  |
 | showPreview       | Boolean         | 是否显示顶部颜色预览面板        | true     | 否  |
 | cornerRadius      | Dp              | 容器圆角                | 16.dp    | 否  |
-| indicatorRadius   | Dp              | 选中指示器半径             | 10.dp    | 否  |
+| indicatorRadius   | Dp              | 选中圆环的外半径，设为 `0.dp` 可隐藏圆环 | 10.dp    | 否  |
 
 ## 进阶用法
 
