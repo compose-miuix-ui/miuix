@@ -35,7 +35,6 @@ import component.buttonSection
 import component.cardSection
 import component.checkboxSection
 import component.groupedCardItems
-import component.numberPickerSection
 import component.otherPageSection
 import component.progressIndicatorSection
 import component.searchBarSection
@@ -161,7 +160,6 @@ fun MainPage(
                                 cardSection(backdrop = pageBackdrop)
                                 tooltipSection()
                                 badgeSection()
-                                numberPickerSection()
                             }
                             groupedCardItems(
                                 keyPrefix = "${group.title}-pages",

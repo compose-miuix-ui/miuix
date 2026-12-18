@@ -33,6 +33,7 @@ import component.dropdownPopupSection
 import component.dropdownSection
 import component.foregroundBlurSection
 import component.iconMenuSection
+import component.numberPickerSection
 import component.progressiveBlurSection
 import component.radioButtonSection
 import component.rangeSliderSection
@@ -85,7 +86,10 @@ fun ComponentPage(
             title = demo.title,
             padding = padding,
             onBack = { navigator.pop() },
-            glassEnabled = (demo == ComponentDemo.Dialog || demo == ComponentDemo.BottomSheet) && isRuntimeShaderSupported(),
+            glassEnabled = isRuntimeShaderSupported() && when (demo) {
+                ComponentDemo.Dialog, ComponentDemo.BottomSheet, ComponentDemo.ColorPicker, ComponentDemo.NumberPicker -> true
+                else -> false
+            },
             extraTop = when (demo) {
                 ComponentDemo.Dialog, ComponentDemo.BottomSheet, ComponentDemo.Slider, ComponentDemo.Preferences -> 0.dp
                 else -> 12.dp
@@ -101,9 +105,11 @@ fun ComponentPage(
                     verticalSliderSection()
                 }
 
-                ComponentDemo.ColorPicker -> colorPickerSection()
+                ComponentDemo.ColorPicker -> colorPickerSection(glassBackdrop)
 
                 ComponentDemo.ColorPalette -> colorPaletteSection()
+
+                ComponentDemo.NumberPicker -> numberPickerSection(glassBackdrop)
 
                 ComponentDemo.Preferences -> {
                     switchPreferenceSection()

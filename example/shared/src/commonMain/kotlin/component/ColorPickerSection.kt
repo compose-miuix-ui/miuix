@@ -37,17 +37,18 @@ import top.yukonga.miuix.kmp.basic.ColorSpace
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.color.api.toHsv
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.preference.SliderPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-fun LazyListScope.colorPickerSection() {
+fun LazyListScope.colorPickerSection(glassBackdrop: Backdrop?) {
     item(key = "colorPicker") {
-        ColorPickerDemo()
+        ColorPickerDemo(glassBackdrop)
     }
 }
 
@@ -134,7 +135,7 @@ private fun PaletteSettingSlider(
 }
 
 @Composable
-private fun ColorPickerDemo() = Column {
+private fun ColorPickerDemo(glassBackdrop: Backdrop?) = Column {
     val miuixColor = MiuixTheme.colorScheme.primary
     var selectedColor by remember { mutableStateOf(miuixColor) }
     var colorSpaceIndex by remember { mutableIntStateOf(0) }
@@ -163,11 +164,12 @@ private fun ColorPickerDemo() = Column {
             .padding(horizontal = 12.dp)
             .padding(bottom = 12.dp),
     ) {
-        OverlayDropdownPreference(
+        GlassDropdownPreference(
             title = "Color Space",
             items = colorSpaceNames,
             selectedIndex = colorSpaceIndex,
             onSelectedIndexChange = { colorSpaceIndex = it },
+            backdrop = glassBackdrop,
         )
         SwitchPreference(
             title = "Color Preview",
