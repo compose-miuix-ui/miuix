@@ -66,7 +66,6 @@ fun GlassTabRowDemo() {
                     onSelect = { primaryIndex = it },
                     backdrop = backdrop,
                     modifier = Modifier.fillMaxWidth(),
-                    colors = GlassTabRowDefaults.primaryColors(),
                 )
             }
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -82,7 +81,7 @@ fun GlassTabRowDemo() {
                     backdrop = backdrop,
                     modifier = Modifier.fillMaxWidth(),
                     height = GlassTabRowDefaults.NeutralHeight,
-                    colors = GlassTabRowDefaults.neutralColors(),
+                    style = GlassTabRowDefaults.NeutralStyle,
                 )
             }
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

@@ -121,7 +121,7 @@ internal fun GlassBottomSheetDemo(
                     },
                     backdrop = backdrop,
                     surfaceAlpha = tabSurfaceAlpha,
-                    trackColor = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.06f),
+                    style = SheetTabTrackStyle,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp)
@@ -260,3 +260,5 @@ internal fun GlassHalfBottomSheetDemo(
 }
 
 private val EdgeToEdgeSheetStyle = MiuixStyle { contentPadding(0.dp) }
+
+private val SheetTabTrackStyle = MiuixStyle { background(colors.onSurface.copy(alpha = 0.06f)) }
