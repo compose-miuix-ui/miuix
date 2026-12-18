@@ -27,9 +27,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.VerticalDivider
+import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.layout.DialogDefaults
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -37,9 +39,10 @@ import top.yukonga.miuix.kmp.theme.LocalDismissState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowDialog
 
-fun LazyListScope.dialogSection() {
+fun LazyListScope.dialogSection(glassBackdrop: LayerBackdrop?) {
     item(key = "dialog") {
         var showOverlayDialog by rememberSaveable { mutableStateOf(false) }
+        var showGlassDialog by rememberSaveable { mutableStateOf(false) }
         var showWindowDialog by rememberSaveable { mutableStateOf(false) }
         var overlayDialogHoldDown by rememberSaveable { mutableStateOf(false) }
         var windowDialogHoldDown by rememberSaveable { mutableStateOf(false) }
@@ -49,33 +52,35 @@ fun LazyListScope.dialogSection() {
         var wideWindowDialogHoldDown by rememberSaveable { mutableStateOf(false) }
         var showCenteredDialog by rememberSaveable { mutableStateOf(false) }
         var centeredDialogHoldDown by rememberSaveable { mutableStateOf(false) }
+        var showCenteredWindowDialog by rememberSaveable { mutableStateOf(false) }
+        var centeredWindowDialogHoldDown by rememberSaveable { mutableStateOf(false) }
 
+        SmallTitle(text = "Overlay")
         Card(
             modifier = Modifier
                 .padding(horizontal = 12.dp)
                 .padding(bottom = 12.dp),
         ) {
             ArrowPreference(
-                title = "Dialog (O)",
-                summary = "Click to show an OverlayDialog",
+                title = "Dialog",
+                summary = "Standard overlay dialog",
                 onClick = {
                     showOverlayDialog = true
                     overlayDialogHoldDown = true
                 },
                 holdDownState = overlayDialogHoldDown,
             )
+            if (glassBackdrop != null) {
+                ArrowPreference(
+                    title = "GlassDialog",
+                    summary = "Dialog with a glass backdrop",
+                    onClick = { showGlassDialog = true },
+                    holdDownState = showGlassDialog,
+                )
+            }
             ArrowPreference(
-                title = "Dialog (W)",
-                summary = "Click to show a WindowDialog",
-                onClick = {
-                    showWindowDialog = true
-                    windowDialogHoldDown = true
-                },
-                holdDownState = windowDialogHoldDown,
-            )
-            ArrowPreference(
-                title = "Wide Dialog (O)",
-                summary = "Portrait shows a regular dialog; landscape shows a two-column dialog",
+                title = "Wide Dialog",
+                summary = "Two-column layout in landscape",
                 onClick = {
                     showWideSuperDialog = true
                     wideSuperDialogHoldDown = true
@@ -83,8 +88,30 @@ fun LazyListScope.dialogSection() {
                 holdDownState = wideSuperDialogHoldDown,
             )
             ArrowPreference(
-                title = "Wide Dialog (W)",
-                summary = "Portrait shows a regular dialog; landscape shows a two-column dialog",
+                title = "Centered Dialog",
+                summary = "Centered layout on any screen size",
+                onClick = {
+                    showCenteredDialog = true
+                    centeredDialogHoldDown = true
+                },
+                holdDownState = centeredDialogHoldDown,
+            )
+        }
+
+        SmallTitle(text = "Window")
+        Card(modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+            ArrowPreference(
+                title = "Dialog",
+                summary = "Standard dialog in a separate window",
+                onClick = {
+                    showWindowDialog = true
+                    windowDialogHoldDown = true
+                },
+                holdDownState = windowDialogHoldDown,
+            )
+            ArrowPreference(
+                title = "Wide Dialog",
+                summary = "Two-column layout in landscape",
                 onClick = {
                     showWideWindowDialog = true
                     wideWindowDialogHoldDown = true
@@ -92,13 +119,21 @@ fun LazyListScope.dialogSection() {
                 holdDownState = wideWindowDialogHoldDown,
             )
             ArrowPreference(
-                title = "Centered Dialog (O)",
-                summary = "Force the large-screen presentation with largeScreen = true",
+                title = "Centered Dialog",
+                summary = "Centered layout on any screen size",
                 onClick = {
-                    showCenteredDialog = true
-                    centeredDialogHoldDown = true
+                    showCenteredWindowDialog = true
+                    centeredWindowDialogHoldDown = true
                 },
-                holdDownState = centeredDialogHoldDown,
+                holdDownState = centeredWindowDialogHoldDown,
+            )
+        }
+
+        if (glassBackdrop != null) {
+            GlassDialogDemo(
+                show = showGlassDialog,
+                backdrop = glassBackdrop,
+                onDismissRequest = { showGlassDialog = false },
             )
         }
 
@@ -137,6 +172,14 @@ fun LazyListScope.dialogSection() {
                 centeredDialogHoldDown = false
             },
         )
+        WindowDialogDemo(
+            show = showCenteredWindowDialog,
+            onDismissRequest = {
+                showCenteredWindowDialog = false
+                centeredWindowDialogHoldDown = false
+            },
+            centered = true,
+        )
     }
 }
 
@@ -147,7 +190,7 @@ private fun OverlayDialogDemo(
 ) {
     OverlayDialog(
         show = show,
-        title = "Dialog (O)",
+        title = "Dialog",
         summary = "A dialog component inside MiuixPopupHost.",
         onDismissRequest = onDismissRequest,
         content = {
@@ -175,11 +218,13 @@ private fun OverlayDialogDemo(
 private fun WindowDialogDemo(
     show: Boolean,
     onDismissRequest: () -> Unit,
+    centered: Boolean = false,
 ) {
     WindowDialog(
         show = show,
-        title = "Dialog (W)",
-        summary = "A window-level dialog, no MiuixPopupHost required.",
+        title = if (centered) "Centered Dialog" else "Dialog",
+        summary = if (centered) "Centered layout on any screen size." else "A window-level dialog, no MiuixPopupHost required.",
+        largeScreen = if (centered) true else null,
         onDismissRequest = onDismissRequest,
         content = {
             val dismissState = LocalDismissState.current

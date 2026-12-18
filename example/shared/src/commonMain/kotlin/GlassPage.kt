@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.computedStateOf
@@ -49,6 +48,7 @@ import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import component.GlassBottomSheetDemo
 import component.GlassDemoDefaults
+import component.GlassDialogDemo
 import component.GlassHalfBottomSheetDemo
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.painterResource
@@ -58,14 +58,10 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassBottomSheetDefaults
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import top.yukonga.miuix.kmp.glass.GlassDialogButton
-import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.glass.GlassDialogDefaults
 import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.glass.GlassIconButton
@@ -82,7 +78,6 @@ import top.yukonga.miuix.kmp.glass.GlassSegmentedTabRow
 import top.yukonga.miuix.kmp.glass.GlassSegmentedTabRowDefaults
 import top.yukonga.miuix.kmp.glass.GlassTabRow
 import top.yukonga.miuix.kmp.glass.GlassTabRowDefaults
-import top.yukonga.miuix.kmp.glass.GlassTextField
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.glass.GlassTransformPopup
@@ -431,63 +426,14 @@ fun GlassPage(padding: PaddingValues) {
                 )
             },
         ) { innerPadding ->
-            GlassDialog(
+            GlassDialogDemo(
                 show = overlayIndex == OVERLAY_DIALOG,
                 backdrop = pageBackdrop,
-                title = "Glass Dialog",
-                summary = "Blurred background with the dialog's own three-layer material.",
                 onDismissRequest = { overlayIndex = OVERLAY_NONE },
                 onDismissFinished = { dialogActive = false },
                 material = material ?: GlassDialogDefaults.material(),
                 stroke = stroke,
-            ) {
-                var showNestedDialog by remember { mutableStateOf(false) }
-                val dialogTextState = rememberTextFieldState()
-                GlassTextField(
-                    state = dialogTextState,
-                    label = "Input something...",
-                    useLabelAsPlaceholder = true,
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                )
-                GlassDialogButton(
-                    onClick = { showNestedDialog = true },
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                ) {
-                    Text(text = "Show Another Dialog", style = MiuixTheme.textStyles.button)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    GlassDialogButton(
-                        onClick = { overlayIndex = OVERLAY_NONE },
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Text(text = "Cancel", style = MiuixTheme.textStyles.button)
-                    }
-                    GlassDialogButton(
-                        onClick = { overlayIndex = OVERLAY_NONE },
-                        modifier = Modifier.weight(1f),
-                        role = GlassDialogButtonRole.Primary,
-                    ) {
-                        Text(text = "Confirm", style = MiuixTheme.textStyles.button)
-                    }
-                }
-                GlassDialog(
-                    show = showNestedDialog,
-                    backdrop = pageBackdrop,
-                    title = "Another Glass Dialog",
-                    summary = "Stacked over the first dialog.",
-                    onDismissRequest = { showNestedDialog = false },
-                    material = material ?: GlassDialogDefaults.material(),
-                    stroke = stroke,
-                ) {
-                    GlassDialogButton(
-                        onClick = { showNestedDialog = false },
-                        modifier = Modifier.fillMaxWidth(),
-                        role = GlassDialogButtonRole.Primary,
-                    ) {
-                        Text(text = "Close", style = MiuixTheme.textStyles.button)
-                    }
-                }
-            }
+            )
 
             GlassBottomSheetDemo(
                 onDismissRequest = { overlayIndex = OVERLAY_NONE },
@@ -601,7 +547,8 @@ fun GlassPage(padding: PaddingValues) {
                                 .padding(bottom = 12.dp),
                         ) {
                             GlassDropdownPreference(
-                                title = "Bluetooth stack log",
+                                title = "Bluetooth Stack Log",
+                                summary = "Select a Bluetooth logging level",
                                 items = LogLevels,
                                 selectedIndex = logLevel,
                                 onSelectedIndexChange = { logLevel = it },
@@ -609,7 +556,8 @@ fun GlassPage(padding: PaddingValues) {
                                 visuals = popupVisuals,
                             )
                             GlassDropdownPreference(
-                                title = "Scrollable dropdown",
+                                title = "Scrollable Dropdown",
+                                summary = "Scroll through a long list of options",
                                 items = LongDropdownItems,
                                 selectedIndex = longDropdownIndex,
                                 onSelectedIndexChange = { longDropdownIndex = it },
@@ -627,18 +575,18 @@ fun GlassPage(padding: PaddingValues) {
                         ) {
                             if (isRuntimeShaderSupported()) {
                                 SwitchPreference(
-                                    title = "TopAppBar progressive blur",
+                                    title = "TopAppBar Progressive Blur",
                                     checked = topAppBarProgressiveBlur,
                                     onCheckedChange = { topAppBarProgressiveBlur = it },
                                 )
                             }
                             SwitchPreference(
-                                title = "NavigationBar search button",
+                                title = "NavigationBar Search Button",
                                 checked = navigationBarSearchButton,
                                 onCheckedChange = { navigationBarSearchButton = it },
                             )
                             GlassDropdownPreference(
-                                title = "TabRow placement",
+                                title = "TabRow Placement",
                                 items = TabRowPlacements,
                                 selectedIndex = tabRowPlacement,
                                 onSelectedIndexChange = { tabRowPlacement = it },
@@ -647,7 +595,7 @@ fun GlassPage(padding: PaddingValues) {
                             )
                             if (tabsInTopBar) {
                                 GlassDropdownPreference(
-                                    title = "TopAppBar TabRow count",
+                                    title = "TopAppBar TabRow Count",
                                     items = TopBarTabRowCounts,
                                     selectedIndex = topBarTabRowCount - 1,
                                     onSelectedIndexChange = { topBarTabRowCount = it + 1 },
@@ -686,7 +634,8 @@ fun GlassPage(padding: PaddingValues) {
                                 onCheckedChange = { wallpaper = it },
                             )
                             ArrowPreference(
-                                title = "Show Dialog",
+                                title = "GlassDialog",
+                                summary = "Dialog with a glass backdrop",
                                 holdDownState = overlayIndex == OVERLAY_DIALOG,
                                 onClick = {
                                     dialogActive = true
@@ -694,7 +643,8 @@ fun GlassPage(padding: PaddingValues) {
                                 },
                             )
                             ArrowPreference(
-                                title = "Show BottomSheet",
+                                title = "GlassBottomSheet",
+                                summary = "Sheet with a glass backdrop",
                                 holdDownState = overlayIndex == OVERLAY_BOTTOM_SHEET,
                                 onClick = {
                                     sheetActive = true
@@ -702,7 +652,8 @@ fun GlassPage(padding: PaddingValues) {
                                 },
                             )
                             ArrowPreference(
-                                title = "Show Half BottomSheet",
+                                title = "Half GlassBottomSheet",
+                                summary = "Half-height sheet with a glass backdrop",
                                 holdDownState = overlayIndex == OVERLAY_HALF_BOTTOM_SHEET,
                                 onClick = {
                                     sheetActive = true
@@ -769,11 +720,11 @@ fun GlassPage(padding: PaddingValues) {
                         text = "View",
                         onClick = { overlayIndex = OVERLAY_NONE },
                         icon = MiuixIcons.Symbol.Image.toImageVector(),
-                        summary = "List view",
+                        summary = "List View",
                         showArrow = true,
                     )
                     GlassPopupItem(
-                        text = "Sort by",
+                        text = "Sort By",
                         onClick = {
                             if (overlayIndex == OVERLAY_POPUP) {
                                 submenuAnchor = latestSubmenuAnchor.rect
@@ -808,7 +759,7 @@ fun GlassPage(padding: PaddingValues) {
                 visuals = popupVisuals,
             ) {
                 GlassPopupItem(
-                    text = "Sort by",
+                    text = "Sort By",
                     onClick = { submenu = false },
                     icon = MiuixIcons.Symbol.Edit.toImageVector(),
                     summary = SortOrders[sortOrder],

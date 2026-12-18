@@ -1,9 +1,8 @@
 # ColorPalette
 
-`ColorPalette` is an HSV color grid component with a built-in alpha slider, an optional gray column,
-and real-time color preview.
+`ColorPalette` generates seven rows of HSV swatches by default, with 12 hue columns and an optional grayscale column. A white ring scales to fit inside the selected swatch. The component includes an alpha slider and a color preview.
 
-<div style="position: relative; height: 300px; border-radius: 10px; overflow: hidden; border: 1px solid #777;">
+<div style="position: relative; height: 400px; border-radius: 10px; overflow: hidden; border: 1px solid #777;">
     <iframe id="demoIframe" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none;" src="../../compose/index.html?id=colorPalette" title="Demo" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin"></iframe>
 </div>
 
@@ -58,9 +57,9 @@ ColorPalette(
 )
 ```
 
-### Customize Shape and Indicator
+### Customize the Grid Corners
 
-Control the palette corner radius and the selection indicator radius:
+Set `cornerRadius` to change the outer corners of the grid.
 
 ```kotlin
 ColorPalette(
@@ -68,8 +67,7 @@ ColorPalette(
     onColorChanged = { newColor ->
         selectedColor = newColor
     },
-    cornerRadius = 20.dp,
-    indicatorRadius = 12.dp
+    cornerRadius = 20.dp
 )
 ```
 
@@ -82,12 +80,11 @@ ColorPalette(
 | color             | Color           | Current color                                                      | -        | Yes      |
 | onColorChanged    | (Color) -> Unit | Callback when selection changes                                    | -        | Yes      |
 | modifier          | Modifier        | Modifier for the component                                         | Modifier | No       |
-| rows              | Int             | Grid rows (top: brighter/lower saturation → bottom: darker/higher) | 7        | No       |
+| rows              | Int             | Grid rows, from lighter swatches to darker swatches                 | 7        | No       |
 | hueColumns        | Int             | Number of hue columns                                              | 12       | No       |
 | includeGrayColumn | Boolean         | Whether to show the gray column at the right                       | true     | No       |
 | showPreview       | Boolean         | Whether to show the color preview panel                            | true     | No       |
 | cornerRadius      | Dp              | Palette corner radius                                              | 16.dp    | No       |
-| indicatorRadius   | Dp              | Selection indicator radius                                         | 10.dp    | No       |
 
 ## Advanced Usage
 

@@ -15,6 +15,7 @@ SPLtop/yukonga/miuix/kmp/squircle/SquircleGeometryCache;->**(**)**
 SPLtop/yukonga/miuix/kmp/squircle/SquircleLayerElement;->**(**)**
 SPLtop/yukonga/miuix/kmp/squircle/SquircleLayerNode;->**(**)**
 SPLtop/yukonga/miuix/kmp/squircle/SquirclePathKt**->**(**)**
+SPLtop/yukonga/miuix/kmp/squircle/SquirclePathScratch;->**(**)**
 SPLtop/yukonga/miuix/kmp/squircle/SquircleShaderHolder;->**(**)**
 SPLtop/yukonga/miuix/kmp/squircle/SquircleShaderMaskElement;->**(**)**
 SPLtop/yukonga/miuix/kmp/squircle/SquircleShaderMaskNode;->**(**)**

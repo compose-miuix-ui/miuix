@@ -72,7 +72,7 @@ NumberPicker(
 | wrapAround       | Boolean         | 是否启用循环滚动（无限滚动）                                                                      | false                           | 否       |
 | style            | MiuixStyle      | 样式覆盖，合并在 `NumberPickerDefaults.DefaultStyle` 与 `MiuixTheme.styles.numberPicker` 之上     | MiuixStyle                      | 否       |
 | textStyle        | TextStyle       | 选择器项目的文本样式                                                                              | MiuixTheme.textStyles.title1    | 否       |
-| itemHeight       | Dp              | 每个项目的高度                                                                                    | NumberPickerDefaults.ItemHeight | 否       |
+| itemHeight       | Dp              | 相邻项中心的垂直间距                                                                              | NumberPickerDefaults.ItemHeight | 否       |
 
 ::: tip 样式系统
 `NumberPicker` 已接入统一的[样式系统](/zh_CN/guide/styles)（主题插槽：`MiuixTheme.styles.numberPicker`）。根作用域的 `contentColor` 控制未选中项文字颜色，`selected` 状态块控制居中选中项颜色，`disabled` 状态块控制禁用态颜色。旧版 `colors` 重载已标记为 `@Deprecated`，并将在一个过渡版本内保持兼容。
@@ -86,7 +86,7 @@ NumberPicker(
 
 | 属性名       | 类型       | 说明                                                              | 默认值                              |
 | ------------ | ---------- | ----------------------------------------------------------------- | ----------------------------------- |
-| ItemHeight   | Dp         | 每个项目的默认高度                                                | 45.dp                               |
+| ItemHeight   | Dp         | 每个项目的默认高度                                                | 42.dp                               |
 | DefaultStyle | MiuixStyle | 内置默认样式（`contentColor` 及 `selected` / `disabled` 状态配色） | `NumberPickerDefaults.DefaultStyle` |
 
 #### 方法（已废弃）

@@ -18,6 +18,8 @@ enum class ComponentDemo(val title: String, val group: ComponentDemoGroup = Comp
     Snackbar("Snackbar"),
     Slider("Slider"),
     ColorPicker("ColorPicker"),
+    ColorPalette("ColorPalette"),
+    NumberPicker("NumberPicker"),
     Preferences("Preferences", ComponentDemoGroup.Preference),
     TextureBlur("Texture Blur", ComponentDemoGroup.Blur),
     ForegroundBlur("Foreground Blur", ComponentDemoGroup.Blur),

@@ -37,6 +37,7 @@ import component.effect.BgEffectBackground
 import org.jetbrains.compose.resources.painterResource
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
 import top.yukonga.miuix.kmp.blur.BlurBlendMode
@@ -57,6 +58,10 @@ import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import ui.isInDarkTheme
 import androidx.compose.ui.graphics.BlendMode as ComposeBlendMode
+
+private val SheetSmallTitleStyle = MiuixStyle {
+    contentPadding(horizontal = 16.dp, vertical = 8.dp)
+}
 
 private val BlurSliderPreferenceStyle = MiuixStyle {
     contentPadding(PaddingValues(16.dp, 16.dp, 16.dp, 0.dp))
@@ -171,7 +176,10 @@ private fun ProgressiveBlurDemo() {
                     )
                 }
             }
+        }
 
+        SmallTitle(text = "Settings", style = SheetSmallTitleStyle)
+        Card(modifier = Modifier.padding(bottom = 12.dp)) {
             GlassDropdownPreference(
                 backdrop = preferenceBackdrop,
                 title = "Direction",
@@ -337,7 +345,10 @@ private fun BlurDemo() {
                     }
                 }
             }
+        }
 
+        SmallTitle(text = "Settings", style = SheetSmallTitleStyle)
+        Card(modifier = Modifier.padding(bottom = 12.dp)) {
             GlassDropdownPreference(
                 backdrop = preferenceBackdrop,
                 title = "Blend Mode",
@@ -488,7 +499,10 @@ private fun ForegroundBlurDemo() {
                         ),
                 )
             }
+        }
 
+        SmallTitle(text = "Settings", style = SheetSmallTitleStyle)
+        Card(modifier = Modifier.padding(bottom = 12.dp)) {
             val effectVariantOptions = listOf("OS2", "OS3")
             GlassDropdownPreference(
                 backdrop = preferenceBackdrop,

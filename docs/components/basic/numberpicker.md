@@ -72,7 +72,7 @@ NumberPicker(
 | wrapAround       | Boolean         | Whether the picker wraps around (infinite scrolling)                                                      | false                           | No       |
 | style            | MiuixStyle      | Style overrides merged on top of `NumberPickerDefaults.DefaultStyle` and `MiuixTheme.styles.numberPicker` | MiuixStyle                      | No       |
 | textStyle        | TextStyle       | Text style for picker items                                                                               | MiuixTheme.textStyles.title1    | No       |
-| itemHeight       | Dp              | The height of each item in the picker                                                                     | NumberPickerDefaults.ItemHeight | No       |
+| itemHeight       | Dp              | Vertical spacing between item centers                                                                     | NumberPickerDefaults.ItemHeight | No       |
 
 ::: tip Styles System
 `NumberPicker` uses the unified [Styles System](/guide/styles) (`MiuixTheme.styles.numberPicker`). Root `contentColor` styles unselected items, `selected { contentColor(...) }` styles the centered item, and `disabled { ... }` styles disabled states. Legacy `colors` overloads remain `@Deprecated` for one release.
@@ -86,7 +86,7 @@ The `NumberPickerDefaults` object provides default height and built-in style for
 
 | Property Name | Type       | Description                                                                             | Default Value                       |
 | ------------- | ---------- | --------------------------------------------------------------------------------------- | ----------------------------------- |
-| ItemHeight    | Dp         | Default height of each item                                                             | 45.dp                               |
+| ItemHeight    | Dp         | Default height of each item                                                             | 42.dp                               |
 | DefaultStyle  | MiuixStyle | Built-in default style (`contentColor` with `selected` and `disabled` state overrides)  | `NumberPickerDefaults.DefaultStyle` |
 
 #### Methods *(Deprecated)*

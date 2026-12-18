@@ -30,7 +30,7 @@ import top.yukonga.miuix.kmp.menu.WindowIconDropdownMenu
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-fun LazyListScope.menuSection() {
+fun LazyListScope.textMenuSection() {
     item(key = "textMenus") {
         var overlaySelection by remember { mutableStateOf("Name") }
         var windowSelection by remember { mutableStateOf("Name") }
@@ -59,7 +59,9 @@ fun LazyListScope.menuSection() {
             )
         }
     }
+}
 
+fun LazyListScope.iconMenuSection() {
     item(key = "iconMenus") {
         var overlaySelection by remember { mutableStateOf("Name") }
         var windowSelection by remember { mutableStateOf("Name") }
@@ -70,15 +72,15 @@ fun LazyListScope.menuSection() {
             menuSelectionEntry(windowSelection) { windowSelection = it }
         }
 
-        SmallTitle(text = "Icon menus")
+        SmallTitle(text = "Icon Menus")
         Card(
             modifier = Modifier
                 .padding(horizontal = 12.dp)
                 .padding(bottom = 12.dp),
         ) {
             BasicComponent(
-                title = "Overlay icon menu",
-                summary = "OverlayIconDropdownMenu\nSelected: $overlaySelection",
+                title = "Overlay Icon Menu",
+                summary = "Icon-triggered menu in an overlay",
                 endActions = {
                     OverlayIconDropdownMenu(entry = overlayEntry) {
                         MenuMoreIcon(contentDescription = "Open overlay icon menu")
@@ -86,8 +88,8 @@ fun LazyListScope.menuSection() {
                 },
             )
             BasicComponent(
-                title = "Window icon menu",
-                summary = "WindowIconDropdownMenu\nSelected: $windowSelection",
+                title = "Window Icon Menu",
+                summary = "Icon-triggered menu in a separate window",
                 endActions = {
                     WindowIconDropdownMenu(entry = windowEntry) {
                         MenuMoreIcon(contentDescription = "Open window icon menu")
@@ -107,15 +109,15 @@ fun LazyListScope.menuSection() {
             cascadingMenuEntry(windowSelection) { windowSelection = it }
         }
 
-        SmallTitle(text = "Cascading menus")
+        SmallTitle(text = "Cascading Menus")
         Card(
             modifier = Modifier
                 .padding(horizontal = 12.dp)
                 .padding(bottom = 12.dp),
         ) {
             BasicComponent(
-                title = "Overlay cascading menu",
-                summary = "OverlayIconCascadingDropdownMenu\nSelected: $overlaySelection",
+                title = "Overlay Cascading Menu",
+                summary = "Icon-triggered overlay menu with submenus",
                 endActions = {
                     OverlayIconCascadingDropdownMenu(entry = overlayEntry) {
                         MenuMoreIcon(contentDescription = "Open overlay cascading menu")
@@ -123,8 +125,8 @@ fun LazyListScope.menuSection() {
                 },
             )
             BasicComponent(
-                title = "Window cascading menu",
-                summary = "WindowIconCascadingDropdownMenu\nSelected: $windowSelection",
+                title = "Window Cascading Menu",
+                summary = "Icon-triggered window menu with submenus",
                 endActions = {
                     WindowIconCascadingDropdownMenu(entry = windowEntry) {
                         MenuMoreIcon(contentDescription = "Open window cascading menu")

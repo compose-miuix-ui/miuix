@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -21,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.RangeSlider
 import top.yukonga.miuix.kmp.basic.Slider
@@ -31,85 +33,99 @@ import top.yukonga.miuix.kmp.basic.VerticalSlider
 import top.yukonga.miuix.kmp.preference.RangeSliderPreference
 import top.yukonga.miuix.kmp.preference.SliderPreference
 import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.roundToInt
 
 private val CustomKeyPoints = listOf(0f, 25f, 50f, 75f, 100f)
 private val CustomRangeKeyPoints = listOf(0f, 20f, 40f, 60f, 80f, 100f)
-private val SliderCardStyle = MiuixStyle {
-    contentPadding(16.dp)
-}
 private val CompactSliderPreferenceStyle = MiuixStyle {
     contentPadding(PaddingValues(16.dp, 16.dp, 16.dp, 0.dp))
 }
+private val LastSliderDemoRowStyle = MiuixStyle {
+    contentPadding(16.dp)
+}
 
-/** Keeps standalone sliders' label and row spacing consistent with the preference demos. */
 fun LazyListScope.basicSliderSection() {
     item(key = "basicSlider") {
         SmallTitle(text = "Slider")
-        Card(
-            modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
-            style = SliderCardStyle,
-        ) {
+        Card(modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
             var value by remember { mutableFloatStateOf(0.3f) }
-            Text(text = "Value: ${(value * 100).roundToInt()}%")
-            Slider(
-                value = value,
-                onValueChange = { value = it },
-                modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
-            )
+            SliderDemoRow("Value", valueText = "${(value * 100).roundToInt()}%") {
+                Slider(value = value, onValueChange = { value = it }, modifier = Modifier.fillMaxWidth())
+            }
             var stepsValue by remember { mutableFloatStateOf(3f) }
-            Text(text = "Steps: ${stepsValue.toInt()}/8")
-            Slider(
-                value = stepsValue,
-                onValueChange = { stepsValue = it },
-                modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
-                valueRange = 0f..8f,
-                steps = 7,
-                showKeyPoints = true,
-            )
-            Text(text = "Disabled")
-            Slider(
-                value = 0.7f,
-                onValueChange = {},
-                modifier = Modifier.padding(top = 8.dp),
-                enabled = false,
-                steps = 9,
-                showKeyPoints = true,
-            )
+            SliderDemoRow("Steps", valueText = "${stepsValue.toInt()}/8") {
+                Slider(
+                    value = stepsValue,
+                    onValueChange = { stepsValue = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    valueRange = 0f..8f,
+                    steps = 7,
+                    showKeyPoints = true,
+                )
+            }
+            SliderDemoRow("Disabled", style = LastSliderDemoRowStyle, enabled = false) {
+                Slider(
+                    value = 0.7f,
+                    onValueChange = {},
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = false,
+                    steps = 9,
+                    showKeyPoints = true,
+                )
+            }
         }
     }
     item(key = "basicRangeSlider") {
-        SmallTitle(text = "RangeSlider")
-        Card(
-            modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
-            style = SliderCardStyle,
-        ) {
+        SmallTitle(text = "Range Slider")
+        Card(modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
             var value by remember { mutableStateOf(0.2f..0.8f) }
-            Text(text = "Range: ${(value.start * 100).toInt()}% - ${(value.endInclusive * 100).toInt()}%")
-            RangeSlider(
-                value = value,
-                onValueChange = { value = it },
-                modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
-            )
+            SliderDemoRow("Range", valueText = "${(value.start * 100).toInt()}% - ${(value.endInclusive * 100).toInt()}%") {
+                RangeSlider(value = value, onValueChange = { value = it }, modifier = Modifier.fillMaxWidth())
+            }
             var stepsValue by remember { mutableStateOf(2f..6f) }
-            Text(text = "Steps: ${stepsValue.start.toInt()} - ${stepsValue.endInclusive.toInt()}")
-            RangeSlider(
-                value = stepsValue,
-                onValueChange = { stepsValue = it },
-                modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
-                valueRange = 0f..8f,
-                steps = 7,
-                showKeyPoints = true,
-            )
-            Text(text = "Disabled")
-            RangeSlider(
-                value = 0.3f..0.7f,
-                onValueChange = {},
-                modifier = Modifier.padding(top = 8.dp),
-                enabled = false,
-            )
+            SliderDemoRow("Steps", valueText = "${stepsValue.start.toInt()} - ${stepsValue.endInclusive.toInt()}") {
+                RangeSlider(
+                    value = stepsValue,
+                    onValueChange = { stepsValue = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    valueRange = 0f..8f,
+                    steps = 7,
+                    showKeyPoints = true,
+                )
+            }
+            SliderDemoRow("Disabled", style = LastSliderDemoRowStyle, enabled = false) {
+                RangeSlider(value = 0.3f..0.7f, onValueChange = {}, modifier = Modifier.fillMaxWidth(), enabled = false)
+            }
         }
     }
+}
+
+@Composable
+private fun SliderDemoRow(
+    title: String,
+    valueText: String? = null,
+    enabled: Boolean = true,
+    style: MiuixStyle = CompactSliderPreferenceStyle,
+    content: @Composable () -> Unit,
+) {
+    BasicComponent(
+        title = title,
+        enabled = enabled,
+        style = style,
+        endActions = if (valueText != null) {
+            {
+                Text(
+                    text = valueText,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                    style = MiuixTheme.textStyles.body2,
+                )
+            }
+        } else {
+            null
+        },
+        bottomAction = content,
+    )
 }
 
 fun LazyListScope.sliderSection() {
@@ -229,7 +245,7 @@ fun LazyListScope.rangeSliderSection() {
 
 fun LazyListScope.verticalSliderSection() {
     item(key = "verticalSlider") {
-        SmallTitle(text = "VerticalSlider")
+        SmallTitle(text = "Vertical Slider")
         Card(
             modifier = Modifier
                 .padding(horizontal = 12.dp)
