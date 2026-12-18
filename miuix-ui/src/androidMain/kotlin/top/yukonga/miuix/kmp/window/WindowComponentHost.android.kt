@@ -22,17 +22,13 @@ internal actual fun PlatformDialogSystemBarsAppearance(isLight: Boolean) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 window.isNavigationBarContrastEnforced = false
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                applyLegacySystemBarsAppearance(window, isLight)
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 val mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
                     WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
                 window.insetsController?.setSystemBarsAppearance(if (isLight) mask else 0, mask)
-            } else {
-                applyLegacySystemBarsAppearance(window, isLight)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    val mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
-                        WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-                    window.insetsController?.setSystemBarsAppearance(if (isLight) mask else 0, mask)
-                }
             }
         }
         onDispose {}
