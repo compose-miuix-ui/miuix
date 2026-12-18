@@ -1636,7 +1636,7 @@ internal class RangeSliderHapticState {
 }
 
 private val EmptyFloatArray = floatArrayOf()
-private val DraggingProgressAnimationSpec = spring<Float>(dampingRatio = 0.9f, stiffness = 1755f, visibilityThreshold = 0.0001f)
+internal val DraggingProgressAnimationSpec = spring<Float>(dampingRatio = 0.9f, stiffness = 1755f, visibilityThreshold = 0.0001f)
 private fun valueToFraction(
     value: Float,
     valueRange: ClosedFloatingPointRange<Float>,
@@ -1645,7 +1645,7 @@ private fun valueToFraction(
     return if (span > 0f) ((value - valueRange.start) / span).fastCoerceIn(0f, 1f) else 0f
 }
 
-private val SettlingProgressAnimationSpec = spring<Float>(dampingRatio = 0.96f, stiffness = 322f, visibilityThreshold = 0.0001f)
+internal val SettlingProgressAnimationSpec = spring<Float>(dampingRatio = 0.96f, stiffness = 322f, visibilityThreshold = 0.0001f)
 
 private fun stepsToTickFractions(steps: Int): FloatArray = if (steps == 0) EmptyFloatArray else FloatArray(steps + 2) { it.toFloat() / (steps + 1) }
 
