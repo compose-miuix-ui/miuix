@@ -3,29 +3,24 @@
 
 package top.yukonga.miuix.kmp.glass
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonColors
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.theme.LocalContentColor
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.glassDialogButton
+import top.yukonga.miuix.kmp.style.then
+import top.yukonga.miuix.kmp.theme.Colors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.MiuixIndication
 
@@ -42,17 +37,18 @@ enum class GlassDialogButtonRole {
  * Normal and destructive actions use a translucent tint; primary actions use the theme's primary
  * fill. The button adds no backdrop blur. Press feedback overlays both the fill and content.
  *
+ * Styles are merged from `ButtonDefaults.DefaultStyle` -> `MiuixTheme.styles.button` ->
+ * [GlassDialogButtonDefaults.DefaultStyle] -> the [role] style -> `MiuixTheme.styles.glassDialogButton`
+ * -> [style].
+ *
  * @param onClick Called when the enabled action is clicked.
  * @param modifier Modifier applied to the action.
  * @param enabled Whether the action accepts input.
  * @param role The tonal, primary or destructive treatment.
- * @param cornerRadius Button corner radius.
- * @param minWidth Minimum action width; the dialog's action row usually supplies its width.
- * @param minHeight Minimum action height.
- * @param colors Enabled and disabled fill/content colors.
- * @param pressedColor Foreground overlay while pressed.
- * @param insideMargin Padding around the action content.
+ * @param style The [MiuixStyle] for the action: fill and content colors (including `disabled`),
+ *   `cornerRadius`, minimum size and `contentPadding`.
  * @param interactionSource Optional source for observing or driving interactions.
+ * @param indication Press feedback drawn over the fill and content.
  * @param content Centered action content. Use MiuixTheme.textStyles.button for text.
  */
 @Composable
@@ -61,38 +57,27 @@ fun GlassDialogButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     role: GlassDialogButtonRole = GlassDialogButtonRole.Normal,
-    cornerRadius: Dp = GlassDialogButtonDefaults.CornerRadius,
-    minWidth: Dp = GlassDialogButtonDefaults.MinWidth,
-    minHeight: Dp = GlassDialogButtonDefaults.MinHeight,
-    colors: ButtonColors = GlassDialogButtonDefaults.buttonColors(role),
-    pressedColor: Color = GlassDialogButtonDefaults.pressedColor(),
-    insideMargin: PaddingValues = GlassDialogButtonDefaults.InsideMargin,
+    style: MiuixStyle = MiuixStyle,
     interactionSource: MutableInteractionSource? = null,
+    indication: Indication? = GlassDialogButtonDefaults.indication(),
     content: @Composable RowScope.() -> Unit,
 ) {
-    val indication = remember(pressedColor) {
-        MiuixIndication(color = pressedColor.copy(alpha = 1f), pressAlpha = pressedColor.alpha)
+    val themeStyle = MiuixTheme.styles.glassDialogButton
+    val mergedStyle = remember(role, themeStyle, style) {
+        GlassDialogButtonDefaults.DefaultStyle then
+            GlassDialogButtonDefaults.roleStyle(role) then
+            themeStyle then
+            style
     }
-    val containerColor = if (enabled) colors.color else colors.disabledColor
-    val contentColor = if (enabled) colors.contentColor else colors.disabledContentColor
-    CompositionLocalProvider(LocalContentColor provides contentColor) {
-        Row(
-            modifier = modifier
-                .squircleSurface(color = containerColor, cornerRadius = cornerRadius)
-                .clickable(
-                    interactionSource = interactionSource,
-                    indication = if (enabled) indication else null,
-                    enabled = enabled,
-                    role = Role.Button,
-                    onClick = onClick,
-                )
-                .defaultMinSize(minWidth = minWidth, minHeight = minHeight)
-                .padding(insideMargin),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-            content = content,
-        )
-    }
+    Button(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        style = mergedStyle,
+        interactionSource = interactionSource,
+        indication = indication,
+        content = content,
+    )
 }
 
 object GlassDialogButtonDefaults {
@@ -101,20 +86,58 @@ object GlassDialogButtonDefaults {
     val MinHeight = 50.dp
     val InsideMargin = PaddingValues(horizontal = 24.dp)
 
+    /** Built-in [MiuixStyle] for [GlassDialogButton]: the tonal [GlassDialogButtonRole.Normal] action. */
+    val DefaultStyle: MiuixStyle = MiuixStyle {
+        val isDark = colors.background.luminance() < 0.5f
+        val tonal = glassDialogButtonTonal(colors, isDynamicColor)
+        background(tonal)
+        contentColor(colors.onBackground.copy(alpha = if (isDark) 0.8f else 0.9f))
+        cornerRadius(CornerRadius)
+        clip(true)
+        minSize(width = MinWidth, height = MinHeight)
+        contentPadding(InsideMargin)
+        disabled {
+            background(tonal)
+            contentColor(colors.onBackground.copy(alpha = 0.38f))
+        }
+    }
+
+    /** Overrides for a [GlassDialogButtonRole.Primary] action, layered on [DefaultStyle]. */
+    val PrimaryStyle: MiuixStyle = MiuixStyle {
+        background(colors.primary)
+        contentColor(colors.onPrimary)
+        disabled {
+            background(colors.disabledPrimaryButton)
+            contentColor(colors.disabledOnPrimaryButton)
+        }
+    }
+
+    /** Overrides for a [GlassDialogButtonRole.Destructive] action, layered on [DefaultStyle]. */
+    val DestructiveStyle: MiuixStyle = MiuixStyle {
+        contentColor(colors.error)
+        disabled {
+            contentColor(colors.error.copy(alpha = 0.3f))
+        }
+    }
+
+    /** The role overrides layered on [DefaultStyle]; [MiuixStyle] for [GlassDialogButtonRole.Normal]. */
+    fun roleStyle(role: GlassDialogButtonRole): MiuixStyle = when (role) {
+        GlassDialogButtonRole.Normal -> MiuixStyle
+        GlassDialogButtonRole.Primary -> PrimaryStyle
+        GlassDialogButtonRole.Destructive -> DestructiveStyle
+    }
+
     /** Enabled and disabled action colors for the current theme. */
+    @Deprecated(
+        message = "Use GlassDialogButtonDefaults.DefaultStyle / roleStyle(role) with GlassDialogButton(style = ...) instead.",
+        level = DeprecationLevel.WARNING,
+    )
+    @Suppress("DEPRECATION")
     @Composable
     fun buttonColors(role: GlassDialogButtonRole = GlassDialogButtonRole.Normal): ButtonColors {
         val scheme = MiuixTheme.colorScheme
         val isDark = scheme.background.luminance() < 0.5f
-        val tonal = if (MiuixTheme.isDynamicColor) {
-            if (isDark) {
-                scheme.secondaryContainer.copy(alpha = 0.50f)
-            } else {
-                lerp(scheme.secondaryContainer, scheme.onSecondaryContainer, 0.14f).copy(alpha = 0.72f)
-            }
-        } else {
-            scheme.onBackground.copy(alpha = if (isDark) 36f / 255f else 15f / 255f)
-        }
+        val tonal = glassDialogButtonTonal(scheme, MiuixTheme.isDynamicColor)
         val color = if (role == GlassDialogButtonRole.Primary) scheme.primary else tonal
         val disabledColor = if (role == GlassDialogButtonRole.Primary) scheme.disabledPrimaryButton else tonal
         val contentColor = when (role) {
@@ -138,5 +161,24 @@ object GlassDialogButtonDefaults {
     fun pressedColor(): Color {
         val scheme = MiuixTheme.colorScheme
         return scheme.onBackground.copy(alpha = if (scheme.background.luminance() < 0.5f) 36f / 255f else 31f / 255f)
+    }
+
+    /** Press feedback drawn over the action's fill and content, tinted with [pressedColor]. */
+    @Composable
+    fun indication(pressedColor: Color = pressedColor()): Indication = remember(pressedColor) {
+        MiuixIndication(color = pressedColor.copy(alpha = 1f), pressAlpha = pressedColor.alpha)
+    }
+}
+
+private fun glassDialogButtonTonal(scheme: Colors, isDynamicColor: Boolean): Color {
+    val isDark = scheme.background.luminance() < 0.5f
+    return if (isDynamicColor) {
+        if (isDark) {
+            scheme.secondaryContainer.copy(alpha = 0.50f)
+        } else {
+            lerp(scheme.secondaryContainer, scheme.onSecondaryContainer, 0.14f).copy(alpha = 0.72f)
+        }
+    } else {
+        scheme.onBackground.copy(alpha = if (isDark) 36f / 255f else 15f / 255f)
     }
 }

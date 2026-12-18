@@ -15,6 +15,7 @@ import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.internal.ScrimBackdrop
 import top.yukonga.miuix.kmp.layout.DialogSurfaceScope
 import top.yukonga.miuix.kmp.material.EdgeStroke
+import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
 import top.yukonga.miuix.kmp.material.GlassMaterial
 import top.yukonga.miuix.kmp.material.GlassMaterials
@@ -76,7 +77,9 @@ fun glassDialogSurface(
     } else {
         null
     }
-    val shape = remember(cornerRadius) { GlassShape(cornerRadius) }
+    val shape = remember(cornerTopStart, cornerTopEnd, cornerBottomEnd, cornerBottomStart) {
+        GlassShape(cornerTopStart, cornerTopEnd, cornerBottomEnd, cornerBottomStart, GlassDefaults.Smoothing)
+    }
     Modifier.glassPanel(
         backdrop = effectiveBackdrop,
         shape = shape,
