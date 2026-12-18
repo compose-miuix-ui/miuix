@@ -26,6 +26,7 @@ import component.arrowSection
 import component.basicSliderSection
 import component.bottomSheetSection
 import component.checkboxPreferenceSection
+import component.colorPaletteSection
 import component.colorPickerSection
 import component.dialogSection
 import component.dropdownPopupSection
@@ -42,7 +43,6 @@ import component.switchPreferenceSection
 import component.textureBlurSection
 import component.verticalSliderSection
 import navigation.ComponentDemo
-import top.yukonga.miuix.kmp.basic.ColorSpace
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SnackbarHost
@@ -81,7 +81,7 @@ fun ComponentPage(
             padding = padding,
             onBack = { navigator.pop() },
             extraTop = when (demo) {
-                ComponentDemo.Slider, ComponentDemo.ColorPicker, ComponentDemo.Preferences -> 0.dp
+                ComponentDemo.Slider, ComponentDemo.Preferences -> 0.dp
                 else -> 12.dp
             },
         ) {
@@ -95,12 +95,9 @@ fun ComponentPage(
                     verticalSliderSection()
                 }
 
-                ComponentDemo.ColorPicker -> {
-                    colorPickerSection(ColorSpace.HSV)
-                    colorPickerSection(ColorSpace.OKHSV)
-                    colorPickerSection(ColorSpace.OKLAB)
-                    colorPickerSection(ColorSpace.OKLCH)
-                }
+                ComponentDemo.ColorPicker -> colorPickerSection()
+
+                ComponentDemo.ColorPalette -> colorPaletteSection()
 
                 ComponentDemo.Preferences -> {
                     switchPreferenceSection()
