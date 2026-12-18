@@ -395,9 +395,12 @@ private fun DialogContent(
         styleState = styleState,
     )
     val surfaceModifier = if (surface != null) {
+        val styledSurfaceScope = remember(surfaceScope, rootResolver) {
+            DialogSurfaceScope(surfaceScope.cornerRadius, surfaceScope.scrimColor, surfaceScope.scale, rootResolver)
+        }
         Modifier
             .bindMiuixStyleResolver(rootResolver)
-            .then(surface.invoke(surfaceScope))
+            .then(surface.invoke(styledSurfaceScope))
     } else {
         Modifier
             .then(rootModifiers.outer)

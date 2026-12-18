@@ -526,9 +526,11 @@ internal fun BottomSheetContentLayout(
                 modifier = sheetModifier,
                 topInset = topInset,
                 enableNestedScroll = enableNestedScroll,
-                surface = surface?.let { sheetSurface -> { sheetSurface(surfaceScope) } },
+                surface = surface?.let { sheetSurface -> { sheetSurface(rememberStyledSurfaceScope(surfaceScope)) } },
                 overlayHeader = overlayHeader,
-                foregroundSurface = foregroundSurface?.let { sheetForeground -> { sheetForeground(surfaceScope) } },
+                foregroundSurface = foregroundSurface?.let { sheetForeground ->
+                    { sheetForeground(rememberStyledSurfaceScope(surfaceScope)) }
+                },
                 headerBackground = headerBackground,
                 backgroundModifier = backgroundModifier,
                 bodyModifier = bodyModifier,
@@ -898,77 +900,79 @@ private fun BottomSheetColumn(
         styleState = styleState,
     )
 
-    Box(
-        modifier = Modifier.fillMaxWidth(),
-        contentAlignment = Alignment.BottomCenter,
-    ) {
-        val sheetBaseModifier = modifier
-            .pointerInput(Unit) { detectTapGestures { /* Consume click */ } }
-            .then(if (enableNestedScroll || overlayHeader) Modifier.nestedScroll(nestedScrollConnection) else Modifier)
-            .widthIn(max = sheetMaxWidth)
-            .fillMaxWidth()
-            .wrapContentHeight()
-            .onSizeChanged { size ->
-                // Only capture the natural sheet height while the IME is closed and not overscrolling;
-                // otherwise imePadding or overscroll extension would inflate sheetHeightPx.
-                if (imeInsets.getBottom(density) == 0 && dragOffsetY.value >= 0f && slideOffsetPx() >= 0f) {
-                    sheetHeightPx.intValue = size.height
+    CompositionLocalProvider(LocalBottomSheetStyleResolver provides rootResolver) {
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.BottomCenter,
+        ) {
+            val sheetBaseModifier = modifier
+                .pointerInput(Unit) { detectTapGestures { /* Consume click */ } }
+                .then(if (enableNestedScroll || overlayHeader) Modifier.nestedScroll(nestedScrollConnection) else Modifier)
+                .widthIn(max = sheetMaxWidth)
+                .fillMaxWidth()
+                .wrapContentHeight()
+                .onSizeChanged { size ->
+                    // Only capture the natural sheet height while the IME is closed and not overscrolling;
+                    // otherwise imePadding or overscroll extension would inflate sheetHeightPx.
+                    if (imeInsets.getBottom(density) == 0 && dragOffsetY.value >= 0f && slideOffsetPx() >= 0f) {
+                        sheetHeightPx.intValue = size.height
+                    }
                 }
-            }
-            .then(if (defaultWindowInsetsPadding) Modifier.imePadding() else Modifier)
-            .padding(horizontal = outsideMargin.width)
+                .then(if (defaultWindowInsetsPadding) Modifier.imePadding() else Modifier)
+                .padding(horizontal = outsideMargin.width)
 
-        if (overlayHeader) {
-            BottomSheetOverlayColumn(
-                title = title,
-                startAction = startAction,
-                endAction = endAction,
-                headerBottomContent = headerBottomContent,
-                insideMargin = insideMargin,
-                rootResolver = rootResolver,
-                titleResolver = titleResolver,
-                dragHandleResolver = dragHandleResolver,
-                allowDismiss = allowDismiss,
-                windowHeight = windowHeight,
-                topInset = topInset,
-                slideOffsetPx = slideOffsetPx,
-                dragOffsetY = dragOffsetY,
-                coroutineScope = coroutineScope,
-                dragSnapChannel = dragSnapChannel,
-                onSettle = onSettle,
-                onUpdateAlpha = onUpdateAlpha,
-                modifier = sheetBaseModifier,
-                surface = surface,
-                foregroundSurface = foregroundSurface,
-                headerBackground = headerBackground,
-                backgroundModifier = backgroundModifier,
-                bodyModifier = bodyModifier,
-                scrollOffset = scrollOffset,
-                content = content,
-            )
-        } else {
-            BottomSheetStandardColumn(
-                title = title,
-                startAction = startAction,
-                endAction = endAction,
-                headerBottomContent = headerBottomContent,
-                rootResolver = rootResolver,
-                rootModifiers = rootModifiers,
-                titleResolver = titleResolver,
-                dragHandleResolver = dragHandleResolver,
-                allowDismiss = allowDismiss,
-                windowHeight = windowHeight,
-                topInset = topInset,
-                slideOffsetPx = slideOffsetPx,
-                dragOffsetY = dragOffsetY,
-                coroutineScope = coroutineScope,
-                dragSnapChannel = dragSnapChannel,
-                onSettle = onSettle,
-                onUpdateAlpha = onUpdateAlpha,
-                modifier = sheetBaseModifier,
-                surface = surface,
-                content = { content(PaddingValues(0.dp)) },
-            )
+            if (overlayHeader) {
+                BottomSheetOverlayColumn(
+                    title = title,
+                    startAction = startAction,
+                    endAction = endAction,
+                    headerBottomContent = headerBottomContent,
+                    insideMargin = insideMargin,
+                    rootResolver = rootResolver,
+                    titleResolver = titleResolver,
+                    dragHandleResolver = dragHandleResolver,
+                    allowDismiss = allowDismiss,
+                    windowHeight = windowHeight,
+                    topInset = topInset,
+                    slideOffsetPx = slideOffsetPx,
+                    dragOffsetY = dragOffsetY,
+                    coroutineScope = coroutineScope,
+                    dragSnapChannel = dragSnapChannel,
+                    onSettle = onSettle,
+                    onUpdateAlpha = onUpdateAlpha,
+                    modifier = sheetBaseModifier,
+                    surface = surface,
+                    foregroundSurface = foregroundSurface,
+                    headerBackground = headerBackground,
+                    backgroundModifier = backgroundModifier,
+                    bodyModifier = bodyModifier,
+                    scrollOffset = scrollOffset,
+                    content = content,
+                )
+            } else {
+                BottomSheetStandardColumn(
+                    title = title,
+                    startAction = startAction,
+                    endAction = endAction,
+                    headerBottomContent = headerBottomContent,
+                    rootResolver = rootResolver,
+                    rootModifiers = rootModifiers,
+                    titleResolver = titleResolver,
+                    dragHandleResolver = dragHandleResolver,
+                    allowDismiss = allowDismiss,
+                    windowHeight = windowHeight,
+                    topInset = topInset,
+                    slideOffsetPx = slideOffsetPx,
+                    dragOffsetY = dragOffsetY,
+                    coroutineScope = coroutineScope,
+                    dragSnapChannel = dragSnapChannel,
+                    onSettle = onSettle,
+                    onUpdateAlpha = onUpdateAlpha,
+                    modifier = sheetBaseModifier,
+                    surface = surface,
+                    content = { content(PaddingValues(0.dp)) },
+                )
+            }
         }
     }
 }
@@ -1512,4 +1516,14 @@ object BottomSheetDefaults {
             contentColor(colors.onSurfaceVariantSummary.copy(alpha = 0.2f))
         }
     }
+}
+
+/**
+ * Adds the enclosing sheet's style resolver to [scope], so the surface's corner sizes follow a
+ * `cornerRadius` set through the sheet's `style`.
+ */
+@Composable
+private fun rememberStyledSurfaceScope(scope: BottomSheetSurfaceScope): BottomSheetSurfaceScope {
+    val resolver = LocalBottomSheetStyleResolver.current
+    return remember(scope, resolver) { scope.withStyleResolver(resolver) }
 }

@@ -48,11 +48,13 @@ import top.yukonga.miuix.kmp.theme.LocalContentColor
  * resolved while attached, late draws after detach (e.g., disappearing `LazyColumn` items or
  * exiting `NavDisplay` transitions) gracefully return the caller's cached fallback value.
  */
+@InternalMiuixStyleApi
 @Stable
-internal class MiuixStyleResolver(
+class MiuixStyleResolver(
     val raw: StyleResolver,
 ) {
-    private var hasResolved: Boolean = false
+    @PublishedApi
+    internal var hasResolved: Boolean = false
 
     inline fun <T> resolve(fallback: T, block: StyleResolverScope.() -> T): T = try {
         val value = raw.resolve(block)
@@ -107,8 +109,9 @@ internal val LocalMiuixStyledContentScope = compositionLocalOf<MiuixStyledConten
  * identity across unrelated parent recompositions so deferred layout/draw nodes avoid redundant
  * invalidations.
  */
+@InternalMiuixStyleApi
 @Immutable
-internal class MiuixStyleModifierSet(
+class MiuixStyleModifierSet(
     val outer: Modifier,
     val overlay: Modifier,
     val contentPadding: Modifier,
@@ -117,8 +120,9 @@ internal class MiuixStyleModifierSet(
 /**
  * Remembers a [MiuixStyleResolver] bound to [style] and [styleState].
  */
+@InternalMiuixStyleApi
 @Composable
-internal fun rememberMiuixStyleResolver(
+fun rememberMiuixStyleResolver(
     style: MiuixStyle,
     styleState: StyleState = remember { MutableStyleState(null) },
 ): MiuixStyleResolver {
@@ -131,8 +135,9 @@ internal fun rememberMiuixStyleResolver(
  * Remembers a [MiuixStyleResolver] extracting only the [partKey] sub-part from [style], sharing
  * [styleState] with the parent component.
  */
+@InternalMiuixStyleApi
 @Composable
-internal fun rememberMiuixStylePartResolver(
+fun rememberMiuixStylePartResolver(
     style: MiuixStyle,
     partKey: MiuixStylePartKey,
     styleState: StyleState = remember { MutableStyleState(null) },
@@ -147,15 +152,17 @@ internal fun rememberMiuixStylePartResolver(
  * placement, surface, border, or padding nodes — useful for sub-parts rendered inside a parent
  * `Canvas` / `drawBehind` block (such as `SliderDefaults.ThumbPart` and `KeyPointPart`).
  */
-internal fun Modifier.bindMiuixStyleResolver(resolver: MiuixStyleResolver): Modifier = this.styleResolver(resolver.raw)
+@InternalMiuixStyleApi
+fun Modifier.bindMiuixStyleResolver(resolver: MiuixStyleResolver): Modifier = this.styleResolver(resolver.raw)
 
 /**
  * Lightweight modifier binding [resolver] plus optional graphics-layer transforms for non-surface
  * leaf sub-parts (such as `TextFieldDefaults.LabelPart`) without attaching surface, border,
  * shadow, or padding nodes.
  */
+@InternalMiuixStyleApi
 @Composable
-internal fun rememberMiuixStyleNodeModifier(resolver: MiuixStyleResolver): Modifier = remember(resolver) {
+fun rememberMiuixStyleNodeModifier(resolver: MiuixStyleResolver): Modifier = remember(resolver) {
     Modifier
         .styleResolver(resolver.raw)
         .miuixGraphicsLayer(resolver)
@@ -166,8 +173,9 @@ internal fun rememberMiuixStyleNodeModifier(resolver: MiuixStyleResolver): Modif
  * sizing without surface/border/shadow/padding nodes — suited for custom-drawn indicators such as
  * `LinearProgressIndicator`, `CircularProgressIndicator`, and `InfiniteProgressIndicator`.
  */
+@InternalMiuixStyleApi
 @Composable
-internal fun rememberMiuixStyleLayoutModifier(resolver: MiuixStyleResolver): Modifier = remember(resolver) {
+fun rememberMiuixStyleLayoutModifier(resolver: MiuixStyleResolver): Modifier = remember(resolver) {
     Modifier
         .styleResolver(resolver.raw)
         .miuixGraphicsLayer(resolver)
@@ -177,8 +185,9 @@ internal fun rememberMiuixStyleLayoutModifier(resolver: MiuixStyleResolver): Mod
 /**
  * Remembers cached [MiuixStyleModifierSet] segments for surface-bearing components.
  */
+@InternalMiuixStyleApi
 @Composable
-internal fun rememberMiuixStyleModifiers(resolver: MiuixStyleResolver): MiuixStyleModifierSet = remember(resolver) {
+fun rememberMiuixStyleModifiers(resolver: MiuixStyleResolver): MiuixStyleModifierSet = remember(resolver) {
     val contentPaddingValues = MiuixStylePaddingValues(
         resolver = resolver,
         start = MiuixStyleProperties.ContentPaddingStart,
@@ -304,8 +313,9 @@ internal fun rememberMiuixStyleModifiers(resolver: MiuixStyleResolver): MiuixSty
  * read [MiuixStyleProperties.ContentColor] during the draw phase without recomposing while still
  * honoring any explicit inner [LocalContentColor] override.
  */
+@InternalMiuixStyleApi
 @Composable
-internal fun ProvideMiuixStyleContent(
+fun ProvideMiuixStyleContent(
     resolver: MiuixStyleResolver,
     fallbackResolver: MiuixStyleResolver? = null,
     content: @Composable () -> Unit,
@@ -404,6 +414,8 @@ private class MiuixStylePaddingValues(
     }
 }
 
-internal fun Fill.brushOrNull(): Brush? = if (this is Fill.Brush) brush else null
+@InternalMiuixStyleApi
+fun Fill.brushOrNull(): Brush? = if (this is Fill.Brush) brush else null
 
-internal fun Breadth.dpOrNull(): Dp? = if (this is Breadth.Distance) value else null
+@InternalMiuixStyleApi
+fun Breadth.dpOrNull(): Dp? = if (this is Breadth.Distance) value else null
