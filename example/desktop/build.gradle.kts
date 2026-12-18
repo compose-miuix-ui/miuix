@@ -25,6 +25,7 @@ kotlin {
         named("desktopMain") {
             dependencies {
                 implementation(projects.miuixWindow)
+                implementation(projects.miuixSquircle)
                 implementation(projects.example.shared)
                 implementation(libs.jetbrains.compose.foundation)
                 implementation(libs.nucleus.darkmode.detector)

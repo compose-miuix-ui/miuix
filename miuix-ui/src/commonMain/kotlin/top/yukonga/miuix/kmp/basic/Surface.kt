@@ -18,23 +18,29 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import kotlin.math.ceil
 
 /**
  * A [Surface] component with Miuix style.
  *
  * @param modifier The modifier to be applied to the [Surface].
- * @param shape The shape of the [Surface].
+ * @param shape The shape supplied for drawing, clipping, and shadow.
  * @param color The color of the [Surface].
  * @param contentColor The content color of the [Surface].
  * @param border The border of the [Surface].
@@ -76,7 +82,7 @@ fun Surface(
  * @param onClick The callback when the [Surface] is clicked.
  * @param modifier The modifier to be applied to the [Surface].
  * @param enabled Whether the [Surface] is enabled.
- * @param shape The shape of the [Surface].
+ * @param shape The shape supplied for drawing, clipping, and shadow.
  * @param color The color of the [Surface].
  * @param contentColor The content color of the [Surface].
  * @param border The border of the [Surface].
@@ -141,9 +147,33 @@ private fun Modifier.surface(
         Modifier
     },
 )
-    .then(if (border != null) Modifier.border(border, shape) else Modifier)
+    .then(
+        if (border != null && (shape !is GlassShape || shape.extension == 1f)) Modifier.border(border, shape) else Modifier,
+    )
     .clip(shape)
+    .then(if (border != null && shape is GlassShape && shape.extension > 1f) Modifier.smoothBorder(border, shape) else Modifier)
     .background(color = backgroundColor)
+
+// The outer shape clip keeps the inner half of the stroke without a full-size border bitmap.
+private fun Modifier.smoothBorder(border: BorderStroke, shape: GlassShape): Modifier = drawWithCache {
+    val widthPx = if (border.width == Dp.Hairline) 1f else ceil(border.width.toPx())
+    if (!(widthPx > 0f && size.minDimension > 0f)) return@drawWithCache onDrawWithContent { drawContent() }
+
+    val path = when (val outline = shape.createOutline(size, layoutDirection, this)) {
+        is Outline.Generic -> outline.path
+        is Outline.Rectangle -> Path().apply { addRect(outline.rect) }
+        is Outline.Rounded -> Path().apply { addRoundRect(outline.roundRect) }
+    }
+    val stroke = Stroke(widthPx * 2f)
+    onDrawWithContent {
+        drawContent()
+        if (widthPx * 2f >= size.minDimension) {
+            drawPath(path, border.brush)
+        } else {
+            drawPath(path, border.brush, style = stroke)
+        }
+    }
+}
 
 object SurfaceDefaults {
     /** The default [Shape] of the [Surface]. */

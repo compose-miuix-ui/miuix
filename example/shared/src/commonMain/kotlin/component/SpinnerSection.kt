@@ -11,12 +11,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.DropdownEntry
@@ -25,6 +24,8 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.preference.OverlaySpinnerPreference
 import top.yukonga.miuix.kmp.preference.WindowSpinnerPreference
+import top.yukonga.miuix.kmp.squircle.addSquircleRect
+import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
 
 fun LazyListScope.spinnerSection() {
     item(key = "spinner") {
@@ -52,12 +53,14 @@ fun LazyListScope.spinnerSection() {
         var windowDialogGroup1SpinnerOptionSelected by remember { mutableIntStateOf(0) }
         var windowDialogGroup2SpinnerOptionSelected by remember { mutableIntStateOf(0) }
         var windowDialogGroup3SpinnerOptionSelected by remember { mutableIntStateOf(0) }
-        val spinnerOptions = remember {
+        val squircleEnabled = isSquircleEnabled()
+        val spinnerOptions = remember(squircleEnabled) {
+            val iconPainter = SpinnerIconPainter(squircleEnabled)
             listOf(
                 DropdownItem(
                     icon = {
                         Icon(
-                            DefaultSpinnerIconPainter,
+                            iconPainter,
                             "Icon",
                             Modifier.padding(end = 12.dp),
                             Color(0xFFFF5B29),
@@ -69,7 +72,7 @@ fun LazyListScope.spinnerSection() {
                 DropdownItem(
                     icon = {
                         Icon(
-                            DefaultSpinnerIconPainter,
+                            iconPainter,
                             "Icon",
                             Modifier.padding(end = 12.dp),
                             Color(0xFF36D167),
@@ -81,7 +84,7 @@ fun LazyListScope.spinnerSection() {
                 DropdownItem(
                     icon = {
                         Icon(
-                            DefaultSpinnerIconPainter,
+                            iconPainter,
                             "Icon",
                             Modifier.padding(end = 12.dp),
                             Color(0xFF3482FF),
@@ -93,7 +96,7 @@ fun LazyListScope.spinnerSection() {
                 DropdownItem(
                     icon = {
                         Icon(
-                            DefaultSpinnerIconPainter,
+                            iconPainter,
                             "Icon",
                             Modifier.padding(end = 12.dp),
                             Color(0xFFFFB21D),
@@ -303,18 +306,15 @@ private fun groupedSpinnerOptions(
     ),
 )
 
-private val DefaultSpinnerIconPainter = RoundedRectanglePainter()
-
-private class RoundedRectanglePainter(
-    private val cornerRadius: Dp = 6.dp,
+private class SpinnerIconPainter(
+    private val squircleEnabled: Boolean,
 ) : Painter() {
     override val intrinsicSize = Size.Unspecified
+    private val path = Path()
 
     override fun DrawScope.onDraw() {
-        drawRoundRect(
-            color = Color.White,
-            size = Size(size.width, size.height),
-            cornerRadius = CornerRadius(cornerRadius.toPx(), cornerRadius.toPx()),
-        )
+        path.rewind()
+        path.addSquircleRect(size.width, size.height, 6.dp.toPx(), squircleEnabled = squircleEnabled)
+        drawPath(path, Color.White)
     }
 }

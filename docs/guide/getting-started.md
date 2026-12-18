@@ -39,7 +39,7 @@ Miuix is composed of several modules that can be used independently:
 | `miuix-nav`         | Navigation library, can be used independently              |
 | `miuix-window`      | Desktop window & caption bar styling library (Desktop JVM) |
 
-`miuix-blur` requires `minSdk` 33 on Android; `miuix-glass` targets 24 and falls back to opaque surfaces below API 33.
+`miuix-blur` requires Android API 33. For apps using glass on API 24–32, see the [manifest and fallback setup](/guide/glass).
 
 - For Compose Multiplatform projects:
 

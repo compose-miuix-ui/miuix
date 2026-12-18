@@ -188,7 +188,7 @@ GlassSegmentedTabRow(
 
 | 方法名 | 返回类型 | 说明 |
 | --- | --- | --- |
-| shape(height: Dp = Height) | GlassShape | 半径为 height / 2、smoothing 为 0f 的胶囊 |
+| shape(height: Dp = Height) | GlassShape | 圆角半径为 height / 2，遵循平滑圆角设置 |
 | material() | GlassMaterial | 随主题选择的 `GlassMaterials.puredThinGlass` |
 | stroke() | EdgeStroke | 浅色模式为 `GlassEdgeStrokes.MiddleLight`，深色模式为 `MiddleDark` |
 | primaryColors(selectedContainerColor: Color = MiuixTheme.colorScheme.primary, containerColor: Color = Color.Transparent) | GlassTabColors | 强调色配色，参数设置选中填充和材质激活后的未选中填充 |
@@ -209,7 +209,7 @@ GlassSegmentedTabRow(
 
 | 方法名 | 返回类型 | 说明 |
 | --- | --- | --- |
-| shape(height: Dp = Height) | GlassShape | 半径为 height / 2、smoothing 为 0f 的胶囊 |
+| shape(height: Dp = Height) | GlassShape | 圆角半径为 height / 2，遵循平滑圆角设置 |
 | material() | GlassMaterial | 随主题选择的 `GlassMaterials.puredThinGlass` |
 | stroke() | EdgeStroke | 浅色模式为 `GlassEdgeStrokes.MiddleLight`，深色模式为 `MiddleDark` |
 | restingTrackColor() | Color | 浅色模式为白色；深色模式为透明度 0.133 的白色叠加到 surface |

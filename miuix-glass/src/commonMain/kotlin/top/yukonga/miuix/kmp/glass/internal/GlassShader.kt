@@ -32,7 +32,7 @@ const float3 kCurveWeights = float3(0.2125, 0.7153, 0.0721);
 const float3 kShadowTint = float3(0.07874, 0.02848, 0.09278);
 
 // ------------------------------------------------- silhouette and edge profile
-${MaterialAgsl.SilhouetteSdf}
+${MaterialAgsl.GlassSilhouetteSdf}
 ${MaterialAgsl.RimLighting}
 // ------------------------------------------------------------------ sampling
 
@@ -157,7 +157,7 @@ float4 shadeMaterial(float2 local, float d, float2 gradient, float edge, float4 
     float shaped = edgeCurve(depth, in_edgePow.x);
     // The reflection and the added light ride the same outer third of the band the rim light does.
     // Spread across the whole band they come out as a soft halo several times wider than the edge
-    // the edge, because this pass cannot resolve where the turn actually is.
+    // because this pass cannot resolve where the turn actually is.
     float nmlZ = edgeCurve(min(depth / kRimBandFraction, 1.0), 1.0);
 
     bool isFlat = shaped >= 1.0;
@@ -201,8 +201,6 @@ float4 shadeMaterial(float2 local, float d, float2 gradient, float edge, float4 
 half4 main(float2 coord) {
     float2 local = coord - in_pad;
     float d = silhouetteSdf(local);
-    // Overspill the silhouette: the mask pass trims the edge at full resolution, so this one only
-    // has to reach past it.
     if (d >= in_lightAmt.w) return half4(0.0);
 
     // A fully unshaded style is a flat tinted shape; skip the whole material.

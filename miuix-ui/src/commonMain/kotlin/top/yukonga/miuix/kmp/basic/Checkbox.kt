@@ -137,7 +137,6 @@ fun Checkbox(
         label = "CrossCenterGravitation",
     ) { if (it == ToggleableState.Indeterminate) 1f else 0f }
 
-    val capsuleShape = CircleShape
     val checkPath = remember { Path() }
     val sinkFeedback = remember { SinkFeedback(sinkAmount = 0.85f, animationSpec = spring(0.99f, 986.96f)) }
 
@@ -176,7 +175,7 @@ fun Checkbox(
                 enabled = enabled,
                 delay = null,
             )
-            .clip(capsuleShape)
+            .clip(CircleShape)
             .drawWithCache {
                 val viewportSize = 23f
                 val strokeWidth = size.width * 0.09f

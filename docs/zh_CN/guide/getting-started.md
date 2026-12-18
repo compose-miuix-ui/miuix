@@ -39,7 +39,7 @@ Miuix 由多个可独立使用的模块组成：
 | `miuix-nav` | 自包含导航库，可独立使用 |
 | `miuix-window` | 桌面端窗口与自绘标题栏样式库（仅支持 Desktop JVM） |
 
-`miuix-blur` 的 Android 端需要 `minSdk` 33；`miuix-glass` 为 24，低于 API 33 时退化为不透明表面。
+`miuix-blur` 要求 Android API 33。在 API 24–32 上使用 glass 时，见[清单与回退配置](/zh_CN/guide/glass)。
 
 - 在 Compose Multiplatform 项目目录的 build.gradle.kts 中：
 

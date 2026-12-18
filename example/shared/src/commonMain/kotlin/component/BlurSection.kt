@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -55,6 +54,7 @@ import top.yukonga.miuix.kmp.shared.generated.resources.Res
 import top.yukonga.miuix.kmp.shared.generated.resources.blur_test
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import ui.isInDarkTheme
+import ui.rememberSurfaceShape
 import androidx.compose.ui.graphics.BlendMode as ComposeBlendMode
 
 fun LazyListScope.textureBlurSection() {
@@ -247,7 +247,7 @@ private fun BlurDemo() {
     val containerItems = remember { containers.map { it.displayName } }
     var containerIndex by remember { mutableIntStateOf(EdgeStrokeConfig.Container.Small.ordinal) }
     val currentContainer = containers[containerIndex]
-    val blurShape = RoundedCornerShape(24.dp)
+    val shape = rememberSurfaceShape(24.dp)
     val containerStrokeState = rememberContainerEdgeStrokeState(
         container = currentContainer,
         isDark = isInDark,
@@ -304,7 +304,7 @@ private fun BlurDemo() {
                         .align(Alignment.Center)
                         .textureBlur(
                             backdrop = backdrop,
-                            shape = blurShape,
+                            shape = shape,
                             blurRadiusX = blurRadiusX,
                             blurRadiusY = blurRadiusY,
                             noiseCoefficient = noiseCoefficient,
@@ -315,7 +315,7 @@ private fun BlurDemo() {
                                 saturation = saturation,
                             ),
                         )
-                        .edgeStroke(shape = blurShape, stroke = containerStrokeProvider),
+                        .edgeStroke(shape = shape, stroke = containerStrokeProvider),
                     contentAlignment = Alignment.Center,
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -469,7 +469,7 @@ private fun ForegroundBlurDemo() {
                         .align(Alignment.Center)
                         .textureBlur(
                             backdrop = backdrop,
-                            shape = RoundedCornerShape(0.dp),
+                            shape = RectangleShape,
                             blurRadiusX = blurRadiusX,
                             blurRadiusY = blurRadiusY,
                             noiseCoefficient = noiseCoefficient,

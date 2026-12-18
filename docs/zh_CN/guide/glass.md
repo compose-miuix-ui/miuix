@@ -1,11 +1,9 @@
 # 玻璃表面
 
-`miuix-glass` 为 Compose Multiplatform 提供玻璃表面与组件：在[材质定义](/zh_CN/guide/material)之上实现 `glassPanel`、`glass`、`glassShadow`、`glassSurface`，支持背景模糊、颜色混合与光照效果。
+`miuix-glass` 提供带背景模糊、颜色混合和光照的玻璃表面与组件。样式与形状见[材质](/zh_CN/guide/material)。
 
 ::: tip 说明
-`miuix-glass` 的 Android 端 `minSdk` 为 24。玻璃效果依赖 `RuntimeShader`（Android 13 及以上）；低于该版本时表面退化为不透明的 `containerColor`，见[运行时能力检测](/zh_CN/guide/material#运行时能力检测)。
-
-注意 `miuix-glass` 依赖 `miuix-blur`，后者自身仍声明 `minSdk` 33：低于 API 33 的应用需要在清单中加入 `tools:overrideLibrary="top.yukonga.miuix.kmp.blur"`，并且不要期望模糊层生效。
+`miuix-glass` 声明的 `minSdk` 为 24，依赖的 `miuix-blur` 要求 33。应用若支持 API 24–32，请在清单中添加 `<uses-sdk tools:overrideLibrary="top.yukonga.miuix.kmp.blur" />`。这些设备会跳过玻璃背景效果。内置组件可以提供纯色填充，自定义 `glassPanel` 则使用 `fallback`，默认仅裁切形状。
 :::
 
 ## 配置
@@ -31,8 +29,6 @@ dependencies {
 ```
 
 `miuix-glass` 会传递引入 `miuix-material`、`miuix-blur` 与 `miuix-ui`。
-
-可变 Symbol 图标由可选的 `miuix-icons-symbol` 模块提供，通过 `MiuixIcons.Symbol` 访问，参见[图标系统](/zh_CN/guide/icons)。
 
 ## 基本用法
 
@@ -106,11 +102,11 @@ Box(modifier = Modifier.fillMaxSize()) {
 | stroke | EdgeStroke? | 边缘描边（`width`/`bevel` 为 `Dp`） | null | 否 |
 | shadow | GlassShadow? | 投影 | GlassShadows.Regular | 否 |
 | shading | Boolean | 是否应用折射与光照 | true | 否 |
-| fallback | Modifier? | backdrop 为空时使用的表面；`null` 表示仅裁剪为形状 | null | 否 |
+| fallback | Modifier? | 背景效果不可用时，在裁切区域内应用的额外修饰符 | null | 否 |
 
-平面玻璃栏和菜单可使用 `shading = false`，独立的 `stroke` 仍有效。默认 `fallback` 仅裁剪，不添加填色。
+平面玻璃可用 `shading = false`，并按需添加描边。背景效果启用时，`alpha` 控制材质、描边和投影的透明度。回退时，它作用于整个图层，包括前景内容。
 
-有 backdrop 时，`alpha` 影响材质透明度，不影响模糊和前景内容；无 backdrop 时，它作用于整个回退层。
+玻璃表面的裁切、描边和投影使用同一[平滑圆角设置](/zh_CN/guide/squircle)。
 
 ### glass
 
@@ -131,6 +127,17 @@ Box(modifier = Modifier.fillMaxSize()) {
 | shading | Boolean | 是否应用折射与光照 | true | 否 |
 
 `enabled = false` 时，只绘制组件内容。需要跳过背景模糊及其他玻璃效果时，应使用该开关，而不是 `alpha = 0f`。
+
+绘制边缘高光时，或当 `contentBlendMode`、描边混合模式使用 `BlendMode.SrcOver` 以外的值时，玻璃表面会自动启用离屏合成。若要将子内容的 `BlendMode.Clear` 等绘制操作限制在表面内，请在 `.glass(...)` 前添加 `graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }`。
+
+离屏层会将绘制裁剪到自身边界。若面板需要投影，请将投影放在离屏层之前，使它可以延伸到面板边缘之外。
+
+```kotlin
+Modifier
+    .glassShadow(shape)
+    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .glassPanel(backdrop = backdrop, shape = shape, shadow = null)
+```
 
 ### glassShadow
 
@@ -162,13 +169,13 @@ val surface = glassSurface(
 | visuals | GlassPopupVisuals | 弹窗样式、材质、描边、投影与回退颜色 | - | 是 |
 | cornerRadius | Dp | 宿主形状不能转换时使用的圆角半径 | GlassPopupDefaults.CornerRadius | 否 |
 
-该函数保留 `RoundedCornerShape` 和 `GlassShape` 的四个圆角，不启用折射。外观由 [GlassPopupVisuals](/zh_CN/components/glass/glasspopup#shared-defaults) 配置。
+该函数保留 `RoundedCornerShape`、`AbsoluteRoundedCornerShape` 和 `GlassShape` 的四个圆角，不启用折射。回退时，自定义形状保留原有裁剪与投影，描边沿轮廓内侧绘制为平面色带。外观由 [GlassPopupVisuals](/zh_CN/components/glass/glasspopup#shared-defaults) 配置。
 
 宿主存在动画遮罩或缩放时，应使用 [glassDialogSurface](/zh_CN/components/glass/glassdialog#glassdialogsurface) 或 [glassBottomSheetSurface](/zh_CN/components/glass/glassbottomsheet#glassbottomsheetsurface)。
 
 ## GlassDefaults 对象
 
-`GlassDefaults` 属于 `miuix-material`；其常量（`CornerRadius`、`Smoothing`、`SourceDensity`、`NoiseCoefficient`、`Overspill`、`Style`）与 `style(isDark)` 方法见 [GlassDefaults](/zh_CN/guide/material#glassdefaults-对象)。
+`miuix-material` 中的 `GlassDefaults` 提供 `CornerRadius`、`Extension`、`SourceDensity`、`NoiseCoefficient`、`Overspill`、`Style` 和 `style(isDark)` 方法。详见 [GlassDefaults](/zh_CN/guide/material#glassdefaults-对象)。
 
 ## 进阶用法
 
@@ -185,9 +192,7 @@ Box(
         .glassPanel(
             backdrop = null,
             shape = shape,
-            fallback = Modifier
-                .clip(shape)
-                .background(MiuixTheme.colorScheme.surface),
+            fallback = Modifier.background(MiuixTheme.colorScheme.surface),
         )
         .padding(24.dp),
 ) {

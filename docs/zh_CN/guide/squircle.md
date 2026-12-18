@@ -108,7 +108,7 @@ val path = Path().apply {
 
 ## 全局开关
 
-`LocalSquircleEnabled` 默认为 `true`。设为 `false` 后，当前作用域内的平滑圆角修饰符统一使用普通圆角：
+`LocalSquircleEnabled` 默认为 `true`。设为 `false` 后，当前作用域内的 Miuix 组件、玻璃表面和平滑圆角修饰符改用普通圆弧。正圆保持原形。
 
 ```kotlin
 CompositionLocalProvider(LocalSquircleEnabled provides userPrefersSquircle) {
@@ -117,6 +117,17 @@ CompositionLocalProvider(LocalSquircleEnabled provides userPrefersSquircle) {
 ```
 
 自定义路径独立于此设置。要与修饰符保持一致，请在 `@Composable` 中读取 `isSquircleEnabled()`，并将结果传给 `addSquircleRect` 的 `squircleEnabled` 参数。这样路径也会在较低版本的 Android 上使用普通圆角。
+
+如果直接使用 Compose 的 `clip`、`background` 或投影，先用 `rememberSquircleShape(shape)` 解析 `RoundedCornerShape`、`AbsoluteRoundedCornerShape` 或 `GlassShape`。玻璃组件会自动解析形状。
+
+胶囊可用 `rememberSquircleShape(GlassCapsule)` 配合这些 Compose 修饰符，也可直接把 `GlassCapsule` 传给玻璃修饰符。半径取实际短边的一半，同一形状适用于横向和纵向胶囊，正方形尺寸下保持正圆。
+
+```kotlin
+import top.yukonga.miuix.kmp.material.GlassCapsule
+import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
+
+val pillShape = rememberSquircleShape(GlassCapsule)
+```
 
 ## API 参考
 
@@ -155,3 +166,12 @@ CompositionLocalProvider(LocalSquircleEnabled provides userPrefersSquircle) {
 | `Extension` | `Float` | `extension` 的默认值 | `1.1` |
 | `ExtensionMin` | `Float` | `Extension` 下限 | `1.0` |
 | `ExtensionMax` | `Float` | `Extension` 上限 | `2.0` |
+
+### 全局开关与形状辅助
+
+| 符号 | 所在包 | 说明 |
+| --- | --- | --- |
+| `LocalSquircleEnabled` | `top.yukonga.miuix.kmp.squircle` | 控制当前作用域是否启用平滑圆角的 `CompositionLocal<Boolean>`（默认 `true`） |
+| `isSquircleEnabled()` | `top.yukonga.miuix.kmp.squircle` | 结合 `LocalSquircleEnabled` 与 `isRuntimeShaderSupported()` 的生效状态 |
+| `rememberSquircleShape(shape)` | `top.yukonga.miuix.kmp.squircle` | 按当前设置解析 `RoundedCornerShape`、`AbsoluteRoundedCornerShape` 或 `GlassShape` |
+| `GlassCapsule` | `top.yukonga.miuix.kmp.material` | 半径为短边一半的胶囊 `GlassShape`（正方形尺寸下保持正圆） |

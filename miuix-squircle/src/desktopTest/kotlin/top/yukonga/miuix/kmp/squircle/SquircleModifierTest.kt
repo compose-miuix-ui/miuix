@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.material.GlassCapsule
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -146,6 +147,51 @@ class SquircleModifierTest {
         val absPixels = onRoot().captureToImage().toPixelMap()
         assertEquals(Color.White, absPixels[2, 2], "Physical top-left should be carved for absoluteSquircleSurface")
         assertEquals(Color.Red, absPixels[77, 2], "Physical top-right should stay sharp for absoluteSquircleSurface")
+    }
+
+    @Test
+    fun capsuleCornersFollowGlobalSettingInBothOrientationsWhileCirclesStayRound() = runComposeUiTest {
+        val enabled = mutableStateOf(true)
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f), LocalSquircleEnabled provides enabled.value) {
+                val capsule = rememberSquircleShape(GlassCapsule)
+                val squircleEnabled = isSquircleEnabled()
+                Row(Modifier.background(Color.White)) {
+                    Box(Modifier.testTag("wide").size(144.dp, 48.dp).background(Color.Blue, capsule))
+                    Box(Modifier.testTag("tall").size(48.dp, 144.dp).background(Color.Blue, capsule))
+                    Box(Modifier.testTag("circleShape").size(48.dp).background(Color.Blue, capsule))
+                    Box(Modifier.testTag("circleSurface").size(48.dp).squircleSurface(Color.Blue, Dp.Infinity))
+                    Box(
+                        Modifier.testTag("circlePath").size(48.dp).drawWithCache {
+                            val path = Path().apply {
+                                addSquircleRect(size.width, size.height, size.minDimension / 2f, squircleEnabled = squircleEnabled)
+                            }
+                            onDrawBehind { drawPath(path, Color.Blue) }
+                        },
+                    )
+                    Box(Modifier.testTag("squareCorners").size(48.dp).squircleSurface(Color.Blue, 16.dp))
+                }
+            }
+        }
+
+        val changing = listOf("wide", "tall", "squareCorners")
+        val circular = listOf("circleShape", "circleSurface", "circlePath")
+        fun pixels(tag: String) = onNodeWithTag(tag).captureToImage().toPixelMap()
+        val smooth = (changing + circular).associateWith { tag ->
+            pixels(tag).also {
+                assertEquals(Color.White, it[0, 0], tag)
+                assertEquals(Color.Blue, it[it.width / 2, it.height / 2], tag)
+            }
+        }
+
+        runOnIdle { enabled.value = false }
+        for ((tag, before) in smooth) {
+            val after = pixels(tag)
+            val changed = (0 until before.height).any { y ->
+                (0 until before.width).any { x -> before[x, y] != after[x, y] }
+            }
+            assertEquals(tag in changing, changed, tag)
+        }
     }
 
     @Test

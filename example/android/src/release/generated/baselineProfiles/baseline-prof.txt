@@ -26546,9 +26546,9 @@ SPLtop/yukonga/miuix/kmp/glass/GlassPipeline;->configureEffects(Ltop/yukonga/miu
 SPLtop/yukonga/miuix/kmp/glass/GlassPipeline;->drawFront(Landroidx/compose/ui/graphics/drawscope/DrawScope;)V
 PLtop/yukonga/miuix/kmp/glass/GlassPipeline;->equals(Ljava/lang/Object;)Z
 SPLtop/yukonga/miuix/kmp/glass/GlassPipeline;->getProgressiveGradient()Ltop/yukonga/miuix/kmp/blur/ProgressiveBlur;
+SPLtop/yukonga/miuix/kmp/glass/GlassPipeline;->getRequiresOffscreenCompositing()Z
 SPLtop/yukonga/miuix/kmp/glass/GlassPipeline;->getShape()Landroidx/compose/ui/graphics/Shape;
 PLtop/yukonga/miuix/kmp/glass/GlassPipeline;->hasSameBackdropEffects(Ltop/yukonga/miuix/kmp/blur/BackdropPipeline;)Z
-SPLtop/yukonga/miuix/kmp/glass/GlassPipeline;->requiresOffscreenCompositing-TmRCtEA(JLandroidx/compose/ui/unit/Density;)Z
 Ltop/yukonga/miuix/kmp/glass/GlassPopupAnchor;
 SPLtop/yukonga/miuix/kmp/glass/GlassPopupAnchor;-><clinit>()V
 SPLtop/yukonga/miuix/kmp/glass/GlassPopupAnchor;-><init>()V
@@ -29146,8 +29146,8 @@ SPLtop/yukonga/miuix/kmp/material/GlassColorLayer;->getMode()Ltop/yukonga/miuix/
 Ltop/yukonga/miuix/kmp/material/GlassDefaults;
 SPLtop/yukonga/miuix/kmp/material/GlassDefaults;-><clinit>()V
 SPLtop/yukonga/miuix/kmp/material/GlassDefaults;-><init>()V
+SPLtop/yukonga/miuix/kmp/material/GlassDefaults;->getExtension()F
 SPLtop/yukonga/miuix/kmp/material/GlassDefaults;->getNoiseCoefficient()F
-SPLtop/yukonga/miuix/kmp/material/GlassDefaults;->getSmoothing()F
 SPLtop/yukonga/miuix/kmp/material/GlassDefaults;->getSourceDensity()F
 SPLtop/yukonga/miuix/kmp/material/GlassDefaults;->getStyle()Ltop/yukonga/miuix/kmp/material/GlassStyle;
 Ltop/yukonga/miuix/kmp/material/GlassEdge;
@@ -29223,8 +29223,7 @@ SPLtop/yukonga/miuix/kmp/material/GlassShape;-><init>(Landroidx/compose/foundati
 SPLtop/yukonga/miuix/kmp/material/GlassShape;->cornerDiverges-x_KDEd0(Landroidx/compose/foundation/shape/CornerSize;JLandroidx/compose/ui/unit/Density;F)Z
 SPLtop/yukonga/miuix/kmp/material/GlassShape;->createOutline-LjSzlW0(JFFFFLandroidx/compose/ui/unit/LayoutDirection;)Landroidx/compose/ui/graphics/Outline;
 SPLtop/yukonga/miuix/kmp/material/GlassShape;->equals(Ljava/lang/Object;)Z
-SPLtop/yukonga/miuix/kmp/material/GlassShape;->getSmoothing()F
-HSPLtop/yukonga/miuix/kmp/material/GlassShape;->requiresContinuousMask-TmRCtEA(JLandroidx/compose/ui/unit/Density;)Z
+SPLtop/yukonga/miuix/kmp/material/GlassShape;->getExtension()F
 Ltop/yukonga/miuix/kmp/material/GlassShapeKt;
 SPLtop/yukonga/miuix/kmp/material/GlassShapeKt;->GlassShape-D5KLDUw$default(FFILjava/lang/Object;)Ltop/yukonga/miuix/kmp/material/GlassShape;
 SPLtop/yukonga/miuix/kmp/material/GlassShapeKt;->GlassShape-D5KLDUw(FF)Ltop/yukonga/miuix/kmp/material/GlassShape;
@@ -29261,8 +29260,8 @@ SPLtop/yukonga/miuix/kmp/material/agsl/MaterialAgsl;->getRimLighting()Ljava/lang
 SPLtop/yukonga/miuix/kmp/material/agsl/MaterialAgsl;->getSilhouetteSdf()Ljava/lang/String;
 Ltop/yukonga/miuix/kmp/material/internal/EdgeStrokeDrawingKt;
 SPLtop/yukonga/miuix/kmp/material/internal/EdgeStrokeDrawingKt;-><clinit>()V
-HSPLtop/yukonga/miuix/kmp/material/internal/EdgeStrokeDrawingKt;->buildEdgeStrokeBrush(Landroidx/compose/ui/graphics/drawscope/DrawScope;FFFFFFFLtop/yukonga/miuix/kmp/material/EdgeStroke;F)Landroidx/compose/ui/graphics/ShaderBrush;
-HSPLtop/yukonga/miuix/kmp/material/internal/EdgeStrokeDrawingKt;->drawEdgeStrokeShape(Landroidx/compose/ui/graphics/drawscope/DrawScope;Landroidx/compose/foundation/shape/CornerBasedShape;FLtop/yukonga/miuix/kmp/material/EdgeStroke;FLtop/yukonga/miuix/kmp/material/ShaderBrushCache;)V
+HSPLtop/yukonga/miuix/kmp/material/internal/EdgeStrokeDrawingKt;->buildEdgeStrokeBrush(Landroidx/compose/ui/graphics/drawscope/DrawScope;Landroidx/compose/foundation/shape/CornerBasedShape;FFFFFFLtop/yukonga/miuix/kmp/material/EdgeStroke;F)Landroidx/compose/ui/graphics/ShaderBrush;
+HSPLtop/yukonga/miuix/kmp/material/internal/EdgeStrokeDrawingKt;->drawEdgeStrokeShape(Landroidx/compose/ui/graphics/drawscope/DrawScope;Landroidx/compose/foundation/shape/CornerBasedShape;Ltop/yukonga/miuix/kmp/material/EdgeStroke;FLtop/yukonga/miuix/kmp/material/ShaderBrushCache;)V
 HSPLtop/yukonga/miuix/kmp/material/internal/EdgeStrokeDrawingKt;->setEdgeLightUniform(Ltop/yukonga/miuix/kmp/material/RuntimeShader;Ljava/lang/String;Ljava/lang/String;Ltop/yukonga/miuix/kmp/material/EdgeLightSource;)V
 HSPLtop/yukonga/miuix/kmp/material/internal/EdgeStrokeDrawingKt;->setEdgeStrokeUniforms(Ltop/yukonga/miuix/kmp/material/RuntimeShader;FFLtop/yukonga/miuix/kmp/material/EdgeStroke;FLandroidx/compose/ui/unit/Density;)V
 Ltop/yukonga/miuix/kmp/material/internal/EdgeStrokeDrawingKt$WhenMappings;

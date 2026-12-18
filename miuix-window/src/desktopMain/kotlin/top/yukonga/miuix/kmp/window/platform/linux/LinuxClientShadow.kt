@@ -12,7 +12,6 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Path
@@ -30,6 +29,8 @@ import com.sun.jna.platform.unix.X11
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import top.yukonga.miuix.kmp.squircle.SquircleDefaults
+import top.yukonga.miuix.kmp.squircle.addSquircleRect
 import top.yukonga.miuix.kmp.window.platform.linux.x11.LinuxX11
 import top.yukonga.miuix.kmp.window.platform.linux.x11.LinuxXShape
 import java.awt.Color
@@ -257,6 +258,7 @@ private val shadowBaseColor = androidx.compose.ui.graphics.Color.Black
 
 internal fun Modifier.linuxClientShadow(
     isBackgroundOpaque: Boolean,
+    smoothCorners: Boolean,
 ): Modifier = drawWithCache {
     val cornerRadiusPx = LinuxClientShadow.cornerRadius.toPx()
     val contentRadiusPx = cornerRadiusPx.coerceAtMost(minOf(size.width, size.height) / 2)
@@ -264,19 +266,32 @@ internal fun Modifier.linuxClientShadow(
     val cornerCutout = Path().apply {
         fillType = PathFillType.EvenOdd
         addRect(contentBounds)
-        addRoundRect(RoundRect(contentBounds, CornerRadius(contentRadiusPx)))
+        addSquircleRect(size.width, size.height, contentRadiusPx, squircleEnabled = smoothCorners)
     }
     val offsetYPx = LinuxClientShadow.shadowOffsetY.toPx()
     val maxGrowPx = (LinuxClientShadow.margin - 2.dp).toPx().coerceAtLeast(1f)
     val maxAlpha = LinuxClientShadow.shadowAlpha
+    val layers = 24
+    val smoothLayers = if (smoothCorners) {
+        List(layers) { index ->
+            val grow = maxGrowPx * (index + 1) / layers
+            Path().apply {
+                addSquircleRect(size.width + 2 * grow, size.height + 2 * grow, cornerRadiusPx + grow)
+                translate(Offset(-grow, -grow + offsetYPx))
+            }
+        }
+    } else {
+        emptyList()
+    }
     // Include the antialiased outer edge and the vertical shadow offset in every clip.
     val shadowBounds = contentBounds.inflate(maxGrowPx + offsetYPx + 1f)
     // Align shared clip edges to pixels so fractional density cannot blend a seam twice.
+    val cornerSpan = contentRadiusPx * if (smoothCorners) SquircleDefaults.Extension else 1f
     val opaqueBounds = Rect(
-        left = ceil(contentRadiusPx),
-        top = ceil(contentRadiusPx),
-        right = floor(size.width - contentRadiusPx),
-        bottom = floor(size.height - contentRadiusPx),
+        left = ceil(cornerSpan),
+        top = ceil(cornerSpan),
+        right = floor(size.width - cornerSpan),
+        bottom = floor(size.height - cornerSpan),
     )
     val shadowDrawBounds = if (isBackgroundOpaque && !opaqueBounds.isEmpty) {
         // Disjoint rectangular clips let the GPU scissor away the opaque interior before shading.
@@ -326,20 +341,23 @@ internal fun Modifier.linuxClientShadow(
             ) {
                 // Layered from outside in; per-layer alpha chosen so the cumulative alpha at normalized
                 // distance t from the content edge is maxAlpha * (1 - t)^2
-                val layers = 24
                 for (i in layers downTo 1) {
                     val t = i.toFloat() / layers
                     val tInner = (i - 1).toFloat() / layers
                     val alpha = maxAlpha * ((1 - tInner) * (1 - tInner) - (1 - t) * (1 - t))
-                    val grow = maxGrowPx * t
-                    drawRoundRect(
-                        color = shadowBaseColor,
-                        topLeft = Offset(-grow, -grow + offsetYPx),
-                        size = Size(size.width + 2 * grow, size.height + 2 * grow),
-                        cornerRadius = CornerRadius(cornerRadiusPx + grow),
-                        alpha = alpha,
-                        blendMode = BlendMode.DstOver,
-                    )
+                    if (smoothCorners) {
+                        drawPath(smoothLayers[i - 1], shadowBaseColor, alpha = alpha, blendMode = BlendMode.DstOver)
+                    } else {
+                        val grow = maxGrowPx * t
+                        drawRoundRect(
+                            color = shadowBaseColor,
+                            topLeft = Offset(-grow, -grow + offsetYPx),
+                            size = Size(size.width + 2 * grow, size.height + 2 * grow),
+                            cornerRadius = CornerRadius(cornerRadiusPx + grow),
+                            alpha = alpha,
+                            blendMode = BlendMode.DstOver,
+                        )
+                    }
                 }
             }
         }
