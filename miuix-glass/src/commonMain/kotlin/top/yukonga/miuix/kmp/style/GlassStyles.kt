@@ -16,6 +16,9 @@ object GlassStyleSlots {
     val GlassDialog = MiuixStyleSlotKey("Miuix.GlassDialog")
     val GlassBottomSheet = MiuixStyleSlotKey("Miuix.GlassBottomSheet")
     val GlassDialogButton = MiuixStyleSlotKey("Miuix.GlassDialogButton")
+    val GlassPopup = MiuixStyleSlotKey("Miuix.GlassPopup")
+    val GlassDropdownPopup = MiuixStyleSlotKey("Miuix.GlassDropdownPopup")
+    val GlassPopupItem = MiuixStyleSlotKey("Miuix.GlassPopupItem")
 }
 
 val MiuixStyles.glassCard: MiuixStyle
@@ -70,4 +73,31 @@ var MiuixStyles.Builder.glassDialogButton: MiuixStyle
     get() = this[GlassStyleSlots.GlassDialogButton]
     set(value) {
         this[GlassStyleSlots.GlassDialogButton] = value
+    }
+
+val MiuixStyles.glassPopup: MiuixStyle
+    get() = this[GlassStyleSlots.GlassPopup]
+
+var MiuixStyles.Builder.glassPopup: MiuixStyle
+    get() = this[GlassStyleSlots.GlassPopup]
+    set(value) {
+        this[GlassStyleSlots.GlassPopup] = value
+    }
+
+val MiuixStyles.glassDropdownPopup: MiuixStyle
+    get() = this[GlassStyleSlots.GlassDropdownPopup]
+
+var MiuixStyles.Builder.glassDropdownPopup: MiuixStyle
+    get() = this[GlassStyleSlots.GlassDropdownPopup]
+    set(value) {
+        this[GlassStyleSlots.GlassDropdownPopup] = value
+    }
+
+val MiuixStyles.glassPopupItem: MiuixStyle
+    get() = this[GlassStyleSlots.GlassPopupItem]
+
+var MiuixStyles.Builder.glassPopupItem: MiuixStyle
+    get() = this[GlassStyleSlots.GlassPopupItem]
+    set(value) {
+        this[GlassStyleSlots.GlassPopupItem] = value
     }

@@ -27,6 +27,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.util.lerp
 import kotlinx.coroutines.flow.first
 import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.glassPopup
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * A glass submenu that expands from a primary menu row, aligned to its start edge in LTR and RTL.
@@ -45,8 +48,9 @@ import top.yukonga.miuix.kmp.blur.Backdrop
  *   expanded popup appearance across both levels.
  * @param sizing Panel limits. Set `minWidth` to the primary panel's measured width.
  * @param visuals Surface appearance, used when no primary popup appearance is available.
- * @param cornerRadius Rounded clip radius throughout the transition.
- * @param contentPadding Insets around the menu rows, also included around the collapsed row.
+ * @param style The [MiuixStyle] for the panel: the `cornerRadius` kept throughout the transition
+ *   and the `contentPadding` around the rows (also around the collapsed row), merged over
+ *   [GlassPopupDefaults.DefaultStyle] and `MiuixTheme.styles.glassPopup`.
  * @param onDismissFinished Called when the collapse animation has finished.
  * @param content Header row followed by secondary choices. The header should request collapse.
  */
@@ -60,8 +64,7 @@ fun BoxScope.GlassSecondaryPopup(
     materialAnchor: GlassPopupAnchor? = null,
     sizing: GlassPopupSizing = GlassPopupSizing(),
     visuals: GlassPopupVisuals = GlassPopupDefaults.visuals(),
-    cornerRadius: Dp = GlassPopupDefaults.CornerRadius,
-    contentPadding: PaddingValues = PaddingValues(vertical = GlassPopupDefaults.ContentPaddingVertical),
+    style: MiuixStyle = MiuixStyle,
     onDismissFinished: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -104,6 +107,13 @@ fun BoxScope.GlassSecondaryPopup(
     val direction = LocalLayoutDirection.current
     val source = materialAnchor?.surface
     val resolvedVisuals = materialAnchor?.popupVisuals ?: visuals
+    val popupStyle = rememberGlassPopupStyle(
+        defaultStyle = GlassPopupDefaults.DefaultStyle,
+        themeStyle = MiuixTheme.styles.glassPopup,
+        style = style,
+        fallbackRadius = GlassPopupDefaults.CornerRadius,
+    )
+    val contentPadding = popupStyle.contentPadding
     GlassPopupSurface(
         onDismissRequest = onDismissRequest,
         backdrop = backdrop ?: source?.backdrop,
@@ -122,11 +132,11 @@ fun BoxScope.GlassSecondaryPopup(
                     contentPadding.calculateBottomPadding().toPx(),
                     popupFractionWithBack(progress.value, backProgress.value),
                 ),
-                cornerRadius,
+                popupStyle.cornerRadius(),
             )
         },
         contentLayer = { _, _ -> },
-        modifier = modifier,
+        modifier = popupStyle.bind(modifier),
         interactive = show,
         scrollable = true,
         content = content,

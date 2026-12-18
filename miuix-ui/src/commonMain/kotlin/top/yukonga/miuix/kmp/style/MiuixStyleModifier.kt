@@ -371,7 +371,8 @@ private fun Modifier.miuixGraphicsLayer(resolver: MiuixStyleResolver): Modifier 
  * [PaddingValues] read from [this] resolver's `contentPadding` during layout. Sides that are
  * excluded resolve to zero, so a host can apply horizontal and bottom padding separately.
  */
-internal fun MiuixStyleResolver.contentPaddingValues(
+@InternalMiuixStyleApi
+fun MiuixStyleResolver.contentPaddingValues(
     start: Boolean = true,
     top: Boolean = true,
     end: Boolean = true,

@@ -20,6 +20,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.style.MiuixStyle
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -80,7 +81,7 @@ class GlassPopupHostOffsetTest {
                             anchorBounds = anchor,
                             backdrop = null,
                             sizing = GlassPopupSizing(minWidth = 200.dp, maxWidth = 200.dp),
-                            contentPadding = PaddingValues(0.dp),
+                            style = ZeroPaddingPopupStyle,
                         ) {
                             Box(Modifier.fillMaxWidth().height(60.dp).testTag("row"))
                         }
@@ -110,7 +111,7 @@ class GlassPopupHostOffsetTest {
                             anchorBounds = anchor,
                             backdrop = null,
                             sizing = GlassPopupSizing(minWidth = 200.dp, maxWidth = 200.dp),
-                            contentPadding = PaddingValues(0.dp),
+                            style = ZeroPaddingPopupStyle,
                         ) {
                             Box(Modifier.fillMaxWidth().height(60.dp).testTag("row"))
                         }
@@ -139,3 +140,5 @@ class GlassPopupHostOffsetTest {
         Rect(300.dp.toPx(), 120.dp.toPx(), 400.dp.toPx(), 160.dp.toPx())
     }
 }
+
+private val ZeroPaddingPopupStyle = MiuixStyle { contentPadding(0.dp) }

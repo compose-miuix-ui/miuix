@@ -10,6 +10,7 @@ package top.yukonga.miuix.kmp.glass
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
@@ -22,10 +23,14 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Density
@@ -62,6 +67,12 @@ private const val GLASS_BOTTOM_SHEET_DEPRECATION =
         "This compatibility overload will be removed in a future release."
 private const val GLASS_DIALOG_BUTTON_DEPRECATION =
     "Use the style-based GlassDialogButton(..., style = ...) overload instead. " +
+        "This compatibility overload will be removed in a future release."
+private const val GLASS_POPUP_DEPRECATION =
+    "Use the style-based popup overload with style = MiuixStyle { cornerRadius(...); contentPadding(...) } instead. " +
+        "This compatibility overload will be removed in a future release."
+private const val GLASS_POPUP_ITEM_DEPRECATION =
+    "Use the style-based GlassPopupItem(..., style = ...) overload instead. " +
         "This compatibility overload will be removed in a future release."
 private const val GLASS_CARD_DEPRECATION =
     "Use the style-based GlassCard(modifier, style, ...) overload instead. " +
@@ -1144,6 +1155,472 @@ fun GlassDialogButton(
         content = content,
         style = legacyStyle,
         indication = GlassDialogButtonDefaults.indication(pressedColor),
+    )
+}
+
+// endregion
+
+// region Glass popups
+
+private fun legacyGlassPopupStyle(
+    cornerRadius: Dp? = null,
+    contentPadding: PaddingValues? = null,
+): MiuixStyle = MiuixStyle {
+    if (cornerRadius != null) cornerRadius(cornerRadius)
+    if (contentPadding != null) contentPadding(contentPadding)
+}
+
+@Deprecated(message = GLASS_POPUP_DEPRECATION, level = DeprecationLevel.WARNING)
+@Composable
+fun BoxScope.GlassPopup(
+    show: Boolean,
+    onDismissRequest: () -> Unit,
+    anchorBounds: Rect,
+    backdrop: Backdrop?,
+    modifier: Modifier = Modifier,
+    sizing: GlassPopupSizing = GlassPopupSizing(),
+    visuals: GlassPopupVisuals = GlassPopupDefaults.visuals(),
+    cornerRadius: Dp,
+    secondary: Boolean = false,
+    horizontalAlignment: Alignment.Horizontal = Alignment.End,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val legacyStyle = remember(cornerRadius) {
+        legacyGlassPopupStyle(cornerRadius = cornerRadius)
+    }
+    GlassPopup(
+        show = show,
+        onDismissRequest = onDismissRequest,
+        anchorBounds = anchorBounds,
+        backdrop = backdrop,
+        modifier = modifier,
+        sizing = sizing,
+        visuals = visuals,
+        secondary = secondary,
+        horizontalAlignment = horizontalAlignment,
+        content = content,
+        style = legacyStyle,
+    )
+}
+
+@Deprecated(message = GLASS_POPUP_DEPRECATION, level = DeprecationLevel.WARNING)
+@Composable
+fun BoxScope.GlassPopup(
+    show: Boolean,
+    onDismissRequest: () -> Unit,
+    anchorBounds: Rect,
+    backdrop: Backdrop?,
+    modifier: Modifier = Modifier,
+    sizing: GlassPopupSizing = GlassPopupSizing(),
+    visuals: GlassPopupVisuals = GlassPopupDefaults.visuals(),
+    cornerRadius: Dp = GlassPopupDefaults.CornerRadius,
+    secondary: Boolean = false,
+    horizontalAlignment: Alignment.Horizontal = Alignment.End,
+    contentPadding: PaddingValues,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val legacyStyle = remember(cornerRadius, contentPadding) {
+        legacyGlassPopupStyle(cornerRadius = cornerRadius, contentPadding = contentPadding)
+    }
+    GlassPopup(
+        show = show,
+        onDismissRequest = onDismissRequest,
+        anchorBounds = anchorBounds,
+        backdrop = backdrop,
+        modifier = modifier,
+        sizing = sizing,
+        visuals = visuals,
+        secondary = secondary,
+        horizontalAlignment = horizontalAlignment,
+        content = content,
+        style = legacyStyle,
+    )
+}
+
+@Deprecated(message = GLASS_POPUP_DEPRECATION, level = DeprecationLevel.WARNING)
+@Composable
+fun BoxScope.GlassSecondaryPopup(
+    show: Boolean,
+    onDismissRequest: () -> Unit,
+    anchorBounds: Rect,
+    backdrop: Backdrop?,
+    modifier: Modifier = Modifier,
+    materialAnchor: GlassPopupAnchor? = null,
+    sizing: GlassPopupSizing = GlassPopupSizing(),
+    visuals: GlassPopupVisuals = GlassPopupDefaults.visuals(),
+    cornerRadius: Dp,
+    onDismissFinished: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val legacyStyle = remember(cornerRadius) {
+        legacyGlassPopupStyle(cornerRadius = cornerRadius)
+    }
+    GlassSecondaryPopup(
+        show = show,
+        onDismissRequest = onDismissRequest,
+        anchorBounds = anchorBounds,
+        backdrop = backdrop,
+        modifier = modifier,
+        materialAnchor = materialAnchor,
+        sizing = sizing,
+        visuals = visuals,
+        onDismissFinished = onDismissFinished,
+        content = content,
+        style = legacyStyle,
+    )
+}
+
+@Deprecated(message = GLASS_POPUP_DEPRECATION, level = DeprecationLevel.WARNING)
+@Composable
+fun BoxScope.GlassSecondaryPopup(
+    show: Boolean,
+    onDismissRequest: () -> Unit,
+    anchorBounds: Rect,
+    backdrop: Backdrop?,
+    modifier: Modifier = Modifier,
+    materialAnchor: GlassPopupAnchor? = null,
+    sizing: GlassPopupSizing = GlassPopupSizing(),
+    visuals: GlassPopupVisuals = GlassPopupDefaults.visuals(),
+    cornerRadius: Dp = GlassPopupDefaults.CornerRadius,
+    contentPadding: PaddingValues,
+    onDismissFinished: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val legacyStyle = remember(cornerRadius, contentPadding) {
+        legacyGlassPopupStyle(cornerRadius = cornerRadius, contentPadding = contentPadding)
+    }
+    GlassSecondaryPopup(
+        show = show,
+        onDismissRequest = onDismissRequest,
+        anchorBounds = anchorBounds,
+        backdrop = backdrop,
+        modifier = modifier,
+        materialAnchor = materialAnchor,
+        sizing = sizing,
+        visuals = visuals,
+        onDismissFinished = onDismissFinished,
+        content = content,
+        style = legacyStyle,
+    )
+}
+
+@Deprecated(message = GLASS_POPUP_DEPRECATION, level = DeprecationLevel.WARNING)
+@Composable
+fun BoxScope.GlassDropdownPopup(
+    show: Boolean,
+    onDismissRequest: () -> Unit,
+    anchorBounds: Rect,
+    backdrop: Backdrop?,
+    modifier: Modifier = Modifier,
+    anchor: GlassPopupAnchor? = null,
+    sizing: GlassPopupSizing = GlassPopupSizing(),
+    visuals: GlassPopupVisuals = GlassPopupDefaults.visuals(),
+    cornerRadius: Dp,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val legacyStyle = remember(cornerRadius) {
+        legacyGlassPopupStyle(cornerRadius = cornerRadius)
+    }
+    GlassDropdownPopup(
+        show = show,
+        onDismissRequest = onDismissRequest,
+        anchorBounds = anchorBounds,
+        backdrop = backdrop,
+        modifier = modifier,
+        anchor = anchor,
+        sizing = sizing,
+        visuals = visuals,
+        content = content,
+        style = legacyStyle,
+    )
+}
+
+@Deprecated(message = GLASS_POPUP_DEPRECATION, level = DeprecationLevel.WARNING)
+@Composable
+fun BoxScope.GlassDropdownPopup(
+    show: Boolean,
+    onDismissRequest: () -> Unit,
+    anchorBounds: Rect,
+    backdrop: Backdrop?,
+    modifier: Modifier = Modifier,
+    anchor: GlassPopupAnchor? = null,
+    sizing: GlassPopupSizing = GlassPopupSizing(),
+    visuals: GlassPopupVisuals = GlassPopupDefaults.visuals(),
+    cornerRadius: Dp = GlassDropdownDefaults.CornerRadius,
+    contentPadding: PaddingValues,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val legacyStyle = remember(cornerRadius, contentPadding) {
+        legacyGlassPopupStyle(cornerRadius = cornerRadius, contentPadding = contentPadding)
+    }
+    GlassDropdownPopup(
+        show = show,
+        onDismissRequest = onDismissRequest,
+        anchorBounds = anchorBounds,
+        backdrop = backdrop,
+        modifier = modifier,
+        anchor = anchor,
+        sizing = sizing,
+        visuals = visuals,
+        content = content,
+        style = legacyStyle,
+    )
+}
+
+@Deprecated(message = GLASS_POPUP_DEPRECATION, level = DeprecationLevel.WARNING)
+@Composable
+fun BoxScope.GlassTransformPopup(
+    show: Boolean,
+    onDismissRequest: () -> Unit,
+    anchor: GlassPopupAnchor,
+    backdrop: Backdrop?,
+    anchorContent: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    simplified: Boolean = false,
+    stacked: Boolean = false,
+    sizing: GlassPopupSizing = GlassPopupSizing(),
+    horizontalAlignment: Alignment.Horizontal = Alignment.End,
+    visuals: GlassPopupVisuals = GlassPopupDefaults.visuals(),
+    anchorAlpha: Float = 1f,
+    maskColor: Color = GlassPopupDefaults.maskColor(),
+    cornerRadius: Dp,
+    gap: Dp = 0.dp,
+    onMeasured: ((Size) -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val legacyStyle = remember(cornerRadius) {
+        legacyGlassPopupStyle(cornerRadius = cornerRadius)
+    }
+    GlassTransformPopup(
+        show = show,
+        onDismissRequest = onDismissRequest,
+        anchor = anchor,
+        backdrop = backdrop,
+        anchorContent = anchorContent,
+        modifier = modifier,
+        simplified = simplified,
+        stacked = stacked,
+        sizing = sizing,
+        horizontalAlignment = horizontalAlignment,
+        visuals = visuals,
+        anchorAlpha = anchorAlpha,
+        maskColor = maskColor,
+        gap = gap,
+        onMeasured = onMeasured,
+        content = content,
+        style = legacyStyle,
+    )
+}
+
+@Deprecated(message = GLASS_POPUP_DEPRECATION, level = DeprecationLevel.WARNING)
+@Composable
+fun BoxScope.GlassTransformPopup(
+    show: Boolean,
+    onDismissRequest: () -> Unit,
+    anchor: GlassPopupAnchor,
+    backdrop: Backdrop?,
+    anchorContent: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    simplified: Boolean = false,
+    stacked: Boolean = false,
+    sizing: GlassPopupSizing = GlassPopupSizing(),
+    horizontalAlignment: Alignment.Horizontal = Alignment.End,
+    visuals: GlassPopupVisuals = GlassPopupDefaults.visuals(),
+    anchorAlpha: Float = 1f,
+    maskColor: Color = GlassPopupDefaults.maskColor(),
+    cornerRadius: Dp = GlassPopupDefaults.CornerRadius,
+    gap: Dp = 0.dp,
+    contentPadding: PaddingValues,
+    onMeasured: ((Size) -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val legacyStyle = remember(cornerRadius, contentPadding) {
+        legacyGlassPopupStyle(cornerRadius = cornerRadius, contentPadding = contentPadding)
+    }
+    GlassTransformPopup(
+        show = show,
+        onDismissRequest = onDismissRequest,
+        anchor = anchor,
+        backdrop = backdrop,
+        anchorContent = anchorContent,
+        modifier = modifier,
+        simplified = simplified,
+        stacked = stacked,
+        sizing = sizing,
+        horizontalAlignment = horizontalAlignment,
+        visuals = visuals,
+        anchorAlpha = anchorAlpha,
+        maskColor = maskColor,
+        gap = gap,
+        onMeasured = onMeasured,
+        content = content,
+        style = legacyStyle,
+    )
+}
+
+// endregion
+
+// region GlassPopupItem
+
+private fun legacyGlassPopupItemStyle(
+    contentColor: Color? = null,
+    summaryColor: Color? = null,
+    selectedContentColor: Color? = null,
+): MiuixStyle = MiuixStyle {
+    // Restate every state so the legacy precedence (disabled > selected > normal) holds over the defaults.
+    if (contentColor != null) contentColor(contentColor)
+    if (contentColor != null || selectedContentColor != null) {
+        selected {
+            contentColor(selectedContentColor ?: colors.primary)
+        }
+    }
+    if (contentColor != null) {
+        disabled {
+            contentColor(contentColor.copy(alpha = 0.4f))
+        }
+    }
+    if (summaryColor != null) {
+        part(GlassPopupDefaults.ItemSummaryPart) {
+            contentColor(summaryColor)
+        }
+    }
+    if (selectedContentColor != null) {
+        part(GlassPopupDefaults.ItemIndicatorPart) {
+            selected {
+                contentColor(selectedContentColor)
+            }
+        }
+    }
+}
+
+@Deprecated(message = GLASS_POPUP_ITEM_DEPRECATION, level = DeprecationLevel.WARNING)
+@Composable
+fun GlassPopupItem(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    summary: String? = null,
+    enabled: Boolean = true,
+    selected: Boolean = false,
+    showArrow: Boolean = false,
+    arrowRotation: () -> Float = { 0f },
+    contentColor: Color,
+) {
+    val legacyStyle = remember(contentColor) {
+        legacyGlassPopupItemStyle(contentColor = contentColor)
+    }
+    GlassPopupItem(
+        text = text,
+        onClick = onClick,
+        modifier = modifier,
+        icon = icon,
+        summary = summary,
+        enabled = enabled,
+        selected = selected,
+        showArrow = showArrow,
+        arrowRotation = arrowRotation,
+        style = legacyStyle,
+    )
+}
+
+@Deprecated(message = GLASS_POPUP_ITEM_DEPRECATION, level = DeprecationLevel.WARNING)
+@Composable
+fun GlassPopupItem(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    summary: String? = null,
+    enabled: Boolean = true,
+    selected: Boolean = false,
+    showArrow: Boolean = false,
+    arrowRotation: () -> Float = { 0f },
+    contentColor: Color = MiuixTheme.colorScheme.onSurfaceContainer,
+    summaryColor: Color,
+) {
+    val legacyStyle = remember(contentColor, summaryColor) {
+        legacyGlassPopupItemStyle(contentColor = contentColor, summaryColor = summaryColor)
+    }
+    GlassPopupItem(
+        text = text,
+        onClick = onClick,
+        modifier = modifier,
+        icon = icon,
+        summary = summary,
+        enabled = enabled,
+        selected = selected,
+        showArrow = showArrow,
+        arrowRotation = arrowRotation,
+        style = legacyStyle,
+    )
+}
+
+@Deprecated(message = GLASS_POPUP_ITEM_DEPRECATION, level = DeprecationLevel.WARNING)
+@Composable
+fun GlassPopupItem(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    summary: String? = null,
+    enabled: Boolean = true,
+    selected: Boolean = false,
+    showArrow: Boolean = false,
+    arrowRotation: () -> Float = { 0f },
+    contentColor: Color = MiuixTheme.colorScheme.onSurfaceContainer,
+    summaryColor: Color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+    selectedContentColor: Color,
+) {
+    val legacyStyle = remember(contentColor, summaryColor, selectedContentColor) {
+        legacyGlassPopupItemStyle(contentColor = contentColor, summaryColor = summaryColor, selectedContentColor = selectedContentColor)
+    }
+    GlassPopupItem(
+        text = text,
+        onClick = onClick,
+        modifier = modifier,
+        icon = icon,
+        summary = summary,
+        enabled = enabled,
+        selected = selected,
+        showArrow = showArrow,
+        arrowRotation = arrowRotation,
+        style = legacyStyle,
+    )
+}
+
+@Deprecated(message = GLASS_POPUP_ITEM_DEPRECATION, level = DeprecationLevel.WARNING)
+@Composable
+fun GlassPopupItem(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    summary: String? = null,
+    enabled: Boolean = true,
+    selected: Boolean = false,
+    showArrow: Boolean = false,
+    arrowRotation: () -> Float = { 0f },
+    contentColor: Color = MiuixTheme.colorScheme.onSurfaceContainer,
+    summaryColor: Color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+    selectedContentColor: Color = MiuixTheme.colorScheme.primary,
+    pressedColor: Color,
+) {
+    val legacyStyle = remember(contentColor, summaryColor, selectedContentColor) {
+        legacyGlassPopupItemStyle(contentColor = contentColor, summaryColor = summaryColor, selectedContentColor = selectedContentColor)
+    }
+    GlassPopupItem(
+        text = text,
+        onClick = onClick,
+        modifier = modifier,
+        icon = icon,
+        summary = summary,
+        enabled = enabled,
+        selected = selected,
+        showArrow = showArrow,
+        arrowRotation = arrowRotation,
+        style = legacyStyle,
+        indication = GlassPopupDefaults.itemIndication(pressedColor),
     )
 }
 
