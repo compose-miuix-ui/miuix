@@ -7,11 +7,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
 import top.yukonga.miuix.kmp.nav.core.NavKey
 import top.yukonga.miuix.kmp.nav.transition.NavTransition
 import top.yukonga.miuix.kmp.nav.transition.NavTransitionScope
+import top.yukonga.miuix.kmp.sharedtransition.internal.InternalSharedTransitionApi
+import top.yukonga.miuix.kmp.sharedtransition.internal.SharedTransitionCoordinator
 
 /** Resolve stateful presets once per host, including branches of directional transitions. */
 internal interface NavTransitionHostBinding {
@@ -20,7 +23,14 @@ internal interface NavTransitionHostBinding {
     fun bind(context: NavTransitionHostContext, entryKey: NavKey?): NavTransition
 }
 
-internal class NavTransitionHostContext(val expansion: NavExpansionState, private val currentEffects: () -> NavDisplayEffects) {
+@OptIn(InternalSharedTransitionApi::class)
+internal class NavTransitionHostContext(
+    val expansion: NavExpansionState,
+    val sharedElements: SharedTransitionCoordinator<GraphicsLayer>? = null,
+    private val currentEffects: () -> NavDisplayEffects,
+) {
+    /** Per-`NavDisplay` session token isolating expansion cutouts from concurrent overlays. */
+    val sharedSessionId: Any = Any()
     val effects: NavDisplayEffects get() = currentEffects()
     private val transitions = mutableMapOf<NavKey, BoundTransition>()
 

@@ -6,10 +6,13 @@ package top.yukonga.miuix.kmp.nav.transition
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.shape.AbsoluteRoundedCornerShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -48,41 +51,38 @@ import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 import top.yukonga.miuix.kmp.nav.core.NavKey
 import top.yukonga.miuix.kmp.nav.transition.internal.LocalNavExpansionState
-import top.yukonga.miuix.kmp.nav.transition.internal.NavCornerShape
 import top.yukonga.miuix.kmp.nav.transition.internal.NavExpansionBinding
 import top.yukonga.miuix.kmp.nav.transition.internal.NavExpansionState
-import top.yukonga.miuix.kmp.nav.transition.internal.NavSourceOutline
+import top.yukonga.miuix.kmp.nav.transition.internal.NavSquircleShape
+import top.yukonga.miuix.kmp.sharedtransition.SharedContentTransition
+import top.yukonga.miuix.kmp.sharedtransition.internal.InternalSharedTransitionApi
+import top.yukonga.miuix.kmp.sharedtransition.internal.SharedSourceOutline
+import top.yukonga.miuix.kmp.sharedtransition.internal.hasSquircleExtension
+import top.yukonga.miuix.kmp.sharedtransition.internal.resolveCornerExtension
 import top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled
 
 internal enum class NavSourceDrawing { InPlace, Handoff, Covered }
 
-private val DefaultSourceCorners = NavTransitionCorners()
-
 /** A retained Compose drawing whose layer can outlive the source node during an exit. */
+@OptIn(InternalSharedTransitionApi::class)
 @Stable
 internal class NavTransitionSource(internal val graphicsContext: GraphicsContext) {
     internal var layer: GraphicsLayer? by mutableStateOf(null)
         private set
     internal var coordinates: LayoutCoordinates? by mutableStateOf(null)
         private set
-    internal var shape: Shape? by mutableStateOf(null)
+    internal var shape: Shape by mutableStateOf(DefaultNavTransitionSourceShape)
     private var containerColorBits by mutableLongStateOf(Color.Unspecified.value.toLong())
     internal var containerColor: Color
         get() = Color(containerColorBits.toULong())
         set(value) {
             containerColorBits = value.value.toLong()
         }
-    private var cornerRadiusDp by mutableFloatStateOf(16f)
-    internal var cornerRadius: Dp
-        get() = cornerRadiusDp.dp
-        set(value) {
-            cornerRadiusDp = value.value
-        }
-    internal var corners by mutableStateOf(DefaultSourceCorners)
+    internal var contentTransition by mutableStateOf<SharedContentTransition?>(null)
     internal var squircleEnabled by mutableStateOf(false)
     internal var density: Density by mutableStateOf(Density(1f))
     internal var layoutDirection by mutableStateOf(LayoutDirection.Ltr)
-    private val outline by lazy(LazyThreadSafetyMode.NONE) { NavSourceOutline() }
+    private val outline by lazy(LazyThreadSafetyMode.NONE) { SharedSourceOutline() }
     private var references = 0
     private var pressed by mutableStateOf(false)
     private var pendingCapture by mutableStateOf(false)
@@ -118,7 +118,11 @@ internal class NavTransitionSource(internal val graphicsContext: GraphicsContext
         windowBounds
     }
 
-    internal fun sourceShape(corners: NavTransitionCorners): Shape = shape ?: NavCornerShape(corners, squircleEnabled)
+    internal fun resolvedShape(): Shape = if (hasSquircleExtension(resolveCornerExtension(shape, squircleEnabled))) {
+        NavSquircleShape(shape, true)
+    } else {
+        shape
+    }
 
     internal fun setPressed(pressed: Boolean) {
         this.pressed = pressed
@@ -153,7 +157,7 @@ internal class NavTransitionSource(internal val graphicsContext: GraphicsContext
         if (!visible.contains(host.windowToLocal(positionInWindow))) return false
         val position = coordinates.windowToLocal(positionInWindow)
         val size = Size(coordinates.size.width.toFloat(), coordinates.size.height.toFloat())
-        return outline.update(sourceShape(corners), size, layoutDirection, density) && outline.contains(position)
+        return outline.update(resolvedShape(), size, layoutDirection, density) && outline.contains(position)
     }
 
     internal fun detach() {
@@ -188,11 +192,10 @@ internal class NavTransitionSource(internal val graphicsContext: GraphicsContext
         val coordinates = coordinates?.takeIf { it.isAttached } ?: return null
         val bounds = currentBounds ?: return null
         val size = Size(coordinates.size.width.toFloat(), coordinates.size.height.toFloat())
-        val currentCorners = corners
-        val currentRadius = cornerRadius
-        val sourceShape = sourceShape(currentCorners)
+        val sourceShape = resolvedShape()
         if (!outline.update(sourceShape, size, layoutDirection, density)) return null
-        return NavTransitionAnchor(bounds, currentRadius, containerColor, currentCorners, sourceShape).also {
+        return NavTransitionAnchor(bounds, shape, containerColor, contentTransition).also {
+            it.openingShape = sourceShape
             it.source = this
             it.retain()
         }
@@ -209,29 +212,115 @@ internal fun LayoutCoordinates.navVisibleBoundsOf(source: LayoutCoordinates): Re
 }
 
 /**
+ * Redirects the current entry's [NavTransitions.Expansion] return target to another
+ * [Modifier.navTransitionSource] on the origin entry matching [sourceKey] and/or [route].
+ *
+ * Call inside a destination that lets the user switch items (such as a `HorizontalPager`) so
+ * returning collapses into the currently active card instead of the card that originally opened
+ * the destination. Passing both arguments as `null` leaves the active anchor unchanged.
+ */
+@Composable
+fun NavExpansionReturnSource(
+    sourceKey: String? = null,
+    route: NavKey? = null,
+) {
+    val state = LocalNavExpansionState.current ?: return
+    val entryKey = LocalNavTransitionScope.current.entryKey ?: return
+    if (sourceKey == null && route == null) return
+    SideEffect {
+        state.redirectAnchor(entryKey = entryKey, sourceKey = sourceKey, route = route)
+    }
+}
+
+/**
  * Binds this component to [route] for [NavTransitions.Expansion]. Navigate using the application's
  * normal click callback. Attach after outer padding and before the component's surface/clip.
- * Supply its background and outline (convex or star-shaped polygon, without holes). When several
- * components bind the same route, the pressed component wins.
+ * Supply its background via [containerColor] (pass [Color.Transparent] for transparent/frameless
+ * sources such as top-bar icon buttons so expansion does not paint an opaque fallback backdrop
+ * behind them; leave [Color.Unspecified] to inherit the destination/host backdrop color) and
+ * [shape] (defaulting to `RoundedCornerShape(16.dp)`; custom shapes must be convex or star-shaped
+ * without holes). When several components bind the same route, the pressed component wins.
+ *
  * [sourceKey] can reconnect this source after it is composed again. Keep it stable and unique
  * among sources for the same destination in the same origin entry.
+ * [contentTransition] optionally overrides the destination's [NavTransitions.expansion] content
+ * handoff strategy for this specific source (and follows [NavExpansionReturnSource] redirection).
  */
 fun Modifier.navTransitionSource(
     route: NavKey,
-    cornerRadius: Dp = 16.dp,
+    shape: Shape = NavTransitionDefaults.SourceShape,
+    containerColor: Color = Color.Unspecified,
+    sourceKey: String? = null,
+    contentTransition: SharedContentTransition? = null,
+): Modifier = this then NavTransitionSourceElement(route, shape, containerColor, sourceKey, contentTransition)
+
+/**
+ * Legacy overload configuring the source outline via `cornerRadius` or [NavTransitionCorners].
+ */
+@Suppress("DEPRECATION")
+@Deprecated(
+    message = "Pass shape = RoundedCornerShape(cornerRadius) or AbsoluteRoundedCornerShape(...) directly instead of cornerRadius/corners.",
+)
+fun Modifier.navTransitionSource(
+    route: NavKey,
+    cornerRadius: Dp,
     containerColor: Color = Color.Unspecified,
     corners: NavTransitionCorners = NavTransitionCorners(cornerRadius),
     shape: Shape? = null,
     sourceKey: String? = null,
-): Modifier = this then NavTransitionSourceElement(route, cornerRadius, containerColor, corners, shape, sourceKey)
+    contentTransition: SharedContentTransition? = null,
+): Modifier = navTransitionSource(
+    route = route,
+    shape = shape ?: corners.toComposeShape(),
+    containerColor = containerColor,
+    sourceKey = sourceKey,
+    contentTransition = contentTransition,
+)
+
+/**
+ * Legacy overload configuring physical source corners via the named `corners` parameter.
+ */
+@Suppress("DEPRECATION")
+@Deprecated(
+    message = "Pass shape = AbsoluteRoundedCornerShape(...) directly instead of corners.",
+    replaceWith = ReplaceWith(
+        "navTransitionSource(route = route, shape = shape ?: AbsoluteRoundedCornerShape(corners.topLeft, corners.topRight, corners.bottomRight, corners.bottomLeft), containerColor = containerColor, sourceKey = sourceKey, contentTransition = contentTransition)",
+        "androidx.compose.foundation.shape.AbsoluteRoundedCornerShape",
+    ),
+)
+fun Modifier.navTransitionSource(
+    route: NavKey,
+    containerColor: Color = Color.Unspecified,
+    corners: NavTransitionCorners,
+    shape: Shape? = null,
+    sourceKey: String? = null,
+    contentTransition: SharedContentTransition? = null,
+): Modifier = navTransitionSource(
+    route = route,
+    shape = shape ?: corners.toComposeShape(),
+    containerColor = containerColor,
+    sourceKey = sourceKey,
+    contentTransition = contentTransition,
+)
+
+@Suppress("DEPRECATION")
+private fun NavTransitionCorners.toComposeShape(): Shape = if (topLeft == topRight && topLeft == bottomRight && topLeft == bottomLeft) {
+    if (topLeft == 16.dp) DefaultNavTransitionSourceShape else RoundedCornerShape(topLeft)
+} else {
+    AbsoluteRoundedCornerShape(
+        topLeft = topLeft,
+        topRight = topRight,
+        bottomRight = bottomRight,
+        bottomLeft = bottomLeft,
+    )
+}
 
 private data class NavTransitionSourceElement(
     val route: NavKey,
-    val cornerRadius: Dp,
+    val shape: Shape,
     val containerColor: Color,
-    val corners: NavTransitionCorners,
-    val shape: Shape?,
     val sourceKey: String?,
+    val contentTransition: SharedContentTransition?,
 ) : ModifierNodeElement<NavTransitionSourceNode>() {
     override fun create() = NavTransitionSourceNode(this)
 
@@ -336,10 +425,9 @@ private class NavSourceRecordingNode(
     fun matches(state: NavExpansionState, origin: NavKey, route: NavKey, sourceKey: String?, context: GraphicsContext): Boolean = this.state === state && this.origin == origin && this.route == route && this.sourceKey == sourceKey && source.graphicsContext === context
 
     fun update(element: NavTransitionSourceElement) {
-        source.cornerRadius = element.cornerRadius
-        source.containerColor = element.containerColor
-        source.corners = element.corners
         source.shape = element.shape
+        source.containerColor = element.containerColor
+        source.contentTransition = element.contentTransition
         if (!::binding.isInitialized) {
             binding = NavExpansionBinding(origin, route, source, sourceKey)
             state.bind(binding)
@@ -348,7 +436,7 @@ private class NavSourceRecordingNode(
 
     override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
         source.placed(coordinates)
-        if (sourceKey != null) state.reconnectPlacedSource(binding)
+        state.reconnectPlacedSource(binding)
     }
 
     override fun ContentDrawScope.draw() = source.draw(this)

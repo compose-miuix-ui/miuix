@@ -20,6 +20,7 @@ import top.yukonga.miuix.kmp.nav.transition.NavRole
 import top.yukonga.miuix.kmp.nav.transition.NavSettle
 import top.yukonga.miuix.kmp.nav.transition.NavTransitionAnchor
 import top.yukonga.miuix.kmp.nav.transition.NavTransitionScope
+import top.yukonga.miuix.kmp.nav.transition.NavTransitionSource
 import top.yukonga.miuix.kmp.nav.transition.internal.NavExpandFrame
 import top.yukonga.miuix.kmp.nav.transition.internal.NavExpandSourceBounds
 import top.yukonga.miuix.kmp.nav.transition.internal.NavExpandTransition
@@ -53,9 +54,21 @@ internal class LiveNavTransitionScope(
     private val hostCoordinates: (() -> LayoutCoordinates?)? = null,
 ) : NavTransitionScope {
     internal val expansionOutline by lazy(LazyThreadSafetyMode.NONE) { NavOutlineMorph() }
+
+    /** Most recent draw-phase alpha written by `transformEntry`'s `graphicsLayer`. */
+    internal var lastEntryAlpha: Float = 1f
+
+    /** Most recent draw-phase alpha written by `NavEntryRenderer.transformPage`. */
+    internal var lastPageAlpha: Float = 1f
+
+    /** Combined live opacity of this entry for `Modifier.renderInSharedOverlay`. */
+    internal val effectiveEntryAlpha: Float
+        get() = (lastEntryAlpha * lastPageAlpha).coerceIn(0f, 1f)
+
     private var frameOwner: NavExpandTransition? = null
     private var expansionFrame: State<NavExpandFrame>? = null
     private var returnAnchor: NavTransitionAnchor? = null
+    private var returnSource: NavTransitionSource? = null
     private var returnHasSource: Boolean = false
     private var returnBounds: NavExpandSourceBounds? = null
 
@@ -75,14 +88,17 @@ internal class LiveNavTransitionScope(
     internal fun expansionReturnBounds(anchor: NavTransitionAnchor, returning: Boolean = isReturningExpansion): NavExpandSourceBounds? {
         if (!returning) {
             returnAnchor = null
+            returnSource = null
             returnHasSource = false
             returnBounds = null
             return null
         }
         // Keep the initial decision (source vs centered fallback) across gesture/settle,
-        // while tracking live source bounds if the underlying content scrolls mid-return.
-        if (returnAnchor !== anchor) {
+        // while resampling if the anchor was redirected to a different source.
+        val liveSource = anchor.source
+        if (returnAnchor !== anchor || returnSource !== liveSource) {
             returnAnchor = anchor
+            returnSource = liveSource
             val initial = anchor.visibleSourceBounds(this)
             returnHasSource = initial != null
             returnBounds = initial

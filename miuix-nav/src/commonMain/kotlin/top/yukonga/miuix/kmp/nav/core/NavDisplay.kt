@@ -12,6 +12,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -32,10 +33,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
@@ -90,6 +93,17 @@ import top.yukonga.miuix.kmp.nav.transition.internal.NavExpansionState
 import top.yukonga.miuix.kmp.nav.transition.internal.NavHostTransition
 import top.yukonga.miuix.kmp.nav.transition.internal.NavTransitionHostBinding
 import top.yukonga.miuix.kmp.nav.transition.internal.NavTransitionHostContext
+import top.yukonga.miuix.kmp.sharedtransition.internal.InternalSharedTransitionApi
+import top.yukonga.miuix.kmp.sharedtransition.internal.LocalSharedTransitionCoordinator
+import top.yukonga.miuix.kmp.sharedtransition.internal.LocalSharedTransitionScope
+import top.yukonga.miuix.kmp.sharedtransition.internal.SharedTransitionBoundary
+import top.yukonga.miuix.kmp.sharedtransition.internal.SharedTransitionCoordinator
+import top.yukonga.miuix.kmp.sharedtransition.internal.SharedTransitionOverlay
+import top.yukonga.miuix.kmp.sharedtransition.internal.SharedTransitionScope
+import top.yukonga.miuix.kmp.sharedtransition.internal.SharedTransitionSession
+import top.yukonga.miuix.kmp.sharedtransition.internal.rememberOwnedSharedTransitionCoordinator
+import top.yukonga.miuix.kmp.sharedtransition.internal.sharedTransitionPressModifier
+import top.yukonga.miuix.kmp.sharedtransition.sharedClipBounds
 import top.yukonga.miuix.kmp.squircle.absoluteSquircleClip
 import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
 import kotlin.reflect.KClass
@@ -348,6 +362,31 @@ private class PredictiveBackSession(
     var progressVelocity: Float = 0f,
 )
 
+private const val SHARED_REST_EPSILON = 1e-3f
+
+@OptIn(InternalSharedTransitionApi::class)
+private data class ActiveSharedTransition(
+    val boundary: SharedTransitionBoundary,
+    val lowerIndex: Int,
+    val upperIndex: Int,
+    val allowFrozenFallback: Boolean,
+)
+
+private data class MultiStepSharedSpan(
+    val lowerKey: Any,
+    val upperKey: Any,
+    val lowerIndex: Int,
+    val upperIndex: Int,
+    val isPush: Boolean,
+) {
+    /** Returns whether [top] is still in-flight along this multi-step span before settling. */
+    fun isWithinActiveRange(top: Float): Boolean = if (isPush) {
+        top < upperIndex - SHARED_REST_EPSILON
+    } else {
+        top > lowerIndex + SHARED_REST_EPSILON
+    }
+}
+
 /**
  * Private rendering core shared by all [NavDisplay] overloads.
  *
@@ -367,6 +406,7 @@ private class PredictiveBackSession(
  * the per-frame float change does not recompose this function. The saveable-state holder is created
  * **once here** and passed down to each [NavEntryHost] (stable identity, see §0.4).
  */
+@OptIn(InternalSharedTransitionApi::class)
 @Composable
 private fun NavDisplayLayout(
     backStack: NavBackStack,
@@ -375,6 +415,8 @@ private fun NavDisplayLayout(
     transition: NavTransition,
     effects: NavDisplayEffects,
     hostContext: NavTransitionHostContext,
+    ownsSharedHost: Boolean,
+    parentSharedScope: SharedTransitionScope?,
     modifier: Modifier = Modifier,
 ) {
     val presentation = rememberNavPresentation(backStack.lastIndex)
@@ -383,7 +425,6 @@ private fun NavDisplayLayout(
     val viewModelStores = rememberNavEntryViewModelStores()
 
     val topIndex = backStack.lastIndex
-    val backScope = rememberCoroutineScope()
     val currentOnBack = rememberUpdatedState(onBack)
     val focusManager = LocalFocusManager.current
 
@@ -408,6 +449,7 @@ private fun NavDisplayLayout(
     // Plain (non-snapshot) holder for the previous classification input; bookkeeping only, never read
     // by UI, so it must not be snapshot state (no cross-phase back-write).
     val previousContentKeys = remember { arrayOfNulls<List<Any>>(1) }
+    val multiStepSharedSpan = remember { mutableStateOf<MultiStepSharedSpan?>(null) }
     // Persistent contentKey -> back-stack index. Current entries get their fresh index on each
     // reconcile; a leaving (popped/replaced) entry KEEPS its last index here so it can still render
     // its exit animation, and is pruned only when it has finished leaving (see the unload effect
@@ -419,52 +461,7 @@ private fun NavDisplayLayout(
         Snapshot.withoutReadObservation { hostContext.expansion.prepare(currentKeyList) }
         val currentEntries = currentKeyList.map { entryProvider(it) }
         val newContentKeys = currentEntries.map { it.contentKey }
-        // Content keys are the entry identity everywhere downstream (presentation reconcile,
-        // index map, saveable state, ViewModel store). A duplicate would fold two stack positions
-        // into one instance and wedge the presentation (index teleport -> transient d <= -1 ->
-        // lifecycle DESTROYED), so reject it here with an actionable message instead.
-        // Saveable state is the one subsystem keyed by contentKey.toString() rather than by the
-        // key object (SaveableStateProvider needs a Bundle-storable key), so distinct-by-equals
-        // keys with an equal toString() would still collapse into one rememberSaveable slot:
-        // co-composed colliders crash in the saveable holder, separated ones silently corrupt
-        // each other's state. Validate both identity domains in the same pass.
-        val seenContentKeys = HashSet<Any>(newContentKeys.size)
-        val keyBySaveableKey = HashMap<String, Any>(newContentKeys.size)
-        for (contentKey in newContentKeys) {
-            require(seenContentKeys.add(contentKey)) {
-                "Duplicate contentKey on the back stack: $contentKey. Every entry needs a unique " +
-                    "contentKey — derive a per-instance key via entry(contentKey = { route -> ... }) " +
-                    "or keep the route values distinct."
-            }
-            val saveableKey = navSaveableKey(contentKey)
-            val owner = keyBySaveableKey.put(saveableKey, contentKey)
-            require(owner == null) {
-                "Distinct contentKeys collapse to the same saveable-state key \"$saveableKey\": " +
-                    "$owner (${owner!!::class.simpleName}) and $contentKey " +
-                    "(${contentKey::class.simpleName}) are not equal, yet rememberSaveable state " +
-                    "is namespaced by contentKey.toString(), so these entries would corrupt each " +
-                    "other's saved state. Derive distinguishing keys via " +
-                    "entry(contentKey = { route -> ... })."
-            }
-        }
-        // Entries already off the back stack but still presented (animating out) keep their
-        // saveable slot until they unload, so an incoming key must not collide with them either.
-        // Keys equal to a current one are the revival path (pop + same-frame re-push) and fold
-        // back into the same entry, so only unequal leaving keys are checked.
-        presentation.presented.fastForEach { leaving ->
-            val leavingKey = leaving.contentKey
-            if (leavingKey !in seenContentKeys) {
-                val saveableKey = navSaveableKey(leavingKey)
-                val incoming = keyBySaveableKey[saveableKey]
-                require(incoming == null) {
-                    "contentKey $incoming (${incoming!!::class.simpleName}) collapses to the same " +
-                        "saveable-state key \"$saveableKey\" as $leavingKey " +
-                        "(${leavingKey::class.simpleName}), which left the back stack but is " +
-                        "still animating out and holds a live rememberSaveable slot. Derive " +
-                        "distinguishing keys via entry(contentKey = { route -> ... })."
-                }
-            }
-        }
+        validateBackStackContentKeys(newContentKeys, presentation.presented)
         // A stable contentKey can adopt different route arguments without an exit animation.
         // Release the old route's transition resources before its registration is replaced.
         presentation.presented.fastForEach { existing ->
@@ -473,7 +470,17 @@ private fun NavDisplayLayout(
                 hostContext.onEntryRemoved(existing.key)
             }
         }
-        presentation.reconcile(currentEntries, navReconcile(previousContentKeys[0] ?: emptyList(), newContentKeys))
+        val prevContentKeys = previousContentKeys[0]
+        val reconciledChange = navReconcile(prevContentKeys ?: emptyList(), newContentKeys)
+        if (reconciledChange != NavChange.None) {
+            multiStepSharedSpan.value = reconcileSharedTransitionSpan(
+                reconciledChange = reconciledChange,
+                prevContentKeys = prevContentKeys,
+                newContentKeys = newContentKeys,
+                sharedElements = hostContext.sharedElements,
+            )
+        }
+        presentation.reconcile(currentEntries, reconciledChange)
         previousContentKeys[0] = newContentKeys
         currentEntries.forEachIndexed { index, e ->
             if (indexByContentKey[e.contentKey] != index) indexByContentKey[e.contentKey] = index
@@ -482,7 +489,7 @@ private fun NavDisplayLayout(
 
     // A current entry immediately owns its stack position. Superseded leaving entries are
     // cleaned up below, but must no longer influence drawing, neighbours or motion this frame.
-    val renderEntries by remember(presentation, indexByContentKey, backStack) {
+    val renderEntriesState = remember(presentation, indexByContentKey, backStack) {
         derivedStateOf {
             val currentSize = backStack.size
             presentation.presented.filter { entry ->
@@ -491,6 +498,7 @@ private fun NavDisplayLayout(
             }
         }
     }
+    val renderEntries by renderEntriesState
 
     // Settle physics of the moving top boundary: the topmost PRESENTED entry's governing
     // transition declares the curves (per-route override wins). During a pop the leaving entry
@@ -500,7 +508,7 @@ private fun NavDisplayLayout(
         derivedStateOf {
             var topEntry: NavEntry<*>? = null
             var topIdx = -1
-            val presented = renderEntries
+            val presented = renderEntriesState.value
             for (i in presented.indices) {
                 val idx = indexByContentKey[presented[i].contentKey] ?: continue
                 if (idx > topIdx) {
@@ -512,109 +520,13 @@ private fun NavDisplayLayout(
         }
     }
 
-    // Wire the platform predictive back gesture to the single driver. Enabled only when there is
-    // something to pop (size > 1). During the gesture each NavBackEvent snaps animatedTop 1:1;
-    // on commit onBack() pops and the renderer's animateTopTo converges to the new top; on cancel
-    // the shared spring settles back to topIndex. Modifier.navSwipeDismiss on the display
-    // container drives the same animatedTop for the interactive edge swipe.
-    // Even values are idle; every predictive-back start advances to a new odd ownership
-    // generation, and only that session's terminal callback may advance its lease to the next
-    // even value. Pointer work can still detect a complete start+finish while suspended, without
-    // an older delayed terminal callback making a newer active session appear idle.
-    val predictiveBackOwnership = remember { PredictiveBackOwnership() }
-    val predictiveBackSessions = remember { mutableMapOf<Long, PredictiveBackSession>() }
-    val cancelPredictiveBack: (Long) -> Unit = cancel@{ sessionId ->
-        val session = predictiveBackSessions.remove(sessionId) ?: return@cancel
-        // A delayed terminal callback from an older session must not settle or release the
-        // newer predictive gesture that currently owns the shared driver.
-        if (!predictiveBackOwnership.release(session.ownershipLease)) return@cancel
-        presentation.pendingSettleVelocity = 0f
-        backScope.launch {
-            presentation.trackSettle(phase = NavSettlePhase.Cancel, releaseVelocity = 0f) { onFrame ->
-                presentation.animatedTop.settleCancel(
-                    target = topIndex.toFloat(),
-                    spec = topMotion.cancel,
-                    onFrame = onFrame,
-                )
-            }
-            presentation.gesture = null
-        }
-    }
-    PredictiveBackHandlerWithSessions(
+    val onCommitBack = remember { { currentOnBack.value() } }
+    val predictiveBackOwnership = rememberNavPredictiveBackOwnership(
         enabled = backStack.size > 1,
-        onProgress = { sessionId, events ->
-            val session = PredictiveBackSession(ownershipLease = predictiveBackOwnership.acquire())
-            predictiveBackSessions[sessionId] = session
-            presentation.pendingSettleVelocity = 0f
-            // Per-gesture trackers: the initial touch anchors vertical-follow transitions, the
-            // last two timestamped events estimate the release velocity (depth-units/sec).
-            var initialTouchY = Float.NaN
-            var lastProgress = 0f
-            var lastTimeMillis = 0L
-            drivePredictiveBack(
-                // Mirror each event into the live gesture context for gesture-aware transitions
-                // (touch-following shifts etc.); NavBackEvent and NavGesture share field semantics.
-                events = events.onEach { event ->
-                    if (initialTouchY.isNaN()) initialTouchY = event.touchY
-                    if (event.frameTimeMillis > lastTimeMillis && lastTimeMillis != 0L) {
-                        val progressVelocity = (event.progress - lastProgress) * 1000f / (event.frameTimeMillis - lastTimeMillis)
-                        session.progressVelocity = progressVelocity
-                        if (predictiveBackOwnership.generation == session.ownershipLease) {
-                            presentation.pendingSettleVelocity = -progressVelocity
-                        }
-                    }
-                    if (event.frameTimeMillis != 0L) {
-                        lastProgress = event.progress
-                        lastTimeMillis = event.frameTimeMillis
-                    }
-                    val gesture = NavGesture(
-                        progress = event.progress,
-                        swipeEdge = event.swipeEdge,
-                        touchY = event.touchY,
-                        initialTouchY = initialTouchY,
-                    )
-                    session.gesture = gesture
-                    if (predictiveBackOwnership.generation == session.ownershipLease) {
-                        presentation.gesture = gesture
-                    }
-                },
-                animatedTop = presentation.animatedTop,
-                topIndex = topIndex,
-            )
-        },
-        onCommit = commit@{ sessionId ->
-            if (sessionId == null) {
-                // A bare completion (Desktop ESC / programmatic back) is discrete and must commit
-                // regardless of any pointer-dismiss gesture currently stored in presentation.
-                currentOnBack.value()
-                return@commit
-            }
-            val session = predictiveBackSessions[sessionId] ?: return@commit
-            val progressVelocity = session.progressVelocity
-            // The platform has already classified this terminal callback as completion. Accept it
-            // regardless of progress when horizontal velocity is neutral (for example, when the
-            // finger lifts vertically); only strong return motion may override an OEM completion.
-            val shouldCommit = navBackCompletionDecision(velocity = progressVelocity)
-            if (shouldCommit) {
-                predictiveBackSessions.remove(sessionId)
-                if (predictiveBackOwnership.generation == session.ownershipLease) {
-                    presentation.pendingSettleVelocity = -progressVelocity
-                }
-                // Pop synchronously; convergence is owned by the renderer. The pop retargets
-                // animateTopTo, which picks the programmatic curve for a from-rest discrete back
-                // (identical to a programmatic pop) and the velocity-continuous spring when the
-                // gesture left the float mid-flight. The gesture context stays frozen through the
-                // settle and is cleared when the leaving entry unloads.
-                try {
-                    currentOnBack.value()
-                } finally {
-                    predictiveBackOwnership.release(session.ownershipLease)
-                }
-            } else {
-                cancelPredictiveBack(sessionId)
-            }
-        },
-        onCancel = cancelPredictiveBack,
+        topIndex = topIndex,
+        presentation = presentation,
+        topMotion = topMotion,
+        onBack = onCommitBack,
     )
 
     // Unload entries that have finished leaving — either they slid fully off the front edge
@@ -624,11 +536,21 @@ private fun NavDisplayLayout(
     // the saved state, clear the entry's ViewModelStore in the display registry, and remove from the
     // presentation set + index map. The registry — not the host composition — owns store lifetime, so
     // a depth-culled entry that is still on the back stack keeps its ViewModels.
-    val finishedLeaving by remember(presentation, indexByContentKey, entryRenderers) {
+    val finishedLeaving by remember(presentation, indexByContentKey, entryRenderers, hostContext) {
         derivedStateOf {
             val top = presentation.animatedTop.value
             val currentSize = backStack.size
             val presented = presentation.presented
+            val shared = hostContext.sharedElements
+            // Keep a MultiPop's departing top entry alive across the entire multi-step span so
+            // cross-layer shared elements can fly continuously all the way to the destination.
+            val retainedMultiPopUpperKey = multiStepSharedSpan.value?.takeIf { span ->
+                !span.isPush &&
+                    presentation.change is NavChange.MultiPop &&
+                    shared != null &&
+                    shared.hasParticipantsForBoundary(span.lowerKey, span.upperKey) &&
+                    top > span.lowerIndex + SHARED_REST_EPSILON
+            }?.upperKey
             // Hand-rolled scan: this calculation re-runs on every animation frame (it must, so the
             // derived state can compare results), and the common nothing-leaving case has to stay
             // allocation-free — no filter list, no closure, no boxing.
@@ -637,7 +559,12 @@ private fun NavDisplayLayout(
                 val e = presented[i]
                 if (!e.presentation.isRemoving) continue
                 val index = indexByContentKey[e.contentKey]
-                if (index == null || index < currentSize || (top - index <= -1f && entryRenderers[e.contentKey]?.retainEntry != true)) {
+                val holdForMultiPop = retainedMultiPopUpperKey != null && e.contentKey == retainedMultiPopUpperKey
+                if (
+                    index == null ||
+                    index < currentSize ||
+                    (!holdForMultiPop && top - index <= -1f && entryRenderers[e.contentKey]?.retainEntry != true)
+                ) {
                     (result ?: ArrayList<NavEntry<*>>(presented.size).also { result = it }).add(e)
                 }
             }
@@ -653,6 +580,7 @@ private fun NavDisplayLayout(
                 // Never release a live entry's state or unload its newly reversed animation.
                 if (!e.presentation.isRemoving || e.key in backStack) return@fastForEach
                 hostContext.onEntryRemoved(e.key)
+                hostContext.sharedElements?.onScopeRemoved(e.contentKey)
                 stateHolder.removeState(e.contentKey)
                 viewModelStores.clearStore(e.contentKey)
                 indexByContentKey.remove(e.contentKey)
@@ -695,9 +623,51 @@ private fun NavDisplayLayout(
     val density = LocalDensity.current
 
     val externalGestureOwnershipProvider = remember(predictiveBackOwnership) { { predictiveBackOwnership.generation } }
-    val onCommitBack = remember { { currentOnBack.value() } }
     val onCancelSwipe = remember { {} }
     val onSwipeGesture = remember(presentation) { { g: NavGesture? -> presentation.gesture = g } }
+
+    val sharedElements = hostContext.sharedElements
+    val hasSharedParticipants by remember(sharedElements) {
+        derivedStateOf { sharedElements?.hasAnyParticipants() == true }
+    }
+    val readRenderEntries = remember(renderEntriesState) { { renderEntriesState.value } }
+    val readMultiStepSharedSpan = remember(multiStepSharedSpan) { { multiStepSharedSpan.value } }
+    val activeShared by rememberActiveSharedTransition(
+        presentation = presentation,
+        readRenderEntries = readRenderEntries,
+        indexByContentKey = indexByContentKey,
+        backStack = backStack,
+        readMultiStepSharedSpan = readMultiStepSharedSpan,
+        sharedElements = sharedElements,
+    )
+    if (sharedElements != null) {
+        BindNavSharedSession(
+            sharedElements = sharedElements,
+            sharedSessionId = hostContext.sharedSessionId,
+            presentation = presentation,
+            activeShared = activeShared,
+        )
+    }
+
+    // When nested inside an outer shared-transition host, forward this display's active top entry
+    // under the parent scope so outer transitions can pair directly with inner-stack elements.
+    if (parentSharedScope != null && sharedElements != null) {
+        BindNestedSharedScope(
+            sharedElements = sharedElements,
+            parentScopeKey = parentSharedScope.scopeKey,
+            activeTopContentKey = previousContentKeys[0]?.lastOrNull(),
+        )
+    }
+
+    val sharedPressModifier = if (ownsSharedHost) {
+        sharedTransitionPressModifier(
+            enabled = hasSharedParticipants,
+            coordinator = sharedElements,
+            activeScopeKeyProvider = { previousContentKeys[0]?.lastOrNull() },
+        )
+    } else {
+        Modifier
+    }
 
     Box(
         // The unified swipe recognizer lives on the DISPLAY CONTAINER, not on the top entry's host:
@@ -709,11 +679,24 @@ private fun NavDisplayLayout(
         // keeps the whole screen grabbable at any point of an in-flight transition without stealing
         // slider or scroll gestures. At rest the settled top host was full-screen anyway.
         modifier = modifier
+            .then(
+                if (!ownsSharedHost && parentSharedScope != null) {
+                    Modifier.sharedClipBounds()
+                } else {
+                    Modifier
+                },
+            )
             .onSizeChanged { layoutSize = it }
+            // Populate layoutCoordinates during placement so descendant onPlaced sees valid host
+            // origin on Frame 0, while onGloballyPositioned continues tracking window-space shifts.
+            .onPlaced {
+                layoutCoordinates.value = it
+            }
             .onGloballyPositioned {
                 layoutCoordinates.value = it
                 layoutPositionState.value = it.positionInWindow()
             }
+            .then(sharedPressModifier)
             .then(
                 if (effects.blockInputDuringTransition) {
                     Modifier
@@ -754,7 +737,7 @@ private fun NavDisplayLayout(
         // graphicsLayer. Hand-rolled max/filter keeps the per-frame re-run free of closures,
         // iterators, and boxed floats; the only allocation left is the result list, emitted in
         // stack-index order (bottom first) so composition order matches draw order.
-        val visibleEntries by remember(presentation, transition, indexByContentKey, entryRenderers) {
+        val visibleEntries by remember(presentation, transition, indexByContentKey, entryRenderers, sharedElements) {
             derivedStateOf {
                 val top = presentation.animatedTop.value
                 val presented = renderEntries
@@ -763,11 +746,21 @@ private fun NavDisplayLayout(
                     val depth = (presented[i].transitionOrNull() ?: transition).opaqueDepth
                     if (depth > windowDepth) windowDepth = depth
                 }
+                val activeMultiSpan = multiStepSharedSpan.value?.takeIf { span ->
+                    val change = presentation.change
+                    val isMulti = change is NavChange.MultiPop || change is NavChange.MultiPush
+                    isMulti &&
+                        sharedElements != null &&
+                        sharedElements.hasParticipantsForBoundary(span.lowerKey, span.upperKey) &&
+                        span.isWithinActiveRange(top)
+                }
                 var result: MutableList<NavEntry<*>>? = null
                 for (i in presented.indices) {
                     val entry = presented[i]
                     val index = indexByContentKey[entry.contentKey] ?: continue
-                    if (isVisibleAt(relativeDepth(top, index), windowDepth) || entryRenderers[entry.contentKey]?.retainEntry == true) {
+                    val keepForMultiStep = activeMultiSpan != null &&
+                        (entry.contentKey == activeMultiSpan.lowerKey || entry.contentKey == activeMultiSpan.upperKey)
+                    if (keepForMultiStep || isVisibleAt(relativeDepth(top, index), windowDepth) || entryRenderers[entry.contentKey]?.retainEntry == true) {
                         val list = result ?: ArrayList<NavEntry<*>>(presented.size).also { result = it }
                         // Insertion-sorted by stack index: composition order is draw order, and a
                         // pure back-stack reorder leaves `presented` in its old order. Stable, so a
@@ -781,9 +774,17 @@ private fun NavDisplayLayout(
             }
         }
 
-        // Highest visible layer; the fullscreen dim scrim renders just beneath it.
-        val topMostVisibleIndex = visibleEntries.fold(-1) { acc, e ->
-            maxOf(acc, indexByContentKey[e.contentKey] ?: -1)
+        // Highest layer currently inside the visible depth window; the fullscreen dim scrim renders
+        // just beneath it (ignoring off-screen entries retained only for a MultiPop shared span).
+        // Derived off animatedTop so the host Box only recomposes when the top index actually changes.
+        val topMostVisibleIndex by remember(presentation, indexByContentKey) {
+            derivedStateOf {
+                val top = presentation.animatedTop.value
+                visibleEntries.fold(-1) { acc, e ->
+                    val idx = indexByContentKey[e.contentKey] ?: return@fold acc
+                    if (top - idx > -1f) maxOf(acc, idx) else acc
+                }
+            }
         }
 
         visibleEntries.fastForEach { entry ->
@@ -875,9 +876,415 @@ private fun NavDisplayLayout(
                         layoutPosition = layoutPosition,
                         windowPositionToLocal = windowPositionToLocal,
                         hostCoordinates = hostCoordinates,
+                        parentSharedScope = parentSharedScope,
                     )
                 }
             }
+        }
+
+        if (ownsSharedHost && sharedElements != null && hasSharedParticipants) {
+            SharedTransitionOverlay(
+                coordinator = sharedElements,
+                hostSizeProvider = layoutSizeProvider,
+                forceMount = activeShared != null,
+            )
+        }
+    }
+}
+
+/**
+ * Validates that current and still-animating-out entries have distinct [NavEntry.contentKey]
+ * values and do not collide on `rememberSaveable`'s `toString()`-based key namespace.
+ */
+private fun validateBackStackContentKeys(
+    newContentKeys: List<Any>,
+    presented: List<NavEntry<*>>,
+) {
+    // Content keys are the entry identity everywhere downstream (presentation reconcile,
+    // index map, saveable state, ViewModel store). A duplicate would fold two stack positions
+    // into one instance and wedge the presentation (index teleport -> transient d <= -1 ->
+    // lifecycle DESTROYED), so reject it here with an actionable message instead.
+    // Saveable state is the one subsystem keyed by contentKey.toString() rather than by the
+    // key object (SaveableStateProvider needs a Bundle-storable key), so distinct-by-equals
+    // keys with an equal toString() would still collapse into one rememberSaveable slot:
+    // co-composed colliders crash in the saveable holder, separated ones silently corrupt
+    // each other's state. Validate both identity domains in the same pass.
+    val seenContentKeys = HashSet<Any>(newContentKeys.size)
+    val keyBySaveableKey = HashMap<String, Any>(newContentKeys.size)
+    for (contentKey in newContentKeys) {
+        require(seenContentKeys.add(contentKey)) {
+            "Duplicate contentKey on the back stack: $contentKey. Every entry needs a unique " +
+                "contentKey — derive a per-instance key via entry(contentKey = { route -> ... }) " +
+                "or keep the route values distinct."
+        }
+        val saveableKey = navSaveableKey(contentKey)
+        val owner = keyBySaveableKey.put(saveableKey, contentKey)
+        require(owner == null) {
+            "Distinct contentKeys collapse to the same saveable-state key \"$saveableKey\": " +
+                "$owner (${owner!!::class.simpleName}) and $contentKey " +
+                "(${contentKey::class.simpleName}) are not equal, yet rememberSaveable state " +
+                "is namespaced by contentKey.toString(), so these entries would corrupt each " +
+                "other's saved state. Derive distinguishing keys via " +
+                "entry(contentKey = { route -> ... })."
+        }
+    }
+    // Entries already off the back stack but still presented (animating out) keep their
+    // saveable slot until they unload, so an incoming key must not collide with them either.
+    // Keys equal to a current one are the revival path (pop + same-frame re-push) and fold
+    // back into the same entry, so only unequal leaving keys are checked.
+    presented.fastForEach { leaving ->
+        val leavingKey = leaving.contentKey
+        if (leavingKey !in seenContentKeys) {
+            val saveableKey = navSaveableKey(leavingKey)
+            val incoming = keyBySaveableKey[saveableKey]
+            require(incoming == null) {
+                "contentKey $incoming (${incoming!!::class.simpleName}) collapses to the same " +
+                    "saveable-state key \"$saveableKey\" as $leavingKey " +
+                    "(${leavingKey::class.simpleName}), which left the back stack but is " +
+                    "still animating out and holds a live rememberSaveable slot. Derive " +
+                    "distinguishing keys via entry(contentKey = { route -> ... })."
+            }
+        }
+    }
+}
+
+/**
+ * Freezes lower-scope shared snapshots for forward pushes and returns the updated multi-step
+ * shared span for [reconciledChange] (caller skips invocation on [NavChange.None]).
+ */
+@OptIn(InternalSharedTransitionApi::class)
+private fun reconcileSharedTransitionSpan(
+    reconciledChange: NavChange,
+    prevContentKeys: List<Any>?,
+    newContentKeys: List<Any>,
+    sharedElements: SharedTransitionCoordinator<GraphicsLayer>?,
+): MultiStepSharedSpan? = when (reconciledChange) {
+    NavChange.Push -> {
+        if (prevContentKeys != null && prevContentKeys.isNotEmpty()) {
+            Snapshot.withoutReadObservation {
+                sharedElements?.prepareTransition(prevContentKeys.last(), newContentKeys.last())
+            }
+        }
+        null
+    }
+
+    is NavChange.MultiPush -> {
+        if (prevContentKeys != null && prevContentKeys.isNotEmpty() && newContentKeys.size > prevContentKeys.size) {
+            val lowerKey = prevContentKeys.last()
+            val upperKey = newContentKeys.last()
+            Snapshot.withoutReadObservation {
+                sharedElements?.prepareTransition(lowerKey, upperKey)
+            }
+            MultiStepSharedSpan(
+                lowerKey = lowerKey,
+                upperKey = upperKey,
+                lowerIndex = prevContentKeys.lastIndex,
+                upperIndex = newContentKeys.lastIndex,
+                isPush = true,
+            )
+        } else {
+            null
+        }
+    }
+
+    is NavChange.MultiPop -> {
+        if (prevContentKeys != null && newContentKeys.isNotEmpty() && prevContentKeys.size > newContentKeys.size) {
+            MultiStepSharedSpan(
+                lowerKey = newContentKeys.last(),
+                upperKey = prevContentKeys.last(),
+                lowerIndex = newContentKeys.lastIndex,
+                upperIndex = prevContentKeys.lastIndex,
+                isPush = false,
+            )
+        } else {
+            null
+        }
+    }
+
+    else -> null
+}
+
+/**
+ * Wires platform predictive-back sessions to [presentation]'s shared driver and returns the
+ * [PredictiveBackOwnership] generation counter shared with interactive swipe-dismiss gestures.
+ */
+@Composable
+private fun rememberNavPredictiveBackOwnership(
+    enabled: Boolean,
+    topIndex: Int,
+    presentation: NavPresentation,
+    topMotion: NavMotion,
+    onBack: () -> Unit,
+): PredictiveBackOwnership {
+    val backScope = rememberCoroutineScope()
+    val currentTopMotion = rememberUpdatedState(topMotion)
+    // Even values are idle; every predictive-back start advances to a new odd ownership
+    // generation, and only that session's terminal callback may advance its lease to the next
+    // even value. Pointer work can still detect a complete start+finish while suspended, without
+    // an older delayed terminal callback making a newer active session appear idle.
+    val predictiveBackOwnership = remember { PredictiveBackOwnership() }
+    val predictiveBackSessions = remember { mutableMapOf<Long, PredictiveBackSession>() }
+    val cancelPredictiveBack: (Long) -> Unit = cancel@{ sessionId ->
+        val session = predictiveBackSessions.remove(sessionId) ?: return@cancel
+        // A delayed terminal callback from an older session must not settle or release the
+        // newer predictive gesture that currently owns the shared driver.
+        if (!predictiveBackOwnership.release(session.ownershipLease)) return@cancel
+        presentation.pendingSettleVelocity = 0f
+        backScope.launch {
+            presentation.trackSettle(phase = NavSettlePhase.Cancel, releaseVelocity = 0f) { onFrame ->
+                presentation.animatedTop.settleCancel(
+                    target = topIndex.toFloat(),
+                    spec = currentTopMotion.value.cancel,
+                    onFrame = onFrame,
+                )
+            }
+            presentation.gesture = null
+        }
+    }
+    PredictiveBackHandlerWithSessions(
+        enabled = enabled,
+        onProgress = { sessionId, events ->
+            val session = PredictiveBackSession(ownershipLease = predictiveBackOwnership.acquire())
+            predictiveBackSessions[sessionId] = session
+            presentation.pendingSettleVelocity = 0f
+            // Per-gesture trackers: the initial touch anchors vertical-follow transitions, the
+            // last two timestamped events estimate the release velocity (depth-units/sec).
+            var initialTouchY = Float.NaN
+            var lastProgress = 0f
+            var lastTimeMillis = 0L
+            drivePredictiveBack(
+                // Mirror each event into the live gesture context for gesture-aware transitions
+                // (touch-following shifts etc.); NavBackEvent and NavGesture share field semantics.
+                events = events.onEach { event ->
+                    if (initialTouchY.isNaN()) initialTouchY = event.touchY
+                    if (event.frameTimeMillis > lastTimeMillis && lastTimeMillis != 0L) {
+                        val progressVelocity = (event.progress - lastProgress) * 1000f / (event.frameTimeMillis - lastTimeMillis)
+                        session.progressVelocity = progressVelocity
+                        if (predictiveBackOwnership.generation == session.ownershipLease) {
+                            presentation.pendingSettleVelocity = -progressVelocity
+                        }
+                    }
+                    if (event.frameTimeMillis != 0L) {
+                        lastProgress = event.progress
+                        lastTimeMillis = event.frameTimeMillis
+                    }
+                    val gesture = NavGesture(
+                        progress = event.progress,
+                        swipeEdge = event.swipeEdge,
+                        touchY = event.touchY,
+                        initialTouchY = initialTouchY,
+                    )
+                    session.gesture = gesture
+                    if (predictiveBackOwnership.generation == session.ownershipLease) {
+                        presentation.gesture = gesture
+                    }
+                },
+                animatedTop = presentation.animatedTop,
+                topIndex = topIndex,
+            )
+        },
+        onCommit = commit@{ sessionId ->
+            if (sessionId == null) {
+                // A bare completion (Desktop ESC / programmatic back) is discrete and must commit
+                // regardless of any pointer-dismiss gesture currently stored in presentation.
+                onBack()
+                return@commit
+            }
+            val session = predictiveBackSessions[sessionId] ?: return@commit
+            val progressVelocity = session.progressVelocity
+            // The platform has already classified this terminal callback as completion. Accept it
+            // regardless of progress when horizontal velocity is neutral (for example, when the
+            // finger lifts vertically); only strong return motion may override an OEM completion.
+            val shouldCommit = navBackCompletionDecision(velocity = progressVelocity)
+            if (shouldCommit) {
+                predictiveBackSessions.remove(sessionId)
+                if (predictiveBackOwnership.generation == session.ownershipLease) {
+                    presentation.pendingSettleVelocity = -progressVelocity
+                }
+                // Pop synchronously; convergence is owned by the renderer. The pop retargets
+                // animateTopTo, which picks the programmatic curve for a from-rest discrete back
+                // (identical to a programmatic pop) and the velocity-continuous spring when the
+                // gesture left the float mid-flight. The gesture context stays frozen through the
+                // settle and is cleared when the leaving entry unloads.
+                try {
+                    onBack()
+                } finally {
+                    predictiveBackOwnership.release(session.ownershipLease)
+                }
+            } else {
+                cancelPredictiveBack(sessionId)
+            }
+        },
+        onCancel = cancelPredictiveBack,
+    )
+    return predictiveBackOwnership
+}
+
+/**
+ * Threshold-derived active shared-element boundary: changes only when an adjacent or multi-step
+ * transition starts, reverses direction, or settles — never per animation frame.
+ * Short-circuits on `hasAnyParticipants()` before reading `animatedTop` so displays with zero
+ * shared nodes pay zero per-frame derivation, zero recomposition, and zero overlay mounting.
+ */
+@OptIn(InternalSharedTransitionApi::class)
+@Composable
+private fun rememberActiveSharedTransition(
+    presentation: NavPresentation,
+    readRenderEntries: () -> List<NavEntry<*>>,
+    indexByContentKey: SnapshotStateMap<Any, Int>,
+    backStack: NavBackStack,
+    readMultiStepSharedSpan: () -> MultiStepSharedSpan?,
+    sharedElements: SharedTransitionCoordinator<GraphicsLayer>?,
+): State<ActiveSharedTransition?> = remember(
+    presentation,
+    readRenderEntries,
+    indexByContentKey,
+    backStack,
+    readMultiStepSharedSpan,
+    sharedElements,
+) {
+    derivedStateOf {
+        if (sharedElements == null || !sharedElements.hasAnyParticipants()) return@derivedStateOf null
+        val change = presentation.change
+        val isGesture = presentation.gestureActive
+        // ReplaceAll (full-stack reset) is unsupported; equal-depth Replace unloads the old
+        // entry immediately without moving `animatedTop` (use SharedTransitionHost instead).
+        if (!isGesture && (change == NavChange.ReplaceAll || change == NavChange.Replace)) {
+            return@derivedStateOf null
+        }
+        if (!isGesture && (change is NavChange.MultiPop || change is NavChange.MultiPush)) {
+            val span = readMultiStepSharedSpan() ?: return@derivedStateOf null
+            if (span.upperIndex <= span.lowerIndex) return@derivedStateOf null
+            if (!sharedElements.hasParticipantsForBoundary(span.lowerKey, span.upperKey)) {
+                return@derivedStateOf null
+            }
+            val top = presentation.animatedTop.value
+            val isActive = span.isWithinActiveRange(top) && (!span.isPush || backStack.lastIndex == span.upperIndex)
+            if (!isActive) return@derivedStateOf null
+            return@derivedStateOf ActiveSharedTransition(
+                boundary = SharedTransitionBoundary(
+                    lowerScopeKey = span.lowerKey,
+                    upperScopeKey = span.upperKey,
+                ),
+                lowerIndex = span.lowerIndex,
+                upperIndex = span.upperIndex,
+                allowFrozenFallback = span.isPush,
+            )
+        }
+        val presented = readRenderEntries()
+        var upper: NavEntry<*>? = null
+        var upperIndex = -1
+        for (i in presented.indices) {
+            val entry = presented[i]
+            val idx = indexByContentKey[entry.contentKey] ?: continue
+            if (idx > upperIndex) {
+                upperIndex = idx
+                upper = entry
+            }
+        }
+        if (upper == null || upperIndex <= 0) return@derivedStateOf null
+        val lower = presented.firstOrNull { indexByContentKey[it.contentKey] == upperIndex - 1 }
+            ?: return@derivedStateOf null
+        if (!sharedElements.hasParticipantsForBoundary(lower.contentKey, upper.contentKey)) {
+            return@derivedStateOf null
+        }
+        val d = presentation.animatedTop.value - upperIndex
+        // Keep removing transitions active across [-SHARED_REST_EPSILON, 0f) so early pop
+        // frames never drop the overlay and reclaim layers mid-exit.
+        val isActive = (d > -1f && d < -SHARED_REST_EPSILON) ||
+            (!upper.presentation.isRemoving && d <= -1f && backStack.lastIndex == upperIndex) ||
+            (upper.presentation.isRemoving && d > -1f)
+        if (!isActive) return@derivedStateOf null
+        ActiveSharedTransition(
+            boundary = SharedTransitionBoundary(
+                lowerScopeKey = lower.contentKey,
+                upperScopeKey = upper.contentKey,
+            ),
+            lowerIndex = upperIndex - 1,
+            upperIndex = upperIndex,
+            allowFrozenFallback = !upper.presentation.isRemoving && !isGesture,
+        )
+    }
+}
+
+/**
+ * Synchronizes the resolved [activeShared] boundary with [sharedElements] and releases frozen
+ * source layers once a forward push settles while retaining lightweight `sourceToken` metadata.
+ */
+@OptIn(InternalSharedTransitionApi::class)
+@Composable
+private fun BindNavSharedSession(
+    sharedElements: SharedTransitionCoordinator<GraphicsLayer>,
+    sharedSessionId: Any,
+    presentation: NavPresentation,
+    activeShared: ActiveSharedTransition?,
+) {
+    val sharedProgressProvider = remember(presentation, activeShared?.lowerIndex, activeShared?.upperIndex) {
+        val targetLower = activeShared?.lowerIndex
+        val targetUpper = activeShared?.upperIndex
+        if (targetLower == null || targetUpper == null) {
+            null
+        } else {
+            val span = (targetUpper - targetLower).coerceAtLeast(1).toFloat()
+            val progressReader: () -> Float = { ((presentation.animatedTop.value - targetLower) / span).coerceIn(0f, 1f) }
+            progressReader
+        }
+    }
+    val previousActiveShared = remember(sharedElements, sharedSessionId) {
+        arrayOfNulls<ActiveSharedTransition>(1)
+    }
+    SideEffect {
+        val prev = previousActiveShared[0]
+        if (activeShared != null && sharedProgressProvider != null) {
+            sharedElements.upsertSession(
+                SharedTransitionSession(
+                    sessionId = sharedSessionId,
+                    boundary = activeShared.boundary,
+                    progressProvider = sharedProgressProvider,
+                    allowFrozenFallback = activeShared.allowFrozenFallback,
+                ),
+            )
+        } else {
+            sharedElements.removeSession(sharedSessionId)
+        }
+        // Once a forward push settles (or switches to a newer destination), release frozen
+        // source GraphicsLayers while retaining lightweight `sourceToken` metadata for pops.
+        if (
+            prev != null &&
+            prev.allowFrozenFallback &&
+            (activeShared == null || activeShared.boundary.upperScopeKey != prev.boundary.upperScopeKey)
+        ) {
+            sharedElements.releaseFrozenLayers(prev.boundary.upperScopeKey)
+        }
+        previousActiveShared[0] = activeShared
+    }
+    DisposableEffect(sharedElements, sharedSessionId) {
+        onDispose { sharedElements.removeSession(sharedSessionId) }
+    }
+}
+
+/**
+ * Registers this nested [NavDisplay]'s active top entry under [parentScopeKey] so an enclosing
+ * shared-transition host can pair directly with elements inside this stack.
+ */
+@OptIn(InternalSharedTransitionApi::class)
+@Composable
+private fun BindNestedSharedScope(
+    sharedElements: SharedTransitionCoordinator<GraphicsLayer>,
+    parentScopeKey: Any,
+    activeTopContentKey: Any?,
+) {
+    val nestedSlotId = remember { Any() }
+    SideEffect {
+        sharedElements.registerActiveChildScope(
+            parentScopeKey = parentScopeKey,
+            slotId = nestedSlotId,
+            childScopeKey = activeTopContentKey,
+        )
+    }
+    DisposableEffect(sharedElements, parentScopeKey, nestedSlotId) {
+        onDispose {
+            sharedElements.unregisterActiveChildScope(parentScopeKey, nestedSlotId)
         }
     }
 }
@@ -922,6 +1329,7 @@ private const val OPAQUE_INPUT_KEY = "top.yukonga.miuix.kmp.nav.opaqueInput"
  * @param stateHolder the single saveable-state holder created once in [NavDisplayLayout] and shared
  *   across all hosts (stable identity, §0.4).
  */
+@OptIn(InternalSharedTransitionApi::class)
 @Composable
 private fun NavEntryHost(
     entry: NavEntry<*>,
@@ -940,6 +1348,7 @@ private fun NavEntryHost(
     layoutPosition: () -> Offset,
     windowPositionToLocal: (Offset) -> Offset,
     hostCoordinates: () -> LayoutCoordinates?,
+    parentSharedScope: SharedTransitionScope?,
 ) {
     // Cache a single movableContentOf per host so the entry's content keeps its state if the host is
     // moved within the call hierarchy across recompositions.
@@ -991,6 +1400,21 @@ private fun NavEntryHost(
     val activeTransition = if ((depthBuckets and DEPTH_BUCKET_GOVERNS_OWN) != 0) ownTransition else upperTransition
     val upperEntryState = rememberUpdatedState(hasUpperEntry)
     val squircleEnabled = isSquircleEnabled()
+    val squircleEnabledState = rememberUpdatedState(squircleEnabled)
+    val sharedHostSize = remember(parentSharedScope, layoutSize) {
+        if (parentSharedScope != null) {
+            { parentSharedScope.hostSize }
+        } else {
+            layoutSize
+        }
+    }
+    val sharedHostCoords = remember(parentSharedScope, hostCoordinates) {
+        if (parentSharedScope != null) {
+            { parentSharedScope.hostCoordinates }
+        } else {
+            hostCoordinates
+        }
+    }
     val transitionScope = remember(
         presentation,
         entryIndex,
@@ -1019,6 +1443,24 @@ private fun NavEntryHost(
             hostCoordinates = hostCoordinates,
         )
     }
+    // Reset cached alpha whenever the governing transition swaps so a transition without a
+    // graphicsLayer cannot inherit a stale fade value from the previous one.
+    remember(activeTransition, transitionScope) {
+        transitionScope.lastEntryAlpha = 1f
+    }
+    val currentTransitionScope = rememberUpdatedState(transitionScope)
+    val sharedEntryScope = remember(entry.contentKey, sharedHostSize, sharedHostCoords, parentSharedScope) {
+        SharedTransitionScope(
+            scopeKey = entry.contentKey,
+            readHostSize = sharedHostSize,
+            readSquircleEnabled = { squircleEnabledState.value },
+            readHostCoordinates = sharedHostCoords,
+            readEntryAlpha = {
+                (parentSharedScope?.entryAlpha ?: 1f) * currentTransitionScope.value.effectiveEntryAlpha
+            },
+            parentScope = parentSharedScope,
+        )
+    }
     val entryModifier = with(activeTransition) {
         Modifier.transformEntry(transitionScope)
     }
@@ -1035,11 +1477,15 @@ private fun NavEntryHost(
         }
         LaunchedEffect(renderer) { renderer.trackLifetime() }
     }
-    val renderingModifier = remember(renderer) {
+    val renderingModifier = remember(renderer, transitionScope) {
         if (renderer == null) {
+            transitionScope.lastPageAlpha = 1f
             Modifier
         } else {
-            Modifier.drawWithContent { renderer.drawContent(this) }.graphicsLayer { with(renderer) { transformPage() } }
+            Modifier.drawWithContent { renderer.drawContent(this) }.graphicsLayer {
+                with(renderer) { transformPage() }
+                transitionScope.lastPageAlpha = alpha
+            }
         }
     }
 
@@ -1069,12 +1515,15 @@ private fun NavEntryHost(
     val blockInputModifier = if ((depthBuckets and DEPTH_BUCKET_BLOCK_INPUT) != 0) BlockInputModifier else Modifier
 
     Box(
-        modifier = entryModifier
+        modifier = Modifier
+            .onPlaced { sharedEntryScope.outerRestingCoords = it }
+            .then(entryModifier)
             .then(clipModifier)
             .then(blockInputModifier)
             .then(OpaqueInputModifier)
             .then(contentModifier)
-            .then(renderingModifier),
+            .then(renderingModifier)
+            .onPlaced { sharedEntryScope.contentRootCoords = it },
     ) {
         ProvideNavEntryBackScope(entryDispatcherOwner) {
             stateHolder.EntryStateContent(entry.contentKey) {
@@ -1082,7 +1531,10 @@ private fun NavEntryHost(
                 ProvideNavEntryViewModelStore(vmOwner) {
                     ProvideNavEntryLifecycle(lifecycleOwner) {
                         movableContent {
-                            CompositionLocalProvider(LocalNavTransitionScope provides transitionScope) {
+                            CompositionLocalProvider(
+                                LocalNavTransitionScope provides transitionScope,
+                                LocalSharedTransitionScope provides sharedEntryScope,
+                            ) {
                                 entry.Content()
                             }
                         }
@@ -1172,6 +1624,7 @@ fun NavDisplay(
  * @param transition the global default [NavTransition]; per-route overrides win.
  * @param effects orthogonal visual effects.
  */
+@OptIn(InternalSharedTransitionApi::class)
 @Composable
 internal fun NavDisplay(
     backStack: NavBackStack,
@@ -1197,13 +1650,22 @@ internal fun NavDisplay(
     DisposableEffect(expansionState) {
         onDispose { expansionState.dispose() }
     }
+    val parentCoordinator = LocalSharedTransitionCoordinator.current
+    val parentSharedScope = LocalSharedTransitionScope.current
+    val ownsSharedHost = parentCoordinator == null
+    val sharedElements = parentCoordinator ?: rememberOwnedSharedTransitionCoordinator(key = backStack)
     val currentEffects = rememberUpdatedState(effects)
-    val hostContext = remember(expansionState) { NavTransitionHostContext(expansionState) { currentEffects.value } }
+    val hostContext = remember(expansionState, sharedElements) {
+        NavTransitionHostContext(expansionState, sharedElements) { currentEffects.value }
+    }
     val boundProvider = remember(entryProvider, hostContext, transition) {
         { key: NavKey -> entryProvider(key).bindTransition(hostContext, transition) }
     }
     val boundTransition = remember(transition, hostContext) { hostContext.resolve(transition) }
-    CompositionLocalProvider(LocalNavExpansionState provides expansionState) {
+    CompositionLocalProvider(
+        LocalNavExpansionState provides expansionState,
+        LocalSharedTransitionCoordinator provides sharedElements,
+    ) {
         NavDisplayLayout(
             backStack = backStack,
             entryProvider = boundProvider,
@@ -1211,6 +1673,8 @@ internal fun NavDisplay(
             transition = boundTransition,
             effects = effects,
             hostContext = hostContext,
+            ownsSharedHost = ownsSharedHost,
+            parentSharedScope = parentSharedScope,
             modifier = modifier,
         )
     }

@@ -25,6 +25,7 @@ import top.yukonga.miuix.kmp.nav.transition.internal.NavExpansionPreset
 import top.yukonga.miuix.kmp.nav.transition.internal.NavExpansionState
 import top.yukonga.miuix.kmp.nav.transition.internal.NavTransitionHostContext
 import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
+import top.yukonga.miuix.kmp.sharedtransition.internal.InternalSharedTransitionApi
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -155,6 +156,7 @@ class NavDisplayRecompositionTest {
         )
     }
 
+    @OptIn(InternalSharedTransitionApi::class)
     @Test
     fun updatingExpansionSourceContainerColorDoesNotInvalidateCompositionWhenOpacityIsUnchanged() = runComposeUiTest {
         val stack = navBackStackOf(HomeRoute)

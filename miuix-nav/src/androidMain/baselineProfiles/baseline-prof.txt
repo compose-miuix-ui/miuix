@@ -9,7 +9,6 @@ Ltop/yukonga/miuix/kmp/nav/transition/internal/NavTransitionHostBinding;
 PLtop/yukonga/miuix/kmp/nav/runtime/NavDriverKt**->**(**)**
 PLtop/yukonga/miuix/kmp/nav/runtime/NavSettleState;->**(**)**
 PLtop/yukonga/miuix/kmp/nav/transition/NavSettlePhase;->**(**)**
-PLtop/yukonga/miuix/kmp/nav/transition/NavTransitionCorners;->**(**)**
 PLtop/yukonga/miuix/kmp/nav/transition/NavTransitionSourceElement;->**(**)**
 PLtop/yukonga/miuix/kmp/nav/transition/NavTransitionSourceKt**->**(**)**
 PLtop/yukonga/miuix/kmp/nav/transition/NavTransitionSourceNode;->**(**)**

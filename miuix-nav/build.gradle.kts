@@ -51,6 +51,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
+            api(projects.miuixSharedTransition)
             implementation(projects.miuixSquircle)
             implementation(libs.androidx.navigationevent)
             implementation(libs.jetbrains.compose.foundation)

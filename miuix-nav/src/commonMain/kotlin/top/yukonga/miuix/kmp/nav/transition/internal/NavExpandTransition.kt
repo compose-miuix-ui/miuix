@@ -4,6 +4,7 @@
 package top.yukonga.miuix.kmp.nav.transition.internal
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
@@ -13,9 +14,12 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.platform.LocalGraphicsContext
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.util.lerp
 import top.yukonga.miuix.kmp.nav.core.LiveNavTransitionScope
 import top.yukonga.miuix.kmp.nav.runtime.NavDriverSpec
@@ -23,10 +27,16 @@ import top.yukonga.miuix.kmp.nav.transition.NavMotion
 import top.yukonga.miuix.kmp.nav.transition.NavTransition
 import top.yukonga.miuix.kmp.nav.transition.NavTransitionAnchor
 import top.yukonga.miuix.kmp.nav.transition.NavTransitionScope
+import top.yukonga.miuix.kmp.sharedtransition.SharedContentTransition
+import top.yukonga.miuix.kmp.sharedtransition.SharedElementScaleMode
+import top.yukonga.miuix.kmp.sharedtransition.internal.InternalSharedTransitionApi
+import top.yukonga.miuix.kmp.sharedtransition.internal.SharedTransitionCoordinator
+import top.yukonga.miuix.kmp.sharedtransition.internal.sharedExpandBounds
+import top.yukonga.miuix.kmp.sharedtransition.internal.sharedExpandProgress
+import top.yukonga.miuix.kmp.sharedtransition.internal.sharedSmoothstep
 import kotlin.math.max
-import kotlin.math.min
-import kotlin.math.pow
 
+@OptIn(InternalSharedTransitionApi::class)
 internal class NavExpandTransition(
     private val anchor: (NavTransitionScope) -> NavTransitionAnchor?,
     private val initialScale: Float,
@@ -34,9 +44,15 @@ internal class NavExpandTransition(
     private val targetCornerRadius: () -> Dp,
     internal val containerColor: () -> Color,
     override val motion: NavMotion,
+    internal val sharedElements: SharedTransitionCoordinator<GraphicsLayer>? = null,
+    internal val sharedSessionId: Any? = null,
+    internal val contentTransition: SharedContentTransition? = null,
+    internal val scaleMode: SharedElementScaleMode = SharedElementScaleMode.Crop,
 ) : NavTransition,
     NavHostTransition {
     override fun handlesCornerClip(scope: NavTransitionScope): Boolean = true
+
+    internal fun effectiveContentTransition(anchor: NavTransitionAnchor?): SharedContentTransition? = anchor?.contentTransition ?: contentTransition
 
     internal fun frame(scope: NavTransitionScope): NavExpandFrame = if (scope is LiveNavTransitionScope) {
         scope.expansionFrame(this) { derivedStateOf { calculateFrame(scope) } }
@@ -47,7 +63,9 @@ internal class NavExpandTransition(
     private fun calculateFrame(scope: NavTransitionScope): NavExpandFrame {
         val source = anchor(scope)
         val live = scope as? LiveNavTransitionScope
-        val returning = source?.source != null && live?.isReturningExpansion == true
+        // Route-bound anchors also enter the returning path when detached (e.g. redirected to an
+        // off-screen item) so they fall back to centered fade instead of collapsing to the stale card.
+        val returning = source != null && (source.source != null || source.sourceOrigin != null) && live?.isReturningExpansion == true
         val bounds = source?.let { live?.expansionReturnBounds(it, returning) }
         val sourceBounds = if (returning) bounds?.full else source?.boundsInHost(scope)
         return navExpandFrame(
@@ -59,6 +77,7 @@ internal class NavExpandTransition(
             cornerRadius = with(scope.density) { cornerRadius.toPx() },
             targetCornerRadius = with(scope.density) { targetCornerRadius().toPx() },
             density = scope.density,
+            layoutDirection = scope.layoutDirection,
             windowToLocal = { it },
             sourceBounds = sourceBounds,
             visibleSourceBounds = if (returning) bounds?.visible else sourceBounds,
@@ -69,8 +88,12 @@ internal class NavExpandTransition(
     @Composable
     override fun rememberRenderer(scope: NavTransitionScope): NavEntryRenderer {
         val entryAnchor = anchor(scope)
-        val renderer = remember(this, entryAnchor) {
-            NavExpandRenderer(this, scope, entryAnchor)
+        val graphicsContext = LocalGraphicsContext.current
+        val renderer = remember(this, entryAnchor, graphicsContext) {
+            NavExpandRenderer(this, scope, entryAnchor, sharedElements, graphicsContext, sharedSessionId)
+        }
+        DisposableEffect(renderer) {
+            onDispose { renderer.releaseLayers() }
         }
         SideEffect { renderer.update(scope) }
         return renderer
@@ -81,34 +104,45 @@ internal class NavExpandTransition(
         val squircleEnabled = live?.squircleEnabled == true
         var fallbackMorph: NavOutlineMorph? = null
         return graphicsLayer {
-            val d = scope.relativeDepth
-            if (d > 0f || scope.layoutSize.width <= 0 || scope.layoutSize.height <= 0) return@graphicsLayer
-            val hasUpperEntry = live?.coveredByEntry == true
-            val frame = frame(scope)
-            // Gesture ownership alone does not enable clipping at the square page endpoint.
-            if (frame.progress == 1f && (scope.gesture != null || !scope.isRunning || hasUpperEntry)) {
-                clip = false
-                return@graphicsLayer
+            try {
+                val d = scope.relativeDepth
+                if (d > 0f || scope.layoutSize.width <= 0 || scope.layoutSize.height <= 0) return@graphicsLayer
+                val hasUpperEntry = live?.coveredByEntry == true
+                val frame = frame(scope)
+                // Gesture ownership alone does not enable clipping at the square page endpoint.
+                if (frame.progress == 1f && (scope.gesture != null || !scope.isRunning || hasUpperEntry)) {
+                    clip = false
+                    return@graphicsLayer
+                }
+                // Keep the endpoint hit region at the source while the host awaits handoff. An
+                // invisible full-screen entry would otherwise block other sources for those frames.
+                if (frame.progress <= 0f) alpha = 0f
+                transformOrigin = TransformOrigin(0f, 0f)
+                translationX = frame.bounds.left
+                translationY = frame.bounds.top
+                scaleX = frame.scale
+                scaleY = frame.scale
+                val source = anchor(scope)
+                val sourceBounds = frame.sourceBounds?.takeIf { frame.hasSource }
+                val activeContentTransition = effectiveContentTransition(source)
+                // Effects whose 3D perspective extends past the flat silhouette (such as Flip) clip
+                // inside their own composite layer rather than on the flat outer container.
+                if (activeContentTransition != null && !activeContentTransition.clipExternally) {
+                    clip = false
+                } else {
+                    shape = NavExpandShape(
+                        morph = live?.expansionOutline ?: (fallbackMorph ?: NavOutlineMorph().also { fallbackMorph = it }),
+                        frame = frame,
+                        sourceShape = source?.shapeFor(scope, squircleEnabled),
+                        sourceSize = source?.source?.size ?: sourceBounds?.size ?: frame.origin.size,
+                        sourceBounds = sourceBounds,
+                        squircleEnabled = squircleEnabled,
+                    )
+                    clip = true
+                }
+            } finally {
+                live?.lastEntryAlpha = alpha
             }
-            // Keep the endpoint hit region at the source while the host awaits handoff. An
-            // invisible full-screen entry would otherwise block other sources for those frames.
-            if (frame.progress <= 0f) alpha = 0f
-            transformOrigin = TransformOrigin(0f, 0f)
-            translationX = frame.bounds.left
-            translationY = frame.bounds.top
-            scaleX = frame.scale
-            scaleY = frame.scale
-            val source = anchor(scope)
-            val sourceBounds = frame.sourceBounds?.takeIf { frame.hasSource }
-            shape = NavExpandShape(
-                morph = live?.expansionOutline ?: (fallbackMorph ?: NavOutlineMorph().also { fallbackMorph = it }),
-                frame = frame,
-                sourceShape = source?.shapeFor(scope, squircleEnabled),
-                sourceSize = source?.source?.size ?: sourceBounds?.size ?: frame.origin.size,
-                sourceBounds = sourceBounds,
-                squircleEnabled = squircleEnabled,
-            )
-            clip = true
         }
     }
 
@@ -149,6 +183,7 @@ internal fun navExpandFrame(
     sourceBounds: Rect? = anchor?.bounds,
     visibleSourceBounds: Rect? = sourceBounds,
     sourceVisible: Boolean = true,
+    layoutDirection: LayoutDirection = LayoutDirection.Ltr,
 ): NavExpandFrame {
     val width = layoutSize.width.toFloat()
     val height = layoutSize.height.toFloat()
@@ -165,33 +200,20 @@ internal fun navExpandFrame(
         bottom = height * (1f + initialScale) / 2f,
     )
     val p = navExpandProgress(progress)
-    val remaining = 1f - p
-    // Lead with width to make room for the moving corners. The lead vanishes cubically near
-    // the page, preserving the shared final edge approach and both exact handoff endpoints.
-    val horizontalRemaining = remaining * (1f - p * remaining * remaining)
-    val horizontalProgress = 1f - horizontalRemaining
-    val horizontalAsymmetry = horizontalRemaining.pow(1f + 2f * navExpandFraction(horizontalProgress, 0f, 1f))
-    val asymmetry = remaining.pow(1f + 2f * navExpandFraction(p, 0f, 1f))
-    val horizontalInset = min(start.left, width - start.right)
-    val verticalInset = min(start.top, height - start.bottom)
-    // Opposite edges share their final approach. Only the source's positional imbalance
-    // converges progressively faster, so an offset source centres before filling the host.
-    // Every inset decreases monotonically: moving the center independently of size could
-    // pull the nearer edge back in and uncover the old card outside the incoming container.
-    val bounds = Rect(
-        left = horizontalInset * horizontalRemaining + (start.left - horizontalInset) * horizontalAsymmetry,
-        top = verticalInset * remaining + (start.top - verticalInset) * asymmetry,
-        right = width - horizontalInset * horizontalRemaining - (width - start.right - horizontalInset) * horizontalAsymmetry,
-        bottom = height - verticalInset * remaining - (height - start.bottom - verticalInset) * asymmetry,
-    )
-    val startRadius = if (source != null && anchor != null) with(density) { anchor.cornerRadius.toPx() } else cornerRadius
+    // Evaluate start corner radii against the unclipped source size so partially scrolled-out
+    // cards do not squash percentage/large corners to their visible height.
+    val fullSourceSize = sourceBounds?.takeIf { it.isFinite && !it.isEmpty }
+        ?.let { Rect(windowToLocal(it.topLeft), windowToLocal(it.bottomRight)) }
+        ?.takeIf { it.isFinite && !it.isEmpty }
+        ?.size
+        ?: start.size
     val sourceRadius = if (source != null && anchor != null) {
-        with(density) {
-            anchor.corners.let { max(max(it.topLeft.toPx(), it.topRight.toPx()), max(it.bottomRight.toPx(), it.bottomLeft.toPx())) }
-        }
+        anchor.maxCornerRadiusPx(fullSourceSize, layoutDirection, density)
     } else {
-        startRadius
+        cornerRadius
     }
+    val startRadius = sourceRadius
+    val bounds = navExpandBounds(start = start, end = viewport, p = p)
     val movingRadius = max(max(sourceRadius, cornerRadius), targetCornerRadius)
     val sourceCornerFraction = navExpandFraction(p, 0f, 0.5f)
     return NavExpandFrame(
@@ -215,28 +237,36 @@ internal fun navExpandFrame(
 }
 
 /**
+ * Evaluates Expansion's width-lead and asymmetric edge-convergence geometry between arbitrary
+ * [start] and [end] rectangles at stabilized progress [p] in `[0, 1]`.
+ *
+ * - Opposite edges share their final approach while positional imbalance converges faster, so an
+ *   offset source centers before filling [end] without pulling the nearer edge back in.
+ * - For offset pairs that do not nest, the paired translation moves at the base edge curve (so
+ *   equal-size translations never stretch) while any remaining net size change converges via the
+ *   asymmetric power curve.
+ * - Shrinking axes (`end < start`) mirror the expanding curve at `1 - p` so push and pop stay
+ *   monotonically symmetric without edge overshoot.
+ */
+@OptIn(InternalSharedTransitionApi::class)
+internal fun navExpandBounds(
+    start: Rect,
+    end: Rect,
+    p: Float,
+): Rect = sharedExpandBounds(start = start, end = end, p = p)
+
+/**
  * Match the real source/page before the driver snaps its final residual distance. The default
  * spring settles in depth units, while an off-centre source can amplify that residual into several
  * pixels. Both endpoint holds are flat; a quintic joins them to the unchanged middle with matching
  * first and second derivatives. Geometry, content and source visibility must use this same value.
  */
-internal fun navExpandProgress(progress: Float): Float {
-    val p = progress.coerceIn(0f, 1f)
-    val distance = min(p, 1f - p)
-    val rest = NavDriverSpec.VISIBILITY_THRESHOLD * 2f
-    val approach = 0.08f
-    if (distance >= approach) return p
-    if (distance <= rest) return if (p < 0.5f) 0f else 1f
-    val t = (distance - rest) / (approach - rest)
-    val slope = (approach - rest) / approach
-    val eased = approach * t * t * t * (
-        10f - 4f * slope + t * (-15f + 7f * slope + t * (6f - 3f * slope))
-        )
-    return if (p < 0.5f) eased else 1f - eased
-}
+@OptIn(InternalSharedTransitionApi::class)
+internal fun navExpandProgress(progress: Float): Float = sharedExpandProgress(
+    progress = progress,
+    restThreshold = NavDriverSpec.VISIBILITY_THRESHOLD * 2f,
+)
 
 /** Separate continuous reveal tracks, reversible even if a gesture interrupts a settle. */
-internal fun navExpandFraction(progress: Float, start: Float, end: Float): Float {
-    val t = ((progress - start) / (end - start)).coerceIn(0f, 1f)
-    return t * t * (3f - 2f * t)
-}
+@OptIn(InternalSharedTransitionApi::class)
+internal fun navExpandFraction(progress: Float, start: Float, end: Float): Float = sharedSmoothstep((progress - start) / (end - start))

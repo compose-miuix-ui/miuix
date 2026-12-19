@@ -10,6 +10,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastRoundToInt
 import top.yukonga.miuix.kmp.nav.transition.internal.NavExpandTransition
 import top.yukonga.miuix.kmp.nav.transition.internal.NavExpansionPreset
+import top.yukonga.miuix.kmp.sharedtransition.SharedContentTransition
+import top.yukonga.miuix.kmp.sharedtransition.SharedElementScaleMode
+import top.yukonga.miuix.kmp.sharedtransition.internal.InternalSharedTransitionApi
 
 /**
  * Preset library of [NavTransition]s, driven by the single float
@@ -36,21 +39,35 @@ object NavTransitions {
 
     /**
      * Component expansion with the same motion as [MiuixDefault]. Bind a destination route using
-     * `Modifier.navTransitionSource(route)` and navigate normally. The opaque container color comes
-     * from [containerColor], the host's backdrop, or the source, in that order. Without a live source
-     * or an opaque color, pages use [MiuixDefault]. The host's corner-clip radius supplies the final
-     * moving-frame radius. Settled pages have no transition clip.
+     * `Modifier.navTransitionSource(route)` and navigate normally. The container color resolves
+     * from [containerColor], the host's backdrop, or the source, in that order. Pass explicit
+     * [Color.Transparent] on either the source or [containerColor] (or both) to opt out of solid
+     * fallback fills for transparent icon buttons or translucent/glass destination pages. Without
+     * a live source or any specified container color (all [Color.Unspecified]), pages fall back to
+     * [MiuixDefault]. The host's corner-clip radius supplies the final moving-frame radius. Settled
+     * pages have no transition clip.
      * On return, an unavailable or fully clipped source uses a centered shrink and fade.
+     *
+     * Pass [contentTransition] to hand off between the expanding source card and the destination
+     * page using any [SharedContentTransition] strategy (such as `flip()`, `wipe()`, `slide()`, `dissolve()`,
+     * or `.withBlur()`). Individual sources can also override this via
+     * `Modifier.navTransitionSource(contentTransition = ...)`. Nested `sharedElement` remains
+     * compatible when combined, though standalone container transitions are generally recommended.
+     * Pass [scaleMode] = [SharedElementScaleMode.Warp] to UV-warp circular or pill sources (such as
+     * glass icon buttons) seamlessly into the expanding container silhouette instead of top-aligned
+     * width scaling.
      */
     fun expansion(
         containerColor: Color = Color.Unspecified,
         cornerRadius: Dp = 28.dp,
         motion: NavMotion = NavMotion.Default,
+        contentTransition: SharedContentTransition? = null,
+        scaleMode: SharedElementScaleMode = SharedElementScaleMode.Crop,
     ): NavTransition {
         require(cornerRadius.value.isFinite() && cornerRadius >= 0.dp) {
             "cornerRadius must be finite and non-negative"
         }
-        return NavExpansionPreset(containerColor, cornerRadius, motion)
+        return NavExpansionPreset(containerColor, cornerRadius, motion, contentTransition, scaleMode)
     }
 
     /**
@@ -69,6 +86,8 @@ object NavTransitions {
         cornerRadius: Dp = 28.dp,
         targetCornerRadius: Dp = 0.dp,
         motion: NavMotion = NavMotion.Default,
+        contentTransition: SharedContentTransition? = null,
+        scaleMode: SharedElementScaleMode = SharedElementScaleMode.Crop,
         anchor: (NavTransitionScope) -> NavTransitionAnchor?,
     ): NavTransition = expandTransition(
         anchor = anchor,
@@ -77,6 +96,8 @@ object NavTransitions {
         targetCornerRadius = targetCornerRadius,
         containerColor = containerColor,
         motion = motion,
+        contentTransition = contentTransition,
+        scaleMode = scaleMode,
     )
 
     /**
@@ -134,6 +155,7 @@ object NavTransitions {
     }
 }
 
+@OptIn(InternalSharedTransitionApi::class)
 private fun expandTransition(
     anchor: (NavTransitionScope) -> NavTransitionAnchor?,
     initialScale: Float,
@@ -141,6 +163,8 @@ private fun expandTransition(
     targetCornerRadius: Dp,
     containerColor: Color,
     motion: NavMotion,
+    contentTransition: SharedContentTransition? = null,
+    scaleMode: SharedElementScaleMode = SharedElementScaleMode.Crop,
 ): NavTransition {
     require(initialScale.isFinite() && initialScale > 0f && initialScale <= 1f) {
         "initialScale must be finite and in (0, 1]"
@@ -151,7 +175,16 @@ private fun expandTransition(
     require(targetCornerRadius.value.isFinite() && targetCornerRadius >= 0.dp) {
         "targetCornerRadius must be finite and non-negative"
     }
-    return NavExpandTransition(anchor, initialScale, cornerRadius, { targetCornerRadius }, { containerColor }, motion)
+    return NavExpandTransition(
+        anchor = anchor,
+        initialScale = initialScale,
+        cornerRadius = cornerRadius,
+        targetCornerRadius = { targetCornerRadius },
+        containerColor = { containerColor },
+        motion = motion,
+        contentTransition = contentTransition,
+        scaleMode = scaleMode,
+    )
 }
 
 /**

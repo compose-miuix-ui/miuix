@@ -7,6 +7,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.graphicsLayer
+import top.yukonga.miuix.kmp.nav.core.LiveNavTransitionScope
 
 /**
  * Direction of the interactive swipe that dismisses (pops) the current top entry.
@@ -157,5 +158,8 @@ fun navGraphicsTransition(
 
     override fun scrimFraction(scope: NavTransitionScope): Float = scrim?.invoke(scope) ?: super.scrimFraction(scope)
 
-    override fun Modifier.transformEntry(scope: NavTransitionScope): Modifier = this.graphicsLayer { block(scope) }
+    override fun Modifier.transformEntry(scope: NavTransitionScope): Modifier = this.graphicsLayer {
+        block(scope)
+        (scope as? LiveNavTransitionScope)?.lastEntryAlpha = alpha
+    }
 }
