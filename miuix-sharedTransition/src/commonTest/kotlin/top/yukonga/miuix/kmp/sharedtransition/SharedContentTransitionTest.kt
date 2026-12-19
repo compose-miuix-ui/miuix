@@ -360,4 +360,36 @@ class SharedContentTransitionTest {
             baseBoundsSpec.copy(resizeMode = SharedBoundsResizeMode.RemeasureToBounds).resizeMode,
         )
     }
+
+    @Test
+    fun customTransitionPropertiesPropagateThroughDecorators() {
+        val defaultCustom = SharedContentTransition { scope -> scope.drawSource() }
+        assertTrue(defaultCustom.requiresTargetLayer)
+        assertFalse(defaultCustom.skipsTargetCapture)
+
+        val singleLayerCustom = object : SharedContentTransition {
+            override val requiresTargetLayer: Boolean get() = false
+
+            override fun androidx.compose.ui.graphics.drawscope.DrawScope.drawContent(scope: SharedContentScope) {
+                scope.drawSource()
+            }
+        }
+        assertFalse(singleLayerCustom.requiresTargetLayer)
+        assertTrue(singleLayerCustom.skipsTargetCapture)
+        assertFalse(SharedContentTransition.Skip.requiresTargetLayer)
+
+        val eased = singleLayerCustom.withEasing(FastOutSlowInEasing)
+        assertFalse(eased.requiresTargetLayer)
+        assertTrue(eased.skipsTargetCapture)
+
+        val rotated = singleLayerCustom.withRotate()
+        assertFalse(rotated.requiresTargetLayer)
+
+        val blurred = singleLayerCustom.withBlur(12.dp)
+        assertFalse(blurred.requiresTargetLayer)
+        assertTrue(blurred.skipsTargetCapture)
+
+        val effected = singleLayerCustom.withRenderEffect { null }
+        assertFalse(effected.requiresTargetLayer)
+    }
 }

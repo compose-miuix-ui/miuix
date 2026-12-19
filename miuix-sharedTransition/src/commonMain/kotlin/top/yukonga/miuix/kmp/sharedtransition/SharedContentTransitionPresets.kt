@@ -34,6 +34,9 @@ import kotlin.math.sin
 
 @Immutable
 internal data object SourceOnlyTransition : SharedContentTransition {
+    override val requiresTargetLayer: Boolean
+        get() = false
+
     override fun DrawScope.drawContent(scope: SharedContentScope) {
         when {
             scope.hasSource -> scope.drawSource(alpha = 1f)

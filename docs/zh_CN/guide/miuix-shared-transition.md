@@ -585,7 +585,7 @@ fun ExpandableCardDemo() {
 
 #### `SharedContentTransition`、装饰器与作用域接口
 
-- `fun interface SharedContentTransition`：定义 `fun DrawScope.drawContent(scope: SharedContentScope)` 与 `val clipExternally: Boolean = true`。
+- `fun interface SharedContentTransition`：定义 `fun DrawScope.drawContent(scope: SharedContentScope)`、`val clipExternally: Boolean = true` 与 `val requiresTargetLayer: Boolean = true`（自定义单层过渡可覆写为 `false`，使 `sharedElement` 跳过目标层录制）。
 - 内置常量与工厂：`Skip`、`Crossfade` / `crossfade(...)`、`Fade` / `fade(...)`、`scaleDissolve(...)`、`dissolve(...)`、`dipThrough(...)`、`flip(...)`、`wipe(...)`、`slide(...)`（见上文 [内容交接策略](#content-transitions)）。
 - 内嵌方向/轴向枚举：`SharedContentTransition.FlipAxis`（`Horizontal` / `Vertical`）、`SharedContentTransition.FlipDirection`（`Forward` / `Reverse`）、`SharedContentTransition.RotateDirection`（`Clockwise` / `CounterClockwise`）、`SharedContentTransition.WipeDirection`（`StartToEnd` / `EndToStart` / `TopToBottom` / `BottomToTop` / `CircularReveal`）、`SharedContentTransition.SlideDirection`（`EndToStart` / `StartToEnd` / `BottomToTop` / `TopToBottom`）。
 - 装饰器扩展：`SharedContentTransition.withEasing(easing: Easing = LinearEasing, startFraction: Float = 0f, endFraction: Float = 1f)`、`SharedContentTransition.withRotate(direction: RotateDirection = RotateDirection.Clockwise, quarterTurns: Int = 1)`、`SharedContentTransition.withBlur(maxRadius: Dp = 14.dp, directional: Boolean = true)`、`SharedContentTransition.withRenderEffect(effect: DrawScope.(SharedContentScope) -> RenderEffect?)`。

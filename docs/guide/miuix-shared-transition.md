@@ -586,7 +586,7 @@ All public APIs live in package `top.yukonga.miuix.kmp.sharedtransition`.
 
 #### `SharedContentTransition`, Decorators & Scopes
 
-- `fun interface SharedContentTransition`: `fun DrawScope.drawContent(scope: SharedContentScope)` and `val clipExternally: Boolean = true`.
+- `fun interface SharedContentTransition`: `fun DrawScope.drawContent(scope: SharedContentScope)`, `val clipExternally: Boolean = true`, and `val requiresTargetLayer: Boolean = true` (override to `false` on single-layer custom transitions to skip target capture on `sharedElement`).
 - Built-in constants & factories: `Skip`, `Crossfade` / `crossfade(...)`, `Fade` / `fade(...)`, `scaleDissolve(...)`, `dissolve(...)`, `dipThrough(...)`, `flip(...)`, `wipe(...)`, `slide(...)` (see table in [Content Transitions](#content-transitions)).
 - Nested enums: `SharedContentTransition.FlipAxis` (`Horizontal`, `Vertical`), `SharedContentTransition.FlipDirection` (`Forward`, `Reverse`), `SharedContentTransition.RotateDirection` (`Clockwise`, `CounterClockwise`), `SharedContentTransition.WipeDirection` (`StartToEnd`, `EndToStart`, `TopToBottom`, `BottomToTop`, `CircularReveal`), `SharedContentTransition.SlideDirection` (`EndToStart`, `StartToEnd`, `BottomToTop`, `TopToBottom`).
 - Decorators: `SharedContentTransition.withEasing(easing: Easing = LinearEasing, startFraction: Float = 0f, endFraction: Float = 1f)`, `SharedContentTransition.withRotate(direction: RotateDirection = RotateDirection.Clockwise, quarterTurns: Int = 1)`, `SharedContentTransition.withBlur(maxRadius: Dp = 14.dp, directional: Boolean = true)`, and `SharedContentTransition.withRenderEffect(effect: DrawScope.(SharedContentScope) -> RenderEffect?)`.

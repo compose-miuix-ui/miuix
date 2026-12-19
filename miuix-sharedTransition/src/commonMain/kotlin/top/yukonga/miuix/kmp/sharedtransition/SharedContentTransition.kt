@@ -99,6 +99,14 @@ fun interface SharedContentTransition {
     val clipExternally: Boolean
         get() = true
 
+    /**
+     * When `false`, `sharedElement` skips capturing the target layer and flies only the source
+     * layer. Built-in [Skip] overrides this to `false`; custom single-layer transitions may also
+     * return `false` to avoid target-layer recording overhead.
+     */
+    val requiresTargetLayer: Boolean
+        get() = true
+
     enum class FlipAxis {
         /** Flips around the Y axis (`axisAngleDegrees = 0f`). */
         Horizontal,
@@ -265,14 +273,7 @@ fun interface SharedContentTransition {
 }
 
 internal val SharedContentTransition.skipsTargetCapture: Boolean
-    get() = when (this) {
-        SourceOnlyTransition -> true
-        is SharedBlurDecorator -> inner.skipsTargetCapture
-        is SharedRenderEffectDecorator -> inner.skipsTargetCapture
-        is SharedRotateDecorator -> inner.skipsTargetCapture
-        is SharedEasingDecorator -> inner.skipsTargetCapture
-        else -> false
-    }
+    get() = !requiresTargetLayer
 
 /** Replaces [SharedContentTransition.Skip] (including inside decorator chains) with [SharedContentTransition.Fade]. */
 internal fun SharedContentTransition.replaceSkipWithFade(): SharedContentTransition = when (this) {

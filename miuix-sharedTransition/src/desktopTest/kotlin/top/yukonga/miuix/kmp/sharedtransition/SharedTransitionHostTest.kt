@@ -1101,4 +1101,63 @@ class SharedTransitionHostTest {
         assertTrue(landscapeLeft.red > 0.8f && landscapeLeft.blue < 0.2f, "Expected Red rotated source inside 120x60 bounds, got $landscapeLeft")
         assertTrue(outsideTop.red < 0.1f && outsideTop.green < 0.1f && outsideTop.blue < 0.1f, "Expected Black outside 120x60 bounds, got $outsideTop")
     }
+
+    @Test
+    fun customTransitionRequiresTargetLayerFalseSkipsTargetCapture() = runComposeUiTest {
+        lateinit var hostState: SharedTransitionHostState
+        val customTransition = object : SharedContentTransition {
+            override val requiresTargetLayer: Boolean get() = false
+
+            override fun androidx.compose.ui.graphics.drawscope.DrawScope.drawContent(scope: SharedContentScope) {
+                scope.drawSource()
+            }
+        }
+        val customSpec = SharedElementSpec(contentTransition = customTransition)
+
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                hostState = rememberSharedTransitionHostState()
+                SharedTransitionHost(
+                    modifier = Modifier.size(200.dp).background(Color.Black),
+                    state = hostState,
+                ) {
+                    SharedTransitionScopeBox(scopeKey = "base", modifier = Modifier.fillMaxSize()) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.Center)
+                                .size(60.dp)
+                                .sharedElement(key = "ext", spec = customSpec)
+                                .background(Color.Red),
+                        )
+                    }
+                    SharedTransitionScopeBox(scopeKey = "overlay", modifier = Modifier.fillMaxSize()) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.Center)
+                                .size(60.dp)
+                                .sharedElement(key = "ext", spec = customSpec)
+                                .background(Color.Blue),
+                        )
+                    }
+                    BindSharedTransition(
+                        active = true,
+                        sessionId = "customExtSession",
+                        lowerScopeKey = "base",
+                        upperScopeKey = "overlay",
+                        progressProvider = { 0.5f },
+                    )
+                }
+            }
+        }
+
+        waitForIdle()
+        val flight = hostState.coordinator.resolveFlights(
+            hostSize = androidx.compose.ui.unit.IntSize(200, 200),
+            boundary = hostState.coordinator.activeBoundary,
+        ).single()
+        assertTrue(flight.skipsUpperCapture, "Custom requiresTargetLayer=false must skip target recording")
+        assertFalse(flight.upperHandle.hasRecorded)
+        val cardCenter = onRoot().captureToImage().toPixelMap()[100, 100]
+        assertTrue(cardCenter.red > 0.8f && cardCenter.blue < 0.2f, "Expected Red source layer at center, got $cardCenter")
+    }
 }

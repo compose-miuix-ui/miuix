@@ -109,6 +109,9 @@ internal data class SharedEasingDecorator(
     override val clipExternally: Boolean
         get() = inner.clipExternally
 
+    override val requiresTargetLayer: Boolean
+        get() = inner.requiresTargetLayer
+
     override fun DrawScope.drawContent(scope: SharedContentScope) {
         val remapped = evaluateEasedProgress(
             progress = scope.progress,
@@ -131,6 +134,9 @@ internal data class SharedRotateDecorator(
 ) : SharedContentTransition {
     override val clipExternally: Boolean
         get() = false
+
+    override val requiresTargetLayer: Boolean
+        get() = inner.requiresTargetLayer
 
     @OptIn(InternalSharedTransitionApi::class)
     override fun DrawScope.drawContent(scope: SharedContentScope) {
@@ -209,6 +215,9 @@ internal data class SharedBlurDecorator(
     override val clipExternally: Boolean
         get() = inner.clipExternally
 
+    override val requiresTargetLayer: Boolean
+        get() = inner.requiresTargetLayer
+
     override fun DrawScope.drawContent(scope: SharedContentScope) {
         val radii = evaluateBlurMorphRadii(
             progress = scope.progress,
@@ -238,6 +247,9 @@ internal class SharedRenderEffectDecorator(
 ) : SharedContentTransition {
     override val clipExternally: Boolean
         get() = inner.clipExternally
+
+    override val requiresTargetLayer: Boolean
+        get() = inner.requiresTargetLayer
 
     override fun DrawScope.drawContent(scope: SharedContentScope) {
         drawDecoratedWithRenderEffect(inner, scope, effectProvider(scope))
