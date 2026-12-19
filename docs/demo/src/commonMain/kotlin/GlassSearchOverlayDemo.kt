@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -202,9 +201,8 @@ fun GlassSearchOverlayDemo() {
                                 // The hoisted state lets a suggestion fill the input.
                                 items(suggestions) { suggestion ->
                                     Card(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clickable { queryState.setTextAndPlaceCursorAtEnd(suggestion) },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        onClick = { queryState.setTextAndPlaceCursorAtEnd(suggestion) },
                                     ) {
                                         Text(
                                             text = suggestion,
