@@ -63,7 +63,7 @@ fun NavExpandDemo() {
                         Card(
                             modifier = Modifier.weight(1f).aspectRatio(1f)
                                 .navTransitionSource(cardRoute, CardDefaults.CornerRadius, sourceColor),
-                            onClick = { if (cardRoute !in stack) stack.add(cardRoute) },
+                            onClick = { if (stack.lastOrNull() == ExpandDemoHome) stack.add(cardRoute) },
                         ) {
                             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Text("Title")
@@ -75,7 +75,7 @@ fun NavExpandDemo() {
                                 .navTransitionSource(circleRoute, cornerRadius = 0.dp, containerColor = sourceColor, shape = CircleShape)
                                 .clip(CircleShape),
                             cornerRadius = 0.dp,
-                            onClick = { if (circleRoute !in stack) stack.add(circleRoute) },
+                            onClick = { if (stack.lastOrNull() == ExpandDemoHome) stack.add(circleRoute) },
                         ) {
                             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Text("Circle")
@@ -87,7 +87,7 @@ fun NavExpandDemo() {
                                 .navTransitionSource(starRoute, cornerRadius = 0.dp, containerColor = sourceColor, shape = DemoStarShape)
                                 .clip(DemoStarShape),
                             cornerRadius = 0.dp,
-                            onClick = { if (starRoute !in stack) stack.add(starRoute) },
+                            onClick = { if (stack.lastOrNull() == ExpandDemoHome) stack.add(starRoute) },
                         ) {
                             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Text("Star")

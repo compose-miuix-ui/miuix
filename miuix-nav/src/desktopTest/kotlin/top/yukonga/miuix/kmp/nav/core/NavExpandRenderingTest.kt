@@ -15,10 +15,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -27,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -36,6 +40,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -46,6 +51,8 @@ import androidx.navigationevent.NavigationEvent
 import androidx.navigationevent.NavigationEventDispatcher
 import androidx.navigationevent.NavigationEventDispatcherOwner
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
+import top.yukonga.miuix.kmp.nav.transition.NavMotion
+import top.yukonga.miuix.kmp.nav.transition.NavSettleSpec
 import top.yukonga.miuix.kmp.nav.transition.NavTransitionAnchor
 import top.yukonga.miuix.kmp.nav.transition.NavTransitionScope
 import top.yukonga.miuix.kmp.nav.transition.NavTransitions
@@ -53,6 +60,8 @@ import top.yukonga.miuix.kmp.nav.transition.internal.LocalNavExpansionState
 import top.yukonga.miuix.kmp.nav.transition.internal.NavExpansionState
 import top.yukonga.miuix.kmp.nav.transition.internal.navExpandFrame
 import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
+import top.yukonga.miuix.kmp.nav.transition.navTransitionSourceContent
+import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -882,5 +891,455 @@ class NavExpandRenderingTest {
         waitForIdle()
         assertTrue(assertNotNull(middleAnchor.source).hasLivePlacement)
         assertEquals(lightCard, middleAnchor.containerColor)
+    }
+
+    @Test
+    fun multiPopThroughCulledOriginReconnectsExpansionSourceKey() = runComposeUiTest {
+        val middle = ExpandDetail(1)
+        val top = ExpandDetail(2)
+        val stack = navBackStackOf(ExpandRoot)
+        var expansion: NavExpansionState? = null
+        var middleScope: LiveNavTransitionScope? = null
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                NavDisplay(
+                    stack,
+                    modifier = Modifier.size(320.dp),
+                    effects = NavDisplayEffects.None,
+                    transition = NavTransitions.expansion(Color.Blue),
+                ) {
+                    entry<ExpandRoot> {
+                        expansion = LocalNavExpansionState.current
+                        Box(Modifier.fillMaxSize().background(Color.White)) {
+                            Box(
+                                Modifier
+                                    .padding(start = 16.dp, top = 16.dp)
+                                    .size(80.dp)
+                                    .testTag("multi-pop-source")
+                                    .navTransitionSource(middle, containerColor = Color.Green, sourceKey = "multi-pop")
+                                    .background(Color.Green)
+                                    .clickable { stack.add(middle) },
+                            )
+                        }
+                    }
+                    entry<ExpandDetail> { route ->
+                        if (route == middle) {
+                            middleScope = LocalNavTransitionScope.current as LiveNavTransitionScope
+                        }
+                        Box(Modifier.fillMaxSize().background(Color.Blue)) {
+                            if (route == middle) {
+                                Box(
+                                    Modifier
+                                        .padding(start = 160.dp, top = 160.dp)
+                                        .size(80.dp)
+                                        .navTransitionSource(top, containerColor = Color.Green, sourceKey = "to-top")
+                                        .background(Color.Green),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        onNodeWithTag("multi-pop-source").performTouchInput { click() }
+        waitForIdle()
+        val state = assertNotNull(expansion)
+        val middleAnchor = assertNotNull(state.anchorState(middle).value)
+
+        // Push top so ExpandRoot is depth-culled and middleAnchor.source loses live placement.
+        runOnIdle { stack.add(top) }
+        waitForIdle()
+        assertFalse(assertNotNull(middleAnchor.source).hasLivePlacement)
+
+        // Simulate return evaluation while ExpandRoot is still depth-culled (latches returnHasSource = false).
+        assertEquals(null, assertNotNull(middleScope).expansionReturnBounds(anchor = middleAnchor, returning = true))
+
+        // Multi-pop both top and middle back to ExpandRoot in one continuous sweep.
+        mainClock.autoAdvance = false
+        runOnIdle {
+            stack.removeLastOrNull()
+            stack.removeLastOrNull()
+        }
+        mainClock.advanceTimeUntil(1200) {
+            val s = middleScope
+            s != null && s.relativeDepth < -0.5f && s.relativeDepth > -0.95f
+        }
+        waitForIdle()
+
+        // ExpandRoot has remounted with sourceKey="multi-pop"; middle's return bounds must reconnect
+        // to the top-left (16,16,96,96) anchor rather than staying latched on centered fallback.
+        assertTrue(assertNotNull(middleAnchor.source).hasLivePlacement)
+        val resolvedReturn = assertNotNull(
+            assertNotNull(middleScope).expansionReturnBounds(anchor = middleAnchor, returning = true),
+        )
+        assertTrue(
+            resolvedReturn.full.left < 30f && resolvedReturn.full.top < 30f,
+            "Expected reconnected top-left return bounds near (16,16), got $resolvedReturn",
+        )
+
+        mainClock.autoAdvance = true
+        waitForIdle()
+        assertEquals(listOf<NavKey>(ExpandRoot), stack.toList())
+    }
+
+    @Test
+    fun rapidSiblingMultiPushCapturesExpansionAnchorsForBothDestinations() = runComposeUiTest {
+        val first = ExpandDetail(1)
+        val second = ExpandDetail(2)
+        val stack = navBackStackOf(ExpandRoot)
+        var expansion: NavExpansionState? = null
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                NavDisplay(
+                    stack,
+                    modifier = Modifier.size(320.dp),
+                    effects = NavDisplayEffects.None,
+                    transition = NavTransitions.expansion(Color.Blue),
+                ) {
+                    entry<ExpandRoot> {
+                        expansion = LocalNavExpansionState.current
+                        Row {
+                            Box(
+                                Modifier
+                                    .size(80.dp)
+                                    .navTransitionSource(first, containerColor = Color.Green, sourceKey = "first")
+                                    .background(Color.Green),
+                            )
+                            Box(
+                                Modifier
+                                    .size(80.dp)
+                                    .navTransitionSource(second, containerColor = Color.Red, sourceKey = "second")
+                                    .background(Color.Red),
+                            )
+                        }
+                    }
+                    entry<ExpandDetail> {
+                        Box(Modifier.fillMaxSize().background(Color.Blue))
+                    }
+                }
+            }
+        }
+        waitForIdle()
+
+        // Simulate multi-tap pushing two sibling expansion destinations from ExpandRoot before
+        // the first transition finishes covering ExpandRoot.
+        mainClock.autoAdvance = false
+        runOnIdle { stack.add(first) }
+        mainClock.advanceTimeBy(48)
+        waitForIdle()
+        runOnIdle { stack.add(second) }
+        mainClock.advanceTimeBy(48)
+        waitForIdle()
+
+        val state = assertNotNull(expansion)
+        assertNotNull(state.anchorState(first).value, "First sibling destination must capture its expansion anchor")
+        assertNotNull(state.anchorState(second).value, "Second rapidly pushed sibling must also capture its expansion anchor from live origin")
+
+        mainClock.autoAdvance = true
+        waitForIdle()
+    }
+
+    @Test
+    fun rapidSingleExpansionPushPopAndChainedTapsNeverCrash() = runComposeUiTest {
+        val stack = navBackStackOf(ExpandRoot)
+        var expansion: NavExpansionState? = null
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                NavDisplay(
+                    stack,
+                    modifier = Modifier.size(320.dp),
+                    effects = NavDisplayEffects.None,
+                    transition = NavTransitions.expansion(Color.Blue),
+                ) {
+                    entry<ExpandRoot> {
+                        expansion = LocalNavExpansionState.current
+                        val next = ExpandDetail(1)
+                        Box(Modifier.fillMaxSize().background(Color.White)) {
+                            Box(
+                                Modifier
+                                    .offset(40.dp, 120.dp)
+                                    .size(80.dp)
+                                    .testTag("rapid-expand-root")
+                                    .navTransitionSource(next, cornerRadius = 0.dp, containerColor = Color.Green, shape = CircleShape, sourceKey = "circle")
+                                    .clip(CircleShape)
+                                    .background(Color.Green)
+                                    .clickable { if (stack.lastOrNull() == ExpandRoot) stack.add(next) },
+                            )
+                        }
+                    }
+                    entry<ExpandDetail> { route ->
+                        val next = ExpandDetail(route.id + 1)
+                        Box(Modifier.fillMaxSize().background(Color.Blue)) {
+                            Box(
+                                Modifier
+                                    .offset(40.dp, 120.dp)
+                                    .size(80.dp)
+                                    .testTag("rapid-expand-${route.id}")
+                                    .navTransitionSource(next, cornerRadius = 0.dp, containerColor = Color.Green, shape = CircleShape, sourceKey = "circle")
+                                    .clip(CircleShape)
+                                    .background(Color.Green)
+                                    .clickable { if (stack.lastOrNull() == route) stack.add(next) },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        waitForIdle()
+
+        mainClock.autoAdvance = false
+        // Rapidly push -> pop -> revive the single expansion component.
+        for (step in listOf(16L, 32L, 48L, 80L, 160L, 32L)) {
+            runOnIdle { if (stack.lastOrNull() == ExpandRoot) stack.add(ExpandDetail(1)) }
+            mainClock.advanceTimeBy(step)
+            waitForIdle()
+            runOnIdle { if (stack.size > 1) stack.removeLastOrNull() }
+            mainClock.advanceTimeBy(step)
+            waitForIdle()
+        }
+
+        // Rapidly chain 5 stacked expansion pushes at 48ms intervals.
+        for (id in 1..5) {
+            runOnIdle { stack.add(ExpandDetail(id)) }
+            mainClock.advanceTimeBy(48)
+            waitForIdle()
+        }
+        val state = assertNotNull(expansion)
+        assertNotNull(state.anchorState(ExpandDetail(1)).value)
+
+        // Rapidly pop all the way back to root.
+        while (stack.size > 1) {
+            runOnIdle { stack.removeLastOrNull() }
+            mainClock.advanceTimeBy(32)
+            waitForIdle()
+        }
+        mainClock.autoAdvance = true
+        waitForIdle()
+        assertEquals(listOf<NavKey>(ExpandRoot), stack.toList())
+    }
+
+    @Test
+    fun compactTransparentTopActionAndColoredFabExpandAndReturnCleanly() = runComposeUiTest {
+        val topActionRoute = ExpandDetail(10)
+        val fabRoute = ExpandDetail(11)
+        val stack = navBackStackOf(ExpandRoot)
+        var expansion: NavExpansionState? = null
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                NavDisplay(
+                    stack,
+                    modifier = Modifier.size(360.dp, 640.dp),
+                    effects = NavDisplayEffects.None,
+                    transition = NavTransitions.expansion(Color.White),
+                ) {
+                    entry<ExpandRoot> {
+                        expansion = LocalNavExpansionState.current
+                        Box(Modifier.fillMaxSize().background(Color.LightGray)) {
+                            // Compact transparent circular top-bar '+' button (36dp < 22% of 360dp).
+                            Box(
+                                Modifier
+                                    .offset(308.dp, 16.dp)
+                                    .size(36.dp)
+                                    .testTag("compact-top-add")
+                                    .navTransitionSource(
+                                        route = topActionRoute,
+                                        cornerRadius = 0.dp,
+                                        shape = CircleShape,
+                                        sourceKey = "top-add",
+                                    )
+                                    .clip(CircleShape)
+                                    .clickable { stack.add(topActionRoute) },
+                            ) {
+                                Box(Modifier.offset(12.dp, 12.dp).size(12.dp).background(Color.Black))
+                            }
+                            // Compact colored circular FAB (52dp < 22% of 360dp).
+                            Box(
+                                Modifier
+                                    .offset(292.dp, 572.dp)
+                                    .size(52.dp)
+                                    .testTag("compact-fab")
+                                    .navTransitionSource(
+                                        route = fabRoute,
+                                        cornerRadius = 0.dp,
+                                        containerColor = Color.Red,
+                                        shape = CircleShape,
+                                        sourceKey = "fab-add",
+                                    )
+                                    .clip(CircleShape)
+                                    .background(Color.Red)
+                                    .clickable { stack.add(fabRoute) },
+                            ) {
+                                Box(Modifier.offset(18.dp, 18.dp).size(16.dp).background(Color.White))
+                            }
+                        }
+                    }
+                    entry<ExpandDetail> {
+                        Box(Modifier.fillMaxSize().background(Color.White))
+                    }
+                }
+            }
+        }
+        waitForIdle()
+
+        // 1. Tap transparent top-bar '+' button: captures anchor, expands cleanly, and returns.
+        mainClock.autoAdvance = false
+        onNodeWithTag("compact-top-add").performTouchInput { click() }
+        mainClock.advanceTimeBy(64)
+        waitForIdle()
+        val state = assertNotNull(expansion)
+        assertNotNull(state.anchorState(topActionRoute).value, "Transparent compact top-bar button must capture expansion anchor")
+        onRoot().captureToImage()
+        mainClock.advanceTimeBy(600)
+        waitForIdle()
+        assertEquals(listOf(ExpandRoot, topActionRoute), stack.toList())
+        runOnIdle { stack.removeLastOrNull() }
+        mainClock.advanceTimeBy(120)
+        waitForIdle()
+        onRoot().captureToImage()
+        mainClock.advanceTimeBy(600)
+        waitForIdle()
+        assertEquals(listOf<NavKey>(ExpandRoot), stack.toList())
+
+        // 2. Tap colored circular FAB: captures anchor, expands cleanly, and returns.
+        onNodeWithTag("compact-fab").performTouchInput { click() }
+        mainClock.advanceTimeBy(64)
+        waitForIdle()
+        assertNotNull(state.anchorState(fabRoute).value, "Colored compact FAB must capture expansion anchor")
+        onRoot().captureToImage()
+        mainClock.advanceTimeBy(600)
+        waitForIdle()
+        assertEquals(listOf(ExpandRoot, fabRoute), stack.toList())
+        runOnIdle { stack.removeLastOrNull() }
+        mainClock.autoAdvance = true
+        waitForIdle()
+        assertEquals(listOf<NavKey>(ExpandRoot), stack.toList())
+    }
+
+    @Test
+    fun separatedSourceContentHidesOuterButtonPillAndDrawsOnlyInnerIconOverTranslucentOverlay() = runComposeUiTest {
+        val stack = navBackStackOf(ExpandRoot)
+        val topActionRoute = ExpandDetail(30)
+        val linearOverlayExpansion = NavTransitions.expansion(
+            motion = NavMotion(
+                programmatic = NavSettleSpec.Tween(
+                    durationMillis = 400,
+                    easing = androidx.compose.animation.core.LinearEasing,
+                ),
+            ),
+            translucentSurface = true,
+            surfaceOverlay = { state ->
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .layout { measurable, constraints ->
+                            val rect = state.bounds
+                            val w = rect.width.roundToInt().coerceAtLeast(1)
+                            val h = rect.height.roundToInt().coerceAtLeast(1)
+                            val p = measurable.measure(Constraints.fixed(w, h))
+                            layout(constraints.maxWidth, constraints.maxHeight) {
+                                p.place(rect.left.roundToInt(), rect.top.roundToInt())
+                            }
+                        }
+                        .background(Color.Green),
+                )
+            },
+        )
+        var capturedBounds: Rect? = null
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                NavDisplay(
+                    stack,
+                    modifier = Modifier.size(360.dp, 640.dp),
+                    effects = NavDisplayEffects.None,
+                    transition = NavTransitions.MiuixDefault,
+                ) {
+                    entry<ExpandRoot> {
+                        Box(Modifier.fillMaxSize().background(Color.Black)) {
+                            // Outer circular RED button pill with a centered WHITE icon marked with
+                            // navTransitionSourceContent(): only the white icon must carry over into
+                            // the green surfaceOverlay, with zero red button pill duplicated inside.
+                            Box(
+                                modifier = Modifier
+                                    .offset(300.dp, 20.dp)
+                                    .size(44.dp)
+                                    .testTag("glass-add-btn")
+                                    .navTransitionSource(
+                                        route = topActionRoute,
+                                        cornerRadius = 22.dp,
+                                        containerColor = Color.Red,
+                                        shape = CircleShape,
+                                        sourceKey = "top-add",
+                                    )
+                                    .clip(CircleShape)
+                                    .background(Color.Red)
+                                    .clickable { stack.add(topActionRoute) },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Box(
+                                    Modifier
+                                        .size(16.dp)
+                                        .navTransitionSourceContent()
+                                        .background(Color.White),
+                                )
+                            }
+                        }
+                    }
+                    entry<ExpandDetail>(transition = linearOverlayExpansion) {
+                        val scope = LocalNavTransitionScope.current
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .background(Color.Blue)
+                                .drawWithContent {
+                                    capturedBounds = navExpandFrame(
+                                        anchor = null,
+                                        layoutSize = scope.layoutSize,
+                                        layoutPosition = scope.layoutPositionInWindow,
+                                        progress = (1f + scope.relativeDepth).coerceIn(0f, 1f),
+                                        initialScale = 0.85f,
+                                        cornerRadius = 28f,
+                                        targetCornerRadius = 0f,
+                                        density = scope.density,
+                                    ).bounds
+                                    drawContent()
+                                },
+                        )
+                    }
+                }
+            }
+        }
+        waitForIdle()
+
+        mainClock.autoAdvance = false
+        onNodeWithTag("glass-add-btn").performTouchInput { click() }
+        mainClock.advanceTimeBy(16)
+        waitForIdle()
+        // At ~p = 0.16 (64ms / 400ms): source icon is still visible (coverEnd = 0.36) and incoming
+        // page hasn't started revealing (revealStart = 0.30).
+        mainClock.advanceTimeBy(48)
+        waitForIdle()
+
+        val pixels = onRoot().captureToImage().toPixelMap()
+        // Verify ZERO bright-red pixels anywhere in the frame (the outer red button pill must be
+        // hidden in place AND excluded from the expanding container).
+        var redCount = 0
+        var greenCount = 0
+        var whiteishCount = 0
+        for (y in 0 until pixels.height step 2) {
+            for (x in 0 until pixels.width step 2) {
+                val c = pixels[x, y]
+                if (c.red > 0.6f && c.green < 0.25f && c.blue < 0.25f) redCount++
+                if (c.green > 0.6f && c.red < 0.25f && c.blue < 0.25f) greenCount++
+                if (c.red > 0.5f && c.green > 0.5f && c.blue > 0.5f) whiteishCount++
+            }
+        }
+        assertEquals(0, redCount, "Outer button's red pill background must not stack inside translucent expansion overlay")
+        assertTrue(greenCount > 100, "Translucent expansion surfaceOverlay must render visibly, saw $greenCount green samples")
+        assertTrue(whiteishCount > 5, "Separated white icon content must render inside expanding overlay, saw $whiteishCount samples")
+        assertNotNull(capturedBounds)
+
+        mainClock.autoAdvance = true
+        waitForIdle()
+        assertEquals(listOf<NavKey>(ExpandRoot, topActionRoute), stack.toList())
     }
 }

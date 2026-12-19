@@ -98,7 +98,11 @@ internal class NavSourceOutline {
         }
         if (path.isEmpty) return false
         curves = segments(path) ?: return false
-        if (!path.isConvex) concavePolygon = NavConcavePolygon.create(curves) ?: return false
+        // NavCornerShape builds a convex superellipse contour whose flat-edge Hermite handles can
+        // trip Skia's strict convexity check by a rounding ULP; skip concave polygon fallback for it.
+        if (shape !is NavCornerShape && !path.isConvex) {
+            concavePolygon = NavConcavePolygon.create(curves) ?: return false
+        }
         supported = true
         return true
     }

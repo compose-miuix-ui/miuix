@@ -3,6 +3,7 @@
 
 package top.yukonga.miuix.kmp.nav.transition
 
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -15,6 +16,7 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class NavExpandTransitionTest {
@@ -153,6 +155,38 @@ class NavExpandTransitionTest {
         val fullHostSource = NavTransitionAnchor(Rect(0f, 0f, 400f, 800f), 8.dp)
         assertEquals(16f, frame(fullHostSource, 0f).cornerRadius)
         assertEquals(0f, frame(fullHostSource, 1f).cornerRadius)
+    }
+
+    @Test
+    fun compactControlsExpandSmoothlyFromCornersWithoutHorizontalBoostSnap() {
+        val topAdd = NavTransitionAnchor(Rect(344f, 16f, 384f, 56f)) // 40x40 top-right icon
+        val fab = NavTransitionAnchor(Rect(324f, 704f, 384f, 764f)) // 60x60 bottom-right FAB
+        val gridCard = NavTransitionAnchor(Rect(16f, 200f, 136f, 320f)) // 120x120 3-col card
+
+        for (source in listOf(topAdd, fab)) {
+            var previous = source.bounds
+            for (step in 0..20) {
+                val result = frame(source, step / 20f)
+                assertTrue(result.isCompactControl, "Compact control must opt into compact expansion geometry")
+                assertTrue(result.bounds.left <= previous.left + 0.001f)
+                assertTrue(result.bounds.top <= previous.top + 0.001f)
+                assertTrue(result.bounds.right >= previous.right - 0.001f)
+                assertTrue(result.bounds.bottom >= previous.bottom - 0.001f)
+                assertTrue(result.bounds.width / result.scale <= host.width + 0.001f)
+                assertTrue(result.bounds.height / result.scale <= host.height + 0.001f)
+                previous = result.bounds
+            }
+            // At p = 0.5, a corner compact control must still be around ~55-65% width rather than
+            // snapping straight past 80% screen width under the card horizontal lead boost.
+            val mid = frame(source, 0.5f)
+            assertTrue(
+                mid.bounds.width < host.width * 0.72f,
+                "Compact control at p=0.5 should expand gradually, got width=${mid.bounds.width}/${host.width}",
+            )
+        }
+        assertFalse(frame(gridCard, 0.25f).isCompactControl, "Regular grid card should keep standard expansion geometry")
+        val circleTopAdd = NavTransitionAnchor(Rect(344f, 16f, 384f, 56f), initialCornerRadius = 0.dp, shape = CircleShape)
+        assertEquals(20f, frame(circleTopAdd, 0f).cornerRadius, 0.01f)
     }
 
     @Test

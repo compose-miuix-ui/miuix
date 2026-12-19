@@ -12,6 +12,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -35,9 +36,13 @@ import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.LookaheadScope
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.node.GlobalPositionAwareModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -68,6 +73,10 @@ import top.yukonga.miuix.kmp.nav.runtime.settleCancel
 import top.yukonga.miuix.kmp.nav.runtime.settleProgrammatic
 import top.yukonga.miuix.kmp.nav.runtime.settleTo
 import top.yukonga.miuix.kmp.nav.runtime.trackSettle
+import top.yukonga.miuix.kmp.nav.shared.LocalNavSharedTransitionScope
+import top.yukonga.miuix.kmp.nav.shared.LocalNavSharedTransitionScopeOrNull
+import top.yukonga.miuix.kmp.nav.shared.internal.NavSharedOverlayElement
+import top.yukonga.miuix.kmp.nav.shared.internal.NavSharedTransitionScopeImpl
 import top.yukonga.miuix.kmp.nav.state.NavEntryViewModelStores
 import top.yukonga.miuix.kmp.nav.state.NavSaveableStateHolder
 import top.yukonga.miuix.kmp.nav.state.ProvideNavEntryLifecycle
@@ -644,6 +653,8 @@ private fun NavDisplayLayout(
             result ?: emptyList()
         }
     }
+    val onEntryUnloadedSink = remember { arrayOfNulls<(Any) -> Unit>(1) }
+    val mountedEntries = remember { NavMountedEntriesRegistry() }
     if (finishedLeaving.isNotEmpty()) {
         val leavingGesture = presentation.gesture
         SideEffect {
@@ -653,6 +664,7 @@ private fun NavDisplayLayout(
                 // Never release a live entry's state or unload its newly reversed animation.
                 if (!e.presentation.isRemoving || e.key in backStack) return@fastForEach
                 hostContext.onEntryRemoved(e.key)
+                onEntryUnloadedSink[0]?.invoke(e.contentKey)
                 stateHolder.removeState(e.contentKey)
                 viewModelStores.clearStore(e.contentKey)
                 indexByContentKey.remove(e.contentKey)
@@ -699,183 +711,216 @@ private fun NavDisplayLayout(
     val onCancelSwipe = remember { {} }
     val onSwipeGesture = remember(presentation) { { g: NavGesture? -> presentation.gesture = g } }
 
-    Box(
-        // The unified swipe recognizer lives on the DISPLAY CONTAINER, not on the top entry's host:
-        // the host's hit-rect follows its graphicsLayer translation, so early in a push most of the
-        // screen belongs to the covered layer below and an interrupting back-swipe could never
-        // engage. The container sees every pointer, while the recognizer's engagement phase waits
-        // until descendants have had the Main pass so same-axis interactive content gets first
-        // refusal. Once navigation claims a sequence it still consumes from the Initial pass. This
-        // keeps the whole screen grabbable at any point of an in-flight transition without stealing
-        // slider or scroll gestures. At rest the settled top host was full-screen anyway.
-        modifier = modifier
-            .onSizeChanged { layoutSize = it }
-            .onGloballyPositioned {
-                layoutCoordinates.value = it
-                layoutPositionState.value = it.positionInWindow()
-            }
-            .then(
-                if (effects.blockInputDuringTransition) {
-                    Modifier
-                } else {
-                    Modifier.navReentryInput(presentation, indexByContentKey, transition) { layoutCoordinates.value }
-                },
+    LookaheadScope {
+        val sharedTransitionScope = remember(this, presentation, indexByContentKey, hostCoordinates, mountedEntries) {
+            NavSharedTransitionScopeImpl(
+                lookaheadScope = this,
+                presentation = presentation,
+                indexByContentKey = indexByContentKey,
+                hostCoordinatesProvider = hostCoordinates,
+                isEntryMountedProvider = mountedEntries::isMounted,
             )
-            .navSwipeDismissImpl(
-                // Never on the root (nothing to pop); NavSwipeDirection.None keeps it disabled.
-                enabled = topIndex > 0,
-                direction = topDismissDirection,
-                animatedTop = presentation.animatedTop,
-                topIndex = topIndex,
-                motion = topMotion,
-                settleSink = presentation,
-                externalGestureOwnership = externalGestureOwnershipProvider,
-                onCommit = onCommitBack,
-                onCancel = onCancelSwipe,
-                onGesture = onSwipeGesture,
-            ),
-    ) {
-        // Backdrop behind every entry (reference shell behavior): a solid layer in the page
-        // background color, so the area revealed around a scaled-down entry reads as the page
-        // background extending outward instead of whatever sits behind the navigation host. At
-        // rest it is fully covered by the opaque top entry.
-        if (effects.backdropColor.isSpecified) {
-            Box(modifier = Modifier.fillMaxSize().background(effects.backdropColor))
+        }
+        val onEntryRootPositioned = remember(sharedTransitionScope) {
+            sharedTransitionScope::onEntryRootPositioned
+        }
+        SideEffect {
+            onEntryUnloadedSink[0] = sharedTransitionScope::onEntryUnloaded
+        }
+        DisposableEffect(sharedTransitionScope) {
+            onDispose {
+                onEntryUnloadedSink[0] = null
+                sharedTransitionScope.dispose()
+            }
         }
 
-        // Visible window (spec §4.4 / §9): an entry is visible when -1 < d <= opaqueDepth. The window
-        // depth is the MAX opaqueDepth across the global transition and every presented entry's
-        // per-route override — the renderer keeps a layer alive while ANY transition in play would, so
-        // a Modal override (opaqueDepth 2f) keeps the layer below it visible even under a shallower
-        // global transition. Over-keeping a hidden layer is cheap; under-keeping would blank it out.
-        // The derived calculation re-runs each animation frame (it must, so the derived state can
-        // compare results) but notifies readers only when the membership actually changes — i.e.
-        // when a window boundary is crossed; per-frame floats are otherwise read lazily in
-        // graphicsLayer. Hand-rolled max/filter keeps the per-frame re-run free of closures,
-        // iterators, and boxed floats; the only allocation left is the result list, emitted in
-        // stack-index order (bottom first) so composition order matches draw order.
-        val visibleEntries by remember(presentation, transition, indexByContentKey, entryRenderers) {
-            derivedStateOf {
-                val top = presentation.animatedTop.value
-                val presented = renderEntries
-                var windowDepth = transition.opaqueDepth
-                for (i in presented.indices) {
-                    val depth = (presented[i].transitionOrNull() ?: transition).opaqueDepth
-                    if (depth > windowDepth) windowDepth = depth
+        CompositionLocalProvider(
+            LocalNavSharedTransitionScope provides sharedTransitionScope,
+            LocalNavSharedTransitionScopeOrNull provides sharedTransitionScope,
+        ) {
+            Box(
+                // The unified swipe recognizer lives on the DISPLAY CONTAINER, not on the top entry's host:
+                // the host's hit-rect follows its graphicsLayer translation, so early in a push most of the
+                // screen belongs to the covered layer below and an interrupting back-swipe could never
+                // engage. The container sees every pointer, while the recognizer's engagement phase waits
+                // until descendants have had the Main pass so same-axis interactive content gets first
+                // refusal. Once navigation claims a sequence it still consumes from the Initial pass. This
+                // keeps the whole screen grabbable at any point of an in-flight transition without stealing
+                // slider or scroll gestures. At rest the settled top host was full-screen anyway.
+                modifier = modifier
+                    .onSizeChanged { layoutSize = it }
+                    .onGloballyPositioned {
+                        layoutCoordinates.value = it
+                        layoutPositionState.value = it.positionInWindow()
+                    }
+                    .then(NavSharedOverlayElement(sharedTransitionScope))
+                    .then(
+                        if (effects.blockInputDuringTransition) {
+                            Modifier
+                        } else {
+                            Modifier.navReentryInput(presentation, indexByContentKey, transition) { layoutCoordinates.value }
+                        },
+                    )
+                    .navSwipeDismissImpl(
+                        // Never on the root (nothing to pop); NavSwipeDirection.None keeps it disabled.
+                        enabled = topIndex > 0,
+                        direction = topDismissDirection,
+                        animatedTop = presentation.animatedTop,
+                        topIndex = topIndex,
+                        motion = topMotion,
+                        settleSink = presentation,
+                        externalGestureOwnership = externalGestureOwnershipProvider,
+                        onCommit = onCommitBack,
+                        onCancel = onCancelSwipe,
+                        onGesture = onSwipeGesture,
+                    ),
+            ) {
+                // Backdrop behind every entry (reference shell behavior): a solid layer in the page
+                // background color, so the area revealed around a scaled-down entry reads as the page
+                // background extending outward instead of whatever sits behind the navigation host. At
+                // rest it is fully covered by the opaque top entry.
+                if (effects.backdropColor.isSpecified) {
+                    Box(modifier = Modifier.fillMaxSize().background(effects.backdropColor))
                 }
-                var result: MutableList<NavEntry<*>>? = null
-                for (i in presented.indices) {
-                    val entry = presented[i]
-                    val index = indexByContentKey[entry.contentKey] ?: continue
-                    if (isVisibleAt(relativeDepth(top, index), windowDepth) || entryRenderers[entry.contentKey]?.retainEntry == true) {
-                        val list = result ?: ArrayList<NavEntry<*>>(presented.size).also { result = it }
-                        // Insertion-sorted by stack index: composition order is draw order, and a
-                        // pure back-stack reorder leaves `presented` in its old order. Stable, so a
-                        // replace transient (equal index) keeps the newer instance on top.
-                        var at = list.size
-                        while (at > 0 && (indexByContentKey[list[at - 1].contentKey] ?: -1) > index) at--
-                        list.add(at, entry)
+
+                // Visible window (spec §4.4 / §9): an entry is visible when -1 < d <= opaqueDepth. The window
+                // depth is the MAX opaqueDepth across the global transition and every presented entry's
+                // per-route override — the renderer keeps a layer alive while ANY transition in play would, so
+                // a Modal override (opaqueDepth 2f) keeps the layer below it visible even under a shallower
+                // global transition. Over-keeping a hidden layer is cheap; under-keeping would blank it out.
+                // The derived calculation re-runs each animation frame (it must, so the derived state can
+                // compare results) but notifies readers only when the membership actually changes — i.e.
+                // when a window boundary is crossed; per-frame floats are otherwise read lazily in
+                // graphicsLayer. Hand-rolled max/filter keeps the per-frame re-run free of closures,
+                // iterators, and boxed floats; the only allocation left is the result list, emitted in
+                // stack-index order (bottom first) so composition order matches draw order.
+                val visibleEntries by remember(presentation, transition, indexByContentKey, entryRenderers) {
+                    derivedStateOf {
+                        val top = presentation.animatedTop.value
+                        val presented = renderEntries
+                        var windowDepth = transition.opaqueDepth
+                        for (i in presented.indices) {
+                            val depth = (presented[i].transitionOrNull() ?: transition).opaqueDepth
+                            if (depth > windowDepth) windowDepth = depth
+                        }
+                        var result: MutableList<NavEntry<*>>? = null
+                        for (i in presented.indices) {
+                            val entry = presented[i]
+                            val index = indexByContentKey[entry.contentKey] ?: continue
+                            if (isVisibleAt(relativeDepth(top, index), windowDepth) || entryRenderers[entry.contentKey]?.retainEntry == true) {
+                                val list = result ?: ArrayList<NavEntry<*>>(presented.size).also { result = it }
+                                // Insertion-sorted by stack index: composition order is draw order, and a
+                                // pure back-stack reorder leaves `presented` in its old order. Stable, so a
+                                // replace transient (equal index) keeps the newer instance on top.
+                                var at = list.size
+                                while (at > 0 && (indexByContentKey[list[at - 1].contentKey] ?: -1) > index) at--
+                                list.add(at, entry)
+                            }
+                        }
+                        result ?: emptyList()
                     }
                 }
-                result ?: emptyList()
-            }
-        }
 
-        // Highest visible layer; the fullscreen dim scrim renders just beneath it.
-        val topMostVisibleIndex = visibleEntries.fold(-1) { acc, e ->
-            maxOf(acc, indexByContentKey[e.contentKey] ?: -1)
-        }
+                // Highest visible layer; the fullscreen dim scrim renders just beneath it.
+                val topMostVisibleIndex = visibleEntries.fold(-1) { acc, e ->
+                    maxOf(acc, indexByContentKey[e.contentKey] ?: -1)
+                }
 
-        visibleEntries.fastForEach { entry ->
-            key(entry.contentKey) {
-                // Local non-null guard, NOT a non-local `return@key`: Compose Hot Reload turns the
-                // compiler's non-local-return marker into a method literally named "<anonymous>",
-                // which the JVM rejects at class load (ClassFormatError). The index always exists
-                // here (same map the visibleEntries filter ran over), so the body always runs.
-                indexByContentKey[entry.contentKey]?.let { entryIndex ->
-                    // Boundary ownership (§4.3): the entry's own transition governs while it is at the
-                    // top (d <= 0); the upper neighbour's transition governs the covered treatment
-                    // (0 < d <= 1). NavEntryHost picks per relativeDepth inside the deferred
-                    // graphicsLayer so the choice costs no recomposition.
-                    val ownTransition = entry.transitionOrNull() ?: transition
-                    // Resolve the upper neighbour from the PRESENTED set (which still holds a
-                    // popped-but-animating-out entry), NOT the live back stack. A leaving entry keeps its
-                    // last index in indexByContentKey, so index + 1 still points at it until it unloads.
-                    // Using backStack here would, the instant an upper entry with a per-route transition
-                    // (e.g. a bottom-up Modal) is popped, revert this covered layer to the global transition
-                    // mid-dismiss — for a Modal over the horizontal-slide default that wrongly parallaxes the
-                    // layer below sideways while the modal is still sliding down (§4.3 boundary ownership).
-                    val upperEntry = renderEntries.firstOrNull { indexByContentKey[it.contentKey] == entryIndex + 1 }
-                    val upperTransition = upperEntry?.transitionOrNull() ?: transition
+                visibleEntries.fastForEach { entry ->
+                    key(entry.contentKey) {
+                        // Local non-null guard, NOT a non-local `return@key`: Compose Hot Reload turns the
+                        // compiler's non-local-return marker into a method literally named "<anonymous>",
+                        // which the JVM rejects at class load (ClassFormatError). The index always exists
+                        // here (same map the visibleEntries filter ran over), so the body always runs.
+                        indexByContentKey[entry.contentKey]?.let { entryIndex ->
+                            // Boundary ownership (§4.3): the entry's own transition governs while it is at the
+                            // top (d <= 0); the upper neighbour's transition governs the covered treatment
+                            // (0 < d <= 1). NavEntryHost picks per relativeDepth inside the deferred
+                            // graphicsLayer so the choice costs no recomposition.
+                            val ownTransition = entry.transitionOrNull() ?: transition
+                            // Resolve the upper neighbour from the PRESENTED set (which still holds a
+                            // popped-but-animating-out entry), NOT the live back stack. A leaving entry keeps its
+                            // last index in indexByContentKey, so index + 1 still points at it until it unloads.
+                            // Using backStack here would, the instant an upper entry with a per-route transition
+                            // (e.g. a bottom-up Modal) is popped, revert this covered layer to the global transition
+                            // mid-dismiss — for a Modal over the horizontal-slide default that wrongly parallaxes the
+                            // layer below sideways while the modal is still sliding down (§4.3 boundary ownership).
+                            val upperEntry = renderEntries.firstOrNull { indexByContentKey[it.contentKey] == entryIndex + 1 }
+                            val upperTransition = upperEntry?.transitionOrNull() ?: transition
 
-                    if (effects.dimAmount > 0f && entryIndex == topMostVisibleIndex && entryIndex > 0) {
-                        // Fullscreen dim scrim UNDER the top-most visible layer (reference shell
-                        // behavior): it must cover the entering page AND the backdrop revealed
-                        // around it when a card-style transition scales layers down — a scrim
-                        // inside the entry host would shrink with the page and leave the
-                        // surroundings undimmed.
-                        //
-                        // The scrim is part of the covered treatment, so the top entry's governing
-                        // transition owns its curve (§4.3 boundary ownership, NavTransition.scrimFraction),
-                        // evaluated against the covered layer directly below (depth 0 = revealed,
-                        // 1 = covered). The effects layer only caps the darkness (dimAmount). The
-                        // fraction is read inside the deferred graphicsLayer, so the per-frame float
-                        // never recomposes this layout.
-                        val belowEntry = renderEntries.firstOrNull { indexByContentKey[it.contentKey] == entryIndex - 1 }
-                        val belowKey = belowEntry?.key
-                        val scrimScope = remember(
-                            presentation,
-                            entryIndex,
-                            belowEntry,
-                            belowKey,
-                            layoutSizeProvider,
-                            layoutDirection,
-                            density,
-                            layoutPosition,
-                            windowPositionToLocal,
-                            hostCoordinates,
-                        ) {
-                            LiveNavTransitionScope(
+                            if (effects.dimAmount > 0f && entryIndex == topMostVisibleIndex && entryIndex > 0) {
+                                // Fullscreen dim scrim UNDER the top-most visible layer (reference shell
+                                // behavior): it must cover the entering page AND the backdrop revealed
+                                // around it when a card-style transition scales layers down — a scrim
+                                // inside the entry host would shrink with the page and leave the
+                                // surroundings undimmed.
+                                //
+                                // The scrim is part of the covered treatment, so the top entry's governing
+                                // transition owns its curve (§4.3 boundary ownership, NavTransition.scrimFraction),
+                                // evaluated against the covered layer directly below (depth 0 = revealed,
+                                // 1 = covered). The effects layer only caps the darkness (dimAmount). The
+                                // fraction is read inside the deferred graphicsLayer, so the per-frame float
+                                // never recomposes this layout.
+                                val belowEntry = renderEntries.firstOrNull { indexByContentKey[it.contentKey] == entryIndex - 1 }
+                                val belowKey = belowEntry?.key
+                                val scrimScope = remember(
+                                    presentation,
+                                    entryIndex,
+                                    belowEntry,
+                                    belowKey,
+                                    layoutSizeProvider,
+                                    layoutDirection,
+                                    density,
+                                    layoutPosition,
+                                    windowPositionToLocal,
+                                    hostCoordinates,
+                                ) {
+                                    LiveNavTransitionScope(
+                                        presentation = presentation,
+                                        entryIndex = entryIndex - 1,
+                                        isRemoving = { belowEntry?.presentation?.isRemoving == true },
+                                        readLayoutSize = layoutSizeProvider,
+                                        layoutDirection = layoutDirection,
+                                        density = density,
+                                        entryKey = belowKey,
+                                        entryContentKey = belowEntry?.contentKey,
+                                        layoutPosition = layoutPosition,
+                                        windowPositionToLocal = windowPositionToLocal,
+                                        hostCoordinates = hostCoordinates,
+                                    )
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .graphicsLayer {
+                                            alpha = effects.dimAmount * ownTransition.scrimFraction(scrimScope).coerceIn(0f, 1f)
+                                        }
+                                        .background(Color.Black),
+                                )
+                            }
+
+                            NavEntryHost(
+                                entry = entry,
+                                entryIndex = entryIndex,
                                 presentation = presentation,
-                                entryIndex = entryIndex - 1,
-                                isRemoving = { belowEntry?.presentation?.isRemoving == true },
-                                readLayoutSize = layoutSizeProvider,
+                                stateHolder = stateHolder,
+                                viewModelStores = viewModelStores,
+                                entryRenderers = entryRenderers,
+                                ownTransition = ownTransition,
+                                upperTransition = upperTransition,
+                                hasUpperEntry = upperEntry != null,
+                                effects = effects,
+                                layoutSize = layoutSizeProvider,
                                 layoutDirection = layoutDirection,
                                 density = density,
-                                entryKey = belowKey,
                                 layoutPosition = layoutPosition,
                                 windowPositionToLocal = windowPositionToLocal,
                                 hostCoordinates = hostCoordinates,
+                                mountedEntries = mountedEntries,
+                                onEntryRootPositioned = onEntryRootPositioned,
                             )
                         }
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .graphicsLayer {
-                                    alpha = effects.dimAmount * ownTransition.scrimFraction(scrimScope).coerceIn(0f, 1f)
-                                }
-                                .background(Color.Black),
-                        )
                     }
-
-                    NavEntryHost(
-                        entry = entry,
-                        entryIndex = entryIndex,
-                        presentation = presentation,
-                        stateHolder = stateHolder,
-                        viewModelStores = viewModelStores,
-                        entryRenderers = entryRenderers,
-                        ownTransition = ownTransition,
-                        upperTransition = upperTransition,
-                        hasUpperEntry = upperEntry != null,
-                        effects = effects,
-                        layoutSize = layoutSizeProvider,
-                        layoutDirection = layoutDirection,
-                        density = density,
-                        layoutPosition = layoutPosition,
-                        windowPositionToLocal = windowPositionToLocal,
-                        hostCoordinates = hostCoordinates,
-                    )
                 }
             }
         }
@@ -940,6 +985,8 @@ private fun NavEntryHost(
     layoutPosition: () -> Offset,
     windowPositionToLocal: (Offset) -> Offset,
     hostCoordinates: () -> LayoutCoordinates?,
+    mountedEntries: NavMountedEntriesRegistry,
+    onEntryRootPositioned: (Any) -> Unit,
 ) {
     // Cache a single movableContentOf per host so the entry's content keeps its state if the host is
     // moved within the call hierarchy across recompositions.
@@ -999,6 +1046,7 @@ private fun NavEntryHost(
         layoutDirection,
         density,
         entry.key,
+        entry.contentKey,
         squircleEnabled,
         layoutPosition,
         windowPositionToLocal,
@@ -1012,6 +1060,7 @@ private fun NavEntryHost(
             layoutDirection = layoutDirection,
             density = density,
             entryKey = entry.key,
+            entryContentKey = entry.contentKey,
             hasUpperEntry = { upperEntryState.value },
             squircleEnabled = squircleEnabled,
             layoutPosition = layoutPosition,
@@ -1068,13 +1117,16 @@ private fun NavEntryHost(
 
     val blockInputModifier = if ((depthBuckets and DEPTH_BUCKET_BLOCK_INPUT) != 0) BlockInputModifier else Modifier
 
+    renderer?.UnderlayContent()
+
     Box(
         modifier = entryModifier
             .then(clipModifier)
             .then(blockInputModifier)
             .then(OpaqueInputModifier)
             .then(contentModifier)
-            .then(renderingModifier),
+            .then(renderingModifier)
+            .then(NavEntryRootCoordinatesElement(transitionScope, mountedEntries, onEntryRootPositioned)),
     ) {
         ProvideNavEntryBackScope(entryDispatcherOwner) {
             stateHolder.EntryStateContent(entry.contentKey) {
@@ -1090,6 +1142,81 @@ private fun NavEntryHost(
                 }
             }
         }
+    }
+}
+
+@Stable
+private class NavMountedEntriesRegistry {
+    private val entries = HashSet<Any>()
+
+    fun markMounted(key: Any) {
+        entries.add(key)
+    }
+
+    fun markUnmounted(key: Any) {
+        entries.remove(key)
+    }
+
+    fun isMounted(key: Any): Boolean = key in entries
+}
+
+private data class NavEntryRootCoordinatesElement(
+    val scope: LiveNavTransitionScope,
+    val mountedEntries: NavMountedEntriesRegistry,
+    val onEntryRootPositioned: (Any) -> Unit,
+) : ModifierNodeElement<NavEntryRootCoordinatesNode>() {
+    override fun create(): NavEntryRootCoordinatesNode = NavEntryRootCoordinatesNode(scope, mountedEntries, onEntryRootPositioned)
+
+    override fun update(node: NavEntryRootCoordinatesNode) {
+        node.onEntryRootPositioned = onEntryRootPositioned
+        if (node.scope !== scope || node.mountedEntries !== mountedEntries) {
+            node.scope.entryRootCoordinates = null
+            node.scope.entryContentKey?.let { node.mountedEntries.markUnmounted(it) }
+            node.scope = scope
+            node.mountedEntries = mountedEntries
+            node.syncLastCoordinatesToScope()
+        }
+    }
+
+    override fun InspectorInfo.inspectableProperties() {
+        name = "navEntryRootCoordinates"
+    }
+}
+
+private class NavEntryRootCoordinatesNode(
+    var scope: LiveNavTransitionScope,
+    var mountedEntries: NavMountedEntriesRegistry,
+    var onEntryRootPositioned: (Any) -> Unit,
+) : Modifier.Node(),
+    GlobalPositionAwareModifierNode {
+    private var lastCoordinates: LayoutCoordinates? = null
+
+    fun syncLastCoordinatesToScope() {
+        val coords = lastCoordinates?.takeIf { it.isAttached } ?: return
+        val wasNull = scope.entryRootCoordinates == null
+        scope.entryRootCoordinates = coords
+        scope.entryContentKey?.let { key ->
+            mountedEntries.markMounted(key)
+            if (wasNull) onEntryRootPositioned(key)
+        }
+    }
+
+    override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
+        val previous = scope.entryRootCoordinates
+        lastCoordinates = coordinates
+        scope.entryRootCoordinates = coordinates
+        scope.entryContentKey?.let { key ->
+            mountedEntries.markMounted(key)
+            if (previous == null || previous.size != coordinates.size) {
+                onEntryRootPositioned(key)
+            }
+        }
+    }
+
+    override fun onDetach() {
+        lastCoordinates = null
+        scope.entryRootCoordinates = null
+        scope.entryContentKey?.let { mountedEntries.markUnmounted(it) }
     }
 }
 

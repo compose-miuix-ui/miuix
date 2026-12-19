@@ -74,7 +74,8 @@ reconciler 把每次变化分类为 `Push` / `Pop` / `MultiPush(n)` / `MultiPop(
 | :-- | :-- |
 | `MiuixDefault`（默认） | 全宽滑动 + 四分之一宽视差 + 被覆盖层轻微透明衰减 |
 | `Modal` | 上滑、下层保留可见 |
-| `Expansion` | 将绑定目标 route 的组件展开为页面 |
+| `Expansion` | 将绑定目标 route 的组件或小控件展开为页面 |
+| `Fade` | 原地线性淡入淡出，下层保持静止 |
 | `None` | 瞬时无动画 |
 
 滑动预设的圆角裁剪由正交的 `NavDisplayEffects` 层提供，`Expansion` 自行控制动画裁剪。全屏调暗 scrim 仍由 `NavDisplayEffects.dimAmount` 提供，转场通过 `scrimFraction` 塑造调暗曲线。
@@ -119,10 +120,76 @@ NavDisplay(
 }
 ```
 
-- 将 `navTransitionSource` 放在 padding 之后、背景 / 裁剪之前。传入来源组件的 `containerColor` 和轮廓（`cornerRadius`、`corners` 或 `shape`）；自定义形状须为不含孔洞的单轮廓。
+- 将 `navTransitionSource` 放在 padding 之后、背景 / 裁剪之前。传入来源组件的 `containerColor` 和轮廓（`cornerRadius`、`corners` 或 `shape`）；自定义形状须为不含孔洞的单轮廓。紧凑图标按钮（如顶栏 `+` 号或圆形 FAB）在展开交接期间自动保持图标居中不拉伸；若按钮自带毛玻璃胶囊、描边或阴影，给内部图标加上 `Modifier.navTransitionSourceContent()` 即可仅捕获纯图标、避免外壳重影。如需实时毛玻璃或自定义半透明展开外壳，可向 `NavTransitions.expansion(...)` 传入 `translucentSurface = true` 与 `surfaceOverlay: @Composable (NavExpandSurfaceState) -> Unit`。
 - 目标页面应绘制与容器颜色一致的不透明背景。`Expansion` 依次使用 `expansion(containerColor = ...)`、`NavDisplayEffects.backdropColor`、来源 `containerColor` 中首个不透明颜色。`cornerClipRadius` 提供最后运动帧的圆角；稳定页面不保留转场裁剪。
 - 来源和目标须在同一窗口中。打开页面时，若无法捕获来源或没有不透明容器颜色，使用 `MiuixDefault`。同一 route 绑定多个来源时，以按下的组件为准。
-- 已使用 Expansion 打开的页面返回时，原入口仍有可见区域才会缩回入口。入口可能随页面一起重建时，传入稳定的 `sourceKey` 来恢复绑定。同一来源页面和目标路由下的各个入口应使用不同的键。原入口仍未挂载或被完全裁切时，页面会居中缩小并淡出。
+- 已使用 Expansion 打开的页面返回时，原入口仍有可见区域才会缩回入口。入口可能随页面一起重建时，传入稳定的 `sourceKey` 来恢复绑定；若详情页在返回前切换了当前条目，可调用 `RedirectNavExpansionReturn(sourceKey)` 将页面缩回目标重定向到新条目卡片。原入口仍未挂载或被完全裁切时，页面会居中缩小并淡出。
+
+## 共享元素转场
+
+单个卡片或小控件直接展开为整页时使用 `Expansion`；需要在两个页面之间延续局部共享内容（封面图、头像、标题或可重排子容器）时，使用顶层共享修饰符 `Modifier.navSharedElement` / `Modifier.navSharedBounds`。
+
+<div style="position: relative; height: 420px; border-radius: 10px; overflow: hidden; border: 1px solid #777;">
+    <iframe id="demoIframe" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none;" src="../../compose/index.html?id=navShared" title="Demo" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+</div>
+
+每个 `NavDisplay` 默认基于同一个连续深度 `animatedTop` 协调共享元素：程序化 push/pop、手势侧滑与系统预测返回均可 1:1 跟手且保持弹簧速度连续。可直接与 `NavTransitions.Expansion` 协同使用（共享子节点会在展开交接时自动从卡片源录制图层中挖空防重影，并随 `RedirectNavExpansionReturn` 同步重定向返航），也可搭配 `NavTransitions.MiuixDefault` 等原生转场：
+
+```kotlin
+import top.yukonga.miuix.kmp.nav.core.NavDisplay
+import top.yukonga.miuix.kmp.nav.shared.NavSharedDefaults
+import top.yukonga.miuix.kmp.nav.shared.navSharedElement
+import top.yukonga.miuix.kmp.nav.transition.NavTransitions
+import top.yukonga.miuix.kmp.nav.transition.RedirectNavExpansionReturn
+import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
+
+NavDisplay(
+    backStack = backStack,
+    transition = NavTransitions.expansion(containerColor = MiuixTheme.colorScheme.surface),
+) {
+    entry<Route.Home> {
+        val destination = Route.Detail(1)
+        Card(
+            modifier = Modifier.navTransitionSource(
+                route = destination,
+                containerColor = MiuixTheme.colorScheme.surfaceContainer,
+                sourceKey = "card-1",
+            ),
+            onClick = { if (backStack.lastOrNull() == Route.Home) backStack.add(destination) },
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(72.dp)
+                    .clip(CircleShape)
+                    .navSharedElement(
+                        key = "hero-1",
+                        zIndexInOverlay = 1f,
+                        clipInOverlayDuringTransition = NavSharedDefaults.overlayClip(CircleShape),
+                    ),
+            )
+        }
+    }
+    entry<Route.Detail> { route ->
+        RedirectNavExpansionReturn(sourceKey = "card-${route.id}")
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(16f / 9f)
+                .clip(RoundedCornerShape(20.dp))
+                .navSharedElement(
+                    key = "hero-${route.id}",
+                    zIndexInOverlay = 1f,
+                    clipInOverlayDuringTransition = NavSharedDefaults.overlayClip(RoundedCornerShape(20.dp)),
+                ),
+        )
+    }
+}
+```
+
+- **`Modifier.navSharedElement`**：以单层连续绘制（`alpha = 1f`，无强制双层淡入淡出）过渡图片、封面、徽标或单行标题，支持配置 `contentScale` / `alignment`（默认 `ContentScale.Crop` / `Alignment.Center`，文字或图标可用 `ContentScale.Fit`）、圆角/自定义形状平滑变形（`NavSharedDefaults.overlayClip`）、可调弧度轨迹（`NavBoundsTransform.arc(arcMode, arcBias)`），并在 `navTransitionSource` 内部自动挖空防重影。
+- **`Modifier.navSharedBounds`**：用于文字或局部容器边界过渡，支持 `enter` / `exit` 淡入淡出、`resizeMode`（`ScaleToBounds` 或 `RemeasureToBounds` 实时重排）、`placeholderSize`（`ContentSize` 或 `AnimatedSize`）以及 `Modifier.navSkipToLookaheadSize()`。
+- **`Modifier.navSharedOverlay`**：通过 `zIndexInOverlay` 将悬浮徽标或操作胶囊抬升至共享元素覆盖层之上；如需读取转场活跃状态（`isTransitionActive`）或显式管理 `SharedContentState`，可读取 `LocalNavSharedTransitionScope.current`。
+- **按需图层与深栈快照保留**：仅在返回栈存在配对键时分配 `GraphicsLayer`，未匹配静止时零离屏图层开销；继续压入更深页面导致下层入口被深度裁剪（`d > opaqueDepth`）时自动保留边界与快照，返回重新挂载后无缝接续，防止挂载目标丢失。
 
 ## 滑动关闭方向
 
@@ -408,7 +475,7 @@ v1 核心**不提供**内置结果通道（`NavController` 上没有 `navigateFo
 | 能力 | v1 状态 |
 | :-- | :-- |
 | Dialog / 底部表单 场景策略（覆盖型目的地） | 不支持 |
-| 跨目的地的共享元素内容匹配（SharedTransition） | 不支持；`Expansion` 仅提供页面容器展开 |
+| 跨目的地的共享元素内容匹配（SharedTransition） | 已支持，通过 `LocalNavSharedTransitionScope` 提供 `sharedElement`、`sharedBounds`、`renderInSharedTransitionScopeOverlay`、`skipToLookaheadSize` |
 | KSP / 注解式路由注册 | 不支持（用 `entry<T> { }` DSL 注册 entry） |
 | `NavController` 内置结果通道 | 不支持（见上一节） |
 
