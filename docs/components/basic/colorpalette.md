@@ -1,6 +1,6 @@
 # ColorPalette
 
-`ColorPalette` generates seven rows of HSV swatches by default, with 12 hue columns and an optional grayscale column. A white ring scales to fit inside the selected swatch. The component includes an alpha slider and a color preview.
+`ColorPalette` generates seven rows of HSV swatches by default, with 12 hue columns and an optional grayscale column. The grid fills the available width and grows up to 180.dp tall. The white selection ring has a maximum outer radius of 10.dp and scales down for smaller swatches. The component includes an alpha slider and a color preview.
 
 <div style="position: relative; height: 400px; border-radius: 10px; overflow: hidden; border: 1px solid #777;">
     <iframe id="demoIframe" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none;" src="../../compose/index.html?id=colorPalette" title="Demo" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin"></iframe>

@@ -8,7 +8,6 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.CircleShape
@@ -39,19 +38,24 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.withSaveLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import top.yukonga.miuix.kmp.color.api.toHsv
 import top.yukonga.miuix.kmp.color.space.Hsv
 import top.yukonga.miuix.kmp.squircle.addSquircleRect
 import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
+import kotlin.math.roundToInt
 
 /**
  * A palette of color swatches with an optional grayscale column and an alpha slider.
- * The selection ring scales with the selected swatch.
+ * The grid grows up to 180.dp tall, and the selection ring scales down to fit smaller swatches.
  *
  * @param color The current color.
  * @param onColorChanged Callback invoked when the selected color changes.
@@ -179,8 +183,18 @@ private fun PaletteGrid(
     val squircleEnabled = isSquircleEnabled()
     Box(
         modifier = Modifier
-            .fillMaxWidth()
-            .aspectRatio(columns.toFloat() / rows)
+            .layout { measurable, constraints ->
+                val heightLimit = constraints.constrainHeight(180.dp.roundToPx())
+                val aspectRatio = columns.toFloat() / rows
+                val width = if (constraints.hasBoundedWidth) {
+                    constraints.maxWidth
+                } else {
+                    constraints.constrainWidth((heightLimit * aspectRatio).roundToInt())
+                }
+                val height = constraints.constrainHeight((width / aspectRatio).roundToInt().coerceAtMost(heightLimit))
+                val grid = measurable.measure(Constraints.fixed(width, height))
+                layout(width, height) { grid.place(0, 0) }
+            }
             .pointerInput(rows, columns, isRtl) {
                 awaitEachGesture {
                     val down = awaitFirstDown()
@@ -237,7 +251,8 @@ private fun PaletteGrid(
                     }
                 }
 
-                // Cache the ring in units of the swatch's shorter side.
+                // Cache a normalized ring. A 25.dp reference swatch gives a 10.dp outer radius.
+                val maxIndicatorScale = 25.dp.toPx()
                 val radius = 0.4f
                 val strokeWidth = 0.24f
                 val glowSpread = 0.08f
@@ -265,10 +280,11 @@ private fun PaletteGrid(
                     val bottom = rowEdges[row + 1]
                     val swatchSize = minOf(right - left, bottom - top).toFloat()
                     if (swatchSize <= 0f) return@onDrawBehind
+                    val indicatorScale = swatchSize.coerceAtMost(maxIndicatorScale)
 
                     withTransform({
                         translate((left + right) / 2f, (top + bottom) / 2f)
-                        scale(swatchSize, swatchSize, pivot = Offset.Zero)
+                        scale(indicatorScale, indicatorScale, pivot = Offset.Zero)
                     }) {
                         drawCircle(glowBrush, radius = gradientRadius, center = Offset.Zero)
                         drawCircle(Color.White, radius = radius - strokeWidth / 2f, center = Offset.Zero, style = indicatorStroke)
