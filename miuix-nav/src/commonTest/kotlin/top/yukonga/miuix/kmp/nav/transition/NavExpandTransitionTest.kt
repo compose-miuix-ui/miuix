@@ -10,14 +10,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.nav.transition.internal.NavExpandFrame
-import top.yukonga.miuix.kmp.nav.transition.internal.NavSquircleShape
 import top.yukonga.miuix.kmp.nav.transition.internal.isExplicitTransparent
 import top.yukonga.miuix.kmp.nav.transition.internal.isOpaqueContainerColor
 import top.yukonga.miuix.kmp.nav.transition.internal.navExpandFrame
@@ -135,18 +133,6 @@ class NavExpandTransitionTest {
         val anchor = NavTransitionAnchor(Rect.Zero, asymmetric)
         assertEquals(40f, anchor.maxCornerRadiusPx(size, LayoutDirection.Ltr, density), 1e-3f)
         assertEquals(40f, anchor.maxCornerRadiusPx(size, LayoutDirection.Rtl, density), 1e-3f)
-    }
-
-    @Test
-    fun navSquircleShapeAdaptsRoundedRectOnlyWhenSquircleEnabled() {
-        val density = Density(2f)
-        val size = Size(160f, 120f)
-        val rounded = RoundedCornerShape(16.dp)
-
-        assertTrue(NavSquircleShape(rounded, squircleEnabled = true).createOutline(size, LayoutDirection.Ltr, density) is Outline.Generic)
-        assertTrue(NavSquircleShape(rounded, squircleEnabled = false).createOutline(size, LayoutDirection.Ltr, density) is Outline.Rounded)
-        assertTrue(NavSquircleShape(CircleShape, squircleEnabled = true).createOutline(size, LayoutDirection.Ltr, density) is Outline.Rounded)
-        assertTrue(NavSquircleShape(RectangleShape, squircleEnabled = true).createOutline(size, LayoutDirection.Ltr, density) is Outline.Rectangle)
     }
 
     @Test

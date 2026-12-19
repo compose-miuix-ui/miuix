@@ -3,6 +3,7 @@
 
 package top.yukonga.miuix.kmp.nav.transition
 
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.geometry.Offset
@@ -10,6 +11,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.PathHitTester
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
@@ -105,5 +107,18 @@ class NavOutlineMorphShapeTest {
         assertTrue(extractInterpolatableCornerRadiiPx(asymmetricGlass, Size(120f, 80f), LayoutDirection.Rtl, density, radii))
         assertEquals(6f, radii[0], 1e-3f)
         assertEquals(20f, radii[1], 1e-3f)
+    }
+
+    // Real Path graphics for squircle outlines; Android host tests use unmocked graphics stubs.
+    @Test
+    fun navSquircleShapeAdaptsRoundedRectOnlyWhenSquircleEnabled() {
+        val density = Density(2f)
+        val size = Size(160f, 120f)
+        val rounded = RoundedCornerShape(16.dp)
+
+        assertTrue(NavSquircleShape(rounded, squircleEnabled = true).createOutline(size, LayoutDirection.Ltr, density) is Outline.Generic)
+        assertTrue(NavSquircleShape(rounded, squircleEnabled = false).createOutline(size, LayoutDirection.Ltr, density) is Outline.Rounded)
+        assertTrue(NavSquircleShape(CircleShape, squircleEnabled = true).createOutline(size, LayoutDirection.Ltr, density) is Outline.Rounded)
+        assertTrue(NavSquircleShape(RectangleShape, squircleEnabled = true).createOutline(size, LayoutDirection.Ltr, density) is Outline.Rectangle)
     }
 }
