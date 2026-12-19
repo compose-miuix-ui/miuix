@@ -8,7 +8,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -107,7 +106,7 @@ internal fun rememberOverlaySharedTransitionBinding(
     val currentSettled = rememberUpdatedState(enterSettled)
     val currentProgress = rememberUpdatedState(progressProvider)
 
-    val isSessionActive by remember(coordinator, callerScope.scopeKey, overlayScopeKey) {
+    val isSessionActiveState = remember(coordinator, callerScope.scopeKey, overlayScopeKey) {
         derivedStateOf {
             if (!currentVisible.value) return@derivedStateOf false
             if (!coordinator.hasParticipantsForBoundary(callerScope.scopeKey, overlayScopeKey)) {
@@ -121,15 +120,20 @@ internal fun rememberOverlaySharedTransitionBinding(
         }
     }
 
-    val isSettledOverlay by remember(coordinator, callerScope.scopeKey, overlayScopeKey) {
+    val isSettledOverlayState = remember(coordinator, callerScope.scopeKey, overlayScopeKey) {
         derivedStateOf {
             currentShow.value &&
                 currentVisible.value &&
                 currentSettled.value &&
-                !isSessionActive &&
+                !isSessionActiveState.value &&
                 coordinator.hasParticipantsForBoundary(callerScope.scopeKey, overlayScopeKey)
         }
     }
+
+    // Read during composition so snapshot observation subscribes to active/settled flips;
+    // reads inside SideEffect alone are not tracked by Compose.
+    val isSessionActive = isSessionActiveState.value
+    val isSettledOverlay = isSettledOverlayState.value
 
     SideEffect {
         val boundary = SharedTransitionBoundary(

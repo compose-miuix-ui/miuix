@@ -25,6 +25,11 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.navigationevent.DirectNavigationEventInput
+import androidx.navigationevent.NavigationEvent
+import androidx.navigationevent.NavigationEventDispatcher
+import androidx.navigationevent.NavigationEventDispatcherOwner
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.sharedtransition.internal.InternalSharedTransitionApi
 import top.yukonga.miuix.kmp.sharedtransition.internal.LocalSharedTransitionCoordinator
@@ -250,5 +255,146 @@ class OverlaySharedTransitionTest {
         waitForIdle()
         assertNull(state.activeBoundary)
         mainClock.autoAdvance = true
+    }
+
+    @Test
+    fun overlayDialogPredictiveBackFromSettledStateActivatesSharedSession() = runComposeUiTest {
+        val dispatcher = NavigationEventDispatcher()
+        val owner = object : NavigationEventDispatcherOwner {
+            override val navigationEventDispatcher = dispatcher
+        }
+        val input = DirectNavigationEventInput()
+        dispatcher.addInput(input)
+
+        var show by mutableStateOf(false)
+        var coordinator: SharedTransitionCoordinator<GraphicsLayer>? = null
+        setContent {
+            CompositionLocalProvider(
+                LocalDensity provides Density(1f),
+                LocalNavigationEventDispatcherOwner provides owner,
+            ) {
+                MiuixTheme {
+                    Scaffold(modifier = Modifier.size(360.dp, 640.dp)) { padding ->
+                        coordinator = LocalSharedTransitionCoordinator.current
+                        Box(Modifier.fillMaxSize().padding(padding)) {
+                            Box(
+                                Modifier
+                                    .offset(x = 24.dp, y = 40.dp)
+                                    .size(64.dp)
+                                    .sharedElement(key = "hero-dialog-back")
+                                    .background(Color.Red),
+                            )
+                        }
+                        OverlayDialog(
+                            show = show,
+                            largeScreen = false,
+                            onDismissRequest = { show = false },
+                        ) {
+                            Box(
+                                Modifier
+                                    .size(120.dp)
+                                    .sharedElement(key = "hero-dialog-back")
+                                    .background(Color.Blue),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Open and wait until completely settled (session removed, heldBoundary active).
+        show = true
+        waitForIdle()
+        val state = assertNotNull(coordinator)
+        assertNull(state.activeSession)
+
+        // Start predictive back without changing `show` or triggering any unrelated recomposition.
+        input.backStarted(NavigationEvent(progress = 0f))
+        input.backProgressed(NavigationEvent(progress = 0.4f))
+        waitForIdle()
+
+        val activeSession = assertNotNull(
+            state.activeSession,
+            "Predictive back from settled OverlayDialog must activate shared transition session",
+        )
+        assertEquals(0.6f, activeSession.progressProvider(), absoluteTolerance = 0.05f)
+        assertEquals(1, state.resolveFlights(IntSize(360, 640), activeSession.boundary).size)
+        onRoot().captureToImage()
+
+        // Cancelling predictive back returns the dialog to rest and clears the active session.
+        input.backCancelled()
+        waitForIdle()
+        assertNull(state.activeSession)
+    }
+
+    @Test
+    fun overlayBottomSheetPredictiveBackFromSettledStateActivatesSharedSession() = runComposeUiTest {
+        val dispatcher = NavigationEventDispatcher()
+        val owner = object : NavigationEventDispatcherOwner {
+            override val navigationEventDispatcher = dispatcher
+        }
+        val input = DirectNavigationEventInput()
+        dispatcher.addInput(input)
+
+        var show by mutableStateOf(false)
+        var coordinator: SharedTransitionCoordinator<GraphicsLayer>? = null
+        setContent {
+            CompositionLocalProvider(
+                LocalDensity provides Density(1f),
+                LocalNavigationEventDispatcherOwner provides owner,
+            ) {
+                MiuixTheme {
+                    Scaffold(modifier = Modifier.size(360.dp, 640.dp)) { padding ->
+                        coordinator = LocalSharedTransitionCoordinator.current
+                        Box(Modifier.fillMaxSize().padding(padding)) {
+                            Box(
+                                Modifier
+                                    .offset(x = 24.dp, y = 40.dp)
+                                    .size(100.dp, 60.dp)
+                                    .sharedBounds(key = "sheet-back-card", containerColor = Color.Red)
+                                    .background(Color.Red),
+                            )
+                        }
+                        OverlayBottomSheet(
+                            show = show,
+                            onDismissRequest = { show = false },
+                        ) {
+                            Box(
+                                Modifier
+                                    .size(240.dp, 140.dp)
+                                    .sharedBounds(key = "sheet-back-card", containerColor = Color.Green)
+                                    .background(Color.Green),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Open and settle completely before starting predictive back.
+        show = true
+        waitForIdle()
+        val state = assertNotNull(coordinator)
+        assertNull(state.activeSession)
+
+        input.backStarted(NavigationEvent(progress = 0f))
+        input.backProgressed(NavigationEvent(progress = 0.4f))
+        waitForIdle()
+
+        val activeSession = assertNotNull(
+            state.activeSession,
+            "Predictive back from settled OverlayBottomSheet must activate shared transition session",
+        )
+        assertTrue(
+            activeSession.progressProvider() in 0.45f..0.75f,
+            "Expected intermediate reverse progress during OverlayBottomSheet predictive back, got ${activeSession.progressProvider()}",
+        )
+        assertEquals(1, state.resolveFlights(IntSize(360, 640), activeSession.boundary).size)
+        onRoot().captureToImage()
+
+        input.backCompleted()
+        waitForIdle()
+        assertFalse(show)
+        assertNull(state.activeSession)
     }
 }

@@ -1200,4 +1200,49 @@ class SharedTransitionHostTest {
         assertTrue(beforeLeftEdge.red < 0.1f && beforeLeftEdge.green < 0.1f && beforeLeftEdge.blue < 0.1f, "Expected Black left of anchor x=70, got $beforeLeftEdge")
         assertTrue(scaledRightHalf.red > 0.8f && scaledRightHalf.blue < 0.2f, "Expected Red scaled card at (160, 100), got $scaledRightHalf")
     }
+
+    @Test
+    fun bindSharedTransitionActivatesSessionWhenParticipantsMountAfterActive() = runComposeUiTest {
+        lateinit var hostState: SharedTransitionHostState
+        var mountParticipants by mutableStateOf(false)
+        val stableProgress = { 0.5f }
+
+        setContent {
+            hostState = rememberSharedTransitionHostState()
+            SharedTransitionHost(
+                modifier = Modifier.size(200.dp),
+                state = hostState,
+            ) {
+                SharedTransitionScopeBox(scopeKey = "base", modifier = Modifier.fillMaxSize()) {
+                    if (mountParticipants) {
+                        Box(Modifier.size(40.dp).sharedElement(key = "late-key"))
+                    }
+                }
+                SharedTransitionScopeBox(scopeKey = "overlay", modifier = Modifier.fillMaxSize()) {
+                    if (mountParticipants) {
+                        Box(Modifier.size(80.dp).sharedElement(key = "late-key"))
+                    }
+                }
+                BindSharedTransition(
+                    active = true,
+                    sessionId = "lateParticipantSession",
+                    lowerScopeKey = "base",
+                    upperScopeKey = "overlay",
+                    progressProvider = stableProgress,
+                )
+            }
+        }
+
+        waitForIdle()
+        assertNull(hostState.coordinator.activeSession)
+
+        // Mount shared elements later without changing any BindSharedTransition parameter.
+        runOnIdle { mountParticipants = true }
+        waitForIdle()
+        val activeSession = assertNotNull(
+            hostState.coordinator.activeSession,
+            "BindSharedTransition must subscribe to participant presence and activate once handles register",
+        )
+        assertEquals(1, hostState.coordinator.resolveFlights(androidx.compose.ui.unit.IntSize(200, 200), activeSession.boundary).size)
+    }
 }

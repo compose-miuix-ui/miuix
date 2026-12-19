@@ -260,9 +260,14 @@ fun BindSharedTransition(
     hideLowerWhenSettled: Boolean = false,
 ) {
     val coordinator = LocalSharedTransitionCoordinator.current ?: return
+    val hasParticipantsState = remember(coordinator, lowerScopeKey, upperScopeKey) {
+        derivedStateOf { coordinator.hasParticipantsForBoundary(lowerScopeKey, upperScopeKey) }
+    }
+    // Read during composition so late-registering participants re-run SideEffect.
+    val hasParticipants = hasParticipantsState.value
     SideEffect {
         val boundary = SharedTransitionBoundary(lowerScopeKey, upperScopeKey)
-        if (active && coordinator.hasParticipantsForBoundary(lowerScopeKey, upperScopeKey)) {
+        if (active && hasParticipants) {
             coordinator.upsertSession(
                 SharedTransitionSession(
                     sessionId = sessionId,
@@ -273,7 +278,7 @@ fun BindSharedTransition(
             )
             coordinator.removeHeldBoundary(sessionId)
         } else {
-            if (hideLowerWhenSettled && coordinator.hasParticipantsForBoundary(lowerScopeKey, upperScopeKey)) {
+            if (hideLowerWhenSettled && hasParticipants) {
                 coordinator.upsertHeldBoundary(sessionId, boundary)
             } else {
                 coordinator.removeHeldBoundary(sessionId)
