@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -35,7 +36,6 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
-import top.yukonga.miuix.kmp.nav.transition.NavTransitionCorners
 import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -109,7 +109,7 @@ fun NavTestPage(
                             ArrowPreference(
                                 title = "Push another Navigation page",
                                 summary = "Single push (animatedTop N -> N+1)",
-                                modifier = Modifier.navTransitionSource(nextRoute, containerColor = MiuixTheme.colorScheme.surfaceContainer, corners = NavTransitionCorners(16.dp, 16.dp, 0.dp, 0.dp), sourceKey = "pushNavigation"),
+                                modifier = Modifier.navTransitionSource(nextRoute, shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp), containerColor = MiuixTheme.colorScheme.surfaceContainer, sourceKey = "pushNavigation"),
                                 onClick = { navigator.push(nextRoute) },
                             )
                             ArrowPreference(

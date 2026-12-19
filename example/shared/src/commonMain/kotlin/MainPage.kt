@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.computedStateOf
@@ -71,7 +72,6 @@ import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.menu.OverlayIconCascadingDropdownMenu
 import top.yukonga.miuix.kmp.menu.OverlayIconDropdownMenu
-import top.yukonga.miuix.kmp.nav.transition.NavTransitionCorners
 import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
@@ -173,8 +173,8 @@ fun MainPage(
                                                     title = "PullToRefresh",
                                                     modifier = Modifier.navTransitionSource(
                                                         Route.PullToRefresh,
+                                                        shape = RoundedCornerShape(topStart = CardDefaults.CornerRadius, topEnd = CardDefaults.CornerRadius),
                                                         containerColor = MiuixTheme.colorScheme.surfaceContainer,
-                                                        corners = NavTransitionCorners(CardDefaults.CornerRadius, CardDefaults.CornerRadius, 0.dp, 0.dp),
                                                         sourceKey = "pullToRefresh",
                                                     ),
                                                     onClick = { navigator.push(Route.PullToRefresh) },
@@ -192,8 +192,8 @@ fun MainPage(
                                                     title = demo.title,
                                                     modifier = Modifier.navTransitionSource(
                                                         destination,
+                                                        shape = RoundedCornerShape(topStart = top, topEnd = top, bottomEnd = bottom, bottomStart = bottom),
                                                         containerColor = MiuixTheme.colorScheme.surfaceContainer,
-                                                        corners = NavTransitionCorners(top, top, bottom, bottom),
                                                         sourceKey = demo.name,
                                                     ),
                                                     onClick = { navigator.push(destination) },

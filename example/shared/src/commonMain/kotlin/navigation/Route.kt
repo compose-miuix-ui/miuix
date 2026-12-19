@@ -40,7 +40,34 @@ sealed interface Route : NavKey {
     data object NestedNav : Route
 
     @Serializable
+    data object SharedElement : Route
+
+    @Serializable
+    data class SharedElementDetail(val index: Int) : Route
+
+    @Serializable
+    data class SharedElementExpansionDetail(val index: Int) : Route
+
+    @Serializable
+    data object SharedTransition : Route
+
+    @Serializable
+    data class SharedTransitionDetail(val index: Int, val fromNested: Boolean = false) : Route
+
+    @Serializable
+    data class SharedTransitionMultiStep(val step: Int, val itemId: Int) : Route
+
+    @Serializable
     data class ExpansionDetail(val origin: String, val id: Int) : Route
+
+    @Serializable
+    data class GlassLoop(val depth: Int) : Route
+
+    @Serializable
+    data class GlassMorphNav(val depth: Int) : Route
+
+    @Serializable
+    data class PlainLoop(val depth: Int) : Route
 
     @Serializable
     data object OverscrollLoadMore : Route
