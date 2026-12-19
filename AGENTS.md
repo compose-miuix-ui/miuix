@@ -35,8 +35,9 @@ Compose Multiplatform UI component library. Targets Android, iOS, Desktop (JVM),
 | `miuix-material/`    | Render primitives + material definitions (`EdgeStroke`)       |
 | `miuix-blur/`        | Background sampling + blur stack (Android minSdk=33)          |
 | `miuix-squircle/`    | Squircle corner shapes                                        |
+| `miuix-sharedTransition/` | Shared element & shared bounds transition engine + overlay host (depends on `miuix-squircle`) |
 | `miuix-glass/`       | Glass surfaces + components                                   |
-| `miuix-nav/`         | Navigation runtime (depends on `miuix-squircle`)              |
+| `miuix-nav/`         | Navigation runtime (depends on `miuix-sharedTransition`, `miuix-squircle`) |
 | `miuix-window/`      | Desktop window & caption bar styling (Desktop JVM)            |
 | `example/`           | Demo app                                                      |
 | `baselineprofile/`   | Android baseline profile generation                           |

@@ -32,6 +32,7 @@ A UI library for Compose Multiplatform.
 | `miuix-material`    | Render primitives and material definitions                 |
 | `miuix-blur`        | Blur effect library, can be used independently             |
 | `miuix-squircle`    | Squircle shapes library, can be used independently         |
+| `miuix-sharedTransition` | Shared element & shared bounds transition engine (no `LookaheadScope`) |
 | `miuix-glass`       | Glass surfaces and components library                      |
 | `miuix-nav`         | Navigation library, can be used independently              |
 | `miuix-window`      | Desktop window & caption bar styling library (Desktop JVM) |
@@ -51,6 +52,8 @@ kotlin {
             implementation("top.yukonga.miuix.kmp:miuix-blur:<version>")
             // Optional: Add miuix-squircle for squircle (smooth rounded corner) shapes
             implementation("top.yukonga.miuix.kmp:miuix-squircle:<version>")
+            // Optional: Add miuix-sharedTransition for shared element and shared bounds transitions
+            implementation("top.yukonga.miuix.kmp:miuix-sharedTransition:<version>")
             // Optional: Add miuix-glass for the glass surfaces and components
             implementation("top.yukonga.miuix.kmp:miuix-glass:<version>")
             // Optional: Add miuix-nav for navigation
