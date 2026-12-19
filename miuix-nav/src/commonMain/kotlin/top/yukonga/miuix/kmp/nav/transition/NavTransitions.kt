@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastRoundToInt
 import top.yukonga.miuix.kmp.nav.transition.internal.NavExpandTransition
 import top.yukonga.miuix.kmp.nav.transition.internal.NavExpansionPreset
+import top.yukonga.miuix.kmp.nav.transition.internal.normalizeExpansionContentTransition
 import top.yukonga.miuix.kmp.sharedtransition.SharedContentTransition
 import top.yukonga.miuix.kmp.sharedtransition.SharedElementScaleMode
 import top.yukonga.miuix.kmp.sharedtransition.internal.InternalSharedTransitionApi
@@ -50,9 +51,10 @@ object NavTransitions {
      *
      * Pass [contentTransition] to hand off between the expanding source card and the destination
      * page using any [SharedContentTransition] strategy (such as `flip()`, `wipe()`, `slide()`, `dissolve()`,
-     * or `.withBlur()`). Individual sources can also override this via
-     * `Modifier.navTransitionSource(contentTransition = ...)`. Nested `sharedElement` remains
-     * compatible when combined, though standalone container transitions are generally recommended.
+     * or `.withBlur()`). Passing [SharedContentTransition.Skip] (including decorated chains such as
+     * `Skip.withBlur()`) falls back to `null` (the default veil reveal). Individual sources can also
+     * override this via `Modifier.navTransitionSource(contentTransition = ...)`. Nested `sharedElement`
+     * remains compatible when combined, though standalone container transitions are generally recommended.
      * Pass [scaleMode] = [SharedElementScaleMode.Warp] to UV-warp circular or pill sources (such as
      * glass icon buttons) seamlessly into the expanding container silhouette instead of top-aligned
      * width scaling.
@@ -67,7 +69,13 @@ object NavTransitions {
         require(cornerRadius.value.isFinite() && cornerRadius >= 0.dp) {
             "cornerRadius must be finite and non-negative"
         }
-        return NavExpansionPreset(containerColor, cornerRadius, motion, contentTransition, scaleMode)
+        return NavExpansionPreset(
+            containerColor = containerColor,
+            cornerRadius = cornerRadius,
+            motion = motion,
+            contentTransition = normalizeExpansionContentTransition(contentTransition),
+            scaleMode = scaleMode,
+        )
     }
 
     /**

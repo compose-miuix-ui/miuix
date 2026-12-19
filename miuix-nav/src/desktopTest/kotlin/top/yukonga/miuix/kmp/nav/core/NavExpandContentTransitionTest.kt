@@ -503,4 +503,74 @@ class NavExpandContentTransitionTest {
         }
         assertTrue(sawTransparentCardOverGreen, "Expected transparent destination card to render over green base")
     }
+
+    @Test
+    fun expansionSkipFallsBackToNullAndSourceSkipOverridesRouteTransition() = runComposeUiTest {
+        assertEquals(
+            NavTransitions.expansion(contentTransition = null),
+            NavTransitions.expansion(contentTransition = SharedContentTransition.Skip),
+        )
+        assertEquals(
+            NavTransitions.expansion(contentTransition = null),
+            NavTransitions.expansion(contentTransition = SharedContentTransition.Skip.withBlur(12.dp)),
+        )
+
+        mainClock.autoAdvance = false
+        val stack = navBackStackOf(ExpandHandoffRoot)
+        val detail = ExpandHandoffDetail(12)
+        var routeProbeCalls = 0
+        val routeProbe = SharedContentTransition { scope ->
+            routeProbeCalls++
+            scope.drawSource()
+        }
+
+        setContent {
+            NavDisplay(
+                backStack = stack,
+                modifier = Modifier.size(300.dp, 400.dp),
+                effects = NavDisplayEffects.None,
+                transition = NavTransitions.expansion(
+                    containerColor = Color.White,
+                    contentTransition = routeProbe,
+                ),
+            ) {
+                entry<ExpandHandoffRoot> {
+                    Box(Modifier.fillMaxSize().background(Color.White)) {
+                        Box(
+                            modifier = Modifier
+                                .padding(16.dp)
+                                .size(80.dp)
+                                .testTag("skip-override-src")
+                                .navTransitionSource(
+                                    route = detail,
+                                    containerColor = Color.Red,
+                                    contentTransition = SharedContentTransition.Skip,
+                                )
+                                .background(Color.Red)
+                                .clickable { stack.add(detail) },
+                        )
+                    }
+                }
+                entry<ExpandHandoffDetail> {
+                    Box(Modifier.fillMaxSize().background(Color.Green))
+                }
+            }
+        }
+        mainClock.advanceTimeByFrame()
+        waitForIdle()
+
+        onNodeWithTag("skip-override-src").performTouchInput { click() }
+        var sawDestinationMidFlight = false
+        repeat(15) {
+            mainClock.advanceTimeBy(16L)
+            waitForIdle()
+            val pixels = onRoot().captureToImage().toPixelMap()
+            val center = pixels[pixels.width / 2, pixels.height / 2]
+            if (center.green > 0.6f && center.red < 0.4f) {
+                sawDestinationMidFlight = true
+            }
+        }
+        assertEquals(0, routeProbeCalls, "Source Skip override must fall back to default veil reveal instead of route contentTransition")
+        assertTrue(sawDestinationMidFlight, "Expected default veil reveal to show destination page during expansion instead of hard-cutting")
+    }
 }

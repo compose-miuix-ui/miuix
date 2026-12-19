@@ -598,9 +598,9 @@ class SharedElementCoordinatorTest {
         val allocator = TrackingAllocator()
         val coordinator = SharedTransitionCoordinator(allocator)
 
-        val lowerElementNone = registerHandle(coordinator, "list", "element-none", Rect(0f, 0f, 80f, 80f))
+        val lowerElementSkip = registerHandle(coordinator, "list", "element-skip", Rect(0f, 0f, 80f, 80f))
             .apply { spec = SharedElementSpec(contentTransition = SharedContentTransition.Skip) }
-        val upperElementNone = registerHandle(coordinator, "detail", "element-none", Rect(0f, 0f, 200f, 200f))
+        val upperElementSkip = registerHandle(coordinator, "detail", "element-skip", Rect(0f, 0f, 200f, 200f))
             .apply { spec = SharedElementSpec(contentTransition = SharedContentTransition.Skip) }
 
         val lowerScale = SharedElementHandle<FakeLayer>(
@@ -637,14 +637,14 @@ class SharedElementCoordinatorTest {
         coordinator.register(upperScale)
         coordinator.register(lowerRemeasure)
         coordinator.register(upperRemeasure)
-        coordinator.updateConfig(lowerElementNone)
-        coordinator.updateConfig(upperElementNone)
+        coordinator.updateConfig(lowerElementSkip)
+        coordinator.updateConfig(upperElementSkip)
         coordinator.prepareTransition("list", "detail")
         coordinator.updateActiveBoundary(SharedTransitionBoundary("list", "detail"), progressProvider = { 0.5f })
 
         // sharedElement + Skip skips upper capture, while SharedBoundsSpec(Skip) falls back to Fade and still records upper.
-        assertTrue(coordinator.shouldRecordLayer(lowerElementNone, hostSize))
-        assertFalse(coordinator.shouldRecordLayer(upperElementNone, hostSize))
+        assertTrue(coordinator.shouldRecordLayer(lowerElementSkip, hostSize))
+        assertFalse(coordinator.shouldRecordLayer(upperElementSkip, hostSize))
         assertTrue(coordinator.shouldRecordLayer(lowerScale, hostSize))
         assertTrue(coordinator.shouldRecordLayer(upperScale, hostSize))
         assertNull(coordinator.evaluateActiveRemeasureSize(lowerScale, hostSize))

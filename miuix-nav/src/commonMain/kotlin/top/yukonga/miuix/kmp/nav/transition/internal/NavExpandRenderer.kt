@@ -215,19 +215,24 @@ internal class NavExpandRenderer(
 
         val widthPx = revealSize.width.roundToInt().coerceAtLeast(1)
         val heightPx = revealSize.height.roundToInt().coerceAtLeast(1)
-        val recordedTarget = acquireTargetLayer()?.also { layer ->
-            with(scope) {
-                layer.record(size = IntSize(widthPx, heightPx)) {
-                    if (targetSurfaceColor.isOpaqueContainerColor()) {
-                        drawRect(targetSurfaceColor, topLeft = Offset.Zero, size = revealSize)
-                    }
-                    scope.withTransform({ translate(-containerOrigin.x, -containerOrigin.y) }) {
-                        scope.drawContent()
+        val needsTargetLayer = contentTransition.requiresTargetLayer || !hasSource
+        val recordedTarget = if (needsTargetLayer) {
+            acquireTargetLayer()?.also { layer ->
+                with(scope) {
+                    layer.record(size = IntSize(widthPx, heightPx)) {
+                        if (targetSurfaceColor.isOpaqueContainerColor()) {
+                            drawRect(targetSurfaceColor, topLeft = Offset.Zero, size = revealSize)
+                        }
+                        scope.withTransform({ translate(-containerOrigin.x, -containerOrigin.y) }) {
+                            scope.drawContent()
+                        }
                     }
                 }
             }
+        } else {
+            null
         }
-        if (recordedTarget == null) {
+        if (needsTargetLayer && recordedTarget == null) {
             with(scope) {
                 withAlpha(alpha, containerBounds) {
                     if (targetSurfaceColor.isOpaqueContainerColor()) {
@@ -270,7 +275,7 @@ internal class NavExpandRenderer(
             silhouettePath = silhouettePath,
             progress = frame.progress,
             hasSource = hasSource,
-            hasTarget = true,
+            hasTarget = recordedTarget != null,
             scaleMode = transition.scaleMode,
             alphaPaint = alphaPaint,
             layerPaint = layerPaint,
@@ -282,7 +287,9 @@ internal class NavExpandRenderer(
                 drawSourceInBounds(frame, sourceColor, targetRect, sourceAlpha, offset, extraScale, paint)
             },
             drawTargetInRect = { targetRect, targetAlpha, offset, extraScale, paint ->
-                drawExpandTargetLayer(recordedTarget, targetRect, targetAlpha, offset, extraScale, paint)
+                if (recordedTarget != null) {
+                    drawExpandTargetLayer(recordedTarget, targetRect, targetAlpha, offset, extraScale, paint)
+                }
             },
         )
         with(scope) {

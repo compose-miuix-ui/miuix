@@ -572,7 +572,7 @@ class SharedTransitionCoordinatorTest {
     }
 
     @Test
-    fun noneContentTransitionDoesNotSkipUpperCaptureWhenLowerCannotCapture() {
+    fun skipContentTransitionDoesNotSkipUpperCaptureWhenLowerCannotCapture() {
         val allocator = FakeAllocator()
         val coordinator = SharedTransitionCoordinator(allocator)
         val hostSize = IntSize(400, 800)

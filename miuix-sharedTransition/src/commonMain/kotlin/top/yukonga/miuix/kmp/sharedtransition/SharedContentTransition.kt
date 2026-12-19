@@ -290,6 +290,17 @@ fun interface SharedContentTransition {
 internal val SharedContentTransition.skipsTargetCapture: Boolean
     get() = !requiresTargetLayer
 
+/** Returns `true` when this transition is [SharedContentTransition.Skip] or a decorator chain wrapping it. */
+@InternalSharedTransitionApi
+fun SharedContentTransition.containsSkip(): Boolean = when (this) {
+    SourceOnlyTransition -> true
+    is SharedBlurDecorator -> inner.containsSkip()
+    is SharedRenderEffectDecorator -> inner.containsSkip()
+    is SharedRotateDecorator -> inner.containsSkip()
+    is SharedEasingDecorator -> inner.containsSkip()
+    else -> false
+}
+
 /** Replaces [SharedContentTransition.Skip] (including inside decorator chains) with [SharedContentTransition.Fade]. */
 internal fun SharedContentTransition.replaceSkipWithFade(): SharedContentTransition = when (this) {
     SourceOnlyTransition -> SharedContentTransition.Fade

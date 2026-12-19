@@ -29,6 +29,7 @@ import top.yukonga.miuix.kmp.nav.transition.NavTransitionAnchor
 import top.yukonga.miuix.kmp.nav.transition.NavTransitionScope
 import top.yukonga.miuix.kmp.sharedtransition.SharedContentTransition
 import top.yukonga.miuix.kmp.sharedtransition.SharedElementScaleMode
+import top.yukonga.miuix.kmp.sharedtransition.containsSkip
 import top.yukonga.miuix.kmp.sharedtransition.internal.InternalSharedTransitionApi
 import top.yukonga.miuix.kmp.sharedtransition.internal.SharedTransitionCoordinator
 import top.yukonga.miuix.kmp.sharedtransition.internal.sharedExpandBounds
@@ -52,7 +53,7 @@ internal class NavExpandTransition(
     NavHostTransition {
     override fun handlesCornerClip(scope: NavTransitionScope): Boolean = true
 
-    internal fun effectiveContentTransition(anchor: NavTransitionAnchor?): SharedContentTransition? = anchor?.contentTransition ?: contentTransition
+    internal fun effectiveContentTransition(anchor: NavTransitionAnchor?): SharedContentTransition? = normalizeExpansionContentTransition(anchor?.contentTransition ?: contentTransition)
 
     internal fun frame(scope: NavTransitionScope): NavExpandFrame = if (scope is LiveNavTransitionScope) {
         scope.expansionFrame(this) { derivedStateOf { calculateFrame(scope) } }
@@ -153,6 +154,15 @@ internal class NavExpandTransition(
         translationX = (frame.bounds.width / frame.scale - size.width) / 2f
     }
 }
+
+/**
+ * Normalizes a [SharedContentTransition] for container expansion: [SharedContentTransition.Skip]
+ * (including any decorator chain wrapping it) falls back to `null` (the default veil reveal).
+ */
+@OptIn(InternalSharedTransitionApi::class)
+internal fun normalizeExpansionContentTransition(
+    contentTransition: SharedContentTransition?,
+): SharedContentTransition? = contentTransition?.takeUnless { it.containsSkip() }
 
 internal data class NavExpandSourceBounds(val full: Rect, val visible: Rect, val isLiveVisible: Boolean = true)
 

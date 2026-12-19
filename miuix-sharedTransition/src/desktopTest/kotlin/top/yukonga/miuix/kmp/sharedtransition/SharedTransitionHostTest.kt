@@ -351,7 +351,7 @@ class SharedTransitionHostTest {
     }
 
     @Test
-    fun nullContentTransitionFliesSourceLayerOnlyWithoutCapturingUpper() = runComposeUiTest {
+    fun skipContentTransitionFliesSourceLayerOnlyWithoutCapturingUpper() = runComposeUiTest {
         lateinit var hostState: SharedTransitionHostState
         var showOverlay by mutableStateOf(false)
         var progress by mutableFloatStateOf(0f)
@@ -398,7 +398,7 @@ class SharedTransitionHostTest {
                         }
                         BindSharedTransition(
                             active = progress in 0.01f..0.99f,
-                            sessionId = "nullTransitionSession",
+                            sessionId = "skipTransitionSession",
                             lowerScopeKey = "base",
                             upperScopeKey = "overlay",
                             progressProvider = { progress },
@@ -1030,7 +1030,7 @@ class SharedTransitionHostTest {
     fun skipWithRotateSkipsTargetCaptureAndRotatesSourceLayer() = runComposeUiTest {
         lateinit var hostState: SharedTransitionHostState
         var progress by mutableFloatStateOf(0.5f)
-        val noneRotateSpec = SharedElementSpec(
+        val skipRotateSpec = SharedElementSpec(
             contentTransition = SharedContentTransition.Skip.withRotate(
                 direction = SharedContentTransition.RotateDirection.Clockwise,
                 quarterTurns = 1,
@@ -1052,7 +1052,7 @@ class SharedTransitionHostTest {
                             modifier = Modifier
                                 .align(Alignment.Center)
                                 .size(width = 60.dp, height = 120.dp)
-                                .sharedElement(key = "none-rot", spec = noneRotateSpec)
+                                .sharedElement(key = "skip-rot", spec = skipRotateSpec)
                                 .background(Color.Red),
                         )
                     }
@@ -1064,13 +1064,13 @@ class SharedTransitionHostTest {
                             modifier = Modifier
                                 .align(Alignment.Center)
                                 .size(width = 120.dp, height = 60.dp)
-                                .sharedElement(key = "none-rot", spec = noneRotateSpec)
+                                .sharedElement(key = "skip-rot", spec = skipRotateSpec)
                                 .background(Color.Blue),
                         )
                     }
                     BindSharedTransition(
                         active = true,
-                        sessionId = "noneRotateSession",
+                        sessionId = "skipRotateSession",
                         lowerScopeKey = "base",
                         upperScopeKey = "overlay",
                         progressProvider = { progress },
