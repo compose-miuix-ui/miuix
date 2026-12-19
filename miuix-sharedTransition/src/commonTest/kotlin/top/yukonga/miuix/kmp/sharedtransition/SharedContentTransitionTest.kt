@@ -365,31 +365,42 @@ class SharedContentTransitionTest {
     fun customTransitionPropertiesPropagateThroughDecorators() {
         val defaultCustom = SharedContentTransition { scope -> scope.drawSource() }
         assertTrue(defaultCustom.requiresTargetLayer)
+        assertFalse(defaultCustom.compositesAllContent)
         assertFalse(defaultCustom.skipsTargetCapture)
 
         val singleLayerCustom = object : SharedContentTransition {
+            override val clipExternally: Boolean get() = false
             override val requiresTargetLayer: Boolean get() = false
+            override val compositesAllContent: Boolean get() = true
 
             override fun androidx.compose.ui.graphics.drawscope.DrawScope.drawContent(scope: SharedContentScope) {
-                scope.drawSource()
+                scope.withCompositeLayer(configure = {}) { it.drawSource() }
             }
         }
         assertFalse(singleLayerCustom.requiresTargetLayer)
         assertTrue(singleLayerCustom.skipsTargetCapture)
+        assertTrue(singleLayerCustom.compositesAllContent)
         assertFalse(SharedContentTransition.Skip.requiresTargetLayer)
+        assertTrue(SharedContentTransition.flip().compositesAllContent)
 
+        // requiresTargetLayer propagates across all decorators; compositesAllContent propagates
+        // across Easing/Rotate but resets on Blur/RenderEffect so stacked effects never collide.
         val eased = singleLayerCustom.withEasing(FastOutSlowInEasing)
         assertFalse(eased.requiresTargetLayer)
         assertTrue(eased.skipsTargetCapture)
+        assertTrue(eased.compositesAllContent)
 
         val rotated = singleLayerCustom.withRotate()
         assertFalse(rotated.requiresTargetLayer)
+        assertTrue(rotated.compositesAllContent)
 
         val blurred = singleLayerCustom.withBlur(12.dp)
         assertFalse(blurred.requiresTargetLayer)
         assertTrue(blurred.skipsTargetCapture)
+        assertFalse(blurred.compositesAllContent)
 
         val effected = singleLayerCustom.withRenderEffect { null }
         assertFalse(effected.requiresTargetLayer)
+        assertFalse(effected.compositesAllContent)
     }
 }

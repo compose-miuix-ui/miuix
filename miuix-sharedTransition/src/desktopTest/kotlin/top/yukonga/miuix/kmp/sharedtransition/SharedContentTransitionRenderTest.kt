@@ -6,9 +6,11 @@ package top.yukonga.miuix.kmp.sharedtransition
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.layer.GraphicsLayer
@@ -16,6 +18,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** Skiko-backed canvas tests migrated from commonTest so Android host unit tests stay graphics-stub safe. */
 class SharedContentTransitionRenderTest {
@@ -72,5 +75,55 @@ class SharedContentTransitionRenderTest {
         // Degenerate startFraction == endFraction performs a clean hard swap at the threshold.
         assertEquals(1f to null, recordAlphasAt(stepStrategy, 0.49f))
         assertEquals(null to 1f, recordAlphasAt(stepStrategy, 0.5f))
+    }
+
+    @Test
+    fun customCompositesAllContentReusesSingleCompositeLayerForRenderEffect() {
+        val effect: RenderEffect = BlurEffect(6f, 6f)
+        val custom = object : SharedContentTransition {
+            override val clipExternally: Boolean get() = false
+            override val compositesAllContent: Boolean get() = true
+
+            override fun DrawScope.drawContent(scope: SharedContentScope) {
+                scope.withCompositeLayer(
+                    clipToSilhouette = true,
+                    configure = { alpha = 0.8f },
+                ) { layer ->
+                    layer.drawSource()
+                }
+            }
+        }
+        val decorated = custom.withRenderEffect { effect }
+        var compositeCalls = 0
+        var capturedClip = false
+        val scope = object : SharedContentScope {
+            override val destRect = Rect(0f, 0f, 20f, 20f)
+            override val startBounds = destRect
+            override val endBounds = destRect
+            override val silhouettePath = Path()
+            override val progress = 0.5f
+            override val hasSource = true
+            override val hasTarget = true
+            override val scaleMode = SharedElementScaleMode.Crop
+
+            override fun drawSource(alpha: Float, offset: Offset, scale: Float) = Unit
+
+            override fun drawTarget(alpha: Float, offset: Offset, scale: Float) = Unit
+
+            override fun withCompositeLayer(
+                clipToSilhouette: Boolean,
+                configure: GraphicsLayer.() -> Unit,
+                recordContent: DrawScope.(SharedCompositeScope) -> Unit,
+            ) {
+                compositeCalls++
+                capturedClip = clipToSilhouette
+            }
+        }
+        val bitmap = ImageBitmap(20, 20)
+        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bitmap), Size(20f, 20f)) {
+            with(decorated) { drawContent(scope) }
+        }
+        assertEquals(1, compositeCalls)
+        assertTrue(capturedClip)
     }
 }

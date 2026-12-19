@@ -112,6 +112,9 @@ internal data class SharedEasingDecorator(
     override val requiresTargetLayer: Boolean
         get() = inner.requiresTargetLayer
 
+    override val compositesAllContent: Boolean
+        get() = inner.compositesAllContent
+
     override fun DrawScope.drawContent(scope: SharedContentScope) {
         val remapped = evaluateEasedProgress(
             progress = scope.progress,
@@ -137,6 +140,9 @@ internal data class SharedRotateDecorator(
 
     override val requiresTargetLayer: Boolean
         get() = inner.requiresTargetLayer
+
+    override val compositesAllContent: Boolean
+        get() = inner.clipExternally || inner.compositesAllContent
 
     @OptIn(InternalSharedTransitionApi::class)
     override fun DrawScope.drawContent(scope: SharedContentScope) {
@@ -261,13 +267,6 @@ internal class SharedRenderEffectDecorator(
     override fun hashCode(): Int = 31 * inner.hashCode() + effectProvider.hashCode()
 }
 
-private fun SharedContentTransition.canReuseCompositeLayerForEffect(): Boolean = when (this) {
-    is FlipTransition -> true
-    is SharedRotateDecorator -> inner.clipExternally || inner.canReuseCompositeLayerForEffect()
-    is SharedEasingDecorator -> inner.canReuseCompositeLayerForEffect()
-    else -> false
-}
-
 @OptIn(InternalSharedTransitionApi::class)
 private fun DrawScope.drawDecoratedWithRenderEffect(
     inner: SharedContentTransition,
@@ -278,14 +277,14 @@ private fun DrawScope.drawDecoratedWithRenderEffect(
         with(inner) { drawContent(scope) }
         return
     }
-    // Reuse a single composite layer when directly wrapping a ready Flip/Rotate chain (without
-    // another RenderEffect decorator in between); otherwise open an outer decorator layer.
+    // Reuse a single composite layer when the inner transition declares all drawing goes through
+    // withCompositeLayer; otherwise open an outer decorator layer.
     val endpointsReady = if (inner.skipsTargetCapture) {
         scope.hasSource || scope.hasTarget
     } else {
         scope.hasSource && scope.hasTarget
     }
-    if (inner.canReuseCompositeLayerForEffect() && endpointsReady) {
+    if (inner.compositesAllContent && endpointsReady) {
         val intercepted = InterceptCompositeRenderEffectScope(scope, effect)
         with(inner) { drawContent(intercepted) }
         return

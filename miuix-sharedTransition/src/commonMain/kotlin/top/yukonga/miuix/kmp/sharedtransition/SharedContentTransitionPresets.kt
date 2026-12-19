@@ -284,6 +284,9 @@ internal data class FlipTransition(
     override val clipExternally: Boolean
         get() = false
 
+    override val compositesAllContent: Boolean
+        get() = true
+
     @OptIn(InternalSharedTransitionApi::class)
     override fun DrawScope.drawContent(scope: SharedContentScope) {
         if (!scope.hasSource || !scope.hasTarget) {

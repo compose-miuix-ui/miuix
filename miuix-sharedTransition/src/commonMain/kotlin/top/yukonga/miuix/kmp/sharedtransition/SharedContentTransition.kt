@@ -107,6 +107,15 @@ fun interface SharedContentTransition {
     val requiresTargetLayer: Boolean
         get() = true
 
+    /**
+     * When `true`, declares that all output of [drawContent] is drawn through
+     * [SharedContentScope.withCompositeLayer], allowing outer effect decorators ([withBlur],
+     * [withRenderEffect]) to attach their [RenderEffect] directly to that composite layer without
+     * opening a second offscreen pass.
+     */
+    val compositesAllContent: Boolean
+        get() = false
+
     enum class FlipAxis {
         /** Flips around the Y axis (`axisAngleDegrees = 0f`). */
         Horizontal,
