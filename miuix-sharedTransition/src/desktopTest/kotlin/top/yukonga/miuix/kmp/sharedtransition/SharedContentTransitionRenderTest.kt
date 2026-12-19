@@ -53,6 +53,7 @@ class SharedContentTransitionRenderTest {
 
                 override fun withCompositeLayer(
                     clipToSilhouette: Boolean,
+                    outsetPx: Float,
                     configure: GraphicsLayer.() -> Unit,
                     recordContent: DrawScope.(SharedCompositeScope) -> Unit,
                 ) = Unit
@@ -87,6 +88,7 @@ class SharedContentTransitionRenderTest {
             override fun DrawScope.drawContent(scope: SharedContentScope) {
                 scope.withCompositeLayer(
                     clipToSilhouette = true,
+                    outsetPx = 16f,
                     configure = { alpha = 0.8f },
                 ) { layer ->
                     layer.drawSource()
@@ -95,6 +97,7 @@ class SharedContentTransitionRenderTest {
         }
         val decorated = custom.withRenderEffect { effect }
         var compositeCalls = 0
+        var capturedOutset = -1f
         var capturedClip = false
         val scope = object : SharedContentScope {
             override val destRect = Rect(0f, 0f, 20f, 20f)
@@ -112,11 +115,13 @@ class SharedContentTransitionRenderTest {
 
             override fun withCompositeLayer(
                 clipToSilhouette: Boolean,
+                outsetPx: Float,
                 configure: GraphicsLayer.() -> Unit,
                 recordContent: DrawScope.(SharedCompositeScope) -> Unit,
             ) {
                 compositeCalls++
                 capturedClip = clipToSilhouette
+                capturedOutset = outsetPx
             }
         }
         val bitmap = ImageBitmap(20, 20)
@@ -125,5 +130,6 @@ class SharedContentTransitionRenderTest {
         }
         assertEquals(1, compositeCalls)
         assertTrue(capturedClip)
+        assertEquals(16f, capturedOutset)
     }
 }

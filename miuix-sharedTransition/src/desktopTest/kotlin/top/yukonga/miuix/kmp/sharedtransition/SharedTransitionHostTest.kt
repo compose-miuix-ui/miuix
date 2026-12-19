@@ -1103,13 +1103,36 @@ class SharedTransitionHostTest {
     }
 
     @Test
-    fun customTransitionRequiresTargetLayerFalseSkipsTargetCapture() = runComposeUiTest {
+    fun customTransitionSupportsRequiresTargetLayerFalseAndCompositeOutsetPx() = runComposeUiTest {
         lateinit var hostState: SharedTransitionHostState
+        var scaleFromLeftEdge by mutableStateOf(false)
         val customTransition = object : SharedContentTransition {
+            override val clipExternally: Boolean get() = false
             override val requiresTargetLayer: Boolean get() = false
+            override val compositesAllContent: Boolean get() = true
 
             override fun androidx.compose.ui.graphics.drawscope.DrawScope.drawContent(scope: SharedContentScope) {
-                scope.drawSource()
+                scope.withCompositeLayer(
+                    clipToSilhouette = false,
+                    outsetPx = 24f,
+                    configure = {
+                        if (scaleFromLeftEdge) {
+                            // Local coordinates (0, height/2): must align to destRect's left edge even with outsetPx > 0.
+                            pivotOffset = androidx.compose.ui.geometry.Offset(0f, scope.destRect.height / 2f)
+                            scaleX = 2f
+                        }
+                    },
+                ) { layer ->
+                    if (!scaleFromLeftEdge) {
+                        // Draw overflow strip outside destRect's left edge (-20..-4) to prove outsetPx prevents clipping.
+                        drawRect(
+                            color = Color.Green,
+                            topLeft = androidx.compose.ui.geometry.Offset(-20f, 10f),
+                            size = androidx.compose.ui.geometry.Size(16f, 40f),
+                        )
+                    }
+                    layer.drawSource()
+                }
             }
         }
         val customSpec = SharedElementSpec(contentTransition = customTransition)
@@ -1121,6 +1144,7 @@ class SharedTransitionHostTest {
                     modifier = Modifier.size(200.dp).background(Color.Black),
                     state = hostState,
                 ) {
+                    // Centered 60x60 card at x=[70, 130], y=[70, 130].
                     SharedTransitionScopeBox(scopeKey = "base", modifier = Modifier.fillMaxSize()) {
                         Box(
                             modifier = Modifier
@@ -1157,7 +1181,23 @@ class SharedTransitionHostTest {
         ).single()
         assertTrue(flight.skipsUpperCapture, "Custom requiresTargetLayer=false must skip target recording")
         assertFalse(flight.upperHandle.hasRecorded)
-        val cardCenter = onRoot().captureToImage().toPixelMap()[100, 100]
-        assertTrue(cardCenter.red > 0.8f && cardCenter.blue < 0.2f, "Expected Red source layer at center, got $cardCenter")
+
+        // 1. Overflow strip at local x=[-20, -4] maps to canvas x=[50, 66] without being clipped.
+        val overflowPixels = onRoot().captureToImage().toPixelMap()
+        val cardCenter = overflowPixels[100, 100]
+        val leftOverflow = overflowPixels[58, 100]
+        val farLeft = overflowPixels[30, 100]
+        assertTrue(cardCenter.red > 0.8f && cardCenter.green < 0.2f, "Expected Red card center, got $cardCenter")
+        assertTrue(leftOverflow.green > 0.8f && leftOverflow.red < 0.2f, "Expected Green overflow strip at (58, 100), got $leftOverflow")
+        assertTrue(farLeft.red < 0.1f && farLeft.green < 0.1f && farLeft.blue < 0.1f, "Expected Black outside outset at (30, 100), got $farLeft")
+
+        // 2. Explicit pivotOffset=(0, 30) + scaleX=2f expands card from x=[70, 130] to x=[70, 190], keeping left edge anchored at x=70.
+        runOnIdle { scaleFromLeftEdge = true }
+        waitForIdle()
+        val pivotPixels = onRoot().captureToImage().toPixelMap()
+        val beforeLeftEdge = pivotPixels[60, 100]
+        val scaledRightHalf = pivotPixels[160, 100]
+        assertTrue(beforeLeftEdge.red < 0.1f && beforeLeftEdge.green < 0.1f && beforeLeftEdge.blue < 0.1f, "Expected Black left of anchor x=70, got $beforeLeftEdge")
+        assertTrue(scaledRightHalf.red > 0.8f && scaledRightHalf.blue < 0.2f, "Expected Red scaled card at (160, 100), got $scaledRightHalf")
     }
 }

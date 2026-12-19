@@ -86,6 +86,7 @@ internal class NavExpandContentScope(
         localRect: Rect,
         localSilhouettePath: Path?,
         clipToSilhouette: Boolean,
+        outsetPx: Float,
         includeBackground: Boolean,
         configure: GraphicsLayer.() -> Unit,
         recordContent: DrawScope.(SharedCompositeScope) -> Unit,
@@ -94,6 +95,7 @@ internal class NavExpandContentScope(
             localRect = localRect,
             localSilhouettePath = localSilhouettePath,
             clipToSilhouette = clipToSilhouette,
+            outsetPx = outsetPx,
             acquireLayer = acquireCompositeLayer,
             createCompositeScope = ::createCompositeScope,
             configure = configure,
@@ -153,6 +155,7 @@ internal class NavExpandContentScope(
 
     override fun withCompositeLayer(
         clipToSilhouette: Boolean,
+        outsetPx: Float,
         configure: GraphicsLayer.() -> Unit,
         recordContent: DrawScope.(SharedCompositeScope) -> Unit,
     ) {
@@ -161,6 +164,7 @@ internal class NavExpandContentScope(
             silhouettePath = silhouettePath,
             localClipPathScratch = localClipPath,
             clipToSilhouette = clipToSilhouette,
+            outsetPx = outsetPx,
             acquireLayer = acquireCompositeLayer,
             createCompositeScope = ::createCompositeScope,
             configure = configure,

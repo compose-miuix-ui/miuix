@@ -6,6 +6,7 @@ package top.yukonga.miuix.kmp.sharedtransition.internal
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -63,6 +64,7 @@ fun DrawScope.recordAndDrawRootCompositeLayer(
     silhouettePath: Path,
     localClipPathScratch: Path,
     clipToSilhouette: Boolean,
+    outsetPx: Float = 0f,
     backgroundColor: Color = Color.Unspecified,
     acquireLayer: () -> GraphicsLayer?,
     createCompositeScope: (DrawScope, Rect) -> SharedCompositeScope,
@@ -72,6 +74,8 @@ fun DrawScope.recordAndDrawRootCompositeLayer(
     val drawBg = backgroundColor.isSpecified && backgroundColor.alpha > 0.001f
     val widthPx = destRect.width.roundToInt().coerceAtLeast(1)
     val heightPx = destRect.height.roundToInt().coerceAtLeast(1)
+    val padPx = if (outsetPx.isFinite() && outsetPx > 0f) ceil(outsetPx).toInt() else 0
+    val pad = padPx.toFloat()
     val localRect = Rect(0f, 0f, destRect.width, destRect.height)
     val composite = acquireLayer()?.takeIf { !it.isReleased }
     if (composite == null) {
@@ -94,29 +98,41 @@ fun DrawScope.recordAndDrawRootCompositeLayer(
     composite.record(
         density = this,
         layoutDirection = layoutDirection,
-        size = IntSize(widthPx, heightPx),
+        size = IntSize(widthPx + padPx * 2, heightPx + padPx * 2),
     ) {
-        val compositeScope = createCompositeScope(this, localRect)
-        if (clipToSilhouette) {
-            localClipPathScratch.reset()
-            localClipPathScratch.addPath(silhouettePath, Offset(-destRect.left, -destRect.top))
-            clipPath(localClipPathScratch) {
+        val drawLocal: DrawScope.() -> Unit = {
+            val compositeScope = createCompositeScope(this, localRect)
+            if (clipToSilhouette) {
+                localClipPathScratch.reset()
+                localClipPathScratch.addPath(silhouettePath, Offset(-destRect.left, -destRect.top))
+                clipPath(localClipPathScratch) {
+                    if (drawBg) {
+                        drawRect(color = backgroundColor, topLeft = Offset.Zero, size = localRect.size)
+                    }
+                    recordContent(compositeScope)
+                }
+            } else {
                 if (drawBg) {
                     drawRect(color = backgroundColor, topLeft = Offset.Zero, size = localRect.size)
                 }
                 recordContent(compositeScope)
             }
-        } else {
-            if (drawBg) {
-                drawRect(color = backgroundColor, topLeft = Offset.Zero, size = localRect.size)
+        }
+        if (pad > 0f) {
+            withTransform({ translate(left = pad, top = pad) }) {
+                drawLocal()
             }
-            recordContent(compositeScope)
+        } else {
+            drawLocal()
         }
     }
     composite.resetForCompositeReuse()
     composite.configure()
+    if (pad > 0f && composite.pivotOffset.isSpecified) {
+        composite.pivotOffset = Offset(composite.pivotOffset.x + pad, composite.pivotOffset.y + pad)
+    }
     withTransform({
-        translate(left = destRect.left, top = destRect.top)
+        translate(left = destRect.left - pad, top = destRect.top - pad)
     }) {
         drawLayer(composite)
     }
@@ -131,6 +147,7 @@ fun DrawScope.recordAndDrawNestedCompositeLayer(
     localRect: Rect,
     localSilhouettePath: Path?,
     clipToSilhouette: Boolean,
+    outsetPx: Float = 0f,
     backgroundColor: Color = Color.Unspecified,
     acquireLayer: () -> GraphicsLayer?,
     createCompositeScope: (DrawScope, Rect) -> SharedCompositeScope,
@@ -158,29 +175,49 @@ fun DrawScope.recordAndDrawNestedCompositeLayer(
     }
     val widthPx = localRect.width.roundToInt().coerceAtLeast(1)
     val heightPx = localRect.height.roundToInt().coerceAtLeast(1)
+    val padPx = if (outsetPx.isFinite() && outsetPx > 0f) ceil(outsetPx).toInt() else 0
+    val pad = padPx.toFloat()
     nested.record(
         density = this,
         layoutDirection = layoutDirection,
-        size = IntSize(widthPx, heightPx),
+        size = IntSize(widthPx + padPx * 2, heightPx + padPx * 2),
     ) {
-        val nestedScope = createCompositeScope(this, localRect)
-        if (clipToSilhouette && localSilhouettePath != null) {
-            clipPath(localSilhouettePath) {
+        val drawLocal: DrawScope.() -> Unit = {
+            val nestedScope = createCompositeScope(this, localRect)
+            if (clipToSilhouette && localSilhouettePath != null) {
+                clipPath(localSilhouettePath) {
+                    if (drawBg) {
+                        drawRect(color = backgroundColor, topLeft = Offset.Zero, size = localRect.size)
+                    }
+                    recordContent(nestedScope)
+                }
+            } else {
                 if (drawBg) {
                     drawRect(color = backgroundColor, topLeft = Offset.Zero, size = localRect.size)
                 }
                 recordContent(nestedScope)
             }
-        } else {
-            if (drawBg) {
-                drawRect(color = backgroundColor, topLeft = Offset.Zero, size = localRect.size)
+        }
+        if (pad > 0f) {
+            withTransform({ translate(left = pad, top = pad) }) {
+                drawLocal()
             }
-            recordContent(nestedScope)
+        } else {
+            drawLocal()
         }
     }
     nested.resetForCompositeReuse()
     nested.configure()
-    drawLayer(nested)
+    if (pad > 0f && nested.pivotOffset.isSpecified) {
+        nested.pivotOffset = Offset(nested.pivotOffset.x + pad, nested.pivotOffset.y + pad)
+    }
+    if (pad > 0f) {
+        withTransform({ translate(left = -pad, top = -pad) }) {
+            drawLayer(nested)
+        }
+    } else {
+        drawLayer(nested)
+    }
 }
 
 /**

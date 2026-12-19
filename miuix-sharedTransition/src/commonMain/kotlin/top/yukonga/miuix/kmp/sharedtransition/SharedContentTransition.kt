@@ -71,11 +71,17 @@ interface SharedContentScope {
     )
 
     /**
-     * Records [recordContent] into a [destRect]-sized offscreen composite layer, applies
-     * [configure] (such as 3D rotation or [RenderEffect]), and draws it at [destRect].
+     * Records [recordContent] into an offscreen composite layer sized to [destRect] expanded by
+     * [outsetPx] on all four sides, applies [configure] (such as 3D rotation or [RenderEffect]),
+     * and draws it back aligned with [destRect].
+     *
+     * Both [recordContent] and any explicit `pivotOffset` set in [configure] use [destRect]'s local
+     * coordinates `(0, 0)..(destRect.width, destRect.height)`; positive [outsetPx] prevents
+     * clipping of overflowing shaders, glow, or rotated geometry.
      */
     fun withCompositeLayer(
         clipToSilhouette: Boolean = false,
+        outsetPx: Float = 0f,
         configure: GraphicsLayer.() -> Unit,
         recordContent: DrawScope.(SharedCompositeScope) -> Unit,
     )

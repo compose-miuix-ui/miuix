@@ -489,11 +489,13 @@ private class PreRotatedTargetContentScope(
 ) : SharedContentScope by delegate {
     override fun withCompositeLayer(
         clipToSilhouette: Boolean,
+        outsetPx: Float,
         configure: GraphicsLayer.() -> Unit,
         recordContent: DrawScope.(SharedCompositeScope) -> Unit,
     ) {
         delegate.withCompositeLayer(
             clipToSilhouette = clipToSilhouette,
+            outsetPx = outsetPx,
             configure = configure,
         ) { layer ->
             recordContent(
@@ -513,11 +515,13 @@ private class InterceptCompositeRenderEffectScope(
 ) : SharedContentScope by delegate {
     override fun withCompositeLayer(
         clipToSilhouette: Boolean,
+        outsetPx: Float,
         configure: GraphicsLayer.() -> Unit,
         recordContent: DrawScope.(SharedCompositeScope) -> Unit,
     ) {
         delegate.withCompositeLayer(
             clipToSilhouette = clipToSilhouette,
+            outsetPx = outsetPx,
             configure = {
                 configure()
                 if (renderEffect == null) {
@@ -579,11 +583,13 @@ private class LocalCompositeContentScope(
     @OptIn(InternalSharedTransitionApi::class)
     override fun withCompositeLayer(
         clipToSilhouette: Boolean,
+        outsetPx: Float,
         configure: GraphicsLayer.() -> Unit,
         recordContent: DrawScope.(SharedCompositeScope) -> Unit,
     ) {
         withLocalCompositeLayer(
             clipToSilhouette = clipToSilhouette,
+            outsetPx = outsetPx,
             includeBackground = true,
             configure = configure,
             recordContent = recordContent,
@@ -597,6 +603,7 @@ private class LocalCompositeContentScope(
     ) {
         withLocalCompositeLayer(
             clipToSilhouette = false,
+            outsetPx = 0f,
             includeBackground = false,
             configure = configure,
             recordContent = recordContent,
@@ -636,6 +643,7 @@ private class LocalCompositeContentScope(
     @OptIn(InternalSharedTransitionApi::class)
     private fun withLocalCompositeLayer(
         clipToSilhouette: Boolean,
+        outsetPx: Float,
         includeBackground: Boolean,
         configure: GraphicsLayer.() -> Unit,
         recordContent: DrawScope.(SharedCompositeScope) -> Unit,
@@ -646,6 +654,7 @@ private class LocalCompositeContentScope(
             localRect = destRect,
             localSilhouettePath = clipPathForLayer,
             clipToSilhouette = clipToSilhouette,
+            outsetPx = outsetPx,
             includeBackground = includeBackground,
             configure = configure,
             recordContent = { nestedLayer -> recordContent(wrapCompositeLayer(nestedLayer)) },

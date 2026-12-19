@@ -1132,6 +1132,7 @@ internal class SharedContentScopeImpl(
     ) {
         withCompositeLayerInternal(
             clipToSilhouette = false,
+            outsetPx = 0f,
             includeBackground = false,
             configure = configure,
             recordContent = recordContent,
@@ -1143,6 +1144,7 @@ internal class SharedContentScopeImpl(
         localRect: Rect,
         localSilhouettePath: Path?,
         clipToSilhouette: Boolean,
+        outsetPx: Float,
         includeBackground: Boolean,
         configure: GraphicsLayer.() -> Unit,
         recordContent: DrawScope.(SharedCompositeScope) -> Unit,
@@ -1151,6 +1153,7 @@ internal class SharedContentScopeImpl(
             localRect = localRect,
             localSilhouettePath = localSilhouettePath,
             clipToSilhouette = clipToSilhouette,
+            outsetPx = outsetPx,
             backgroundColor = if (includeBackground) compositeBackgroundColor else Color.Unspecified,
             acquireLayer = { scratch.acquireCompositeLayer(sessionId, sharedKey, allocator) },
             createCompositeScope = ::createCompositeScope,
@@ -1229,11 +1232,13 @@ internal class SharedContentScopeImpl(
 
     override fun withCompositeLayer(
         clipToSilhouette: Boolean,
+        outsetPx: Float,
         configure: GraphicsLayer.() -> Unit,
         recordContent: DrawScope.(SharedCompositeScope) -> Unit,
     ) {
         withCompositeLayerInternal(
             clipToSilhouette = clipToSilhouette,
+            outsetPx = outsetPx,
             includeBackground = true,
             configure = configure,
             recordContent = recordContent,
@@ -1242,6 +1247,7 @@ internal class SharedContentScopeImpl(
 
     private fun withCompositeLayerInternal(
         clipToSilhouette: Boolean,
+        outsetPx: Float,
         includeBackground: Boolean,
         configure: GraphicsLayer.() -> Unit,
         recordContent: DrawScope.(SharedCompositeScope) -> Unit,
@@ -1251,6 +1257,7 @@ internal class SharedContentScopeImpl(
             silhouettePath = silhouettePath,
             localClipPathScratch = scratch.localClipPath,
             clipToSilhouette = clipToSilhouette,
+            outsetPx = outsetPx,
             backgroundColor = if (includeBackground) compositeBackgroundColor else Color.Unspecified,
             acquireLayer = { scratch.acquireCompositeLayer(sessionId, sharedKey, allocator) },
             createCompositeScope = ::createCompositeScope,

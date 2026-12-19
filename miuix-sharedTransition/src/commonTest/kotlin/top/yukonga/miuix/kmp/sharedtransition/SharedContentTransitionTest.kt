@@ -374,7 +374,7 @@ class SharedContentTransitionTest {
             override val compositesAllContent: Boolean get() = true
 
             override fun androidx.compose.ui.graphics.drawscope.DrawScope.drawContent(scope: SharedContentScope) {
-                scope.withCompositeLayer(configure = {}) { it.drawSource() }
+                scope.withCompositeLayer(outsetPx = 12f, configure = {}) { it.drawSource() }
             }
         }
         assertFalse(singleLayerCustom.requiresTargetLayer)

@@ -44,6 +44,7 @@ interface SharedContentScratchProvider {
         localRect: Rect,
         localSilhouettePath: Path?,
         clipToSilhouette: Boolean,
+        outsetPx: Float = 0f,
         includeBackground: Boolean,
         configure: GraphicsLayer.() -> Unit,
         recordContent: DrawScope.(SharedCompositeScope) -> Unit,
