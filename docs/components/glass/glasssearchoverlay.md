@@ -64,6 +64,31 @@ Box(Modifier.fillMaxSize()) {
 }
 ```
 
+## Setting the Query
+
+Hoist `queryState` to put text into the search input, for example when the user taps a recent search:
+
+```kotlin
+val queryState = rememberTextFieldState()
+
+GlassSearchOverlay(
+    expanded = searchExpanded,
+    onDismissRequest = { searchExpanded = false },
+    queryState = queryState,
+) { query ->
+    if (query.isEmpty()) {
+        recentSearches.forEach { recent ->
+            BasicComponent(
+                title = recent,
+                onClick = { queryState.setTextAndPlaceCursorAtEnd(recent) },
+            )
+        }
+    } else {
+        // Filtered results
+    }
+}
+```
+
 ## API Reference
 
 ### GlassSearchOverlay
@@ -86,6 +111,7 @@ Box(Modifier.fillMaxSize()) {
 | shadow | GlassShadow? | GlassSearchOverlayDefaults.shadow() | Drop shadow behind the glass capsules |
 | searchIcon | ImageVector | MiuixIcons.Symbol.Search.toImageVector(defaultSize = 20.dp) | Leading search icon |
 | closeIcon | ImageVector | MiuixIcons.Symbol.Close1.toImageVector() | Cancel icon beside the input |
+| queryState | TextFieldState | rememberTextFieldState() | Text state of the search input. Hoist it to read or set the query (e.g. fill in a recent search); the overlay clears it whenever `expanded` changes |
 | content | @Composable ColumnScope.(String) -> Unit | `{}` | Search result content receiving the current query string |
 
 ### GlassSearchOverlayDefaults
