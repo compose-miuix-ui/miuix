@@ -486,7 +486,7 @@ If you need this pattern in your app, copy or adapt the decoupled reference impl
 
 - Core morph engine: `example/shared/src/commonMain/kotlin/navigation/GlassMorphOverlay.kt`
 - `NavDisplay` adapter: `example/shared/src/commonMain/kotlin/navigation/GlassNavTransition.kt` (`GlassNavTransitionState`, `GlassPageNavTransition`, `Modifier.glassNavBackdropHost`, `Modifier.glassNavTransitionSource`, `GlassNavTransitionContainer`)
-- Interactive showcase (Branch 6): `example/shared/src/commonMain/kotlin/GlassSharedTransitionBranch.kt`
+- Interactive showcase (Category 6): `example/shared/src/commonMain/kotlin/sharedtransition/SharedGlassExpansionPage.kt`
 :::
 
 ::: tip Two tips to prevent landing flicker

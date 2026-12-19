@@ -1,6 +1,11 @@
 // Copyright 2026, compose-miuix-ui contributors
 // SPDX-License-Identifier: Apache-2.0
 
+package sharedtransition
+
+import LocalAppState
+import LocalIsWideScreen
+import LocalNavigator
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -76,11 +81,8 @@ private val LoopAccents = listOf(
 )
 
 /**
- * Repeatable destination for testing [top.yukonga.miuix.kmp.nav.transition.NavTransitions.expansion]
- * with and without a blur [top.yukonga.miuix.kmp.sharedtransition.SharedContentTransition].
- *
- * The top-right action button pushes another layer indefinitely using the shared toggle, while the
- * centered button pops the entire loop back to [Route.SharedElement].
+ * Repeatable destination for testing `NavTransitions.expansion` with Warp + Blur simulated glass
+ * versus default `NavTransitions.Expansion`.
  */
 @Composable
 fun GlassTransitionLoopPage(
@@ -113,7 +115,7 @@ fun GlassTransitionLoopPage(
                 GlassTopAppBar(
                     title = "Loop #$depth",
                     isContentScrolled = contentUnderTopBar,
-                    subtitle = if (enteredWithBlur) "Blur Expansion" else "Default Expansion",
+                    subtitle = if (enteredWithBlur) "Warp + Blur Expansion" else "Default Expansion",
                     contentModifier = Modifier.appPageTopBarInsets(),
                     expandable = !isWideScreen,
                     defaultWindowInsetsPadding = false,
@@ -140,8 +142,6 @@ fun GlassTransitionLoopPage(
                             modifier = Modifier.navTransitionSource(
                                 route = nextRoute,
                                 shape = CircleShape,
-                                // The top-bar icon button is transparent over the tinted gradient header;
-                                // opt out of solid fallback fills so no dark patch appears around the icon.
                                 containerColor = Color.Transparent,
                                 sourceKey = "loop-action-$depth",
                             ),
@@ -289,7 +289,7 @@ private fun LoopStatusHeader(
                     )
                     Text(
                         text = if (enteredWithBlur) {
-                            "Entered via Expansion(contentTransition = scaleDissolve().withBlur())"
+                            "Entered via Expansion(scaleDissolve().withBlur(), scaleMode = Warp)"
                         } else {
                             "Entered via default NavTransitions.Expansion"
                         },
@@ -301,9 +301,9 @@ private fun LoopStatusHeader(
         }
         Card(modifier = Modifier.fillMaxWidth()) {
             SwitchPreference(
-                title = "Blur content transition",
+                title = "Warp + Blur content transition",
                 summary = if (useBlurTransition) {
-                    "Shared across loop pages · Expansion(scaleDissolve().withBlur())"
+                    "Shared across loop pages · Expansion(scaleDissolve().withBlur(), Warp)"
                 } else {
                     "Shared across loop pages · default Expansion"
                 },
@@ -336,7 +336,7 @@ private fun ExitLoopAction(
         }
         Spacer(modifier = Modifier.height(2.dp))
         Text(
-            text = "Pop all $depth ${if (depth == 1) "layer" else "layers"} back to Shared Element",
+            text = "Pop all $depth ${if (depth == 1) "layer" else "layers"} back to Glass & Expansion",
             style = MiuixTheme.textStyles.body2,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             textAlign = TextAlign.Center,

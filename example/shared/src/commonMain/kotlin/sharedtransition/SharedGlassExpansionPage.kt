@@ -1,6 +1,13 @@
 // Copyright 2026, compose-miuix-ui contributors
 // SPDX-License-Identifier: Apache-2.0
 
+@file:OptIn(ExperimentalScrollBarApi::class)
+
+package sharedtransition
+
+import LocalAppState
+import LocalIsWideScreen
+import LocalNavigator
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -13,12 +20,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -37,14 +46,17 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import component.BackNavigationIcon
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import navigation.GlassMorphAnchor
@@ -63,9 +75,10 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.VerticalScrollBar
+import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassIconButton
@@ -74,25 +87,37 @@ import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
+import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavKey
 import top.yukonga.miuix.kmp.nav.core.rememberNavBackStack
 import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
+import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
+import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.sharedtransition.BindSharedTransition
+import top.yukonga.miuix.kmp.sharedtransition.SharedBoundsResizeMode
+import top.yukonga.miuix.kmp.sharedtransition.SharedBoundsSpec
+import top.yukonga.miuix.kmp.sharedtransition.SharedContentTransition
+import top.yukonga.miuix.kmp.sharedtransition.SharedOverlayBox
 import top.yukonga.miuix.kmp.sharedtransition.SharedTransitionHost
 import top.yukonga.miuix.kmp.sharedtransition.SharedTransitionScopeBox
+import top.yukonga.miuix.kmp.sharedtransition.rememberSharedOverlayBoxState
 import top.yukonga.miuix.kmp.sharedtransition.rememberSharedTransitionHostState
+import top.yukonga.miuix.kmp.sharedtransition.sharedBounds
 import top.yukonga.miuix.kmp.sharedtransition.sharedElement
+import top.yukonga.miuix.kmp.sharedtransition.withBlur
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import ui.isInDarkTheme
+import utils.AdaptiveTopAppBar
+import utils.BlurredBar
 import utils.LocalTopAppBarCenterObstructionStart
 import utils.appPageTopBarInsets
 import utils.pageContentPadding
+import utils.pageScrollModifiers
 import utils.rememberBlurBackdrop
-import kotlin.math.roundToInt
 
 @Serializable
 private sealed interface GlassInnerNavRoute : NavKey {
@@ -107,28 +132,403 @@ private val GlassStagePalettes = listOf(
     Color(0xFF10B981) to Color(0xFF84CC16),
 )
 
+private const val GLASS_HOST_BASE_SCOPE = "st-glass-host-base"
+private const val GLASS_HOST_OVERLAY_SCOPE = "st-glass-host-overlay"
+private const val GLASS_HOST_SESSION_ID = "st-glass-host-session"
+private const val GLASS_HOST_COVER_KEY = "st-glass-host-cover"
+private const val WARP_GLASS_PANEL_KEY = "st-warp-sim-glass-panel"
+
 /**
- * Branch 6: Liquid glass morph transitions (in-page SharedTransitionHost and NavDisplay variants).
+ * Category 6: Glass & Expansion — contrasts two glass transition approaches side by side:
+ * - **A. Warp Simulated Glass**: declarative `WarpToBounds` / `SharedElementScaleMode.Warp` +
+ *   `scaleDissolve().withBlur()` (zero per-frame backdrop sampling), in both in-page
+ *   `SharedOverlayBox` and `NavTransitions.expansion` recursive loop form.
+ * - **B. Live-Refracting Liquid Glass**: `GlassMorphOverlay` + `GlassNavTransition` with real-time
+ *   `LayerBackdrop` refraction across `SharedTransitionHost`, embedded `NavDisplay`, and full-screen
+ *   recursive navigation.
  */
 @Composable
-fun GlassSharedTransitionBranch() {
+fun SharedGlassExpansionPage(
+    useBlurLoopTransition: Boolean,
+    onToggleBlurLoopTransition: (Boolean) -> Unit,
+    padding: PaddingValues,
+) {
+    val appState = LocalAppState.current
+    val isWideScreen = LocalIsWideScreen.current
+    val navigator = LocalNavigator.current
+    val backdrop = rememberBlurBackdrop()
+    val blurActive = backdrop != null
+    val barColor = if (blurActive) Color.Transparent else MiuixTheme.colorScheme.surface
+    val scrollBehavior = MiuixScrollBehavior()
+    val listState = rememberLazyListState()
+    val isDark = isInDarkTheme()
+    val glassButtonStyle = remember(isDark) { GlassDefaults.style(isDark) }
+    val nextLoopRoute = if (useBlurLoopTransition) Route.GlassLoop(depth = 1) else Route.PlainLoop(depth = 1)
+
+    Scaffold(
+        modifier = Modifier.glassNavBackdropHost(Route.SharedGlassExpansion),
+        topBar = {
+            BlurredBar(backdrop, blurActive) {
+                AdaptiveTopAppBar(
+                    title = "6. Glass & Expansion",
+                    showTopAppBar = appState.showTopAppBar,
+                    isWideScreen = isWideScreen,
+                    scrollBehavior = scrollBehavior,
+                    color = barColor,
+                    navigationIcon = {
+                        BackNavigationIcon(onClick = { navigator.pop() })
+                    },
+                    actions = {
+                        GlassIconButton(
+                            onClick = { navigator.push(nextLoopRoute) },
+                            backdrop = backdrop,
+                            style = glassButtonStyle,
+                            modifier = Modifier.navTransitionSource(
+                                route = nextLoopRoute,
+                                shape = CircleShape,
+                                containerColor = MiuixTheme.colorScheme.surface,
+                                sourceKey = "glass-warp-loop-topbar",
+                            ),
+                        ) {
+                            Icon(
+                                painter = rememberSymbolPainter(MiuixIcons.Symbol.Add),
+                                contentDescription = "Open Warp expansion loop",
+                                modifier = Modifier.size(28.dp),
+                                tint = MiuixTheme.colorScheme.onSurface,
+                            )
+                        }
+                    },
+                )
+            }
+        },
+    ) { innerPadding ->
+        val contentPadding = pageContentPadding(innerPadding, padding, extraBottom = 24.dp)
+        Box(modifier = Modifier.fillMaxSize()) {
+            LazyColumn(
+                state = listState,
+                contentPadding = contentPadding,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)
+                    .pageScrollModifiers(
+                        appState.enableScrollEndHaptic,
+                        appState.showTopAppBar,
+                        scrollBehavior,
+                    ),
+            ) {
+                item(key = "glass-warp-simulated") {
+                    WarpSimulatedGlassSection(
+                        useBlurLoopTransition = useBlurLoopTransition,
+                        onToggleBlurLoopTransition = onToggleBlurLoopTransition,
+                        onLaunchLoop = { navigator.push(nextLoopRoute) },
+                        nextLoopRoute = nextLoopRoute,
+                    )
+                }
+                item(key = "glass-live-refraction") {
+                    Column(modifier = Modifier.padding(horizontal = 12.dp)) {
+                        SmallTitle(text = "B. Live-Refracting Liquid Glass (GlassMorphOverlay)")
+                        Card(modifier = Modifier.fillMaxWidth()) {
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(14.dp),
+                            ) {
+                                InPageLiveGlassSection()
+                                NavDisplayLiveGlassSection()
+                            }
+                        }
+                    }
+                }
+            }
+            VerticalScrollBar(
+                adapter = rememberScrollBarAdapter(listState),
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .fillMaxHeight(),
+                trackPadding = contentPadding,
+                topAppBarScrollBehavior = scrollBehavior.takeIf { appState.showTopAppBar },
+            )
+        }
+    }
+}
+
+/**
+ * Section A: Declarative Warp-simulated glass transitions (in-page `SharedOverlayBox` with
+ * `WarpToBounds` + `scaleDissolve().withBlur()`, plus the `NavTransitions.expansion(..., Warp)` loop).
+ */
+@Composable
+private fun WarpSimulatedGlassSection(
+    useBlurLoopTransition: Boolean,
+    onToggleBlurLoopTransition: (Boolean) -> Unit,
+    onLaunchLoop: () -> Unit,
+    nextLoopRoute: Route,
+) {
+    val overlayState = rememberSharedOverlayBoxState()
+    val scope = rememberCoroutineScope()
+    val isDark = isInDarkTheme()
+    val glassStyle = remember(isDark) { GlassDefaults.style(isDark) }
+    val surfaceColor = MiuixTheme.colorScheme.surface
+    val wallpaperBackdrop = rememberLayerBackdrop(backgroundColor = surfaceColor)
+    val loopCardBackdrop = rememberLayerBackdrop(backgroundColor = surfaceColor)
+
+    var useWarpResize by rememberSaveable { mutableStateOf(true) }
+    var useBlurDecorator by rememberSaveable { mutableStateOf(true) }
+
+    val warpSpec = remember(useWarpResize, useBlurDecorator) {
+        val baseTransition = SharedContentTransition.scaleDissolve(
+            scale = 1.08f,
+            startFraction = 0.08f,
+            endFraction = 0.72f,
+        )
+        SharedBoundsSpec(
+            resizeMode = if (useWarpResize) {
+                SharedBoundsResizeMode.WarpToBounds
+            } else {
+                SharedBoundsResizeMode.scaleToBounds(
+                    contentScale = ContentScale.Crop,
+                    alignment = Alignment.Center,
+                )
+            },
+            contentTransition = if (useBlurDecorator) {
+                baseTransition.withBlur(maxRadius = 18.dp, directional = false)
+            } else {
+                baseTransition
+            },
+        )
+    }
+
     Column(modifier = Modifier.padding(horizontal = 12.dp)) {
-        SmallTitle(text = "6. Glass Morph (SharedTransitionHost & NavDisplay)")
+        SmallTitle(text = "A. Warp Simulated Glass (Low-Overhead Declarative)")
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier.padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                InPageSharedGlassSection()
-                NavDisplayGlassSection()
+                Text(
+                    text = "1. In-Page SharedOverlayBox (WarpToBounds + ScaleDissolve.withBlur)",
+                    style = MiuixTheme.textStyles.body2,
+                    fontWeight = FontWeight.Medium,
+                )
+                Text(
+                    text = "Warps the circular glass pill rim radially into the panel silhouette with mid-flight motion blur — zero live backdrop re-sampling during flight.",
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
+
+                SharedOverlayBox(
+                    state = overlayState,
+                    onDismissRequest = { scope.launch { overlayState.collapse() } },
+                    isolateHost = true,
+                    scrimColor = Color.Black.copy(alpha = 0.28f),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(236.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .border(1.dp, MiuixTheme.colorScheme.outline, RoundedCornerShape(16.dp)),
+                    overlay = {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(10.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .sharedBounds(
+                                    key = WARP_GLASS_PANEL_KEY,
+                                    containerColor = surfaceColor,
+                                    shape = RoundedCornerShape(16.dp),
+                                    spec = warpSpec,
+                                )
+                                .background(surfaceColor)
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = if (useWarpResize) "Warp Simulated Panel" else "Crop Fallback Panel",
+                                    style = MiuixTheme.textStyles.headline2,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                Button(
+                                    onClick = { scope.launch { overlayState.collapse() } },
+                                    insideMargin = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                ) {
+                                    Text("Close", style = MiuixTheme.textStyles.footnote1)
+                                }
+                            }
+                            Text(
+                                text = "Compare Warp vs Crop while scrubbing between 15% and 55%: Warp stretches the glass button rim seamlessly to the rounded corners without clipping.",
+                                style = MiuixTheme.textStyles.footnote1,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            )
+                            Text(
+                                text = "Mode: ${if (useWarpResize) "WarpToBounds" else "ScaleToBounds(Crop)"} · Blur: ${if (useBlurDecorator) "18dp" else "Off"}",
+                                style = MiuixTheme.textStyles.footnote1,
+                                fontWeight = FontWeight.Medium,
+                                color = MiuixTheme.colorScheme.primary,
+                            )
+                        }
+                    },
+                ) {
+                    GlassRefractionStageWallpaper(
+                        palette = GlassStagePalettes[2],
+                        isDark = isDark,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .layerBackdrop(wallpaperBackdrop),
+                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Warp Glass Stage",
+                                    style = MiuixTheme.textStyles.headline2,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                Text(
+                                    text = "Tap + or scrub to inspect radial UV warp",
+                                    style = MiuixTheme.textStyles.footnote1,
+                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                )
+                            }
+                            GlassIconButton(
+                                onClick = { scope.launch { overlayState.expand() } },
+                                size = 44.dp,
+                                backdrop = wallpaperBackdrop,
+                                shadow = GlassShadows.Regular,
+                                style = glassStyle,
+                                modifier = Modifier.sharedBounds(
+                                    key = WARP_GLASS_PANEL_KEY,
+                                    containerColor = Color.Transparent,
+                                    shape = CircleShape,
+                                    spec = warpSpec,
+                                ),
+                            ) {
+                                GlassDemoAddIcon()
+                            }
+                        }
+                        Text(
+                            text = "Declarative sharedBounds(WarpToBounds) + ScaleDissolve.withBlur()",
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
+                    }
+                }
+
+                ScrubControlRow(
+                    progress = overlayState.progress,
+                    toggleLabel = if (overlayState.progress > 0.5f) "Collapse" else "Expand",
+                    onToggle = { scope.launch { overlayState.animateTo(overlayState.progress <= 0.5f) } },
+                    onSeek = { value -> scope.launch { overlayState.seekTo(value) } },
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Button(
+                        onClick = { useWarpResize = !useWarpResize },
+                        colors = if (useWarpResize) ButtonDefaults.buttonColorsPrimary() else ButtonDefaults.buttonColors(),
+                        modifier = Modifier.weight(1f),
+                        insideMargin = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                    ) {
+                        Text(
+                            text = if (useWarpResize) "Resize: Warp" else "Resize: Crop",
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = if (useWarpResize) MiuixTheme.colorScheme.onPrimary else MiuixTheme.colorScheme.onSecondaryVariant,
+                        )
+                    }
+                    Button(
+                        onClick = { useBlurDecorator = !useBlurDecorator },
+                        colors = if (useBlurDecorator) ButtonDefaults.buttonColorsPrimary() else ButtonDefaults.buttonColors(),
+                        modifier = Modifier.weight(1f),
+                        insideMargin = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                    ) {
+                        Text(
+                            text = if (useBlurDecorator) "Blur: On (18dp)" else "Blur: Off",
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = if (useBlurDecorator) MiuixTheme.colorScheme.onPrimary else MiuixTheme.colorScheme.onSecondaryVariant,
+                        )
+                    }
+                }
+
+                Text(
+                    text = "2. NavTransitions.expansion Warp Simulated Glass Loop",
+                    style = MiuixTheme.textStyles.body2,
+                    fontWeight = FontWeight.Medium,
+                )
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(surfaceColor)
+                            .layerBackdrop(loopCardBackdrop),
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Recursive Warp Expansion Page",
+                                style = MiuixTheme.textStyles.body2,
+                                fontWeight = FontWeight.Medium,
+                            )
+                            Text(
+                                text = if (useBlurLoopTransition) {
+                                    "NavTransitions.expansion(scaleDissolve().withBlur(), scaleMode = Warp)"
+                                } else {
+                                    "Default NavTransitions.Expansion (toggle below to compare)"
+                                },
+                                style = MiuixTheme.textStyles.footnote1,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            )
+                        }
+                        GlassIconButton(
+                            onClick = onLaunchLoop,
+                            size = 42.dp,
+                            backdrop = loopCardBackdrop,
+                            style = glassStyle,
+                            modifier = Modifier.navTransitionSource(
+                                route = nextLoopRoute,
+                                shape = CircleShape,
+                                containerColor = Color.Transparent,
+                                sourceKey = "glass-warp-loop-card",
+                            ),
+                        ) {
+                            GlassDemoAddIcon()
+                        }
+                    }
+                }
+                SwitchPreference(
+                    title = "Loop uses Warp + Blur",
+                    summary = "Shared toggle with GlassTransitionLoopPage (also used by top-bar + button)",
+                    checked = useBlurLoopTransition,
+                    onCheckedChange = onToggleBlurLoopTransition,
+                )
             }
         }
     }
 }
 
-/** Branch 6A: In-page glass morph expansion over SharedTransitionHost. */
+/** Section B1: In-page live-refracting glass morph over SharedTransitionHost + companion SharedElement. */
 @Composable
-private fun InPageSharedGlassSection() {
+private fun InPageLiveGlassSection() {
     val hostState = rememberSharedTransitionHostState()
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
@@ -204,12 +604,12 @@ private fun InPageSharedGlassSection() {
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
-            text = "A. In-Page SharedTransitionHost (Live Glass Shell + SharedElement)",
+            text = "1. In-Page SharedTransitionHost (Live Glass Shell + SharedElement)",
             style = MiuixTheme.textStyles.body2,
             fontWeight = FontWeight.Medium,
         )
         Text(
-            text = "Tap + or drag the slider: real-time refracting glassPanel morphs from the button while the artwork flies 1:1 via SharedTransitionHost.",
+            text = "Real-time refracting glassPanel morphs from the button while the artwork flies 1:1 via SharedTransitionHost.",
             style = MiuixTheme.textStyles.footnote1,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
@@ -226,7 +626,6 @@ private fun InPageSharedGlassSection() {
                     refreshAnchorRect()
                 },
         ) {
-            // Attach stageBackdrop only while transitioning for zero idle recording; keep wallpaper separate to prevent self-sampling.
             SharedTransitionScopeBox(
                 scopeKey = GLASS_HOST_BASE_SCOPE,
                 modifier = Modifier
@@ -408,7 +807,7 @@ private fun InPageSharedGlassSection() {
                         }
 
                         Text(
-                            text = "Drag the slider below to inspect refraction, de-blur, icon handoff, and shared cover alignment.",
+                            text = "Scrub the slider below to inspect refraction, de-blur, icon handoff, and shared cover alignment.",
                             style = MiuixTheme.textStyles.footnote1,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         )
@@ -426,28 +825,12 @@ private fun InPageSharedGlassSection() {
             }
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Button(
-                onClick = { animateTo(if (progress.value > 0.5f) 0f else 1f) },
-                insideMargin = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-            ) {
-                Text(if (progress.value > 0.5f) "Collapse" else "Expand")
-            }
-            Text(
-                text = "${(progress.value * 100f).roundToInt()}%",
-                style = MiuixTheme.textStyles.footnote1,
-                modifier = Modifier.width(36.dp),
-            )
-            Slider(
-                value = progress.value,
-                onValueChange = ::seekTo,
-                modifier = Modifier.weight(1f),
-            )
-        }
+        ScrubControlRow(
+            progress = progress.value,
+            toggleLabel = if (progress.value > 0.5f) "Collapse" else "Expand",
+            onToggle = { animateTo(if (progress.value > 0.5f) 0f else 1f) },
+            onSeek = ::seekTo,
+        )
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -474,9 +857,9 @@ private fun InPageSharedGlassSection() {
     }
 }
 
-/** Branch 6B: NavDisplay glass morph expansion with swipe-back and fullscreen multi-layer push. */
+/** Section B2: Embedded and full-screen NavDisplay live-refracting glass morph. */
 @Composable
-private fun NavDisplayGlassSection() {
+private fun NavDisplayLiveGlassSection() {
     val outerNavigator = LocalNavigator.current
     val rootGlassState = LocalGlassNavTransitionState.current
     val appState = LocalAppState.current
@@ -494,7 +877,7 @@ private fun NavDisplayGlassSection() {
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
-            text = "B. NavDisplay Glass Morph (Embedded Swipe-Back + Full-Screen)",
+            text = "2. NavDisplay Glass Morph (Embedded Swipe-Back + Full-Screen)",
             style = MiuixTheme.textStyles.body2,
             fontWeight = FontWeight.Medium,
         )
@@ -660,8 +1043,7 @@ private fun NavDisplayGlassSection() {
             }
         }
 
-        // Use a dedicated entryBackdrop without outer clipping so the settled GlassIconButton matches
-        // GlassMorphOverlay's refraction and shadow seamlessly on handoff.
+        // Dedicated entryBackdrop without outer clipping keeps settled GlassIconButton matched with GlassMorphOverlay.
         val fullScreenEntryBackdrop = rememberLayerBackdrop(backgroundColor = surfaceColor)
         Box(modifier = Modifier.fillMaxWidth()) {
             Box(
@@ -693,14 +1075,14 @@ private fun NavDisplayGlassSection() {
                 GlassIconButton(
                     onClick = {
                         val dest = Route.GlassMorphNav(depth = 1)
-                        rootGlassState?.preparePush(Route.SharedTransition, dest)
+                        rootGlassState?.preparePush(Route.SharedGlassExpansion, dest)
                         outerNavigator.push(dest)
                     },
                     size = 42.dp,
                     backdrop = fullScreenEntryBackdrop,
                     style = glassStyle,
                     modifier = Modifier.glassNavTransitionSource(
-                        originKey = Route.SharedTransition,
+                        originKey = Route.SharedGlassExpansion,
                         cornerRadius = 21.dp,
                         floating = true,
                     ),
@@ -712,7 +1094,7 @@ private fun NavDisplayGlassSection() {
     }
 }
 
-/** Fullscreen liquid-glass destination supporting recursive pushes and 1:1 swipe-back. */
+/** Fullscreen liquid-glass destination supporting recursive pushes and 1:1 swipe-back to Category 6. */
 @Composable
 fun GlassMorphNavDemoPage(
     depth: Int,
@@ -737,7 +1119,7 @@ fun GlassMorphNavDemoPage(
         entryKey = currentRoute,
         sourceIconContent = { GlassDemoAddIcon() },
         glass = useGlass,
-        fallbackOriginKey = Route.SharedTransition,
+        fallbackOriginKey = Route.SharedGlassExpansion,
         surfaceColor = surfaceColor,
         style = glassStyle,
     ) {
@@ -874,7 +1256,6 @@ private fun GlassRefractionStageWallpaper(
                 ),
             ),
     ) {
-        // High-saturation swatches make refraction offsets and specular edges easy to inspect.
         Box(
             modifier = Modifier
                 .align(Alignment.TopEnd)
@@ -898,7 +1279,7 @@ private fun GlassRefractionStageWallpaper(
 private fun GlassDemoArtwork(
     label: String,
     palette: Pair<Color, Color>,
-    cornerRadius: androidx.compose.ui.unit.Dp,
+    cornerRadius: Dp,
     modifier: Modifier = Modifier,
 ) {
     Box(
@@ -931,8 +1312,3 @@ private class InPageAnchorCoords {
     var host: LayoutCoordinates? = null
     var button: LayoutCoordinates? = null
 }
-
-private const val GLASS_HOST_BASE_SCOPE = "st-glass-host-base"
-private const val GLASS_HOST_OVERLAY_SCOPE = "st-glass-host-overlay"
-private const val GLASS_HOST_SESSION_ID = "st-glass-host-session"
-private const val GLASS_HOST_COVER_KEY = "st-glass-host-cover"

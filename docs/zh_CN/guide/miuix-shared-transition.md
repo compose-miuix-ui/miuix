@@ -485,7 +485,7 @@ fun ExpandableCardDemo() {
 
 - 核心形变引擎：`example/shared/src/commonMain/kotlin/navigation/GlassMorphOverlay.kt`
 - `NavDisplay` 导航适配层：`example/shared/src/commonMain/kotlin/navigation/GlassNavTransition.kt`（`GlassNavTransitionState`、`GlassPageNavTransition`、`Modifier.glassNavBackdropHost`、`Modifier.glassNavTransitionSource`、`GlassNavTransitionContainer`）
-- 完整交互示例（分支 6）：`example/shared/src/commonMain/kotlin/GlassSharedTransitionBranch.kt`
+- 完整交互示例（第 6 类）：`example/shared/src/commonMain/kotlin/sharedtransition/SharedGlassExpansionPage.kt`
 :::
 
 ::: tip 避免落地闪烁的两个要点

@@ -83,6 +83,22 @@ import navigation.GlassPageNavTransition
 import navigation.LocalGlassNavTransitionState
 import navigation.Navigator
 import navigation.Route
+import sharedtransition.GlassMorphNavDemoPage
+import sharedtransition.GlassTransitionLoopPage
+import sharedtransition.SharedContentHandoffDetailPage
+import sharedtransition.SharedContentHandoffPage
+import sharedtransition.SharedGeometryDetailPage
+import sharedtransition.SharedGeometryMorphPage
+import sharedtransition.SharedGlassExpansionPage
+import sharedtransition.SharedLiveReflowDetailPage
+import sharedtransition.SharedMultiStepPage
+import sharedtransition.SharedNavigationOcclusionPage
+import sharedtransition.SharedNestedDetailPage
+import sharedtransition.SharedOcclusionDetailPage
+import sharedtransition.SharedOverlaysPage
+import sharedtransition.SharedResizeScalePage
+import sharedtransition.SharedStaggerDetailPage
+import sharedtransition.SharedTransitionShowcasePage
 import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.FabPosition
 import top.yukonga.miuix.kmp.basic.FloatingActionButton
@@ -512,32 +528,75 @@ private fun AppNavHost(
             entry<Route.NestedNav>(swipeDismiss = swipeBackDirection) {
                 NestedNavTestPage(padding = padding)
             }
-            entry<Route.SharedElement>(swipeDismiss = swipeBackDirection) {
-                SharedElementGalleryPage(
-                    padding = padding,
-                    useBlurLoopTransition = useBlurLoopTransition,
-                )
-            }
-            entry<Route.SharedElementDetail>(swipeDismiss = swipeBackDirection) { route ->
-                SharedElementDetailPage(initialIndex = route.index, padding = padding)
-            }
-            entry<Route.SharedElementExpansionDetail>(transition = NavTransitions.Expansion, swipeDismiss = swipeBackDirection) { route ->
-                SharedElementDetailPage(initialIndex = route.index, padding = padding)
-            }
             entry<Route.SharedTransition>(swipeDismiss = swipeBackDirection) {
-                SharedTransitionTestPage(padding = padding)
+                SharedTransitionShowcasePage(padding = padding)
             }
-            entry<Route.SharedTransitionDetail>(swipeDismiss = swipeBackDirection) { route ->
-                SharedTransitionDetailPage(
-                    index = route.index,
-                    fromNested = route.fromNested,
+            entry<Route.SharedGeometryMorph>(swipeDismiss = swipeBackDirection) {
+                SharedGeometryMorphPage(padding = padding)
+            }
+            entry<Route.SharedGeometryDetail>(swipeDismiss = swipeBackDirection) { route ->
+                SharedGeometryDetailPage(scenarioId = route.scenarioId, padding = padding)
+            }
+            entry<Route.SharedStaggerDetail>(swipeDismiss = swipeBackDirection) { route ->
+                SharedStaggerDetailPage(index = route.index, padding = padding)
+            }
+            entry<Route.SharedResizeScale>(swipeDismiss = swipeBackDirection) {
+                SharedResizeScalePage(padding = padding)
+            }
+            entry<Route.SharedLiveReflowDetail>(swipeDismiss = swipeBackDirection) {
+                SharedLiveReflowDetailPage(padding = padding)
+            }
+            entry<Route.SharedContentHandoff>(swipeDismiss = swipeBackDirection) {
+                SharedContentHandoffPage(padding = padding)
+            }
+            entry<Route.SharedContentHandoffDetail>(swipeDismiss = swipeBackDirection) { route ->
+                SharedContentHandoffDetailPage(
+                    demoId = route.demoId,
+                    combineWithBlur = route.combineWithBlur,
+                    combineWithRotate = route.combineWithRotate,
+                    useSharedBounds = route.useSharedBounds,
+                    useSharedElement = route.useSharedElement,
+                    combineWithExpansion = route.combineWithExpansion,
+                    expansionUsesContentTransition = route.expansionUsesContentTransition,
+                    clipToParentBounds = route.clipToParentBounds,
                     padding = padding,
                 )
             }
-            entry<Route.SharedTransitionMultiStep>(swipeDismiss = swipeBackDirection) { route ->
-                SharedTransitionMultiStepPage(
-                    step = route.step,
-                    itemId = route.itemId,
+            entry<Route.SharedContentHandoffExpansionDetail>(
+                transition = NavTransitions.Expansion,
+                swipeDismiss = swipeBackDirection,
+            ) { route ->
+                SharedContentHandoffDetailPage(
+                    demoId = route.demoId,
+                    combineWithBlur = route.combineWithBlur,
+                    combineWithRotate = route.combineWithRotate,
+                    useSharedBounds = route.useSharedBounds,
+                    useSharedElement = route.useSharedElement,
+                    combineWithExpansion = true,
+                    expansionUsesContentTransition = route.expansionUsesContentTransition,
+                    clipToParentBounds = route.clipToParentBounds,
+                    padding = padding,
+                )
+            }
+            entry<Route.SharedOverlays>(swipeDismiss = swipeBackDirection) {
+                SharedOverlaysPage(padding = padding)
+            }
+            entry<Route.SharedNavigationOcclusion>(swipeDismiss = swipeBackDirection) {
+                SharedNavigationOcclusionPage(padding = padding)
+            }
+            entry<Route.SharedNestedDetail>(swipeDismiss = swipeBackDirection) { route ->
+                SharedNestedDetailPage(index = route.index, padding = padding)
+            }
+            entry<Route.SharedMultiStep>(swipeDismiss = swipeBackDirection) { route ->
+                SharedMultiStepPage(step = route.step, itemId = route.itemId, padding = padding)
+            }
+            entry<Route.SharedOcclusionDetail>(swipeDismiss = swipeBackDirection) {
+                SharedOcclusionDetailPage(padding = padding)
+            }
+            entry<Route.SharedGlassExpansion>(swipeDismiss = swipeBackDirection) {
+                SharedGlassExpansionPage(
+                    useBlurLoopTransition = useBlurLoopTransition,
+                    onToggleBlurLoopTransition = { useBlurLoopTransition = it },
                     padding = padding,
                 )
             }

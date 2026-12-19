@@ -40,22 +40,66 @@ sealed interface Route : NavKey {
     data object NestedNav : Route
 
     @Serializable
-    data object SharedElement : Route
-
-    @Serializable
-    data class SharedElementDetail(val index: Int) : Route
-
-    @Serializable
-    data class SharedElementExpansionDetail(val index: Int) : Route
-
-    @Serializable
     data object SharedTransition : Route
 
     @Serializable
-    data class SharedTransitionDetail(val index: Int, val fromNested: Boolean = false) : Route
+    data object SharedGeometryMorph : Route
 
     @Serializable
-    data class SharedTransitionMultiStep(val step: Int, val itemId: Int) : Route
+    data class SharedGeometryDetail(val scenarioId: Int) : Route
+
+    @Serializable
+    data class SharedStaggerDetail(val index: Int) : Route
+
+    @Serializable
+    data object SharedResizeScale : Route
+
+    @Serializable
+    data object SharedLiveReflowDetail : Route
+
+    @Serializable
+    data object SharedContentHandoff : Route
+
+    @Serializable
+    data class SharedContentHandoffDetail(
+        val demoId: Int,
+        val combineWithBlur: Boolean = false,
+        val combineWithRotate: Boolean = false,
+        val useSharedBounds: Boolean = false,
+        val useSharedElement: Boolean = true,
+        val combineWithExpansion: Boolean = false,
+        val expansionUsesContentTransition: Boolean = false,
+        val clipToParentBounds: Boolean = false,
+    ) : Route
+
+    @Serializable
+    data class SharedContentHandoffExpansionDetail(
+        val demoId: Int,
+        val combineWithBlur: Boolean = false,
+        val combineWithRotate: Boolean = false,
+        val useSharedBounds: Boolean = false,
+        val useSharedElement: Boolean = true,
+        val expansionUsesContentTransition: Boolean = false,
+        val clipToParentBounds: Boolean = false,
+    ) : Route
+
+    @Serializable
+    data object SharedOverlays : Route
+
+    @Serializable
+    data object SharedNavigationOcclusion : Route
+
+    @Serializable
+    data class SharedNestedDetail(val index: Int) : Route
+
+    @Serializable
+    data class SharedMultiStep(val step: Int, val itemId: Int) : Route
+
+    @Serializable
+    data object SharedOcclusionDetail : Route
+
+    @Serializable
+    data object SharedGlassExpansion : Route
 
     @Serializable
     data class ExpansionDetail(val origin: String, val id: Int) : Route

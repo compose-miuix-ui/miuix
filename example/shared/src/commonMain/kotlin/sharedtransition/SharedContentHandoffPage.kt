@@ -3,7 +3,13 @@
 
 @file:OptIn(ExperimentalScrollBarApi::class)
 
+package sharedtransition
+
+import LocalAppState
+import LocalIsWideScreen
+import LocalNavigator
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -14,7 +20,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -48,10 +53,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -71,276 +84,43 @@ import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.basic.VerticalScrollBar
 import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
-import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
-import top.yukonga.miuix.kmp.glass.GlassIconButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
-import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.nav.transition.NavExpansionReturnSource
 import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
+import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.sharedtransition.SharedAnimatedContent
 import top.yukonga.miuix.kmp.sharedtransition.SharedBoundsResizeMode
 import top.yukonga.miuix.kmp.sharedtransition.SharedBoundsSpec
-import top.yukonga.miuix.kmp.sharedtransition.SharedBoundsTransform
+import top.yukonga.miuix.kmp.sharedtransition.SharedContentScope
 import top.yukonga.miuix.kmp.sharedtransition.SharedContentTransition
 import top.yukonga.miuix.kmp.sharedtransition.SharedElementScaleMode
 import top.yukonga.miuix.kmp.sharedtransition.SharedElementSpec
-import top.yukonga.miuix.kmp.sharedtransition.SharedOverlayPinTransition
 import top.yukonga.miuix.kmp.sharedtransition.hideDuringSharedFlight
-import top.yukonga.miuix.kmp.sharedtransition.renderInSharedOverlay
+import top.yukonga.miuix.kmp.sharedtransition.rememberSharedAnimatedContentState
 import top.yukonga.miuix.kmp.sharedtransition.sharedBounds
 import top.yukonga.miuix.kmp.sharedtransition.sharedClipBounds
 import top.yukonga.miuix.kmp.sharedtransition.sharedElement
 import top.yukonga.miuix.kmp.sharedtransition.withBlur
+import top.yukonga.miuix.kmp.sharedtransition.withEasing
+import top.yukonga.miuix.kmp.sharedtransition.withRenderEffect
 import top.yukonga.miuix.kmp.sharedtransition.withRotate
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import ui.isInDarkTheme
-import utils.AdaptiveTopAppBar
-import utils.BlurredBar
-import utils.appPageTopBarInsets
 import utils.isNativeBackdropBlurSupported
-import utils.nativeBackdropBlur
 import utils.pageContentPadding
 import utils.pageScrollModifiers
 import utils.rememberBlurBackdrop
 import kotlin.math.PI
+import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
-
-private enum class ScenarioKind {
-    HeroAndText,
-    CurvedArc,
-    ContainerTransform,
-    LiveReflow,
-}
-
-private enum class TopBarOcclusionMode(val label: String) {
-    Clip("Clip"),
-    Overlay("Overlay"),
-    Off("Off"),
-}
-
-private val TopBarOcclusionModeOptions = TopBarOcclusionMode.entries.map { it.label }
-
-/** Shared top-bar occlusion showcase mode synchronized across list and detail pages. */
-private var sharedTopBarOcclusionMode by mutableStateOf(TopBarOcclusionMode.Clip)
-
-/** Enables fade + vertical slide enter/exit animation for the elevated overlay top bar. */
-private var sharedTopBarOverlayTransitionEnabled by mutableStateOf(false)
-
-private val SharedDemoTopBarOverlayTransition =
-    SharedOverlayPinTransition.fade() + SharedOverlayPinTransition.slideVertically { -it }
-
-@Immutable
-private data class SharedScenarioItem(
-    val id: Int,
-    val title: String,
-    val subtitle: String,
-    val description: String,
-    val accent: Color,
-    val kind: ScenarioKind,
-)
-
-private val SharedScenarioItems = listOf(
-    SharedScenarioItem(
-        id = 1,
-        title = "Hero image & text",
-        subtitle = "sharedElement + sharedBounds",
-        description = "The circular badge morphs into a wide 16:9 banner via sharedElement " +
-            "while the title and subtitle independently animate via sharedBounds.",
-        accent = Color(0xFF3B82F6),
-        kind = ScenarioKind.HeroAndText,
-    ),
-    SharedScenarioItem(
-        id = 2,
-        title = "Container transform",
-        subtitle = "scaleToBounds + staggered fade",
-        description = "Expands the list card boundary into the detail card with zero remeasurement " +
-            "and staggered fade-through blending while the nested badge, title, and subtitle fly " +
-            "above it automatically at the same default zIndex.",
-        accent = Color(0xFFF59E0B),
-        kind = ScenarioKind.ContainerTransform,
-    ),
-    SharedScenarioItem(
-        id = 3,
-        title = "Curved arc motion",
-        subtitle = "arcBias trajectory + 1:1 predictive back",
-        description = "Uses a pronounced arcBias center-lead trajectory for the hero badge while " +
-            "keeping 1:1 finger tracking and velocity continuity during predictive back.",
-        accent = Color(0xFF10B981),
-        kind = ScenarioKind.CurvedArc,
-    ),
-    SharedScenarioItem(
-        id = 4,
-        title = "Live reflow",
-        subtitle = "RemeasureToBounds (50% -> 100% width)",
-        description = "Drag back slowly to watch this paragraph wrap live as the container width " +
-            "changes from 50% to 100% without scaling the font, while adjacent sibling cards stay " +
-            "completely stationary.",
-        accent = Color(0xFF8B5CF6),
-        kind = ScenarioKind.LiveReflow,
-    ),
-)
-
-@Immutable
-private data class SharedScenarioKey(
-    val id: Int,
-    val part: String,
-)
-
-private val TextBoundsSpec = SharedBoundsSpec(
-    resizeMode = SharedBoundsResizeMode.scaleToBounds(
-        contentScale = ContentScale.FillWidth,
-        alignment = Alignment.CenterStart,
-    ),
-    contentTransition = SharedContentTransition.fade(
-        exitStart = 0f,
-        exitEnd = 0.4f,
-        enterStart = 0.2f,
-        enterEnd = 0.9f,
-    ),
-)
-
-private val CurvedTextBoundsSpec = TextBoundsSpec.copy(
-    boundsTransform = SharedBoundsTransform(arcBias = 0.75f),
-)
-
-private val DefaultMediaSpec = SharedElementSpec(
-    scaleMode = SharedElementScaleMode.Crop,
-)
-
-private val CurvedMediaSpec = SharedElementSpec(
-    scaleMode = SharedElementScaleMode.Crop,
-    boundsTransform = SharedBoundsTransform(arcBias = 0.85f),
-)
-
-/** Matches the media arcBias so the nested `#N` label stays centered inside the morphing badge. */
-private val BadgeLabelBoundsSpec = SharedBoundsSpec(
-    resizeMode = SharedBoundsResizeMode.scaleToBounds(
-        contentScale = ContentScale.Fit,
-        alignment = Alignment.Center,
-    ),
-    contentTransition = SharedContentTransition.fade(
-        exitStart = 0f,
-        exitEnd = 0.4f,
-        enterStart = 0.2f,
-        enterEnd = 0.9f,
-    ),
-    boundsTransform = DefaultMediaSpec.boundsTransform,
-)
-
-private val CurvedBadgeLabelBoundsSpec = SharedBoundsSpec(
-    resizeMode = BadgeLabelBoundsSpec.resizeMode,
-    contentTransition = BadgeLabelBoundsSpec.contentTransition,
-    boundsTransform = CurvedMediaSpec.boundsTransform,
-)
-
-/** Keeps the reflowing target visible across most of the flight so live text wrapping is clear. */
-private val LiveReflowBoundsSpec = SharedBoundsSpec(
-    resizeMode = SharedBoundsResizeMode.RemeasureToBounds,
-    contentTransition = SharedContentTransition.fade(
-        exitStart = 0f,
-        exitEnd = 0.3f,
-        enterStart = 0.1f,
-        enterEnd = 0.45f,
-    ),
-)
-
-/** Encodes a scenario id into negative indices on [Route.SharedElementDetail] to reuse the route. */
-private fun scenarioDetailRoute(id: Int): Route.SharedElementDetail = Route.SharedElementDetail(index = -id)
-
-private fun scenarioIdOrNull(routeIndex: Int): Int? = if (routeIndex in -99..-1) -routeIndex else null
-
-private const val CONTENT_TRANSITION_ROUTE_OFFSET = 100
-private const val CONTENT_TRANSITION_FLAG_STRIDE = 100
-
-/**
- * Encodes a content-transition showcase id plus
- * `(combineWithBlur, useSharedBounds, useSharedElement, combineWithExpansion, expansionUsesContentTransition)`
- * flags into negative route indices, choosing [Route.SharedElementExpansionDetail] when
- * [combineWithExpansion] is enabled.
- */
-private fun contentTransitionDetailRoute(
-    id: Int,
-    combineWithBlur: Boolean,
-    combineWithRotate: Boolean,
-    useSharedBounds: Boolean,
-    useSharedElement: Boolean,
-    combineWithExpansion: Boolean,
-    expansionUsesContentTransition: Boolean,
-    clipToParentBounds: Boolean,
-): Route {
-    val flags = (if (combineWithBlur) 1 else 0) +
-        (if (useSharedBounds) 2 else 0) +
-        (if (useSharedElement) 4 else 0) +
-        (if (combineWithExpansion) 8 else 0) +
-        (if (expansionUsesContentTransition) 16 else 0) +
-        (if (clipToParentBounds) 32 else 0) +
-        (if (combineWithRotate) 64 else 0)
-    val encodedIndex = -(CONTENT_TRANSITION_ROUTE_OFFSET + flags * CONTENT_TRANSITION_FLAG_STRIDE + id)
-    return if (combineWithExpansion) {
-        Route.SharedElementExpansionDetail(index = encodedIndex)
-    } else {
-        Route.SharedElementDetail(index = encodedIndex)
-    }
-}
-
-private data class ContentTransitionRouteArgs(
-    val id: Int,
-    val combineWithBlur: Boolean,
-    val combineWithRotate: Boolean,
-    val useSharedBounds: Boolean,
-    val useSharedElement: Boolean,
-    val combineWithExpansion: Boolean,
-    val expansionUsesContentTransition: Boolean,
-    val clipToParentBounds: Boolean,
-)
-
-private fun contentTransitionArgsOrNull(routeIndex: Int): ContentTransitionRouteArgs? {
-    if (routeIndex > -(CONTENT_TRANSITION_ROUTE_OFFSET + 1)) return null
-    val encoded = -routeIndex - CONTENT_TRANSITION_ROUTE_OFFSET
-    val flags = encoded / CONTENT_TRANSITION_FLAG_STRIDE
-    val id = encoded % CONTENT_TRANSITION_FLAG_STRIDE
-    if (id <= 0) return null
-    return ContentTransitionRouteArgs(
-        id = id,
-        combineWithBlur = (flags and 1) != 0,
-        combineWithRotate = (flags and 64) != 0,
-        useSharedBounds = (flags and 2) != 0,
-        useSharedElement = (flags and 4) != 0,
-        combineWithExpansion = (flags and 8) != 0,
-        expansionUsesContentTransition = (flags and 16) != 0,
-        clipToParentBounds = (flags and 32) != 0,
-    )
-}
-
-private fun resolveDemoTransition(
-    item: ContentTransitionDemoItem,
-    combineWithBlur: Boolean,
-    combineWithRotate: Boolean,
-): SharedContentTransition {
-    var resolved = item.transition
-    if (combineWithRotate) {
-        resolved = resolved.withRotate(direction = SharedContentTransition.RotateDirection.Clockwise)
-    }
-    if (combineWithBlur) {
-        resolved = resolved.withBlur(maxRadius = 16.dp, directional = true)
-    }
-    return resolved
-}
 
 @Stable
 private data class ContentTransitionDemoItem(
@@ -445,7 +225,9 @@ private val ContentTransitionDemoItems = listOf(
         title = "Skip",
         subtitle = "Source-only (skip target)",
         description = "Flies only the lower source layer with zero alpha blending and skips " +
-            "upper layer capture on sharedElement (SharedBoundsSpec automatically falls back to Fade).",
+            "upper capture on sharedElement. Falls back to Fade on SharedBoundsSpec, and " +
+            "falls back to the default veil reveal (null) on NavTransitions.Expansion " +
+            "(including decorated Skip chains).",
         sourceStart = Color(0xFF4338CA),
         sourceEnd = Color(0xFFA855F7),
         targetStart = Color(0xFFD97706),
@@ -453,6 +235,104 @@ private val ContentTransitionDemoItems = listOf(
         transition = SharedContentTransition.Skip,
     ),
 )
+
+/**
+ * Custom transition demonstrating `compositesAllContent = true` + `withCompositeLayer(outsetPx)`
+ * so an overflowing mid-flight glow halo renders unclipped and shares a single offscreen pass with
+ * chained decorators like `.withBlur(...)`.
+ */
+private val OutsetGlowCustomTransition: SharedContentTransition = object : SharedContentTransition {
+    override val clipExternally: Boolean
+        get() = false
+
+    override val compositesAllContent: Boolean
+        get() = true
+
+    override fun DrawScope.drawContent(scope: SharedContentScope) {
+        val t = scope.progress.coerceIn(0f, 1f)
+        val pulse = sin(t * PI.toFloat()).coerceAtLeast(0f)
+        val glowOutsetPx = 14.dp.toPx()
+        val haloInflate = 5.dp.toPx() * pulse
+        val localRect = Rect(0f, 0f, scope.destRect.width, scope.destRect.height)
+        val localSilhouette = androidx.compose.ui.graphics.Path().apply {
+            addPath(scope.silhouettePath, Offset(-scope.destRect.left, -scope.destRect.top))
+        }
+        scope.withCompositeLayer(
+            clipToSilhouette = false,
+            outsetPx = glowOutsetPx,
+            configure = {
+                val boost = 1f + 0.03f * pulse
+                scaleX = boost
+                scaleY = boost
+            },
+        ) { layer ->
+            if (pulse > 0.02f) {
+                drawRoundRect(
+                    color = Color(0xFF38BDF8).copy(alpha = 0.55f * pulse),
+                    topLeft = Offset(-haloInflate, -haloInflate),
+                    size = Size(localRect.width + haloInflate * 2f, localRect.height + haloInflate * 2f),
+                    cornerRadius = CornerRadius(22.dp.toPx(), 22.dp.toPx()),
+                    style = Stroke(width = 4.dp.toPx()),
+                )
+            }
+            clipPath(localSilhouette) {
+                if (scope.hasSource && t < 0.999f) {
+                    layer.drawSource(alpha = 1f)
+                }
+                if (scope.hasTarget && t > 0.001f) {
+                    layer.drawTarget(alpha = t)
+                }
+            }
+        }
+    }
+}
+
+private val DecoratorLabLabels = listOf(
+    "Flip 45° (Oblique Axis)",
+    "Flip Book Page (Left Pivot)",
+    "Flip 360° (2 Half-Turns)",
+    "Rotate +90° + Crossfade",
+    "Flip + Rotate -90°",
+    "Rotate 180° + Easing",
+    "withRenderEffect (Streak Blur)",
+    "Custom outsetPx Glow + Blur",
+)
+
+private fun decoratorLabTransitionAt(index: Int): SharedContentTransition = when (index) {
+    0 -> SharedContentTransition.flip(axisAngleDegrees = 45f)
+
+    1 -> SharedContentTransition.flip(
+        axis = SharedContentTransition.FlipAxis.Horizontal,
+        pivot = TransformOrigin(0f, 0.5f),
+    )
+
+    2 -> SharedContentTransition.flip(
+        axis = SharedContentTransition.FlipAxis.Horizontal,
+        halfTurns = 2,
+    )
+
+    3 -> SharedContentTransition.Crossfade.withRotate(
+        direction = SharedContentTransition.RotateDirection.Clockwise,
+    )
+
+    4 -> SharedContentTransition.flip().withRotate(
+        direction = SharedContentTransition.RotateDirection.CounterClockwise,
+    )
+
+    5 -> SharedContentTransition.Crossfade.withRotate(
+        direction = SharedContentTransition.RotateDirection.Clockwise,
+        quarterTurns = 2,
+    ).withEasing(FastOutSlowInEasing)
+
+    6 -> SharedContentTransition.scaleDissolve().withRenderEffect { scope ->
+        val bell = sin(PI * scope.progress.coerceIn(0f, 1f)).toFloat().coerceAtLeast(0f).pow(1.3f)
+        val rx = 24.dp.toPx() * bell
+        val ry = 3.dp.toPx() * bell
+        if (rx > 0.5f) BlurEffect(radiusX = rx, radiusY = ry, edgeTreatment = TileMode.Decal) else null
+    }
+
+    else -> OutsetGlowCustomTransition.withBlur(maxRadius = 10.dp, directional = false)
+}
 
 private fun contentTransitionKey(id: Int): String = "shared-content-transition-$id"
 
@@ -463,13 +343,11 @@ private fun contentTransitionCardSourceKey(id: Int): String = "shared-content-tr
 private val DefaultGalleryStrategyOrder = List(ContentTransitionDemoItems.size) { it }
 
 /**
- * Shared inner-card strategy permutation for the content-handoff gallery. Outer slots remain fixed
- * at `0..7` so shuffling only the inner covers creates distinct inner/outer pairings while keeping
- * list cards and the detail pager strictly synchronized.
+ * Shared inner-card strategy permutation so list cards and the detail pager stay synchronized
+ * when shuffling inner covers independently of outer slots.
  */
 private var galleryInnerStrategyOrder by mutableStateOf(DefaultGalleryStrategyOrder)
 
-/** Generates a derangement of `0..7` (every slot pairs a distinct inner strategy) differing from [current]. */
 private fun computeShuffledInnerOrder(current: List<Int>): List<Int> {
     repeat(12) {
         val candidate = DefaultGalleryStrategyOrder.shuffled()
@@ -480,7 +358,21 @@ private fun computeShuffledInnerOrder(current: List<Int>): List<Int> {
     return List(DefaultGalleryStrategyOrder.size) { idx -> (idx + shift) % DefaultGalleryStrategyOrder.size }
 }
 
-/** Coordinates direct slot-to-slot translation when inner gallery covers shuffle or reset. */
+private fun resolveDemoTransition(
+    item: ContentTransitionDemoItem,
+    combineWithBlur: Boolean,
+    combineWithRotate: Boolean,
+): SharedContentTransition {
+    var resolved = item.transition
+    if (combineWithRotate) {
+        resolved = resolved.withRotate(direction = SharedContentTransition.RotateDirection.Clockwise)
+    }
+    if (combineWithBlur) {
+        resolved = resolved.withBlur(maxRadius = 16.dp, directional = true)
+    }
+    return resolved
+}
+
 @Stable
 private class GalleryDealAnimationState {
     var isDealing by mutableStateOf(false)
@@ -524,48 +416,65 @@ private data class OuterDisplayInfo(
     val title: String,
     val subtitle: String,
     val description: String,
+    val keepsOuterDecorators: Boolean = false,
 )
 
+/** Resolves outer container display metadata, surfacing concrete fallback targets when Skip is used on containers. */
 private fun resolveOuterDisplayInfo(
     outerItem: ContentTransitionDemoItem,
     useSharedBounds: Boolean,
     combineWithExpansion: Boolean,
     expansionUsesContentTransition: Boolean,
-): OuterDisplayInfo = when {
-    combineWithExpansion && !expansionUsesContentTransition -> OuterDisplayInfo(
-        title = "Expansion Default",
-        subtitle = "Built-in veil reveal",
-        description = "Uses NavTransitions.Expansion's built-in container curve and veil reveal (contentTransition = null).",
-    )
+): OuterDisplayInfo {
+    val isSkip = outerItem.transition === SharedContentTransition.Skip
+    return when {
+        combineWithExpansion && !expansionUsesContentTransition -> OuterDisplayInfo(
+            title = "Expansion Default",
+            subtitle = "Built-in veil reveal",
+            description = "Uses NavTransitions.Expansion's built-in container curve and veil reveal (contentTransition = null).",
+            keepsOuterDecorators = false,
+        )
 
-    useSharedBounds || combineWithExpansion -> OuterDisplayInfo(
-        title = outerItem.title,
-        subtitle = outerItem.subtitle,
-        description = outerItem.description,
-    )
+        useSharedBounds && isSkip -> OuterDisplayInfo(
+            title = "Skip -> Fade",
+            subtitle = "SharedBounds fallback (Fade)",
+            description = "SharedBoundsSpec replaces Skip (and decorated Skip chains) with Fade so the destination container blends in smoothly.",
+            keepsOuterDecorators = true,
+        )
 
-    else -> OuterDisplayInfo(
-        title = "Page Default",
-        subtitle = "Standard page transition",
-        description = "No container handoff enabled; the outer page uses the host's default transition.",
-    )
+        combineWithExpansion && expansionUsesContentTransition && isSkip -> OuterDisplayInfo(
+            title = "Skip -> Default Veil",
+            subtitle = "Expansion fallback (null veil)",
+            description = "NavTransitions.Expansion falls back Skip (including decorated chains) to its built-in veil reveal (contentTransition = null) without recording a target layer.",
+            keepsOuterDecorators = false,
+        )
+
+        useSharedBounds || combineWithExpansion -> OuterDisplayInfo(
+            title = outerItem.title,
+            subtitle = outerItem.subtitle,
+            description = outerItem.description,
+            keepsOuterDecorators = true,
+        )
+
+        else -> OuterDisplayInfo(
+            title = "Page Default",
+            subtitle = "Standard page transition",
+            description = "No container handoff enabled; the outer page uses the host's default transition.",
+            keepsOuterDecorators = false,
+        )
+    }
 }
 
 /**
- * Showcase page with two sections:
- * 1. Base cases (`sharedElement` + `sharedBounds` hero/text, curved arc, container transform,
- *    and live reflow).
- * 2. Custom content handoff & gallery (`Crossfade`, `scaleDissolve`, `dissolve`, `dipThrough`,
- *    `flip`, `wipe`, `slide`, `Skip`, `.withRotate(...)`, `.withBlur(...)`) with composable SharedBounds, Expansion cutout, Blur,
- *    `hideDuringSharedFlight`, and pager-redirected return flights.
+ * Category 3: Content Handoff & Decorators — interactive decorator/custom lab (`Flip` oblique &
+ * book pivot, `withRotate`, `withEasing`, `withRenderEffect`, `outsetPx`), plus the 8-strategy
+ * gallery with Shuffle deal, combinatorial toggles, and `HorizontalPager` redirect return.
  */
 @Composable
-fun SharedElementGalleryPage(
-    padding: PaddingValues,
-    useBlurLoopTransition: Boolean = true,
-) {
+fun SharedContentHandoffPage(padding: PaddingValues) {
     val appState = LocalAppState.current
     val isWideScreen = LocalIsWideScreen.current
+    val navigator = LocalNavigator.current
     val backdrop = rememberBlurBackdrop()
     val blurActive = backdrop != null
     val barColor = if (blurActive) Color.Transparent else MiuixTheme.colorScheme.surface
@@ -576,10 +485,6 @@ fun SharedElementGalleryPage(
             lazyListState.canScrollBackward || topAppBarScrollBehavior.state.overscrollOffset < -1f
         }
     }
-    val navigator = LocalNavigator.current
-    val isDark = isInDarkTheme()
-    val glassButtonStyle = remember(isDark) { GlassDefaults.style(isDark) }
-    val isGlassTopBar = appState.topAppBarStyle == 1
     var combineWithBlur by rememberSaveable { mutableStateOf(false) }
     var combineWithRotate by rememberSaveable { mutableStateOf(false) }
     var useBoundsForHandoff by rememberSaveable { mutableStateOf(false) }
@@ -587,7 +492,6 @@ fun SharedElementGalleryPage(
     var combineWithExpansion by rememberSaveable { mutableStateOf(false) }
     var expansionUsesContentTransition by rememberSaveable { mutableStateOf(false) }
     var clipToParentBounds by rememberSaveable { mutableStateOf(false) }
-    val nextLoopRoute = if (useBlurLoopTransition) Route.GlassLoop(depth = 1) else Route.PlainLoop(depth = 1)
     val dealState = remember { GalleryDealAnimationState() }
 
     LaunchedEffect(dealState.generation) {
@@ -611,7 +515,7 @@ fun SharedElementGalleryPage(
     Scaffold(
         topBar = {
             SharedDemoTopBar(
-                title = "Shared Element",
+                title = "3. Content Handoff",
                 showTopAppBar = appState.showTopAppBar,
                 isWideScreen = isWideScreen,
                 scrollBehavior = topAppBarScrollBehavior,
@@ -622,36 +526,12 @@ fun SharedElementGalleryPage(
                 occlusionMode = occlusionMode,
                 isContentScrolled = contentUnderTopBar,
                 navigationIcon = {
-                    BackNavigationIcon(
-                        onClick = { navigator.pop() },
-                    )
-                },
-                actions = {
-                    GlassIconButton(
-                        onClick = { navigator.push(nextLoopRoute) },
-                        inheritTopBarMaterial = isGlassTopBar && !useNativeBackdropBar,
-                        backdrop = if (isGlassTopBar && !useNativeBackdropBar) null else backdrop,
-                        style = glassButtonStyle,
-                        modifier = Modifier.navTransitionSource(
-                            route = nextLoopRoute,
-                            shape = CircleShape,
-                            containerColor = MiuixTheme.colorScheme.surface,
-                            sourceKey = "loop-action",
-                        ),
-                    ) {
-                        Icon(
-                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Add),
-                            contentDescription = "Open expansion transition loop",
-                            modifier = Modifier.size(28.dp),
-                            tint = MiuixTheme.colorScheme.onSurface,
-                        )
-                    }
+                    BackNavigationIcon(onClick = { navigator.pop() })
                 },
             )
         },
     ) { innerPadding ->
-        val contentPadding = pageContentPadding(innerPadding, padding, extraBottom = 16.dp)
-        val scenarioRows = SharedScenarioItems.chunked(2)
+        val contentPadding = pageContentPadding(innerPadding, padding, extraBottom = 24.dp)
         val transitionRows = ContentTransitionDemoItems.chunked(2)
 
         Box(
@@ -677,32 +557,12 @@ fun SharedElementGalleryPage(
                 overscrollEffect = null,
                 contentPadding = contentPadding,
             ) {
-                item(key = "shared_scenarios_title") {
-                    SmallTitle(text = "Base cases")
+                item(key = "handoff-decorator-lab") {
+                    DecoratorAndCustomHandoffLab()
                 }
-                items(scenarioRows.size, key = { "shared_scenario_row_$it" }) { rowIndex ->
-                    val rowItems = scenarioRows[rowIndex]
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp)
-                            .padding(bottom = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        rowItems.forEach { scenario ->
-                            SharedScenarioListCard(
-                                item = scenario,
-                                onClick = { navigator.push(scenarioDetailRoute(scenario.id)) },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(212.dp),
-                            )
-                        }
-                    }
-                }
-                item(key = "shared_content_transition_title") {
+                item(key = "handoff-gallery-controls") {
                     Column {
-                        SmallTitle(text = "Content handoff & gallery (switch page in detail to redirect return)")
+                        SmallTitle(text = "8-Strategy Gallery & Pager Redirect")
                         Card(modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                             SwitchPreference(
                                 title = "Enable SharedElement",
@@ -754,33 +614,6 @@ fun SharedElementGalleryPage(
                                 enabled = useSharedElement && useBoundsForHandoff,
                                 onCheckedChange = { clipToParentBounds = it },
                             )
-                            GlassDropdownPreference(
-                                backdrop = backdrop,
-                                title = "Top bar occlusion",
-                                summary = when (occlusionMode) {
-                                    TopBarOcclusionMode.Clip -> "sharedClipBounds(clipPadding = innerPadding)"
-
-                                    TopBarOcclusionMode.Overlay -> if (useNativeBackdropBar) {
-                                        "renderInSharedOverlay + RenderNode backdrop blur (SDK >= 37.2)"
-                                    } else {
-                                        "renderInSharedOverlay(zIndex = 2f)"
-                                    }
-
-                                    TopBarOcclusionMode.Off -> "Flights draw above the top bar without clipping or elevation"
-                                },
-                                items = TopBarOcclusionModeOptions,
-                                selectedIndex = occlusionMode.ordinal,
-                                onSelectedIndexChange = { index ->
-                                    sharedTopBarOcclusionMode = TopBarOcclusionMode.entries[index]
-                                },
-                            )
-                            SwitchPreference(
-                                title = "Animate overlay top bar",
-                                summary = "Fades and slides the elevated top bar with SharedOverlayPinTransition",
-                                checked = sharedTopBarOverlayTransitionEnabled,
-                                enabled = occlusionMode == TopBarOcclusionMode.Overlay,
-                                onCheckedChange = { sharedTopBarOverlayTransitionEnabled = it },
-                            )
                         }
                         val isShuffled = galleryInnerStrategyOrder != DefaultGalleryStrategyOrder
                         val canShuffle = useSharedElement && (useBoundsForHandoff || (combineWithExpansion && expansionUsesContentTransition))
@@ -814,9 +647,7 @@ fun SharedElementGalleryPage(
                             }
                             Button(
                                 onClick = {
-                                    dealState.start(
-                                        targetOrder = DefaultGalleryStrategyOrder,
-                                    )
+                                    dealState.start(targetOrder = DefaultGalleryStrategyOrder)
                                 },
                                 enabled = canShuffle && isShuffled,
                             ) {
@@ -825,7 +656,7 @@ fun SharedElementGalleryPage(
                         }
                     }
                 }
-                items(transitionRows.size, key = { "shared_transition_row_$it" }) { rowIndex ->
+                items(transitionRows.size, key = { "handoff-row-$it" }) { rowIndex ->
                     val rowItems = transitionRows[rowIndex]
                     Row(
                         modifier = Modifier
@@ -837,16 +668,29 @@ fun SharedElementGalleryPage(
                         rowItems.forEach { demo ->
                             val slotIndex = demo.id - 1
                             val innerItem = ContentTransitionDemoItems[galleryInnerStrategyOrder[slotIndex]]
-                            val destination = contentTransitionDetailRoute(
-                                id = demo.id,
-                                combineWithBlur = combineWithBlur,
-                                combineWithRotate = combineWithRotate,
-                                useSharedBounds = useBoundsForHandoff,
-                                useSharedElement = useSharedElement,
-                                combineWithExpansion = combineWithExpansion,
-                                expansionUsesContentTransition = expansionUsesContentTransition,
-                                clipToParentBounds = clipToParentBounds && useBoundsForHandoff,
-                            )
+                            val effectiveClip = clipToParentBounds && useBoundsForHandoff
+                            val destination: Route = if (combineWithExpansion) {
+                                Route.SharedContentHandoffExpansionDetail(
+                                    demoId = demo.id,
+                                    combineWithBlur = combineWithBlur,
+                                    combineWithRotate = combineWithRotate,
+                                    useSharedBounds = useBoundsForHandoff,
+                                    useSharedElement = useSharedElement,
+                                    expansionUsesContentTransition = expansionUsesContentTransition,
+                                    clipToParentBounds = effectiveClip,
+                                )
+                            } else {
+                                Route.SharedContentHandoffDetail(
+                                    demoId = demo.id,
+                                    combineWithBlur = combineWithBlur,
+                                    combineWithRotate = combineWithRotate,
+                                    useSharedBounds = useBoundsForHandoff,
+                                    useSharedElement = useSharedElement,
+                                    combineWithExpansion = false,
+                                    expansionUsesContentTransition = expansionUsesContentTransition,
+                                    clipToParentBounds = effectiveClip,
+                                )
+                            }
                             DisposableEffect(dealState, slotIndex) {
                                 onDispose { dealState.slotBoundsInRoot[slotIndex] = null }
                             }
@@ -860,7 +704,7 @@ fun SharedElementGalleryPage(
                                 useSharedElement = useSharedElement,
                                 combineWithExpansion = combineWithExpansion,
                                 expansionUsesContentTransition = expansionUsesContentTransition,
-                                clipToParentBounds = clipToParentBounds && useBoundsForHandoff,
+                                clipToParentBounds = effectiveClip,
                                 hideInnerForDeal = dealState.isDealing,
                                 onInnerPositioned = { bounds ->
                                     dealState.slotBoundsInRoot[slotIndex] = bounds
@@ -887,7 +731,9 @@ fun SharedElementGalleryPage(
             }
             VerticalScrollBar(
                 adapter = rememberScrollBarAdapter(lazyListState),
-                modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .fillMaxHeight(),
                 trackPadding = contentPadding,
                 topAppBarScrollBehavior = topAppBarScrollBehavior.takeIf { appState.showTopAppBar },
             )
@@ -895,352 +741,89 @@ fun SharedElementGalleryPage(
     }
 }
 
+/** Interactive in-page scrub lab for advanced `flip`, `.withRotate`, `.withEasing`, `.withRenderEffect`, and `outsetPx`. */
 @Composable
-private fun SharedScenarioListCard(
-    item: SharedScenarioItem,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val surfaceColor = MiuixTheme.colorScheme.surfaceContainer
-    val mediaSpec = if (item.kind == ScenarioKind.CurvedArc) CurvedMediaSpec else DefaultMediaSpec
-    val labelSpec = if (item.kind == ScenarioKind.CurvedArc) CurvedBadgeLabelBoundsSpec else BadgeLabelBoundsSpec
-    val textSpec = if (item.kind == ScenarioKind.CurvedArc) CurvedTextBoundsSpec else TextBoundsSpec
-    val containerModifier = when (item.kind) {
-        ScenarioKind.ContainerTransform -> Modifier.sharedBounds(
-            key = SharedScenarioKey(item.id, "container"),
-            containerColor = surfaceColor,
-            shape = RoundedCornerShape(CardDefaults.CornerRadius),
-            spec = SharedBoundsSpec.ContainerTransform,
+private fun DecoratorAndCustomHandoffLab() {
+    val contentState = rememberSharedAnimatedContentState(initialState = false)
+    val scope = rememberCoroutineScope()
+    val expandedProgress = contentState.progressFor(true)
+    var selectedPreset by rememberSaveable { mutableIntStateOf(0) }
+    val spec = remember(selectedPreset) {
+        SharedElementSpec(
+            scaleMode = SharedElementScaleMode.Crop,
+            contentTransition = decoratorLabTransitionAt(selectedPreset),
         )
-
-        ScenarioKind.LiveReflow -> Modifier.sharedBounds(
-            key = SharedScenarioKey(item.id, "container"),
-            containerColor = surfaceColor,
-            shape = RoundedCornerShape(CardDefaults.CornerRadius),
-            spec = LiveReflowBoundsSpec,
-        )
-
-        else -> Modifier
     }
 
-    Card(
-        modifier = modifier.then(containerModifier),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .clickable(onClick = onClick)
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            ScenarioBadge(
-                item = item,
-                mediaSpec = mediaSpec,
-                labelSpec = labelSpec,
+    Column(modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+        SmallTitle(text = "Decorators & Custom Handoff Lab (1:1 Scrub)")
+        Card(modifier = Modifier.fillMaxWidth()) {
+            OverlayDropdownPreference(
+                title = "Handoff preset",
+                items = DecoratorLabLabels,
+                selectedIndex = selectedPreset,
+                onSelectedIndexChange = { selectedPreset = it },
             )
             Column(
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = item.title,
-                    style = MiuixTheme.textStyles.headline1,
-                    color = MiuixTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = if (item.kind != ScenarioKind.LiveReflow) {
-                        Modifier.sharedBounds(
-                            key = SharedScenarioKey(item.id, "title"),
-                            spec = textSpec,
-                        )
-                    } else {
-                        Modifier
-                    },
-                )
-                if (item.kind == ScenarioKind.LiveReflow) {
-                    Text(
-                        text = item.description,
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        maxLines = 4,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                } else {
-                    Text(
-                        text = item.subtitle,
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        maxLines = 4,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.sharedBounds(
-                            key = SharedScenarioKey(item.id, "subtitle"),
-                            spec = textSpec,
-                        ),
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ScenarioBadge(
-    item: SharedScenarioItem,
-    mediaSpec: SharedElementSpec,
-    labelSpec: SharedBoundsSpec,
-) {
-    Box(
-        modifier = Modifier
-            .size(52.dp)
-            .clip(CircleShape)
-            .sharedElement(
-                key = SharedScenarioKey(item.id, "media"),
-                shape = CircleShape,
-                spec = mediaSpec,
-            )
-            .background(item.accent),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = "#${item.id}",
-            color = Color.White,
-            style = MiuixTheme.textStyles.title4,
-            modifier = Modifier.sharedBounds(
-                key = SharedScenarioKey(item.id, "badge-label"),
-                spec = labelSpec,
-            ),
-        )
-    }
-}
-
-@Composable
-private fun SharedScenarioDetailPage(
-    scenarioId: Int,
-    padding: PaddingValues,
-) {
-    val appState = LocalAppState.current
-    val isWideScreen = LocalIsWideScreen.current
-    val backdrop = rememberBlurBackdrop()
-    val blurActive = backdrop != null
-    val barColor = if (blurActive) Color.Transparent else MiuixTheme.colorScheme.surface
-    val navigator = LocalNavigator.current
-    val topAppBarScrollBehavior = MiuixScrollBehavior()
-    val lazyListState = rememberLazyListState()
-    val contentUnderTopBar by remember(lazyListState, topAppBarScrollBehavior) {
-        derivedStateOf {
-            lazyListState.canScrollBackward || topAppBarScrollBehavior.state.overscrollOffset < -1f
-        }
-    }
-    val item = SharedScenarioItems.firstOrNull { it.id == scenarioId } ?: SharedScenarioItems.first()
-    val surfaceColor = MiuixTheme.colorScheme.surfaceContainer
-    val bannerCorner = 20.dp
-    val bannerShape = RoundedCornerShape(bannerCorner)
-    val mediaSpec = if (item.kind == ScenarioKind.CurvedArc) CurvedMediaSpec else DefaultMediaSpec
-    val labelSpec = if (item.kind == ScenarioKind.CurvedArc) CurvedBadgeLabelBoundsSpec else BadgeLabelBoundsSpec
-    val textSpec = if (item.kind == ScenarioKind.CurvedArc) CurvedTextBoundsSpec else TextBoundsSpec
-
-    val occlusionMode = sharedTopBarOcclusionMode
-    val useNativeBackdropBar = isNativeBackdropBlurSupported() && appState.enableBlur
-
-    Scaffold(
-        topBar = {
-            SharedDemoTopBar(
-                title = item.title,
-                showTopAppBar = appState.showTopAppBar,
-                isWideScreen = isWideScreen,
-                scrollBehavior = topAppBarScrollBehavior,
-                backdrop = backdrop,
-                blurActive = blurActive,
-                barColor = barColor,
-                useNativeBackdropBlur = useNativeBackdropBar,
-                occlusionMode = occlusionMode,
-                isContentScrolled = contentUnderTopBar,
-                navigationIcon = {
-                    BackNavigationIcon(
-                        onClick = { navigator.pop() },
-                    )
-                },
-            )
-        },
-    ) { innerPadding ->
-        val contentPadding = pageContentPadding(innerPadding, padding, extraBottom = 16.dp)
-        Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
-            LazyColumn(
-                state = lazyListState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .sharedClipBounds(
-                        clipPadding = innerPadding,
-                        enabled = occlusionMode == TopBarOcclusionMode.Clip,
-                    )
-                    .pageScrollModifiers(
-                        appState.enableScrollEndHaptic,
-                        appState.showTopAppBar,
-                        topAppBarScrollBehavior,
-                    ),
-                overscrollEffect = null,
-                contentPadding = contentPadding,
+                modifier = Modifier.padding(horizontal = 14.dp).padding(bottom = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                item(key = "detail_hero") {
-                    val containerModifier = when (item.kind) {
-                        ScenarioKind.ContainerTransform -> Modifier.sharedBounds(
-                            key = SharedScenarioKey(item.id, "container"),
-                            containerColor = surfaceColor,
-                            shape = RoundedCornerShape(CardDefaults.CornerRadius),
-                            spec = SharedBoundsSpec.ContainerTransform,
-                        )
-
-                        ScenarioKind.LiveReflow -> Modifier.sharedBounds(
-                            key = SharedScenarioKey(item.id, "container"),
-                            containerColor = surfaceColor,
-                            shape = RoundedCornerShape(CardDefaults.CornerRadius),
-                            spec = LiveReflowBoundsSpec,
-                        )
-
-                        else -> Modifier
-                    }
-
-                    Card(
+                SharedAnimatedContent(
+                    state = contentState,
+                    isolateHost = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(176.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(MiuixTheme.colorScheme.surface)
+                        .clickable {
+                            scope.launch { contentState.animateTo(expandedProgress <= 0.5f) }
+                        },
+                ) { expanded ->
+                    Box(
                         modifier = Modifier
-                            .padding(horizontal = 12.dp)
-                            .fillMaxWidth()
-                            .then(containerModifier),
+                            .fillMaxSize()
+                            .padding(16.dp),
                     ) {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(14.dp),
-                        ) {
-                            Box(
+                        if (!expanded) {
+                            ContentTransitionFaceSurface(
+                                badge = "A",
+                                label = "Source",
+                                startColor = Color(0xFF0369A1),
+                                endColor = Color(0xFF6366F1),
+                                cornerRadius = 16.dp,
+                                sharedKey = "st-decorator-lab-card",
+                                spec = spec,
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .aspectRatio(16f / 9f)
-                                    .clip(bannerShape)
-                                    .sharedElement(
-                                        key = SharedScenarioKey(item.id, "media"),
-                                        shape = bannerShape,
-                                        spec = mediaSpec,
-                                    )
-                                    .background(item.accent),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    text = "#${item.id}",
-                                    color = Color.White,
-                                    style = MiuixTheme.textStyles.title1,
-                                    modifier = Modifier.sharedBounds(
-                                        key = SharedScenarioKey(item.id, "badge-label"),
-                                        spec = labelSpec,
-                                    ),
-                                )
-                            }
-                            Text(
-                                text = item.title,
-                                style = MiuixTheme.textStyles.title2,
-                                color = MiuixTheme.colorScheme.onSurface,
-                                modifier = if (item.kind != ScenarioKind.LiveReflow) {
-                                    Modifier.sharedBounds(
-                                        key = SharedScenarioKey(item.id, "title"),
-                                        spec = textSpec,
-                                    )
-                                } else {
-                                    Modifier
-                                },
+                                    .align(Alignment.CenterStart)
+                                    .size(width = 112.dp, height = 132.dp),
                             )
-                            Text(
-                                text = item.subtitle,
-                                style = MiuixTheme.textStyles.body1,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                modifier = if (item.kind != ScenarioKind.LiveReflow) {
-                                    Modifier.sharedBounds(
-                                        key = SharedScenarioKey(item.id, "subtitle"),
-                                        spec = textSpec,
-                                    )
-                                } else {
-                                    Modifier
-                                },
-                            )
-                            Text(
-                                text = item.description,
-                                style = MiuixTheme.textStyles.body2,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        } else {
+                            ContentTransitionFaceSurface(
+                                badge = "B",
+                                label = DecoratorLabLabels[selectedPreset],
+                                startColor = Color(0xFFEA580C),
+                                endColor = Color(0xFFFACC15),
+                                cornerRadius = 22.dp,
+                                sharedKey = "st-decorator-lab-card",
+                                spec = spec,
+                                modifier = Modifier
+                                    .align(Alignment.CenterEnd)
+                                    .fillMaxWidth(0.74f)
+                                    .height(132.dp),
                             )
                         }
                     }
                 }
-                item(key = "detail_notes") {
-                    Card(modifier = Modifier.padding(horizontal = 12.dp)) {
-                        BasicComponent(
-                            title = "Predictive back & swipe back",
-                            summary = "Swipe back or trigger system predictive back to scrub the shared " +
-                                "elements 1:1 with the finger and release with spring velocity continuity.",
-                        )
-                    }
-                }
-                item(key = "detail_scroll_title") {
-                    SmallTitle(text = "Scrollable detail content")
-                }
-                item(key = "detail_scroll_card") {
-                    Card(modifier = Modifier.padding(horizontal = 12.dp)) {
-                        repeat(8) { index ->
-                            BasicComponent(
-                                title = "Detail section ${index + 1}",
-                                summary = "Scroll the hero partially or completely behind the top bar, " +
-                                    "then swipe back to verify viewport clipping and off-screen fallback.",
-                            )
-                        }
-                    }
-                }
+                ScrubControlRow(
+                    progress = expandedProgress,
+                    toggleLabel = if (expandedProgress > 0.5f) "Side A" else "Side B",
+                    onToggle = { scope.launch { contentState.animateTo(expandedProgress <= 0.5f) } },
+                    onSeek = { value -> scope.launch { contentState.seekBetween(false, true, value) } },
+                )
             }
-            VerticalScrollBar(
-                adapter = rememberScrollBarAdapter(lazyListState),
-                modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
-                trackPadding = contentPadding,
-                topAppBarScrollBehavior = topAppBarScrollBehavior.takeIf { appState.showTopAppBar },
-            )
         }
     }
-}
-
-/**
- * Detail entry point dispatching either a base shared-bounds scenario card or the pager-backed
- * content-handoff gallery detail view.
- */
-@Composable
-fun SharedElementDetailPage(
-    initialIndex: Int,
-    padding: PaddingValues,
-) {
-    val transitionArgs = contentTransitionArgsOrNull(initialIndex)
-    if (transitionArgs != null) {
-        SharedContentTransitionDetailPage(
-            demoId = transitionArgs.id,
-            combineWithBlur = transitionArgs.combineWithBlur,
-            combineWithRotate = transitionArgs.combineWithRotate,
-            useSharedBounds = transitionArgs.useSharedBounds,
-            useSharedElement = transitionArgs.useSharedElement,
-            combineWithExpansion = transitionArgs.combineWithExpansion,
-            expansionUsesContentTransition = transitionArgs.expansionUsesContentTransition,
-            clipToParentBounds = transitionArgs.clipToParentBounds,
-            padding = padding,
-        )
-        return
-    }
-    val scenarioId = scenarioIdOrNull(initialIndex)
-    if (scenarioId != null) {
-        SharedScenarioDetailPage(scenarioId = scenarioId, padding = padding)
-        return
-    }
-    SharedContentTransitionDetailPage(
-        demoId = (initialIndex + 1).coerceIn(1, ContentTransitionDemoItems.size),
-        combineWithBlur = false,
-        combineWithRotate = false,
-        useSharedBounds = false,
-        useSharedElement = true,
-        combineWithExpansion = false,
-        expansionUsesContentTransition = false,
-        clipToParentBounds = false,
-        padding = padding,
-    )
 }
 
 @Composable
@@ -1269,7 +852,7 @@ private fun ContentTransitionDemoCard(
         combineWithExpansion = combineWithExpansion,
         expansionUsesContentTransition = expansionUsesContentTransition,
     )
-    val outerUsesCustomTransition = useSharedBounds || (combineWithExpansion && expansionUsesContentTransition)
+    val outerUsesCustomTransition = outerInfo.keepsOuterDecorators
     val effectiveInnerTransition = remember(innerItem, combineWithBlur, combineWithRotate) {
         resolveDemoTransition(innerItem, combineWithBlur, combineWithRotate)
     }
@@ -1291,15 +874,10 @@ private fun ContentTransitionDemoCard(
             contentTransition = effectiveOuterTransition,
         )
     }
-    val cardOuterTitle = outerInfo.title
     val subtitle = buildString {
         append(outerInfo.subtitle)
-        if (combineWithRotate && outerUsesCustomTransition) {
-            append(" + Rotate")
-        }
-        if (combineWithBlur && outerUsesCustomTransition) {
-            append(" + Blur")
-        }
+        if (combineWithRotate && outerUsesCustomTransition) append(" + Rotate")
+        if (combineWithBlur && outerUsesCustomTransition) append(" + Blur")
         if (useSharedBounds) append(" · Bounds")
         if (combineWithExpansion && expansionUsesContentTransition) append(" · Expand")
         if (!useSharedElement) append(" · No Elem")
@@ -1332,8 +910,6 @@ private fun ContentTransitionDemoCard(
                     .fillMaxWidth()
                     .onGloballyPositioned { coords ->
                         if (coords.isAttached && coords.size.width > 0 && coords.size.height > 0) {
-                            // Use unclipped positionInRoot + layout size so partially scrolled cards
-                            // keep their full aspect ratio instead of collapsing to a thin strip.
                             val origin = coords.positionInRoot()
                             onInnerPositioned(
                                 Rect(
@@ -1347,7 +923,6 @@ private fun ContentTransitionDemoCard(
                     },
             ) {
                 if (hideInnerForDeal) {
-                    // Empty recessed card slot while inner covers lift into the deal overlay.
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1395,7 +970,7 @@ private fun ContentTransitionDemoCard(
             }
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = cardOuterTitle,
+                text = outerInfo.title,
                 style = MiuixTheme.textStyles.headline1,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
@@ -1412,8 +987,9 @@ private fun ContentTransitionDemoCard(
     }
 }
 
+/** Detail pager page for the 8 content-handoff strategies with `NavExpansionReturnSource` redirect. */
 @Composable
-private fun SharedContentTransitionDetailPage(
+fun SharedContentHandoffDetailPage(
     demoId: Int,
     combineWithBlur: Boolean,
     combineWithRotate: Boolean,
@@ -1438,7 +1014,6 @@ private fun SharedContentTransitionDetailPage(
     val currentSlot = pagerState.currentPage
     val currentOuter = ContentTransitionDemoItems[currentSlot]
     val currentInner = ContentTransitionDemoItems[galleryInnerStrategyOrder[currentSlot]]
-    // Keep Expansion's return container aligned with the active pager page and shared cover.
     NavExpansionReturnSource(sourceKey = contentTransitionCardSourceKey(currentOuter.id))
 
     val currentOuterInfo = resolveOuterDisplayInfo(
@@ -1449,11 +1024,12 @@ private fun SharedContentTransitionDetailPage(
     )
     val hasOuterContainer = useSharedBounds || combineWithExpansion
     val barBaseTitle = if (hasOuterContainer) currentOuterInfo.title else currentInner.title
+    val showBarDecorators = currentOuterInfo.keepsOuterDecorators || useSharedElement
     val titleSuffix = buildString {
-        if (combineWithRotate && (!combineWithExpansion || expansionUsesContentTransition || useSharedElement)) {
+        if (combineWithRotate && showBarDecorators) {
             append(" + Rotate")
         }
-        if (combineWithBlur && (!combineWithExpansion || expansionUsesContentTransition || useSharedElement)) {
+        if (combineWithBlur && showBarDecorators) {
             append(" + Blur")
         }
         if (useSharedBounds) append(" (Bounds)")
@@ -1483,9 +1059,7 @@ private fun SharedContentTransitionDetailPage(
                 occlusionMode = occlusionMode,
                 isContentScrolled = contentUnderTopBar,
                 navigationIcon = {
-                    BackNavigationIcon(
-                        onClick = { navigator.pop() },
-                    )
+                    BackNavigationIcon(onClick = { navigator.pop() })
                 },
             )
         },
@@ -1592,46 +1166,13 @@ private fun SharedContentTransitionDetailPage(
                                                     .fillMaxWidth()
                                                     .aspectRatio(1.45f),
                                             )
-                                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                                Text(
-                                                    text = if (useSharedElement) {
-                                                        "Inner · ${innerItem.title}"
-                                                    } else {
-                                                        "Inner · Disabled"
-                                                    },
-                                                    style = MiuixTheme.textStyles.headline1,
-                                                    color = MiuixTheme.colorScheme.onSurface,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                )
-                                                Text(
-                                                    text = if (useSharedElement) {
-                                                        innerItem.subtitle
-                                                    } else {
-                                                        "SharedElement off"
-                                                    },
-                                                    style = MiuixTheme.textStyles.body2,
-                                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                )
-                                            }
-                                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                                Text(
-                                                    text = "Outer · ${outerInfo.title}",
-                                                    style = MiuixTheme.textStyles.headline1,
-                                                    color = MiuixTheme.colorScheme.onSurface,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                )
-                                                Text(
-                                                    text = outerInfo.subtitle,
-                                                    style = MiuixTheme.textStyles.body2,
-                                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                )
-                                            }
+                                            HandoffDetailMetaBlock(
+                                                innerItem = innerItem,
+                                                outerInfo = outerInfo,
+                                                useSharedElement = useSharedElement,
+                                                combineWithBlur = combineWithBlur,
+                                                combineWithRotate = combineWithRotate,
+                                            )
                                         }
                                     }
                                 } else {
@@ -1658,46 +1199,13 @@ private fun SharedContentTransitionDetailPage(
                                             modifier = Modifier.padding(16.dp),
                                             verticalArrangement = Arrangement.spacedBy(12.dp),
                                         ) {
-                                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                                Text(
-                                                    text = if (useSharedElement) {
-                                                        "Inner · ${innerItem.title}"
-                                                    } else {
-                                                        "Inner · Disabled"
-                                                    },
-                                                    style = MiuixTheme.textStyles.headline1,
-                                                    color = MiuixTheme.colorScheme.onSurface,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                )
-                                                Text(
-                                                    text = if (useSharedElement) {
-                                                        innerItem.subtitle
-                                                    } else {
-                                                        "SharedElement off"
-                                                    },
-                                                    style = MiuixTheme.textStyles.body2,
-                                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                )
-                                            }
-                                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                                Text(
-                                                    text = "Outer · ${outerInfo.title}",
-                                                    style = MiuixTheme.textStyles.headline1,
-                                                    color = MiuixTheme.colorScheme.onSurface,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                )
-                                                Text(
-                                                    text = outerInfo.subtitle,
-                                                    style = MiuixTheme.textStyles.body2,
-                                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                )
-                                            }
+                                            HandoffDetailMetaBlock(
+                                                innerItem = innerItem,
+                                                outerInfo = outerInfo,
+                                                useSharedElement = useSharedElement,
+                                                combineWithBlur = combineWithBlur,
+                                                combineWithRotate = combineWithRotate,
+                                            )
                                         }
                                     }
                                 }
@@ -1763,8 +1271,7 @@ private fun SharedContentTransitionDetailPage(
                                         summary = if (index == 0) {
                                             innerItem.description
                                         } else {
-                                            "Scroll vertically before swiping back to verify top-bar occlusion " +
-                                                "and off-screen return fallback."
+                                            "Scroll vertically before swiping back to verify top-bar occlusion and off-screen return fallback."
                                         },
                                     )
                                 }
@@ -1773,7 +1280,9 @@ private fun SharedContentTransitionDetailPage(
                     }
                     VerticalScrollBar(
                         adapter = rememberScrollBarAdapter(pageListState),
-                        modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .fillMaxHeight(),
                         trackPadding = contentPadding,
                         topAppBarScrollBehavior = topAppBarScrollBehavior.takeIf { appState.showTopAppBar },
                     )
@@ -1783,73 +1292,60 @@ private fun SharedContentTransitionDetailPage(
     }
 }
 
-/**
- * Top bar used across the shared-element showcase pages:
- * - Elevates into the shared-element overlay when [occlusionMode] is [TopBarOcclusionMode.Overlay].
- * - On Android SDK >= 37.2 with blur enabled, renders a custom frosted top bar powered by
- *   `RenderNode.setBackdropRenderEffect` so flying shared elements passing underneath are blurred
- *   live by hardware rendering.
- */
 @Composable
-private fun SharedDemoTopBar(
-    title: String,
-    showTopAppBar: Boolean,
-    isWideScreen: Boolean,
-    scrollBehavior: ScrollBehavior,
-    backdrop: LayerBackdrop?,
-    blurActive: Boolean,
-    barColor: Color,
-    useNativeBackdropBlur: Boolean,
-    occlusionMode: TopBarOcclusionMode,
-    isContentScrolled: Boolean? = null,
-    navigationIcon: @Composable () -> Unit = {},
-    actions: @Composable RowScope.() -> Unit = {},
+private fun HandoffDetailMetaBlock(
+    innerItem: ContentTransitionDemoItem,
+    outerInfo: OuterDisplayInfo,
+    useSharedElement: Boolean,
+    combineWithBlur: Boolean,
+    combineWithRotate: Boolean,
 ) {
-    if (!showTopAppBar) return
-    val overlayModifier = if (occlusionMode == TopBarOcclusionMode.Overlay) {
-        Modifier.renderInSharedOverlay(
-            zIndex = 2f,
-            transition = if (sharedTopBarOverlayTransitionEnabled) {
-                SharedDemoTopBarOverlayTransition
-            } else {
-                SharedOverlayPinTransition.None
-            },
-        )
-    } else {
-        Modifier
+    val decoratorSuffix = buildString {
+        if (combineWithRotate) append(" + Rotate")
+        if (combineWithBlur) append(" + Blur")
     }
-    if (useNativeBackdropBlur) {
-        Box(
-            modifier = overlayModifier.nativeBackdropBlur(
-                blurRadius = 25.dp,
-                tintColor = MiuixTheme.colorScheme.surface.copy(alpha = 0.72f),
-            ),
-        ) {
-            TopAppBar(
-                title = title,
-                modifier = Modifier.appPageTopBarInsets(),
-                expandable = !isWideScreen,
-                color = Color.Transparent,
-                scrollBehavior = scrollBehavior,
-                defaultWindowInsetsPadding = false,
-                navigationIcon = navigationIcon,
-                actions = actions,
+    val innerTitle = if (useSharedElement) {
+        "Inner · ${innerItem.title}$decoratorSuffix"
+    } else {
+        "Inner · Disabled"
+    }
+    val outerTitle = if (outerInfo.keepsOuterDecorators) {
+        "Outer · ${outerInfo.title}$decoratorSuffix"
+    } else {
+        "Outer · ${outerInfo.title}"
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                text = innerTitle,
+                style = MiuixTheme.textStyles.headline1,
+                color = MiuixTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = if (useSharedElement) innerItem.subtitle else "SharedElement off",
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
-    } else {
-        Box(modifier = overlayModifier) {
-            BlurredBar(backdrop, blurActive) {
-                AdaptiveTopAppBar(
-                    title = title,
-                    showTopAppBar = true,
-                    isWideScreen = isWideScreen,
-                    scrollBehavior = scrollBehavior,
-                    color = barColor,
-                    isContentScrolled = isContentScrolled,
-                    navigationIcon = navigationIcon,
-                    actions = actions,
-                )
-            }
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                text = outerTitle,
+                style = MiuixTheme.textStyles.headline1,
+                color = MiuixTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = outerInfo.subtitle,
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -1907,10 +1403,6 @@ private fun ContentTransitionFaceSurface(
     }
 }
 
-/**
- * Direct slot-to-slot cover swap overlay: translates each inner card straight from its previous
- * slot to its newly assigned slot with subtle lift and staggered timing.
- */
 @Composable
 private fun GalleryCardDealOverlay(
     dealState: GalleryDealAnimationState,

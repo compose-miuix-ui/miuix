@@ -60,20 +60,11 @@ fun LazyListScope.otherPageSection() {
                     onClick = { navigator.push(Route.NestedNav) },
                 )
             },
-            CardItem("sharedElementTest") {
-                val navigator = LocalNavigator.current
-                ArrowPreference(
-                    title = "Shared Element Test",
-                    summary = "Hero flight, Expansion cutout & pager redirect",
-                    modifier = Modifier.navTransitionSource(Route.SharedElement, shape = RectangleShape, containerColor = MiuixTheme.colorScheme.surfaceContainer, sourceKey = "sharedElementTest"),
-                    onClick = { navigator.push(Route.SharedElement) },
-                )
-            },
             CardItem("sharedTransitionTest") {
                 val navigator = LocalNavigator.current
                 ArrowPreference(
-                    title = "Shared Transition Test",
-                    summary = "Dialog, BottomSheet, Host, Nested Nav & MultiPop",
+                    title = "Shared Transition",
+                    summary = "Geometry, Resize, Handoff, Overlays, Nav & Glass (6 categories)",
                     modifier = Modifier.navTransitionSource(Route.SharedTransition, shape = RectangleShape, containerColor = MiuixTheme.colorScheme.surfaceContainer, sourceKey = "sharedTransitionTest"),
                     onClick = { navigator.push(Route.SharedTransition) },
                 )
