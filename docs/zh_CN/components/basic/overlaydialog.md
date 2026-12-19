@@ -21,6 +21,10 @@ popupHost: MiuixPopupHost
 此组件依赖 `Scaffold` 提供的 `MiuixPopupHost` 以显示弹出内容。必须在 `Scaffold` 中使用，否则弹出内容无法正常渲染。
 :::
 
+::: tip 共享元素转场
+`OverlayDialog` 在 `Scaffold` 中自动内置支持 `Modifier.sharedElement` 与 `Modifier.sharedBounds`（覆盖小屏底部滑入、大屏居中缩放及预测返回），详见 [共享元素转场](/zh_CN/guide/miuix-shared-transition)。
+:::
+
 ## 引入
 
 ```kotlin
