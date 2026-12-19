@@ -20,15 +20,21 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -37,6 +43,14 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import top.yukonga.miuix.kmp.sharedtransition.internal.InternalSharedTransitionApi
+import top.yukonga.miuix.kmp.sharedtransition.internal.LocalSharedTransitionCoordinator
+import top.yukonga.miuix.kmp.sharedtransition.internal.LocalSharedTransitionScope
+import top.yukonga.miuix.kmp.sharedtransition.internal.SharedTransitionOverlay
+import top.yukonga.miuix.kmp.sharedtransition.internal.SharedTransitionScope
+import top.yukonga.miuix.kmp.sharedtransition.internal.rememberOwnedSharedTransitionCoordinator
+import top.yukonga.miuix.kmp.sharedtransition.internal.sharedTransitionPressModifier
+import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.LocalDialogStates
 import top.yukonga.miuix.kmp.utils.LocalPopupStates
@@ -75,6 +89,7 @@ import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.MiuixPopupHost
  *   properly offset top and bottom bars. If using [Modifier.verticalScroll], apply this modifier to
  *   the child of the scroll, and not on the scroll itself.
  */
+@OptIn(InternalSharedTransitionApi::class)
 @Composable
 fun Scaffold(
     modifier: Modifier = Modifier,
@@ -106,8 +121,75 @@ fun Scaffold(
     val rootDialogStates = parentRootDialogStates ?: dialogStates
     val parentRootPopupStates = LocalRootPopupStates.current
     val rootPopupStates = parentRootPopupStates ?: popupStates
+
+    // Reuse an outer shared-transition host when nested (e.g. inside a root Scaffold or NavDisplay),
+    // otherwise host one lazily here so OverlayDialog / OverlayBottomSheet share elements seamlessly
+    // with zero overhead when unused.
+    val parentSharedCoordinator = LocalSharedTransitionCoordinator.current
+    val parentSharedScope = LocalSharedTransitionScope.current
+    val ownsSharedHost = parentSharedCoordinator == null
+    val sharedCoordinator = parentSharedCoordinator ?: rememberOwnedSharedTransitionCoordinator()
+    val hasSharedParticipants by remember(sharedCoordinator) {
+        derivedStateOf { sharedCoordinator.hasAnyParticipants() }
+    }
+    var scaffoldHostSize by remember { mutableStateOf(IntSize.Zero) }
+    val scaffoldHostSizeProvider = remember { { scaffoldHostSize } }
+    val scaffoldHostCoords = remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val scaffoldHostCoordsProvider = remember { { scaffoldHostCoords.value } }
+    val squircleEnabledState = rememberUpdatedState(isSquircleEnabled())
+    val fallbackSharedScope = if (parentSharedScope == null) {
+        remember(sharedCoordinator) {
+            SharedTransitionScope(
+                scopeKey = Any(),
+                readHostSize = scaffoldHostSizeProvider,
+                readSquircleEnabled = { squircleEnabledState.value },
+                readHostCoordinates = scaffoldHostCoordsProvider,
+            )
+        }
+    } else {
+        null
+    }
+    val effectiveSharedScope = parentSharedScope ?: fallbackSharedScope!!
+    val sharedPressModifier = if (ownsSharedHost) {
+        sharedTransitionPressModifier(
+            enabled = hasSharedParticipants,
+            coordinator = sharedCoordinator,
+            activeScopeKeysProvider = { sharedCoordinator.registeredScopeKeys() },
+        )
+    } else {
+        Modifier
+    }
+    val sharedHostGeometryModifier = if (ownsSharedHost || fallbackSharedScope != null) {
+        Modifier
+            .onSizeChanged { scaffoldHostSize = it }
+            // Populate host coords during placement so descendant onPlaced (e.g. sharedClipBounds)
+            // sees valid origin on Frame 0, while keeping onGloballyPositioned for non-relayout shifts.
+            .onPlaced { coords ->
+                scaffoldHostCoords.value = coords
+                fallbackSharedScope?.contentRootCoords = coords
+            }
+            .onGloballyPositioned { coords ->
+                scaffoldHostCoords.value = coords
+                fallbackSharedScope?.contentRootCoords = coords
+            }
+    } else {
+        Modifier
+    }
+    val sharedOverlayContent: @Composable () -> Unit = remember(ownsSharedHost, sharedCoordinator, scaffoldHostSizeProvider) {
+        {
+            if (ownsSharedHost && sharedCoordinator.hasAnyParticipants()) {
+                SharedTransitionOverlay(
+                    coordinator = sharedCoordinator,
+                    hostSizeProvider = scaffoldHostSizeProvider,
+                    forceMount = true,
+                )
+            }
+        }
+    }
     Surface(
         modifier = modifier
+            .then(sharedHostGeometryModifier)
+            .then(sharedPressModifier)
             .then(TopAppBarInputTrackerElement(topAppBarInputTracker))
             .onConsumedWindowInsetsChanged(onConsumedInsetsChanged),
         color = containerColor,
@@ -118,6 +200,8 @@ fun Scaffold(
             LocalRootDialogStates provides rootDialogStates,
             LocalRootPopupStates provides rootPopupStates,
             LocalTopAppBarInputTracker provides topAppBarInputTracker,
+            LocalSharedTransitionCoordinator provides sharedCoordinator,
+            LocalSharedTransitionScope provides effectiveSharedScope,
         ) {
             ScaffoldLayout(
                 topBar = topBar,
@@ -129,6 +213,7 @@ fun Scaffold(
                 floatingToolbar = floatingToolbar,
                 floatingToolbarPosition = floatingToolbarPosition,
                 popup = popupHost,
+                sharedOverlay = sharedOverlayContent,
                 contentWindowInsets = safeInsets,
             )
         }
@@ -161,6 +246,7 @@ private fun ScaffoldLayout(
     floatingToolbar: @Composable () -> Unit,
     floatingToolbarPosition: ToolbarPosition,
     popup: @Composable () -> Unit,
+    sharedOverlay: @Composable () -> Unit,
     contentWindowInsets: WindowInsets,
     content: @Composable (PaddingValues) -> Unit,
 ) {
@@ -181,7 +267,14 @@ private fun ScaffoldLayout(
             override fun calculateBottomPadding(): Dp = paddingHolder.calculateBottomPadding()
         }
     }
-    val popupContent: @Composable () -> Unit = remember(popup) { { Box { popup() } } }
+    val popupContent: @Composable () -> Unit = remember(popup, sharedOverlay) {
+        {
+            Box {
+                popup()
+                sharedOverlay()
+            }
+        }
+    }
     val topBarContent: @Composable () -> Unit = remember(topBar) { { Box { topBar() } } }
     val snackbarContent: @Composable () -> Unit = remember(snackbar) { { Box { snackbar() } } }
     val floatingActionButtonContent: @Composable () -> Unit =

@@ -109,6 +109,7 @@ fun OverlayDialog(
         dimColor = dimColor,
         motion = motion,
         surface = surface,
+        enableSharedTransition = true,
         content = content,
     )
 }

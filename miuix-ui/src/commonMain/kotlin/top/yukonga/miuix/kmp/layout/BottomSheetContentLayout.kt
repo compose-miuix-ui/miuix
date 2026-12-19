@@ -91,6 +91,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
+import top.yukonga.miuix.kmp.sharedtransition.internal.InternalSharedTransitionApi
+import top.yukonga.miuix.kmp.sharedtransition.internal.LocalSharedTransitionCoordinator
+import top.yukonga.miuix.kmp.sharedtransition.internal.LocalSharedTransitionScope
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.LocalDismissState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -183,6 +186,7 @@ fun BottomSheetOverlayLayout(
         bodyModifier = bodyModifier,
         scrollOffset = scrollOffset,
         paddedContent = content,
+        enableSharedTransition = true,
         content = {},
     )
 }
@@ -224,6 +228,7 @@ fun BottomSheetOverlayLayout(
  * @param paddedContent Optional content receiving the measured top header padding as [PaddingValues].
  * @param content The content of the bottom sheet.
  */
+@OptIn(InternalSharedTransitionApi::class)
 @Suppress("ktlint:compose:modifier-not-used-at-root")
 @Composable
 internal fun BottomSheetContentLayout(
@@ -257,6 +262,7 @@ internal fun BottomSheetContentLayout(
     scrollOffset: (() -> Float)? = null,
     bodyModifier: (@Composable (scrollOffset: () -> Float) -> Modifier)? = null,
     paddedContent: (@Composable (PaddingValues) -> Unit)? = null,
+    enableSharedTransition: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val animationProgress = remember { Animatable(0f, visibilityThreshold = SHEET_PROGRESS_THRESHOLD) }
@@ -267,14 +273,41 @@ internal fun BottomSheetContentLayout(
     val currentOnDismissFinished by rememberUpdatedState(onDismissFinished)
     val currentMotion by rememberUpdatedState(motion)
     val internalVisible = remember { mutableStateOf(false) }
+    val enterSettled = remember { mutableStateOf(false) }
     val density = LocalDensity.current
     val windowInfo = LocalWindowInfo.current
     val sheetHeightPx = remember { mutableIntStateOf(0) }
+
+    val sharedProgressProvider = remember(animationProgress, dragOffsetY, sheetHeightPx, density, windowInfo) {
+        {
+            val height = sheetHeightPx.intValue.toFloat()
+            if (height > 0f) {
+                val containerHeight = with(density) { windowInfo.containerDpSize.height.toPx() }
+                val slide = currentMotion.slideOffset(
+                    progress = animationProgress.value,
+                    sheetHeightPx = height,
+                    containerHeightPx = containerHeight,
+                )
+                val totalOffset = (slide + dragOffsetY.value).coerceAtLeast(0f)
+                (1f - totalOffset / height).coerceIn(0f, 1f)
+            } else {
+                animationProgress.value.coerceIn(0f, 1f)
+            }
+        }
+    }
+    val sharedBinding = rememberOverlaySharedTransitionBinding(
+        enabled = enableSharedTransition,
+        show = show,
+        internalVisible = internalVisible.value,
+        enterSettled = enterSettled.value,
+        progressProvider = sharedProgressProvider,
+    )
 
     LaunchedEffect(show) {
         val motionAtStart = currentMotion
         if (show) {
             internalVisible.value = true
+            enterSettled.value = false
             dragOffsetY.snapTo(0f)
             dimAlpha.floatValue = 1f
             launch { dimProgress.animateTo(1f, SheetDimEnterSpec) }
@@ -282,6 +315,7 @@ internal fun BottomSheetContentLayout(
                 targetValue = 1f,
                 animationSpec = SheetSlideSpec,
             )
+            enterSettled.value = true
         } else {
             if (!internalVisible.value) return@LaunchedEffect
             val sheetHeight = sheetHeightPx.intValue.toFloat()
@@ -459,6 +493,7 @@ internal fun BottomSheetContentLayout(
         ) {
             // Must precede the user modifier: draw modifiers before a graphicsLayer don't follow its transform (issue #373).
             val sheetModifier = Modifier
+                .then(sharedBinding?.outerRestingModifier ?: Modifier)
                 .layout { measurable, constraints ->
                     val placeable = measurable.measure(constraints)
                     layout(placeable.width, placeable.height) {
@@ -466,59 +501,72 @@ internal fun BottomSheetContentLayout(
                         placeable.placeRelative(0, offsetY)
                     }
                 }
+                .then(sharedBinding?.innerContentModifier ?: Modifier)
                 .then(modifier)
 
-            BottomSheetContent(
-                title = title,
-                backgroundColor = backgroundColor,
-                cornerRadius = cornerRadius,
-                sheetMaxWidth = sheetMaxWidth,
-                outsideMargin = outsideMargin,
-                insideMargin = insideMargin,
-                defaultWindowInsetsPadding = defaultWindowInsetsPadding,
-                dragHandleColor = dragHandleColor,
-                allowDismiss = allowDismiss,
-                sheetHeightPx = sheetHeightPx,
-                dragOffsetY = dragOffsetY,
-                dimAlpha = dimAlpha,
-                dragSnapChannel = dragSnapChannel,
-                motion = motion,
-                slideOffsetPx = slideOffsetPx,
-                onDismissRequest = {
-                    if (allowDismiss) {
-                        requestDismiss()
-                    }
-                },
-                modifier = sheetModifier,
-                topInset = topInset,
-                enableNestedScroll = enableNestedScroll,
-                surface = surface?.let { sheetSurface -> { sheetSurface(surfaceScope) } },
-                overlayHeader = overlayHeader,
-                foregroundSurface = foregroundSurface?.let { sheetForeground -> { sheetForeground(surfaceScope) } },
-                headerBackground = headerBackground,
-                backgroundModifier = backgroundModifier,
-                bodyModifier = bodyModifier,
-                paddedContent = paddedContent?.let { body ->
-                    { innerPadding ->
-                        CompositionLocalProvider(LocalDismissState provides requestDismiss) {
-                            body(innerPadding)
+            val renderSheet = @Composable {
+                BottomSheetContent(
+                    title = title,
+                    backgroundColor = backgroundColor,
+                    cornerRadius = cornerRadius,
+                    sheetMaxWidth = sheetMaxWidth,
+                    outsideMargin = outsideMargin,
+                    insideMargin = insideMargin,
+                    defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+                    dragHandleColor = dragHandleColor,
+                    allowDismiss = allowDismiss,
+                    sheetHeightPx = sheetHeightPx,
+                    dragOffsetY = dragOffsetY,
+                    dimAlpha = dimAlpha,
+                    dragSnapChannel = dragSnapChannel,
+                    motion = motion,
+                    slideOffsetPx = slideOffsetPx,
+                    onDismissRequest = {
+                        if (allowDismiss) {
+                            requestDismiss()
                         }
-                    }
-                },
-                headerBottomContent = headerBottomContent,
-                startAction = startAction?.let { action ->
-                    { CompositionLocalProvider(LocalDismissState provides requestDismiss) { action() } }
-                },
-                endAction = endAction?.let { action ->
-                    { CompositionLocalProvider(LocalDismissState provides requestDismiss) { action() } }
-                },
-                content = {
-                    CompositionLocalProvider(LocalDismissState provides requestDismiss) {
-                        content()
-                    }
-                },
-                scrollOffset = scrollOffset,
-            )
+                    },
+                    modifier = sheetModifier,
+                    topInset = topInset,
+                    enableNestedScroll = enableNestedScroll,
+                    surface = surface?.let { sheetSurface -> { sheetSurface(surfaceScope) } },
+                    overlayHeader = overlayHeader,
+                    foregroundSurface = foregroundSurface?.let { sheetForeground -> { sheetForeground(surfaceScope) } },
+                    headerBackground = headerBackground,
+                    backgroundModifier = backgroundModifier,
+                    bodyModifier = bodyModifier,
+                    paddedContent = paddedContent?.let { body ->
+                        { innerPadding ->
+                            CompositionLocalProvider(LocalDismissState provides requestDismiss) {
+                                body(innerPadding)
+                            }
+                        }
+                    },
+                    headerBottomContent = headerBottomContent,
+                    startAction = startAction?.let { action ->
+                        { CompositionLocalProvider(LocalDismissState provides requestDismiss) { action() } }
+                    },
+                    endAction = endAction?.let { action ->
+                        { CompositionLocalProvider(LocalDismissState provides requestDismiss) { action() } }
+                    },
+                    content = {
+                        CompositionLocalProvider(LocalDismissState provides requestDismiss) {
+                            content()
+                        }
+                    },
+                    scrollOffset = scrollOffset,
+                )
+            }
+            if (sharedBinding != null) {
+                CompositionLocalProvider(
+                    LocalSharedTransitionCoordinator provides sharedBinding.coordinator,
+                    LocalSharedTransitionScope provides sharedBinding.overlayScope,
+                ) {
+                    renderSheet()
+                }
+            } else {
+                renderSheet()
+            }
         }
     }
 }

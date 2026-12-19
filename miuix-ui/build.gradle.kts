@@ -63,6 +63,7 @@ kotlin {
         commonMain.dependencies {
             api(projects.miuixCore)
             api(projects.miuixSquircle)
+            api(projects.miuixSharedTransition)
             api(libs.jetbrains.compose.foundation)
             implementation(projects.miuixIconsSymbol)
             implementation(libs.androidx.navigationevent)
@@ -115,6 +116,7 @@ val convertBaselineProfile =
         additionalOutputs.put("top/yukonga/miuix/kmp/nav/", baselineProfilePath("miuix-nav"))
         additionalOutputs.put("top/yukonga/miuix/kmp/material/", baselineProfilePath("miuix-material"))
         additionalOutputs.put("top/yukonga/miuix/kmp/squircle/", baselineProfilePath("miuix-squircle"))
+        additionalOutputs.put("top/yukonga/miuix/kmp/sharedtransition/", baselineProfilePath("miuix-sharedTransition"))
         additionalOutputs.put("top/yukonga/miuix/kmp/glass/", baselineProfilePath("miuix-glass"))
         additionalOutputs.put("top/yukonga/miuix/kmp/symbol/", baselineProfilePath("miuix-icons-symbol"))
     }

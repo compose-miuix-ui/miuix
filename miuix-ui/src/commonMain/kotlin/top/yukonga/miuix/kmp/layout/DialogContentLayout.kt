@@ -65,6 +65,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import top.yukonga.miuix.kmp.sharedtransition.internal.InternalSharedTransitionApi
+import top.yukonga.miuix.kmp.sharedtransition.internal.LocalSharedTransitionCoordinator
+import top.yukonga.miuix.kmp.sharedtransition.internal.LocalSharedTransitionScope
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.LocalDismissState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -123,6 +126,7 @@ internal fun DialogContentLayout(
     dimColor: Color = MiuixTheme.colorScheme.windowDimming,
     motion: DialogMotion = DialogMotion.Default,
     surface: (@Composable DialogSurfaceScope.() -> Modifier)? = null,
+    enableSharedTransition: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     // Slide (bottom-attached) or scale (centered) progress, 0 = hidden and 1 = at rest.
@@ -146,6 +150,29 @@ internal fun DialogContentLayout(
     val imeInsets = WindowInsets.ime
     val keyboardController = LocalSoftwareKeyboardController.current
     val isLargeScreen = largeScreen ?: DialogDefaults.isLargeScreen()
+    // Compact sheets slide by `((1 - anim) + back) * offScreen` and cancel when `anim <= back`,
+    // so their visual openness is `anim - back`; large-screen dialogs scale multiplicatively.
+    val sharedProgressProvider = remember(isLargeScreen, animationProgress, backProgress) {
+        {
+            val raw = if (isLargeScreen) {
+                animationProgress.value * (1f - backProgress.value)
+            } else {
+                animationProgress.value - backProgress.value
+            }
+            raw.coerceIn(0f, 1f)
+        }
+    }
+    val sharedEntryAlphaProvider = remember(isLargeScreen, alphaProgress) {
+        { if (isLargeScreen) alphaProgress.value.coerceIn(0f, 1f) else 1f }
+    }
+    val sharedBinding = rememberOverlaySharedTransitionBinding(
+        enabled = enableSharedTransition,
+        show = show,
+        internalVisible = internalVisible.value,
+        enterSettled = enterSettled.value,
+        progressProvider = sharedProgressProvider,
+        entryAlphaProvider = sharedEntryAlphaProvider,
+    )
 
     LaunchedEffect(show) {
         // Snapshot at launch so a window-resize crossing the breakpoint mid-animation does not
@@ -334,6 +361,7 @@ internal fun DialogContentLayout(
             maxWidth = maxWidth,
             surfaceScope = surfaceScope,
             surface = surface,
+            sharedBinding = sharedBinding,
             content = {
                 CompositionLocalProvider(LocalDismissState provides requestDismiss) {
                     content()
@@ -344,6 +372,7 @@ internal fun DialogContentLayout(
 }
 
 // The caller modifier belongs to the panel inside the full-screen dismiss target.
+@OptIn(InternalSharedTransitionApi::class)
 @Suppress("ktlint:compose:modifier-not-used-at-root")
 @Composable
 private fun DialogContent(
@@ -366,6 +395,7 @@ private fun DialogContent(
     modifier: Modifier = Modifier,
     maxWidth: Dp = DialogDefaults.MaxWidth,
     surface: (@Composable DialogSurfaceScope.() -> Modifier)? = null,
+    sharedBinding: OverlaySharedTransitionBinding? = null,
     content: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current
@@ -393,6 +423,7 @@ private fun DialogContent(
     val navBarInsets = WindowInsets.navigationBars
     val captionBarInsets = WindowInsets.captionBar
     val contentModifier = Modifier
+        .then(sharedBinding?.outerRestingModifier ?: Modifier)
         .then(
             if (isLargeScreen) {
                 Modifier.graphicsLayer {
@@ -429,6 +460,7 @@ private fun DialogContent(
                 }
             },
         )
+        .then(sharedBinding?.innerContentModifier ?: Modifier)
         .then(modifier)
         .widthIn(max = maxWidth)
         .heightIn(max = if (isLargeScreen) windowHeight * (2f / 3f) else Dp.Unspecified)
@@ -467,29 +499,41 @@ private fun DialogContent(
             .padding(horizontal = outsideMargin.width)
             .padding(top = calculatedTopInset, bottom = outsideMargin.height),
     ) {
-        Column(
-            modifier = contentModifier.align(contentAlignment),
-        ) {
-            title?.let {
-                Text(
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                    text = it,
-                    fontSize = MiuixTheme.textStyles.title4.fontSize,
-                    fontWeight = FontWeight.Medium,
-                    textAlign = TextAlign.Center,
-                    color = titleColor,
-                )
+        val dialogPanel = @Composable {
+            Column(
+                modifier = contentModifier.align(contentAlignment),
+            ) {
+                title?.let {
+                    Text(
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                        text = it,
+                        fontSize = MiuixTheme.textStyles.title4.fontSize,
+                        fontWeight = FontWeight.Medium,
+                        textAlign = TextAlign.Center,
+                        color = titleColor,
+                    )
+                }
+                summary?.let {
+                    Text(
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                        text = it,
+                        fontSize = MiuixTheme.textStyles.body1.fontSize,
+                        textAlign = TextAlign.Center,
+                        color = summaryColor,
+                    )
+                }
+                content()
             }
-            summary?.let {
-                Text(
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                    text = it,
-                    fontSize = MiuixTheme.textStyles.body1.fontSize,
-                    textAlign = TextAlign.Center,
-                    color = summaryColor,
-                )
+        }
+        if (sharedBinding != null) {
+            CompositionLocalProvider(
+                LocalSharedTransitionCoordinator provides sharedBinding.coordinator,
+                LocalSharedTransitionScope provides sharedBinding.overlayScope,
+            ) {
+                dialogPanel()
             }
-            content()
+        } else {
+            dialogPanel()
         }
     }
 }
