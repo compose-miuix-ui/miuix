@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
@@ -58,6 +59,7 @@ import top.yukonga.miuix.kmp.material.GlassStyle
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.MiuixIndication
 
@@ -473,14 +475,16 @@ private fun GlassPopupItemLayout(
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        iconContent?.invoke(
-            Modifier
-                .sizeIn(
-                    minWidth = GlassPopupDefaults.ItemIconSize,
-                    minHeight = GlassPopupDefaults.ItemIconSize,
-                )
-                .padding(end = GlassPopupDefaults.ItemIconGap),
-        )
+        CompositionLocalProvider(LocalContentColor provides color) {
+            iconContent?.invoke(
+                Modifier
+                    .sizeIn(
+                        minWidth = GlassPopupDefaults.ItemIconSize,
+                        minHeight = GlassPopupDefaults.ItemIconSize,
+                    )
+                    .padding(end = GlassPopupDefaults.ItemIconGap),
+            )
+        }
         if (icon != null) {
             Icon(
                 imageVector = icon,

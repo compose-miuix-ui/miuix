@@ -14,8 +14,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -259,8 +261,14 @@ internal fun BoxScope.GlassDropdownPopupContent(
         computedStateOf { show || size.value > 0.0001f }
     }
     val currentOnDismissFinished by rememberUpdatedState(onDismissFinished)
+    var hasOpened by remember { mutableStateOf(false) }
     LaunchedEffect(show, active) {
-        if (!show && !active) currentOnDismissFinished?.invoke()
+        if (show) {
+            hasOpened = true
+        } else if (hasOpened && !active) {
+            hasOpened = false
+            currentOnDismissFinished?.invoke()
+        }
     }
     val layoutDirection = LocalLayoutDirection.current
     val backProgress = rememberGlassPopupBackProgress(
