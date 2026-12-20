@@ -3,6 +3,7 @@
 
 package top.yukonga.miuix.kmp.glass
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.size
@@ -121,6 +122,61 @@ class GlassNavigationRailTest {
         }
         assertEquals(4.dp, buttonTop())
         assertEquals(initialLabelTop - 8.dp, labelTop())
+    }
+
+    @OptIn(InternalComposeUiApi::class)
+    @Test
+    fun expandedPanelUsesTheGreaterOfBottomInsetAndMargin() = runComposeUiTest {
+        val scrollState = ScrollState(0)
+        val many = List(14) { GlassNavigationItem(MiuixIcons.Symbol.Search.toImageVector(), "Item $it") }
+        var parentBottom by mutableIntStateOf(0)
+        var cutoutBottom by mutableIntStateOf(0)
+        var applyInsets by mutableStateOf(true)
+        val insets = object : PlatformWindowInsets {
+            override val displayCutout = PlatformInsets(getBottom = { with(density) { cutoutBottom.dp.roundToPx() } })
+        }
+        setContent {
+            CompositionLocalProvider(LocalPlatformWindowInsets provides insets) {
+                DialogTestHost {
+                    Box(
+                        Modifier.size(800.dp, 360.dp)
+                            .windowInsetsPadding(WindowInsets(top = 8.dp, bottom = parentBottom.dp)),
+                    ) {
+                        GlassNavigationRail(
+                            items = many,
+                            selectedIndex = 0,
+                            onSelect = {},
+                            backdrop = null,
+                            state = rememberGlassNavigationRailState(initialExpanded = true),
+                            defaultWindowInsetsPadding = applyInsets,
+                            scrollState = scrollState,
+                        )
+                    }
+                }
+            }
+        }
+
+        runOnIdle { applyInsets = false }
+        val initialScrollRange = runOnIdle { scrollState.maxValue }
+        assertTrue(initialScrollRange > 0)
+
+        runOnIdle { applyInsets = true }
+        for ((parent, cutout, expectedExtra) in listOf(
+            Triple(0, 0, 0),
+            Triple(0, 4, 0),
+            Triple(0, 12, 0),
+            Triple(0, 28, 16),
+            Triple(4, 0, 0),
+            Triple(8, 28, 16),
+            Triple(24, 0, 12),
+        )) {
+            runOnIdle {
+                parentBottom = parent
+                cutoutBottom = cutout
+            }
+            val expected = initialScrollRange + with(density) { expectedExtra.dp.roundToPx() }
+            assertEquals(expected, runOnIdle { scrollState.maxValue }, "parent=$parent, cutout=$cutout")
+        }
     }
 
     @Test

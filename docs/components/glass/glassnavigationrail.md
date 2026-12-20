@@ -2,8 +2,6 @@
 
 `GlassNavigationRail` is a floating glass sidebar for wide layouts. Expanded, it is a panel at the start edge listing destinations as icon and label. Collapsed, it becomes a top-centred, labels-only capsule with an expand toggle and the same drag-to-select interaction as `GlassNavigationBar`.
 
-The rail sits at least 12.dp from the window top with its default offset. It reserves a minimum top inset of 8.dp before the built-in 4.dp offset. Insets consumed by a parent through `windowInsetsPadding` count toward that minimum.
-
 <div style="position: relative; height: 320px; border-radius: 10px; overflow: hidden; border: 1px solid #777;">
     <iframe id="demoIframe" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none;" src="../../compose/index.html?id=glassNavigationRail" title="Demo" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin"></iframe>
 </div>
@@ -23,7 +21,7 @@ import top.yukonga.miuix.kmp.glass.rememberGlassNavigationRailState
 
 ## Basic Usage
 
-The rail overlays the page. The parent handles system insets, and the rail fills any remaining gap up to its minimum top inset. Record the opaque background separately, edge-to-edge, without the rail.
+The rail overlays the page and accounts for insets the parent already applies through `windowInsetsPadding`. Record the opaque background separately, edge-to-edge, without the rail.
 
 ```kotlin
 var selectedIndex by remember { mutableIntStateOf(0) }
@@ -121,7 +119,7 @@ Once the panel has settled, the destination column scrolls under the toggle head
 | state | GlassNavigationRailState | Expanded state and morph progress | rememberGlassNavigationRailState() | No |
 | secondaryItems | List&lt;GlassNavigationItem&gt; | Optional secondary destinations shown below a divider while expanded | emptyList() | No |
 | showToggle | Boolean | Show the built-in expand/collapse toggle | true | No |
-| defaultWindowInsetsPadding | Boolean | Apply system insets with a minimum top inset of 8.dp. Disable to handle all insets yourself | true | No |
+| defaultWindowInsetsPadding | Boolean | Apply default window insets padding. Disable when the caller handles insets | true | No |
 | collapsedTop | Dp | Capsule top offset within the available area | GlassNavigationRailDefaults.CollapsedTop | No |
 | expandedWidth | Dp | Panel width while expanded | GlassNavigationRailDefaults.ExpandedWidth | No |
 | style | GlassStyle | Rendering style | GlassDefaults.Style | No |
@@ -163,10 +161,10 @@ Create it with `rememberGlassNavigationRailState(initialExpanded = true)`; it su
 | Constant Name | Type | Description | Default Value |
 | --- | --- | --- | --- |
 | ExpandedWidth | Dp | Panel width while expanded | 250.dp |
-| Margin | Dp | Expanded panel's start and bottom spacing | 12.dp |
+| Margin | Dp | Expanded panel start margin and minimum bottom spacing | 12.dp |
 | CollapsedHeight | Dp | Height of the collapsed capsule | 44.dp |
 | CollapsedTop | Dp | Default capsule top offset and expanded panel's top spacing | 4.dp |
-| MinTopInset | Dp | Minimum top inset, equal to Margin minus CollapsedTop | 8.dp |
+| MinTopInset | Dp | Minimum top inset before the rail offset | 8.dp |
 | ExpandContentDescription | String | Default toggle description while collapsed | "Expand navigation rail" |
 | CollapseContentDescription | String | Default toggle description while expanded | "Collapse navigation rail" |
 

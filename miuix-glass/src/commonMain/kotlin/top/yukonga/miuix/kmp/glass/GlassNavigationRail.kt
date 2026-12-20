@@ -149,7 +149,7 @@ object GlassNavigationRailDefaults {
     /** Panel width while expanded. */
     val ExpandedWidth: Dp = 250.dp
 
-    /** Distance between the expanded panel and the window edges. */
+    /** Expanded panel start margin and minimum bottom spacing. */
     val Margin: Dp = 12.dp
 
     /** Height of the collapsed capsule. */
@@ -257,7 +257,8 @@ fun rememberGlassNavigationRailState(initialExpanded: Boolean = true): GlassNavi
  *   drives [GlassNavigationRailState.expanded].
  * @param defaultWindowInsetsPadding Whether to keep the surface inside the system bars, the caption
  *   bar and the display cutout, with at least [GlassNavigationRailDefaults.MinTopInset] above
- *   the built-in offset. Disable when the caller handles all insets.
+ *   the built-in offset and at least [GlassNavigationRailDefaults.Margin] below the expanded panel.
+ *   Disable to handle insets yourself and keep a fixed bottom margin.
  * @param collapsedTop Top of the collapsed capsule, relative to the safe area.
  * @param expandedWidth Panel width while expanded.
  * @param style The glass material style.
@@ -340,7 +341,10 @@ fun GlassNavigationRail(
     }
 
     val windowInsetsModifier = if (defaultWindowInsetsPadding) {
-        Modifier.windowInsetsPadding(glassBarWindowInsets())
+        val insets = glassBarWindowInsets()
+        Modifier.windowInsetsPadding(
+            remember(insets) { insets.union(WindowInsets(bottom = GlassNavigationRailDefaults.Margin)) },
+        )
     } else {
         Modifier
     }
@@ -378,7 +382,8 @@ fun GlassNavigationRail(
         }
         val expandedStart = GlassNavigationRailDefaults.Margin
         val expandedTop = GlassNavigationRailDefaults.CollapsedTop
-        val expandedHeight = (viewportHeight - expandedTop - GlassNavigationRailDefaults.Margin)
+        val expandedBottom = if (defaultWindowInsetsPadding) 0.dp else GlassNavigationRailDefaults.Margin
+        val expandedHeight = (viewportHeight - expandedTop - expandedBottom)
             .coerceAtLeast(collapsedHeight)
 
         val panelHeight = rememberRailMotion(
