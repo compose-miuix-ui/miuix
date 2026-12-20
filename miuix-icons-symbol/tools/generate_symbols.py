@@ -32,13 +32,11 @@ assert "$" not in BASE91_ALPHABET
 assert "\\" not in BASE91_ALPHABET
 
 FONT_SPECS = [
-    ("Core", "misymbol_vf.ttf"),
-    ("Content", "HyperOSSymbols-Content-RegularVF.ttf"),
-    ("Content", "HyperOSSymbols-Content-SecondaryVF.ttf"),
-    ("Layout", "HyperOSSymbols-LayoutVF.ttf"),
+    ("Core", "misymbol_vf.ttf", "default"),
+    ("Content", "HyperOSSymbols-Content-RegularVF.ttf", "default"),
+    ("Content", "HyperOSSymbols-Content-SecondaryVF.ttf", "secondary"),
+    ("Layout", "HyperOSSymbols-LayoutVF.ttf", "default"),
 ]
-
-SECONDARY_FONT = "HyperOSSymbols-Content-SecondaryVF.ttf"
 
 
 @dataclass
@@ -104,15 +102,25 @@ RAW_NAME_FIXES: dict[str, str] = {
     "xiaomin_listen_surface": "xiaomi_listen_surface",
     "mark_ras_unread": "mark_as_unread",
     "battery_new_1000_Charging_on_surface": "battery_new_100_charging_on_surface",
+}
+
+BASE_NAME_FIXES: dict[str, str] = {
+    "KeyboardMouseKeyboardMouseSharing": "KeyboardMouseSharing",
+    "SusceptibleVerySusceptibleToCold": "VerySusceptibleToCold",
+}
+
+EXCLUDED_RAW_NAMES: set[str] = {
+    "search_surface",
+}
+
+SECONDARY_RAW_NAME_FIXES: dict[str, str] = {
     "dense_fog_surface.001": "dense_fog_surface",
     "blacklist_surface.001": "blacklist_surface",
     "eye_eye_protection_surface": "eye_protection_surface",
     "NFC_Link_Surface": "nfc_link_surface",
 }
 
-BASE_NAME_FIXES: dict[str, str] = {
-    "KeyboardMouseKeyboardMouseSharing": "KeyboardMouseSharing",
-    "SusceptibleVerySusceptibleToCold": "VerySusceptibleToCold",
+SECONDARY_BASE_NAME_FIXES: dict[str, str] = {
     "SpeedPlayBack0Point5x": "SpeedPlayback0Point5x",
     "Vowifi": "VoWifi",
     "Esim": "ESim",
@@ -131,8 +139,7 @@ BASE_NAME_FIXES: dict[str, str] = {
     "Stop": "StopFill",
 }
 
-EXCLUDED_RAW_NAMES: set[str] = {
-    "search_surface",
+SECONDARY_EXCLUDED_RAW_NAMES: set[str] = {
     # Duplicates removed in 7250fe3 and icons removed in 2a7bb9ff
     "battery_level_surface",
     "bluetooth_line",
@@ -161,8 +168,12 @@ EXCLUDED_BASE_NAMES: set[str] = {
 }
 
 
-def to_base_name(raw_name: str) -> str:
-    fixed = RAW_NAME_FIXES.get(raw_name, raw_name)
+def to_base_name(
+    raw_name: str,
+    raw_name_fixes: dict[str, str] = RAW_NAME_FIXES,
+    base_name_fixes: dict[str, str] = BASE_NAME_FIXES,
+) -> str:
+    fixed = raw_name_fixes.get(raw_name, raw_name)
     fixed = re.sub(r"(?i)\bwi_fi\b", "wifi", fixed)
     fixed = fixed.replace("wi_fi_", "wifi_").replace("Wi_Fi_", "Wifi_")
     cleaned = fixed.replace(".", "Point")
@@ -174,7 +185,7 @@ def to_base_name(raw_name: str) -> str:
         if name.endswith(suffix) and len(name) > len(suffix):
             name = name[: -len(suffix)]
             break
-    return BASE_NAME_FIXES.get(name, name)
+    return base_name_fixes.get(name, name)
 
 
 def resolve_symbol_names(records: list[GlyphRecord]) -> None:
@@ -200,7 +211,7 @@ def resolve_symbol_names(records: list[GlyphRecord]) -> None:
 
 
 def secondary_style_suffix(raw_name: str) -> str:
-    fixed = RAW_NAME_FIXES.get(raw_name, raw_name)
+    fixed = SECONDARY_RAW_NAME_FIXES.get(raw_name, raw_name)
     if re.search(r"_surface$", fixed, re.IGNORECASE):
         return "Fill"
     if re.search(r"_line$", fixed, re.IGNORECASE):
@@ -210,7 +221,10 @@ def secondary_style_suffix(raw_name: str) -> str:
 
 def resolve_secondary_symbol_names(records: list[GlyphRecord], existing_names: set[str]) -> None:
     """Resolve secondary-font names without touching official property names."""
-    bases = [to_base_name(r.raw_name) for r in records]
+    bases = [
+        to_base_name(r.raw_name, SECONDARY_RAW_NAME_FIXES, SECONDARY_BASE_NAME_FIXES)
+        for r in records
+    ]
     base_counts: dict[str, int] = {}
     for base in bases:
         base_counts[base] = base_counts.get(base, 0) + 1
@@ -548,7 +562,11 @@ def encode_outline(
     return encode_base91(bytes(buf))
 
 
-def parse_font_records(category: str, path: Path) -> list[GlyphRecord]:
+def parse_font_records(
+    category: str,
+    path: Path,
+    excluded_raw_names: set[str] = EXCLUDED_RAW_NAMES,
+) -> list[GlyphRecord]:
     data = path.read_bytes()
     tables = read_tables(data)
 
@@ -596,7 +614,7 @@ def parse_font_records(category: str, path: Path) -> list[GlyphRecord]:
     records: list[GlyphRecord] = []
     for cp, base_gid in sorted(cp_to_gid.items()):
         raw_name = gid_to_name[base_gid]
-        if raw_name in EXCLUDED_RAW_NAMES:
+        if raw_name in excluded_raw_names:
             continue
         kotlin_name = raw_name
 
@@ -744,13 +762,25 @@ def main() -> None:
 
     all_records: list[GlyphRecord] = []
     secondary_records: list[GlyphRecord] = []
-    for category, filename in FONT_SPECS:
+    for category, filename, naming in FONT_SPECS:
         font_path = args.font_dir / filename
         if not font_path.is_file():
             raise FileNotFoundError(f"Missing expected variable font: {font_path}")
-        recs = parse_font_records(category, font_path)
-        recs = [rec for rec in recs if to_base_name(rec.raw_name) not in EXCLUDED_BASE_NAMES]
-        if filename == SECONDARY_FONT:
+        if naming == "secondary":
+            excluded_raw_names = EXCLUDED_RAW_NAMES | SECONDARY_EXCLUDED_RAW_NAMES
+            raw_name_fixes = SECONDARY_RAW_NAME_FIXES
+            base_name_fixes = SECONDARY_BASE_NAME_FIXES
+        else:
+            excluded_raw_names = EXCLUDED_RAW_NAMES
+            raw_name_fixes = RAW_NAME_FIXES
+            base_name_fixes = BASE_NAME_FIXES
+        recs = parse_font_records(category, font_path, excluded_raw_names)
+        recs = [
+            rec
+            for rec in recs
+            if to_base_name(rec.raw_name, raw_name_fixes, base_name_fixes) not in EXCLUDED_BASE_NAMES
+        ]
+        if naming == "secondary":
             secondary_records.extend(recs)
         else:
             all_records.extend(recs)
@@ -770,7 +800,9 @@ def main() -> None:
     total_encoded_chars = 0
     for rec in all_records:
         total_encoded_chars += len(rec.encoded_data)
-        (out_dir / f"{rec.kotlin_name}.kt").write_text(format_symbol_file(rec), encoding="utf-8")
+        (out_dir / f"{rec.kotlin_name}.kt").write_text(
+            format_symbol_file(rec), encoding="utf-8", newline="\n"
+        )
 
     print(
         f"Generated {len(all_records)} symbol files in {out_dir}\n"
