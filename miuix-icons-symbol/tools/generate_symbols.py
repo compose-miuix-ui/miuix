@@ -102,6 +102,8 @@ RAW_NAME_FIXES: dict[str, str] = {
     "xiaomin_listen_surface": "xiaomi_listen_surface",
     "mark_ras_unread": "mark_as_unread",
     "battery_new_1000_Charging_on_surface": "battery_new_100_charging_on_surface",
+    "arrow_down": "down",
+    "arrow_up": "up",
 }
 
 BASE_NAME_FIXES: dict[str, str] = {
@@ -111,6 +113,8 @@ BASE_NAME_FIXES: dict[str, str] = {
 
 EXCLUDED_RAW_NAMES: set[str] = {
     "search_surface",
+    "user_surface",
+    "video_content_surface",
 }
 
 SECONDARY_RAW_NAME_FIXES: dict[str, str] = {
