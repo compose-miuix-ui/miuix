@@ -2,6 +2,8 @@
 
 `GlassNavigationRail` 是面向宽屏布局的悬浮玻璃侧边栏。展开时是位于起始边的面板，按“图标 + 文字”列出目标；折叠后变为顶部居中的纯文字胶囊，带有展开开关，并采用与 `GlassNavigationBar` 相同的拖拽选择交互。
 
+默认侧栏距窗口顶部至少 12.dp。组件以 8.dp 为顶部安全区间距的下限，再加上 4.dp 的默认偏移。父容器通过 `windowInsetsPadding` 已处理的间距计入下限。
+
 <div style="position: relative; height: 320px; border-radius: 10px; overflow: hidden; border: 1px solid #777;">
     <iframe id="demoIframe" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none;" src="../../../compose/index.html?id=glassNavigationRail" title="Demo" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin"></iframe>
 </div>
@@ -21,7 +23,7 @@ import top.yukonga.miuix.kmp.glass.rememberGlassNavigationRailState
 
 ## 基本用法
 
-侧栏是覆盖页面的浮层。下例由父容器统一处理页面前景和侧栏的安全区，并关闭侧栏内部 padding；不透明背景单独铺满录制，不包含侧栏。下文偏移量均相对安全区内的可用区域。
+侧栏覆盖在页面上。下例由父容器处理系统安全区，侧栏默认只补足顶部缺少的间距。不透明背景单独铺满录制，不包含侧栏。
 
 ```kotlin
 var selectedIndex by remember { mutableIntStateOf(0) }
@@ -54,7 +56,6 @@ Box(
         backdrop = backdrop,
         state = railState,
         expandedWidth = expandedWidth,
-        defaultWindowInsetsPadding = false,
     )
 }
 ```
@@ -120,7 +121,7 @@ GlassNavigationRail(
 | state | GlassNavigationRailState | 展开状态与形变进度 | rememberGlassNavigationRailState() | 否 |
 | secondaryItems | List&lt;GlassNavigationItem&gt; | 展开态下显示在分割线下方的次级目标列表（折叠态隐藏） | emptyList() | 否 |
 | showToggle | Boolean | 是否显示内置展开/折叠开关 | true | 否 |
-| defaultWindowInsetsPadding | Boolean | 应用系统安全区间距；父容器已处理时关闭 | true | 否 |
+| defaultWindowInsetsPadding | Boolean | 应用系统安全区，顶部至少预留 8.dp。关闭后由调用方处理全部安全区 | true | 否 |
 | collapsedTop | Dp | 胶囊相对可用区域的顶部偏移 | GlassNavigationRailDefaults.CollapsedTop | 否 |
 | expandedWidth | Dp | 展开时的面板宽度 | GlassNavigationRailDefaults.ExpandedWidth | 否 |
 | style | GlassStyle | 渲染风格 | GlassDefaults.Style | 否 |
@@ -165,6 +166,7 @@ GlassNavigationRail(
 | Margin | Dp | 展开面板的起始边与底部间距 | 12.dp |
 | CollapsedHeight | Dp | 折叠胶囊高度 | 44.dp |
 | CollapsedTop | Dp | 胶囊默认顶部偏移，也是展开面板的顶部间距 | 4.dp |
+| MinTopInset | Dp | 默认最小顶部安全区间距，等于 Margin 减去 CollapsedTop | 8.dp |
 | ExpandContentDescription | String | 折叠时开关的默认描述 | "Expand navigation rail" |
 | CollapseContentDescription | String | 展开时开关的默认描述 | "Collapse navigation rail" |
 

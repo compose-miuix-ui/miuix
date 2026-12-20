@@ -257,6 +257,7 @@ fun AppContent(
     val pageInsets = rememberAppPageInsets(
         hostPadding = padding,
         startAlreadyReserved = hasNavigationRail && !useGlassSidebar,
+        useDefaultBarInsets = !isWideScreen || useGlassSidebar,
         overlayStart = {
             if (useGlassSidebar) {
                 (GlassNavigationRailDefaults.Margin + GlassNavigationRailDefaults.ExpandedWidth) * sidebarState.progress
@@ -264,9 +265,11 @@ fun AppContent(
                 0.dp
             }
         },
-        searchTop = {
+        searchTop = { safeTop ->
             if (useGlassSidebar) {
-                (GlassNavigationRailDefaults.CollapsedTop + GlassNavigationRailDefaults.CollapsedHeight + 4.dp) * (1f - sidebarState.progress)
+                val railInset = (GlassNavigationRailDefaults.MinTopInset - safeTop).coerceAtLeast(0.dp)
+                val capsuleBottom = railInset + GlassNavigationRailDefaults.CollapsedTop + GlassNavigationRailDefaults.CollapsedHeight
+                (capsuleBottom + 4.dp) * (1f - sidebarState.progress)
             } else {
                 0.dp
             }
@@ -607,7 +610,6 @@ private fun PersistentGlassNavigationRail(
         modifier = modifier.windowInsetsPadding(LocalAppPageInsets.current.windowInsets),
         state = state,
         secondaryItems = secondaryItems,
-        defaultWindowInsetsPadding = false,
     )
 }
 

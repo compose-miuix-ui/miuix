@@ -346,7 +346,7 @@ fun GlassPage(padding: PaddingValues) {
                     contentModifier = Modifier.glassSearchBarTransition(searchExpanded, appState.enableBlur) { 1f }
                         .appPageTopBarInsets(),
                     expandable = !isWideScreen,
-                    defaultWindowInsetsPadding = false,
+                    defaultWindowInsetsPadding = LocalAppPageInsets.current.useDefaultBarInsets,
                     isContentScrolled = contentUnderTopBar.value,
                     centerObstructionStart = LocalTopAppBarCenterObstructionStart.current(),
                     backdrop = backdrop,

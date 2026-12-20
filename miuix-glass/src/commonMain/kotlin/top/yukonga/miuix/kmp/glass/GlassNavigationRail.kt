@@ -132,6 +132,17 @@ import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.ceil
 
+@Composable
+internal fun glassBarWindowInsets(): WindowInsets {
+    val systemBars = WindowInsets.systemBars
+    val captionBar = WindowInsets.captionBar
+    val displayCutout = WindowInsets.displayCutout
+    return remember(systemBars, captionBar, displayCutout) {
+        systemBars.union(captionBar).union(displayCutout)
+            .union(WindowInsets(top = GlassNavigationRailDefaults.MinTopInset))
+    }
+}
+
 /** Default values for [GlassNavigationRail]. */
 object GlassNavigationRailDefaults {
 
@@ -146,6 +157,9 @@ object GlassNavigationRailDefaults {
 
     /** Top offset of the collapsed capsule, centered on the collapsed top bar. */
     val CollapsedTop: Dp = (TopAppBarDefaults.CollapsedHeight - CollapsedHeight) / 2
+
+    /** Minimum top inset before the built-in [CollapsedTop] offset. */
+    val MinTopInset: Dp = Margin - CollapsedTop
 
     /** The default content description of the built-in toggle while the rail is collapsed. */
     val ExpandContentDescription: String = "Expand navigation rail"
@@ -242,7 +256,8 @@ fun rememberGlassNavigationRailState(initialExpanded: Boolean = true): GlassNavi
  * @param showToggle Whether to show the built-in expand/collapse toggle. Without it, the caller
  *   drives [GlassNavigationRailState.expanded].
  * @param defaultWindowInsetsPadding Whether to keep the surface inside the system bars, the caption
- *   bar and the display cutout. Disable when the caller insets the rail itself.
+ *   bar and the display cutout, with at least [GlassNavigationRailDefaults.MinTopInset] above
+ *   the built-in offset. Disable when the caller handles all insets.
  * @param collapsedTop Top of the collapsed capsule, relative to the safe area.
  * @param expandedWidth Panel width while expanded.
  * @param style The glass material style.
@@ -325,13 +340,7 @@ fun GlassNavigationRail(
     }
 
     val windowInsetsModifier = if (defaultWindowInsetsPadding) {
-        val systemBars = WindowInsets.systemBars
-        val captionBar = WindowInsets.captionBar
-        val displayCutout = WindowInsets.displayCutout
-        val combinedInsets = remember(systemBars, captionBar, displayCutout) {
-            systemBars.union(captionBar).union(displayCutout)
-        }
-        Modifier.windowInsetsPadding(combinedInsets)
+        Modifier.windowInsetsPadding(glassBarWindowInsets())
     } else {
         Modifier
     }
