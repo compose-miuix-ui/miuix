@@ -68,6 +68,25 @@ GlassPopupItem(
 )
 ```
 
+### 选项条目（GlassPopupItem(item)）
+
+`GlassPopupItem(item: DropdownItem, onClick: () -> Unit)` 使用共享的 `DropdownItem` 构建菜单行，渲染 `item.text`、`item.summary`、`item.icon` 以及启用和选中状态。`DropdownItem.onClick` 不会自动调用，菜单行操作通过 `onClick` 传入。需要应用整组的启用状态时传入 `enabled = entryEnabled && item.enabled`，或交给 `GlassDropdownPopup(entries = ...)` 渲染。
+
+```kotlin
+GlassPopupItem(
+    item = DropdownItem(
+        text = "排序方式",
+        summary = "按名称",
+        selected = true,
+        icon = { Icon(MiuixIcons.Symbol.Share.toImageVector(), null, it) },
+    ),
+    showArrow = true,
+    onClick = { /* 打开二级菜单 */ },
+)
+```
+
+`item` 重载还接受 `modifier`、`enabled`（默认取 `item.enabled`）、`showArrow`、`arrowRotation`、`contentColor`、`summaryColor`、`selectedContentColor` 和 `pressedColor`。
+
 ## 属性
 
 ### GlassPopup 属性
@@ -206,4 +225,3 @@ GlassPopup(
 ```
 
 需要继承变换中一级菜单的展开材质和返回进度时，不要设置 `secondary = true`，应改用 [`GlassSecondaryPopup`](./glasssecondarypopup)。
-

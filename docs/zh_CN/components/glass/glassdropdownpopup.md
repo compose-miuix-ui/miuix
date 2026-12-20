@@ -19,6 +19,8 @@ title: GlassDropdownPopup
 ```kotlin
 import top.yukonga.miuix.kmp.glass.GlassDropdownPopup
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
+import top.yukonga.miuix.kmp.basic.DropdownEntry
+import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.glass.glassPopupAnchorRow
 import top.yukonga.miuix.kmp.glass.glassPopupAnchorValue
@@ -70,6 +72,31 @@ Box(Modifier.fillMaxSize()) {
 }
 ```
 
+## 选项条目
+
+可以直接传入 `DropdownEntry` 或 `DropdownEntry` 组列表，而不用内容 lambda。点击选项会调用 `DropdownItem.onClick`，触发确认触感反馈，并在 `collapseOnSelection` 为 true 时关闭菜单。`entry` 重载默认关闭；分组重载在不超过一组时默认关闭。空组会被跳过，各组之间由分隔线隔开。
+
+```kotlin
+val entry = DropdownEntry(
+    items = listOf("名称", "日期", "大小").mapIndexed { index, text ->
+        DropdownItem(
+            text = text,
+            selected = selected == index,
+            onClick = { selected = index },
+        )
+    },
+)
+
+GlassDropdownPopup(
+    entry = entry,
+    show = show,
+    onDismissRequest = { show = false },
+    anchorBounds = rowBounds,
+    backdrop = backdrop,
+    anchor = anchor,
+)
+```
+
 ## 属性
 
 ### GlassDropdownPopup 属性
@@ -86,7 +113,26 @@ Box(Modifier.fillMaxSize()) {
 | visuals | GlassPopupVisuals | 面板外观 | GlassPopupDefaults.visuals() | 否 |
 | cornerRadius | Dp | 稳定下拉圆角 | GlassDropdownDefaults.CornerRadius（24.dp） | 否 |
 | contentPadding | PaddingValues | 菜单行周围的内边距 | PaddingValues(vertical = GlassPopupDefaults.ContentPaddingVertical) | 否 |
+| onDismissFinished | (() -> Unit)? | 打开后的收起动画完成时调用 | null | 否 |
 | content | @Composable ColumnScope.() -> Unit | 选项行，通常为带 selected 的 GlassPopupItem | - | 是 |
+
+### Entry 重载属性
+
+| 属性名 | 类型 | 说明 | 默认值 | 是否必须 |
+| --- | --- | --- | --- | --- |
+| entry | DropdownEntry | 单个选项组，提供选项和选中状态 | - | 是 |
+| collapseOnSelection | Boolean | 点击选项后是否关闭菜单 | true | 否 |
+| onDismissFinished | (() -> Unit)? | 打开后的收起动画完成时调用 | null | 否 |
+
+`entry` 重载接受与内容重载相同的 `show`、`onDismissRequest`、`anchorBounds`、`backdrop`、`modifier`、`anchor`、`sizing`、`visuals`、`cornerRadius` 和 `contentPadding` 参数。
+
+### 分组 Entries 重载属性
+
+| 属性名 | 类型 | 说明 | 默认值 | 是否必须 |
+| --- | --- | --- | --- | --- |
+| entries | List&lt;DropdownEntry&gt; | 由分隔线隔开的选项组；空组会被跳过 | - | 是 |
+| collapseOnSelection | Boolean | 点击选项后是否关闭菜单 | entries.size &lt;= 1 | 否 |
+| onDismissFinished | (() -> Unit)? | 打开后的收起动画完成时调用 | null | 否 |
 
 ### 默认值
 
@@ -116,4 +162,3 @@ GlassDropdownPopup(
 ```
 
 行和值修饰符见 [`GlassTransformPopup` 锚点 API](./glasstransformpopup#anchor-api)。
-
