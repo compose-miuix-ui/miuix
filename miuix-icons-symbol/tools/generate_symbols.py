@@ -109,6 +109,7 @@ RAW_NAME_FIXES: dict[str, str] = {
 BASE_NAME_FIXES: dict[str, str] = {
     "KeyboardMouseKeyboardMouseSharing": "KeyboardMouseSharing",
     "SusceptibleVerySusceptibleToCold": "VerySusceptibleToCold",
+    "Flashlight": "FlashlightFill",
 }
 
 EXCLUDED_RAW_NAMES: set[str] = {
@@ -140,7 +141,11 @@ SECONDARY_BASE_NAME_FIXES: dict[str, str] = {
     "PhotographyCircle": "XiaomiCommunity",
     "Miaobo": "MediaSession",
     "MutualTransfer": "MiTransfer",
-    "Stop": "StopFill",
+    "Hd": "HdCalling",
+    "Filter": "ColorFilter",
+    "Image": "AddImage",
+    "Clear": "Backspace",
+    "Delete": "BackspaceFill",
 }
 
 SECONDARY_EXCLUDED_RAW_NAMES: set[str] = {
@@ -165,6 +170,11 @@ SECONDARY_EXCLUDED_RAW_NAMES: set[str] = {
     "starred_line",
     "stop_line",
     "swipe_up_surface",
+    # Fill variants removed after the initial import
+    "add_surface",
+    "fast_forward_surface",
+    "list_view_surface",
+    "rewind_surface",
 }
 
 EXCLUDED_BASE_NAMES: set[str] = {
@@ -215,6 +225,8 @@ def resolve_symbol_names(records: list[GlyphRecord]) -> None:
 
 
 def secondary_style_suffix(raw_name: str) -> str:
+    if raw_name == "focus_mode_line":
+        return ""
     fixed = SECONDARY_RAW_NAME_FIXES.get(raw_name, raw_name)
     if re.search(r"_surface$", fixed, re.IGNORECASE):
         return "Fill"
