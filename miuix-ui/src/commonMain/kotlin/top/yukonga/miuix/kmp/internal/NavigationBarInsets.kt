@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.offset
 @Retention(AnnotationRetention.BINARY)
 annotation class InternalNavigationBarApi
 
-internal val NavigationBarMinimumBottomPadding = 24.dp
+internal val NavigationBarMinimumBottomPadding = 21.dp
 
 @Composable
 @InternalNavigationBarApi
