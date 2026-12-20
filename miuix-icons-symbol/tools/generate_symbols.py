@@ -34,8 +34,11 @@ assert "\\" not in BASE91_ALPHABET
 FONT_SPECS = [
     ("Core", "misymbol_vf.ttf"),
     ("Content", "HyperOSSymbols-Content-RegularVF.ttf"),
+    ("Content", "HyperOSSymbols-Content-SecondaryVF.ttf"),
     ("Layout", "HyperOSSymbols-LayoutVF.ttf"),
 ]
+
+SECONDARY_FONT = "HyperOSSymbols-Content-SecondaryVF.ttf"
 
 
 @dataclass
@@ -101,15 +104,56 @@ RAW_NAME_FIXES: dict[str, str] = {
     "xiaomin_listen_surface": "xiaomi_listen_surface",
     "mark_ras_unread": "mark_as_unread",
     "battery_new_1000_Charging_on_surface": "battery_new_100_charging_on_surface",
+    "dense_fog_surface.001": "dense_fog_surface",
+    "blacklist_surface.001": "blacklist_surface",
+    "eye_eye_protection_surface": "eye_protection_surface",
+    "NFC_Link_Surface": "nfc_link_surface",
 }
 
 BASE_NAME_FIXES: dict[str, str] = {
     "KeyboardMouseKeyboardMouseSharing": "KeyboardMouseSharing",
     "SusceptibleVerySusceptibleToCold": "VerySusceptibleToCold",
+    "SpeedPlayBack0Point5x": "SpeedPlayback0Point5x",
+    "Vowifi": "VoWifi",
+    "Esim": "ESim",
+    "QqSpecialCleanup": "QQ",
+    "Su7Ultra": "SU7UltraTrack",
+    "THaptics": "TouchHaptics",
+    "AirQualitySlightlyModeratelyPolluted": "AirQualitySlightlyPolluted",
+    "AirQualityHeavilySeverelyBeyondIndexPolluted": "AirQualityHeavilyPolluted",
+    "FacebookSpecialCleanup": "Facebook",
+    "HelpMorePeopleGetEarthquakeInfo": "GetEarthquakeInfo",
+    "ReportEarthquakeInfoBuildMonitoringNetwork": "ReportEarthquakeInfo",
+    "SwitchSwitchBackground": "SwitchBackground",
+    "PhotographyCircle": "XiaomiCommunity",
+    "Miaobo": "MediaSession",
+    "MutualTransfer": "MiTransfer",
+    "Stop": "StopFill",
 }
 
 EXCLUDED_RAW_NAMES: set[str] = {
     "search_surface",
+    # Duplicates removed in 7250fe3 and icons removed in 2a7bb9ff
+    "battery_level_surface",
+    "bluetooth_line",
+    "descending_line",
+    "fully_charged_battery_surface",
+    "insert_signature_line",
+    "link_hotspot_line",
+    "low_battery_surface",
+    "miaobo_line",
+    "multiply_line",
+    "privacy_input_mode_surface",
+    "refresh_line",
+    "scan_code_surface",
+    "selfie_surface",
+    "speed_play_back_0.5x_line",
+    "speed_playback_1x_line",
+    "standard_charging_in_progress_surface",
+    "star_line",
+    "starred_line",
+    "stop_line",
+    "swipe_up_surface",
 }
 
 EXCLUDED_BASE_NAMES: set[str] = {
@@ -152,6 +196,37 @@ def resolve_symbol_names(records: list[GlyphRecord]) -> None:
             used_indices[base] = idx
             final_name = f"{base}{idx}"
         seen.add(final_name)
+        rec.kotlin_name = final_name
+
+
+def secondary_style_suffix(raw_name: str) -> str:
+    fixed = RAW_NAME_FIXES.get(raw_name, raw_name)
+    if re.search(r"_surface$", fixed, re.IGNORECASE):
+        return "Fill"
+    if re.search(r"_line$", fixed, re.IGNORECASE):
+        return "Line"
+    return ""
+
+
+def resolve_secondary_symbol_names(records: list[GlyphRecord], existing_names: set[str]) -> None:
+    """Resolve secondary-font names without touching official property names."""
+    bases = [to_base_name(r.raw_name) for r in records]
+    base_counts: dict[str, int] = {}
+    for base in bases:
+        base_counts[base] = base_counts.get(base, 0) + 1
+
+    used = set(existing_names)
+    for rec, base in zip(records, bases):
+        if base_counts[base] == 1 and base not in used:
+            final_name = base
+        else:
+            base_name = base + secondary_style_suffix(rec.raw_name)
+            final_name = base_name
+            idx = 1
+            while final_name in used:
+                final_name = f"{base_name}{idx}"
+                idx += 1
+        used.add(final_name)
         rec.kotlin_name = final_name
 
 
@@ -668,16 +743,25 @@ def main() -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     all_records: list[GlyphRecord] = []
+    secondary_records: list[GlyphRecord] = []
     for category, filename in FONT_SPECS:
         font_path = args.font_dir / filename
         if not font_path.is_file():
             raise FileNotFoundError(f"Missing expected variable font: {font_path}")
         recs = parse_font_records(category, font_path)
-        all_records.extend(recs)
+        recs = [rec for rec in recs if to_base_name(rec.raw_name) not in EXCLUDED_BASE_NAMES]
+        if filename == SECONDARY_FONT:
+            secondary_records.extend(recs)
+        else:
+            all_records.extend(recs)
         print(f"Parsed {category:8s} ({filename}): {len(recs)} symbols")
-    all_records = [rec for rec in all_records if to_base_name(rec.raw_name) not in EXCLUDED_BASE_NAMES]
 
     resolve_symbol_names(all_records)
+    resolve_secondary_symbol_names(
+        secondary_records,
+        {rec.kotlin_name for rec in all_records},
+    )
+    all_records.extend(secondary_records)
     expected_files = {f"{rec.kotlin_name}.kt" for rec in all_records}
     for existing in out_dir.glob("*.kt"):
         if existing.name not in expected_files:
