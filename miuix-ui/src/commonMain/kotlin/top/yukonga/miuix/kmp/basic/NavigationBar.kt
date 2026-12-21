@@ -112,19 +112,24 @@ fun NavigationBar(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val compaction = if (bottomInset == null) {
-                0.dp
-            } else {
+            var compaction = 0.dp
+            var labelBottomPadding = 0.dp
+            if (bottomInset != null) {
                 with(LocalDensity.current) {
-                    (bottomInset(this) - NavigationBarCompactionStartInset.roundToPx())
+                    val inset = bottomInset(this)
+                    compaction = (inset - NavigationBarCompactionStartInset.roundToPx())
                         .coerceAtLeast(0)
                         .toDp()
                         .coerceAtMost(NavigationBarDefaults.BottomPadding)
+                    // Keep the space below the label at least as large as the space above the icon.
+                    val bottomGap = maxOf(inset, minimumBottomPadding.roundToPx()).toDp()
+                    labelBottomPadding = (NavigationBarDefaults.IconTopPadding - bottomGap).coerceAtLeast(0.dp)
                 }
             }
             CompositionLocalProvider(
                 LocalNavigationBarDisplayMode provides mode,
                 LocalNavigationBarItemCompaction provides compaction,
+                LocalNavigationBarLabelBottomPadding provides labelBottomPadding,
             ) {
                 content()
             }
@@ -164,6 +169,7 @@ fun RowScope.NavigationBarItem(
     badge: (@Composable () -> Unit)? = null,
 ) {
     val compaction = LocalNavigationBarItemCompaction.current
+    val labelBottomPadding = LocalNavigationBarLabelBottomPadding.current
     val itemHeight = NavigationBarDefaults.ItemHeight - compaction
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -205,6 +211,7 @@ fun RowScope.NavigationBarItem(
                 }
                 Text(
                     text = label,
+                    modifier = Modifier.padding(bottom = labelBottomPadding),
                     color = tint,
                     textAlign = TextAlign.Center,
                     fontSize = NavigationBarDefaults.LabelFontSize,
@@ -245,7 +252,9 @@ fun RowScope.NavigationBarItem(
                     )
                 }
                 Text(
-                    modifier = Modifier.graphicsLayer { alpha = textAlpha },
+                    modifier = Modifier
+                        .padding(bottom = labelBottomPadding)
+                        .graphicsLayer { alpha = textAlpha },
                     text = label,
                     color = tint,
                     textAlign = TextAlign.Center,
@@ -547,6 +556,8 @@ enum class NavigationBarDisplayMode {
 val LocalNavigationBarDisplayMode = compositionLocalOf { NavigationBarDisplayMode.IconAndText }
 
 private val LocalNavigationBarItemCompaction = compositionLocalOf { 0.dp }
+
+private val LocalNavigationBarLabelBottomPadding = compositionLocalOf { 0.dp }
 
 /**
  * The data class for [NavigationBar].
