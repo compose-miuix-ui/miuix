@@ -11,7 +11,7 @@ val MiuixIcons.Symbol.Flashlight: VariableSymbol
     get() = _flashlight ?: VariableSymbol(
         name = "Flashlight",
         category = SymbolCategory.Content,
-        encodedData = "mD;Qy,oggVL4K4!>Ep/QH*/C<X9!f!`G!!EP}S+!E!%%)!3!4,%~gB^)&Pu)eqW'j(}P:h+W;!&n:V{TEm*kP8:B(:9!5#Uf#!])V+:!>(!!/!4V%P/!g,Q9F'SK=XQj%Q(09)Y4x'f)V:t,9!NJ%!i2y}O`s#f-`/2!gZ!Ac%L8ddX*ZN;[`!ZNcF{-w:fgD%W{Rg*!-#a#(!V>%~%!zA#P/!YQa](~X/RgJ1oXP<w:D./%vRQ9['n+HhZ&G)2VF5m#I1(,k>ZN!!FPn/zEL+9_jQL>|rp%[JDP&!-/g:s&[#3;D0+4rTcIiJ'Pg+p;q2a<'k61U/+.oyiDL~R'3Gc68MH<p*@:RV)W6s;.%~d!d)QXggL#DBw:+!hJk)=YzbPXngI%H67e`k5D_y7^C8:^x28K>n,1K)RV/Wp[T,[XSg},tE.(P5x/F0GJi#)1W)}XkkRsu2p<k<:=:L]_e2J^%52YTlEAh)}Xq=x;B6ed=ieG#:6!FAj)pX8bF&9@CpHkYJX:%&z/40`/L+-Pt,3KBVhUXPT,}RR9<,{4kTN5m]A/_G8#q,D:y*Lc8]b(h.v%x:rrh~|,jE,+I[X#d/Y.#",
+        encodedData = "f6M;B.GlUp]CR^}FRyj!a%ddSgL(S7!!IQ2!x'%B4,r9pR}ivF!!R9T!/?p!kN&!I!Rg'!>'Q9<8N0c,>%M9E^z3`9R^M+iu!!0N#PWWd21~,':.1~!YR9/!m-#40m{Abm3?{P~#|#0#6:](&P*sz^)!i';[)!VoFJ*P1!^!Bom8'b}Wuq|D}#D~Rg%!q&Rg<.7b!!+!.!qm%P-!D2#PeN]]'~B!4cE-,wZRo7x[llW@1/O(`CHu,8jr=(DMph(-Qtu038]!<u^5,S9<z?N]]+2wUEuEf_y#Pj55]ZQxv^.8rsZQ^99QQ,Tx]P4%IE=UBM}i@U+w%I9FTbc>!-#F*-0wvEu%1:4(?H*:%!h4dKW-Zx)Q'!-!I!*&PLIbfV3Zq0B/LX%~%!,4i#)1/7'k,!4EwR;:D45Sp(e#e0.7{jS>;K)WN[e#(!`++;}.s({Qr1t?(W@[%~`%zYjr)~?8Ot@(J!NF[.'&Ei'/hbsVsYjrY-oxK&ZERV)*Y[=%.1x93&68^E'*<[1~Z#-;2sf)jX`hO+4sY#`+%^)1^9kQ01j9>%vK>sm#?4J&",
     ).also { _flashlight = it }
 
 private var _flashlight: VariableSymbol? = null
