@@ -110,12 +110,17 @@ BASE_NAME_FIXES: dict[str, str] = {
     "KeyboardMouseKeyboardMouseSharing": "KeyboardMouseSharing",
     "SusceptibleVerySusceptibleToCold": "VerySusceptibleToCold",
     "Flashlight": "FlashlightFill",
+    "SelfieLine1": "Selfie",
+    "WeatherForecastPlay": "StartFill",
+    "BankCards": "BankCardFill",
+    "BookmarkSelected": "BookmarkFill",
 }
 
 EXCLUDED_RAW_NAMES: set[str] = {
     "search_surface",
     "user_surface",
     "video_content_surface",
+    "fingerprint_face_password_surface",
 }
 
 SECONDARY_RAW_NAME_FIXES: dict[str, str] = {
@@ -146,6 +151,9 @@ SECONDARY_BASE_NAME_FIXES: dict[str, str] = {
     "Image": "AddImage",
     "Clear": "Backspace",
     "Delete": "BackspaceFill",
+    "Bookmark": "AddMarkerFill",
+    "Description": "InfoFill",
+    "PhoneCallRound": "AnswerFill",
 }
 
 SECONDARY_EXCLUDED_RAW_NAMES: set[str] = {
@@ -175,6 +183,7 @@ SECONDARY_EXCLUDED_RAW_NAMES: set[str] = {
     "fast_forward_surface",
     "list_view_surface",
     "rewind_surface",
+    "play_line",
 }
 
 EXCLUDED_BASE_NAMES: set[str] = {

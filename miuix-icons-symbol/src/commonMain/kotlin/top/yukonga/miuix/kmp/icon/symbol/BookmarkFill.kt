@@ -11,7 +11,7 @@ val MiuixIcons.Symbol.BookmarkFill: VariableSymbol
     get() = _bookmarkFill ?: VariableSymbol(
         name = "BookmarkFill",
         category = SymbolCategory.Content,
-        encodedData = "MXa#QKuD@#H6hS_5i!r%eq0!9%e5U!2&=5uai'WG#P_~+):.)~2I!E@+m@zgL&mMY9V9O!^(L0{.i#k/fEk*Rbz)VZnxk*2bDPD/)pk&iWw#,+W+?/(~OCssl+odo:Y-uya]j6#hV%>,ahB.Ts{#nGWh'63!",
+        encodedData = "<.Y'X@&AFANA&YP'N8qL=olUyP>I^I#5-qSliW:m(PI%:.`%5M0!^HyR2<&;MhI':IU^c6V95Sy=L,84^%(4R&JJ#P.%Y-'hLXpr`@4E,&E'nEK+Ojhhm1Q?T!y%l!W7!!_-Q9]~e69PZ,tjDC<I^hv0{h/sW~IQ2!Ncz)EQ&!4!(#A)hGX#Gx'!P#{.<!D#y4n%:jb;Gxr!j1rxdSX@rrB)YgS!**5bM%g6sgC&c@O/X-kU#PM+nrU~!/tx9Ti9Eje0w6q<U@C[k#N[v~b)i9@#D)s(+;q,/~QQ~5+bIT?FzER,/p<iT2ZPc&?5g.<(0_w:e/f[CSj=Khk!'&.:2&e6D;%G#F(-@tjr)~)!?!c&aN{s!,lXt!3&C<Vgt&4_z9%/J4IT9Fw.)*T[5%_4lxDPt,mDI#kUP#K0-ncVSX::#0*1R9,!N1#;:,+n-U#;h!=%O2[[](0m)Qz3XPX'bG2:#)D_l;-1*P-%d6f9>(;1+;+1f9zT:!A!C!H#;[-%fGr)uYvr-~D!I#B._R9fxtB5R!",
     ).also { _bookmarkFill = it }
 
 private var _bookmarkFill: VariableSymbol? = null
