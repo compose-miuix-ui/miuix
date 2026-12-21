@@ -46,3 +46,6 @@ miuix-ui/**/generated/baselineProfiles/**
 example/ios/iosApp/Generated.xcconfig
 /build-logic/bin
 /docs/iconGen/bin
+__pycache__/
+*.pyc
+*.pyo
