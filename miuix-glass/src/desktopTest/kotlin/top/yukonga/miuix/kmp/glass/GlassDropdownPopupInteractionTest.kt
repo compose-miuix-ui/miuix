@@ -15,13 +15,44 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import top.yukonga.miuix.kmp.basic.DropdownEntry
+import top.yukonga.miuix.kmp.basic.DropdownItem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 @OptIn(ExperimentalTestApi::class)
 class GlassDropdownPopupInteractionTest {
+
+    @Test
+    fun entryOverloadInvokesItemCallbackAndCollapses() = runComposeUiTest {
+        val show = mutableStateOf(true)
+        var selections = 0
+        setContent {
+            DialogTestHost {
+                Box(Modifier.fillMaxSize()) {
+                    GlassDropdownPopup(
+                        entry = DropdownEntry(
+                            items = listOf(
+                                DropdownItem(text = "Choose", onClick = { selections++ }),
+                            ),
+                        ),
+                        show = show.value,
+                        onDismissRequest = { show.value = false },
+                        anchorBounds = Rect(16f, 64f, 200f, 112f),
+                        backdrop = null,
+                    )
+                }
+            }
+        }
+        waitForIdle()
+        onNodeWithText("Choose").performClick()
+        waitForIdle()
+        assertEquals(1, selections)
+        assertEquals(false, show.value)
+    }
 
     @Test
     fun closingRowsRejectTouchesAndAccessibilityActionsUntilReopened() = runComposeUiTest {

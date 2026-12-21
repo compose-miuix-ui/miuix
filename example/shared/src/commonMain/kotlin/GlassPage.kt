@@ -53,6 +53,8 @@ import component.GlassHalfBottomSheetDemo
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.painterResource
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.DropdownEntry
+import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
@@ -212,6 +214,8 @@ fun GlassPage(padding: PaddingValues) {
     var alignedPopupIndex by remember { mutableIntStateOf(-1) }
     var logLevel by remember { mutableIntStateOf(2) }
     var longDropdownIndex by remember { mutableIntStateOf(0) }
+    var groupedLogLevel by remember { mutableIntStateOf(2) }
+    var groupedLogFormat by remember { mutableIntStateOf(0) }
     var dialogActive by remember { mutableStateOf(false) }
     var sheetActive by remember { mutableStateOf(false) }
     var popupActive by remember { mutableStateOf(false) }
@@ -245,6 +249,7 @@ fun GlassPage(padding: PaddingValues) {
     }
     var menuWidth by remember { mutableStateOf(0.dp) }
     var sortOrder by remember { mutableIntStateOf(0) }
+    var sortReverted by remember { mutableStateOf(false) }
     val openSearch: () -> Unit = remember {
         {
             submenu = false
@@ -563,6 +568,33 @@ fun GlassPage(padding: PaddingValues) {
                                 backdrop = backdrop,
                                 visuals = popupVisuals,
                             )
+                            GlassDropdownPreference(
+                                title = "Grouped Dropdown",
+                                summary = "Multiple option groups with dividers",
+                                entries = listOf(
+                                    DropdownEntry(
+                                        items = LogLevels.mapIndexed { index, text ->
+                                            DropdownItem(
+                                                text = text,
+                                                selected = groupedLogLevel == index,
+                                                onClick = { groupedLogLevel = index },
+                                            )
+                                        },
+                                    ),
+                                    DropdownEntry(
+                                        items = listOf("Plain", "Threadtime").mapIndexed { index, text ->
+                                            DropdownItem(
+                                                text = text,
+                                                selected = groupedLogFormat == index,
+                                                onClick = { groupedLogFormat = index },
+                                            )
+                                        },
+                                    ),
+                                ),
+                                backdrop = backdrop,
+                                visuals = popupVisuals,
+                                collapseOnSelection = false,
+                            )
                         }
                     }
                     item(key = "layout-title") { SmallTitle(text = "Layout") }
@@ -782,6 +814,18 @@ fun GlassPage(padding: PaddingValues) {
                         selected = position == sortOrder,
                     )
                 }
+                HorizontalDivider(
+                    modifier = Modifier.padding(
+                        horizontal = GlassPopupDefaults.DividerPaddingHorizontal,
+                        vertical = GlassPopupDefaults.DividerPaddingVertical,
+                    ),
+                    thickness = GlassPopupDefaults.DividerThickness,
+                )
+                GlassPopupItem(
+                    text = "Reverted",
+                    onClick = { sortReverted = !sortReverted },
+                    selected = sortReverted,
+                )
             }
             alignedAnchors.forEachIndexed { index, anchor ->
                 GlassTransformPopup(

@@ -68,6 +68,25 @@ GlassPopupItem(
 )
 ```
 
+### Dropdown Items (GlassPopupItem(item))
+
+`GlassPopupItem(item: DropdownItem, onClick: () -> Unit)` builds a row from a shared `DropdownItem`. The row renders `item.text`, `item.summary`, `item.icon`, and its enabled and selected state. `DropdownItem.onClick` is not invoked automatically; pass the row action through `onClick`. Use `enabled = entryEnabled && item.enabled` when applying a group's enabled state, or let `GlassDropdownPopup(entries = ...)` render the entries for you.
+
+```kotlin
+GlassPopupItem(
+    item = DropdownItem(
+        text = "Sort by",
+        summary = "Name",
+        selected = true,
+        icon = { Icon(MiuixIcons.Symbol.Share.toImageVector(), null, it) },
+    ),
+    showArrow = true,
+    onClick = { /* Open submenu */ },
+)
+```
+
+The `item` overload also accepts `modifier`, `enabled` (defaults to `item.enabled`), `showArrow`, `arrowRotation`, `contentColor`, `summaryColor`, `selectedContentColor` and `pressedColor`.
+
 ## Properties
 
 ### GlassPopup Properties
@@ -206,4 +225,3 @@ GlassPopup(
 ```
 
 Use [`GlassSecondaryPopup`](./glasssecondarypopup) instead of `secondary = true` when a submenu must share a transforming primary menu's material and Back progress.
-

@@ -123,7 +123,7 @@ Sizing and appearance options are documented in [GlassPopup shared defaults](./g
 
 ## Advanced Usage
 
-Use `GlassIconDropdownMenu` to manage grouped entries automatically. Set `collapseOnSelection = true` to close both menu levels when an option is selected, or `false` to keep the submenu open.
+Use `GlassIconDropdownMenu` to manage entries automatically. Pass `entries` for grouped entries with dividers, or `entry` for a single `DropdownEntry`. Its rows render `DropdownItem` icons and summaries, and items with non-empty `children` open a submenu. Set `collapseOnSelection = true` to close both menu levels when an option is selected, or `false` to keep the submenu open.
 
 ### Stacking and dismissal
 
@@ -144,4 +144,3 @@ GlassSecondaryPopup(
 ```
 
 Pass the secondary backdrop explicitly; `materialAnchor` shares the primary's appearance, not its scene recording.
-

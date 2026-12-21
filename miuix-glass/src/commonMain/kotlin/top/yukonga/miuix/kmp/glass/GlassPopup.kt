@@ -14,8 +14,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
@@ -36,6 +38,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.basic.DropdownEntry
+import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
@@ -55,6 +59,7 @@ import top.yukonga.miuix.kmp.material.GlassStyle
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.MiuixIndication
 
@@ -354,6 +359,92 @@ fun GlassPopupItem(
     selectedContentColor: Color = MiuixTheme.colorScheme.primary,
     pressedColor: Color = GlassPopupDefaults.itemPressedColor(),
 ) {
+    GlassPopupItemLayout(
+        text = text,
+        onClick = onClick,
+        modifier = modifier,
+        icon = icon,
+        iconContent = null,
+        summary = summary,
+        enabled = enabled,
+        selected = selected,
+        showArrow = showArrow,
+        arrowRotation = arrowRotation,
+        contentColor = contentColor,
+        summaryColor = summaryColor,
+        selectedContentColor = selectedContentColor,
+        pressedColor = pressedColor,
+    )
+}
+
+/**
+ * A menu row built from a [DropdownItem].
+ *
+ * The row renders [DropdownItem.text], [DropdownItem.summary], [DropdownItem.icon] and the
+ * item's enabled and selected state. [DropdownItem.onClick] is not invoked automatically; pass
+ * the row action through [onClick].
+ *
+ * @param item Item supplying the row content and state.
+ * @param onClick Called when the row is tapped.
+ * @param modifier The modifier applied to the row.
+ * @param enabled Whether the row responds to a tap. Defaults to [DropdownItem.enabled]; pass
+ *   `entryEnabled && item.enabled` when the row belongs to a [DropdownEntry].
+ * @param showArrow Whether to show a submenu chevron.
+ * @param arrowRotation Chevron rotation in degrees. An open submenu uses
+ *   [CascadingPopupDefaults.arrowRotation].
+ * @param contentColor Colour of the label and the icon.
+ * @param summaryColor Colour of the second line.
+ * @param selectedContentColor Colour of a selected row's label and its tick.
+ * @param pressedColor Pressed background color.
+ */
+@Composable
+fun GlassPopupItem(
+    item: DropdownItem,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = item.enabled,
+    showArrow: Boolean = false,
+    arrowRotation: () -> Float = { 0f },
+    contentColor: Color = MiuixTheme.colorScheme.onSurfaceContainer,
+    summaryColor: Color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+    selectedContentColor: Color = MiuixTheme.colorScheme.primary,
+    pressedColor: Color = GlassPopupDefaults.itemPressedColor(),
+) {
+    GlassPopupItemLayout(
+        text = item.text,
+        onClick = onClick,
+        modifier = modifier,
+        icon = null,
+        iconContent = item.icon,
+        summary = item.summary,
+        enabled = enabled,
+        selected = item.selected,
+        showArrow = showArrow,
+        arrowRotation = arrowRotation,
+        contentColor = contentColor,
+        summaryColor = summaryColor,
+        selectedContentColor = selectedContentColor,
+        pressedColor = pressedColor,
+    )
+}
+
+@Composable
+private fun GlassPopupItemLayout(
+    text: String,
+    onClick: () -> Unit,
+    icon: ImageVector?,
+    iconContent: (@Composable (Modifier) -> Unit)?,
+    summary: String?,
+    enabled: Boolean,
+    selected: Boolean,
+    showArrow: Boolean,
+    arrowRotation: () -> Float,
+    contentColor: Color,
+    summaryColor: Color,
+    selectedContentColor: Color,
+    pressedColor: Color,
+    modifier: Modifier = Modifier,
+) {
     val interactionSource = remember { MutableInteractionSource() }
     val itemIndication = remember(pressedColor) {
         MiuixIndication(
@@ -384,6 +475,16 @@ fun GlassPopupItem(
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        CompositionLocalProvider(LocalContentColor provides color) {
+            iconContent?.invoke(
+                Modifier
+                    .sizeIn(
+                        minWidth = GlassPopupDefaults.ItemIconSize,
+                        minHeight = GlassPopupDefaults.ItemIconSize,
+                    )
+                    .padding(end = GlassPopupDefaults.ItemIconGap),
+            )
+        }
         if (icon != null) {
             Icon(
                 imageVector = icon,
