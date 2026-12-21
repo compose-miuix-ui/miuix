@@ -58,11 +58,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import top.yukonga.miuix.kmp.internal.InternalNavigationBarApi
-import top.yukonga.miuix.kmp.internal.NavigationBarMinimumBottomPadding
+import top.yukonga.miuix.kmp.internal.NavigationBarCompactionStartInset
 import top.yukonga.miuix.kmp.internal.navigationBarBottomPadding
+import top.yukonga.miuix.kmp.internal.navigationBarMinimumBottomPadding
 import top.yukonga.miuix.kmp.internal.rememberNavigationBarBottomInset
 import top.yukonga.miuix.kmp.squircle.squircleBackground
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.getRoundedCorner
 
 /**
  * A [NavigationBar] that with 2 to 5 items.
@@ -84,6 +86,7 @@ fun NavigationBar(
     content: @Composable RowScope.() -> Unit,
 ) {
     val bottomInset = if (defaultWindowInsetsPadding) rememberNavigationBarBottomInset() else null
+    val minimumBottomPadding = if (defaultWindowInsetsPadding) navigationBarMinimumBottomPadding(getRoundedCorner()) else 0.dp
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -113,7 +116,7 @@ fun NavigationBar(
                 0.dp
             } else {
                 with(LocalDensity.current) {
-                    (bottomInset(this) - NavigationBarMinimumBottomPadding.roundToPx())
+                    (bottomInset(this) - NavigationBarCompactionStartInset.roundToPx())
                         .coerceAtLeast(0)
                         .toDp()
                         .coerceAtMost(NavigationBarDefaults.BottomPadding)
@@ -131,7 +134,7 @@ fun NavigationBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .pointerInput(Unit) { detectTapGestures { /* Do nothing to consume the click */ } }
-                    .then(navigationBarBottomPadding(bottomInset)),
+                    .then(navigationBarBottomPadding(bottomInset, minimumBottomPadding)),
             )
         }
     }

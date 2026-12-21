@@ -183,7 +183,7 @@ class GlassNavigationActionTest {
 
     @OptIn(InternalComposeUiApi::class)
     @Test
-    fun allNavigationBarStylesUseTheLargerOfTheMinimumGapAndSystemInset() = runComposeUiTest {
+    fun navigationBarStylesApplySystemInsetAndFloatingMinimumGap() = runComposeUiTest {
         val navigationBottom = mutableIntStateOf(0)
         val cutoutBottom = mutableIntStateOf(0)
         val captionBottom = mutableIntStateOf(0)
@@ -230,11 +230,11 @@ class GlassNavigationActionTest {
             }
         }
 
-        fun assertGaps(expected: Int, itemHeight: Int) {
+        fun assertGaps(expected: Int, itemHeight: Int, dockedExpected: Int = expected) {
             val dockedBounds = onNodeWithTag("docked-bar-content").fetchSemanticsNode().boundsInRoot
             assertEquals(itemHeight.toFloat(), dockedBounds.height, 0.5f, "Docked navigation item height")
             val dockedSceneBottom = onNodeWithTag("docked-scene").fetchSemanticsNode().boundsInRoot.bottom
-            assertEquals(expected.toFloat(), dockedSceneBottom - dockedBounds.bottom, 0.5f, "Docked navigation bar gap")
+            assertEquals(dockedExpected.toFloat(), dockedSceneBottom - dockedBounds.bottom, 0.5f, "Docked navigation bar gap")
 
             val originalBottom = onNodeWithTag("original-bar").fetchSemanticsNode().boundsInRoot.bottom
             val originalSceneBottom = onNodeWithTag("original-scene").fetchSemanticsNode().boundsInRoot.bottom
@@ -256,7 +256,8 @@ class GlassNavigationActionTest {
             Triple(29.dp, 29.dp, 48.dp),
         )) {
             runOnIdle { navigationBottom.intValue = with(density) { systemBottom.roundToPx() } }
-            with(density) { assertGaps(expectedGap.roundToPx(), itemHeight.roundToPx()) }
+            // Docked bars have no minimum gap; floating bars fall back to 21 dp without a screen corner radius.
+            with(density) { assertGaps(expectedGap.roundToPx(), itemHeight.roundToPx(), systemBottom.roundToPx()) }
         }
 
         val cutout = with(density) { 34.dp.roundToPx() }
