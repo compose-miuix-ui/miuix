@@ -244,7 +244,7 @@ With `defaultWindowInsetsPadding = true` (the default), the bar keeps a bottom g
 | NavigationBar         | `min(R × 0.25, 21.dp)`               | None, flush with the bottom edge  |
 | FloatingNavigationBar | `(R × 0.38).coerceIn(12.dp, 28.dp)`  | 21.dp                             |
 
-The screen corner radius is read on Android only; other platforms use the fallback. In `NavigationBar`, labels are also padded so the space below a label is never smaller than `IconTopPadding`, and items shrink by up to `BottomPadding` once the bottom inset exceeds 21.dp.
+Android reads the screen corner radius. If it is unknown or 0, `NavigationBar` adds no minimum gap and `FloatingNavigationBar` uses 21.dp. `NavigationBar` keeps at least `IconTopPadding` below labels and shrinks items by up to `BottomPadding` when the bottom inset exceeds 21.dp.
 
 Set `defaultWindowInsetsPadding = false` to handle insets yourself; none of the above is applied then:
 

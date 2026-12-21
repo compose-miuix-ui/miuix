@@ -244,7 +244,7 @@ NavigationBar(
 | NavigationBar         | `min(R × 0.25, 21.dp)`               | 无，贴底显示       |
 | FloatingNavigationBar | `(R × 0.38).coerceIn(12.dp, 28.dp)`  | 21.dp              |
 
-仅 Android 会读取屏幕圆角半径，其他平台使用回退值。`NavigationBar` 还会为标签补充底部内边距，保证标签下方空间不小于 `IconTopPadding`；底部嵌入边距超过 21.dp 后，导航项高度最多缩减 `BottomPadding`。
+Android 会读取屏幕圆角半径。圆角半径未知或为 0 时，`NavigationBar` 不增加最小间距，`FloatingNavigationBar` 使用 21.dp。`NavigationBar` 会在标签下保留至少 `IconTopPadding` 的空间，并在底部嵌入边距超过 21.dp 时将导航项最多缩减 `BottomPadding`。
 
 设置 `defaultWindowInsetsPadding = false` 可自行处理窗口边距，此时以上规则均不生效：
 
