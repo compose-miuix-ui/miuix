@@ -73,6 +73,8 @@ import top.yukonga.miuix.kmp.utils.getRoundedCorner
  * @param color The color of the [NavigationBar].
  * @param showDivider Whether to show the divider line between the [NavigationBar] and the content.
  * @param defaultWindowInsetsPadding whether to apply default window insets padding to the [NavigationBar].
+ *   The bottom gap is the larger of the system bottom inset and a minimum derived from the screen
+ *   corner radius (none when the radius is unknown).
  * @param mode The mode for displaying items in the [NavigationBar]. It can show icons, text or both.
  * @param content The content of the [NavigationBar], usually [NavigationBarItem]s.
  */
@@ -288,6 +290,8 @@ fun RowScope.NavigationBarItem(
  * @param shadowElevation The shadow elevation of the [FloatingNavigationBar].
  * @param showDivider Whether to show the divider line around the [FloatingNavigationBar].
  * @param defaultWindowInsetsPadding whether to apply default window insets padding to the [FloatingNavigationBar].
+ *   The bottom gap is the larger of the system bottom inset and a minimum derived from the screen
+ *   corner radius (21.dp when the radius is unknown).
  * @param content The content of the [FloatingNavigationBar], usually [FloatingNavigationBarItem]s.
  */
 @OptIn(InternalNavigationBarApi::class)

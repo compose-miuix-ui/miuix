@@ -207,7 +207,8 @@ object GlassNavigationBarDefaults {
  *   and fills the capsule with the theme's surfaceContainer color.
  * @param modifier The modifier applied to the bar.
  * @param defaultWindowInsetsPadding Whether to apply the default floating bottom margin and
- *   window insets to the whole group. Disable when the caller handles insets.
+ *   window insets to the whole group. The margin scales with the screen corner radius (21.dp when
+ *   unknown). Disable when the caller handles insets.
  * @param style The glass material.
  * @param shape The bar's silhouette. Defaults to a capsule of [height].
  * @param alpha Opacity multiplier for the material.
