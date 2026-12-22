@@ -106,8 +106,12 @@ private class CutoutFixRegistration(private val view: View) {
 
     private fun resolve() {
         resolved = true
-        val cutout = view.context.getSystemService(WindowManager::class.java)
-            ?.currentWindowMetrics?.windowInsets?.displayCutout
+        val windowManager = view.context.getSystemService(WindowManager::class.java)
+        val currentWindowMetrics = windowManager?.currentWindowMetrics
+        // On Flyme, a floating window's metrics can include a cutout outside the window.
+        // https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/view/InsetsState.java#198
+        val cutout = currentWindowMetrics?.windowInsets?.displayCutout
+            ?.takeIf { currentWindowMetrics.bounds == windowManager.maximumWindowMetrics.bounds }
         this.cutout = cutout
         cutoutInsets = if (cutout == null) {
             Insets.of(0, 0, 0, 0)
