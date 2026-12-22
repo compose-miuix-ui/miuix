@@ -67,7 +67,7 @@ private class CutoutFixRegistration(private val view: View) {
     private var cutoutInsets: Insets = Insets.of(0, 0, 0, 0)
 
     private val insetsListener = View.OnApplyWindowInsetsListener { v, insets ->
-        resolve()
+        resolve(insets)
         v.onApplyWindowInsets(fix(insets))
     }
 
@@ -76,7 +76,9 @@ private class CutoutFixRegistration(private val view: View) {
             insets: WindowInsets,
             runningAnimations: MutableList<WindowInsetsAnimation>,
         ): WindowInsets {
-            if (!resolved) resolve()
+            if (!resolved) {
+                resolve(insets)
+            }
             return fix(insets)
         }
     }
@@ -104,14 +106,16 @@ private class CutoutFixRegistration(private val view: View) {
         view.removeOnAttachStateChangeListener(attachListener)
     }
 
-    private fun resolve() {
+    private fun resolve(insets: WindowInsets) {
         resolved = true
         val windowManager = view.context.getSystemService(WindowManager::class.java)
         val currentWindowMetrics = windowManager?.currentWindowMetrics
         // On Flyme, a floating window's metrics can include a cutout outside the window.
+        // In split screen, the dispatched DisplayCutout can still have safe insets when getInsets() returns zero.
         // https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/java/android/view/InsetsState.java#198
         val cutout = currentWindowMetrics?.windowInsets?.displayCutout
             ?.takeIf { currentWindowMetrics.bounds == windowManager.maximumWindowMetrics.bounds }
+            ?: insets.displayCutout
         this.cutout = cutout
         cutoutInsets = if (cutout == null) {
             Insets.of(0, 0, 0, 0)

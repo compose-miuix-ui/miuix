@@ -229,7 +229,7 @@ On certain Android devices (especially tablets in landscape orientation and fold
 
 `ProvideDisplayCutoutFix` queries the WindowManager's current window metrics (API 30+) and supplements the View tree's `WindowInsets` so that all Compose components (such as `NavigationRail`, `TopAppBar`, `Scaffold`, and `ListPopup`) properly avoid display cutouts.
 
-For example, on Meizu devices running Flyme in landscape, a floating window may receive a left cutout inset of zero while `WindowManager.currentWindowMetrics` still reports a camera cutout outside the window. To avoid adding extra padding on the left, `ProvideDisplayCutoutFix` supplements the cutout insets only when the current window bounds match `WindowManager.maximumWindowMetrics.bounds`. Otherwise, it leaves the `WindowInsets` dispatched by the system unchanged.
+For example, on Meizu devices running Flyme in landscape, a floating window may receive a left cutout inset of zero while `WindowManager.currentWindowMetrics` still reports a camera cutout outside the window. To avoid adding extra padding on the left, `ProvideDisplayCutoutFix` uses the cutout from window metrics only when the current window bounds match `WindowManager.maximumWindowMetrics.bounds`. Otherwise, it uses the `DisplayCutout` dispatched to the window to supplement missing insets in split-screen mode.
 
 ### Manual Usage
 

@@ -228,7 +228,7 @@ Miuix 在 `MiuixTheme` 根组合项中默认集成了 `ProvideDisplayCutoutFix`�
 
 `ProvideDisplayCutoutFix` 会在 Android 11+（API 30+）读取底层的 `WindowManager.currentWindowMetrics` 并动态补齐缺失的缺口数据，让所有依赖标准 Insets 的组件（如 `NavigationRail`、`TopAppBar`、`Scaffold`、`ListPopup` 等）均能正常识别并安全避让缺口。
 
-例如，在魅族 Flyme 上横屏使用小窗时，即使系统派发给小窗的左侧缺口边距为 0，`WindowManager.currentWindowMetrics` 仍可能返回窗口外的摄像头挖孔信息。为避免小窗左侧出现多余的留白，`ProvideDisplayCutoutFix` 仅在当前窗口边界与 `WindowManager.maximumWindowMetrics.bounds` 一致时补齐缺口数据，其他情况下沿用系统派发的 `WindowInsets`。
+例如，在魅族 Flyme 上横屏使用小窗时，即使系统派发给小窗的左侧缺口边距为 0，`WindowManager.currentWindowMetrics` 仍可能返回窗口外的摄像头挖孔信息。为避免小窗左侧出现多余的留白，`ProvideDisplayCutoutFix` 仅在当前窗口边界与 `WindowManager.maximumWindowMetrics.bounds` 一致时使用窗口指标中的缺口信息。其他情况下，使用系统派发给当前窗口的 `DisplayCutout`，以便在分屏时仍能补齐缺失的缺口边距。
 
 ### 手动调用
 
