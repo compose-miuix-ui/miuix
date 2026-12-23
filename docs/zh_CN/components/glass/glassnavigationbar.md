@@ -101,7 +101,8 @@ GlassNavigationBar(
 | indicatorPressedColor | Color | 按下时的指示器填充色 | GlassNavigationBarDefaults.indicatorPressedColor() | 否 |
 | selectedColor | Color | 选中图标和标签颜色 | MiuixTheme.colorScheme.onBackground | 否 |
 | unselectedColor | Color | 未选中图标和标签颜色 | MiuixTheme.colorScheme.onBackground | 否 |
-| trailingAction | (@Composable () -> Unit)? | 胶囊外的独立操作；添加或移除时平滑调整缩放、透明度、胶囊宽度和间距 | null | 否 |
+| capsuleMaxWidth | Dp | 导航胶囊的最大宽度，不含尾部按钮与间距 | Dp.Unspecified | 否 |
+| trailingAction | (@Composable () -> Unit)? | 胶囊外的独立操作。显隐时以按钮中心为锚点，在 0% 和 100% 之间缩放，同时变化透明度和自身模糊。 | null | 否 |
 
 ### GlassActionBar 属性 {#glassactionbar}
 

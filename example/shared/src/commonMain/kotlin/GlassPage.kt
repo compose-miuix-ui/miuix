@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -38,13 +39,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import component.GlassBottomSheetDemo
 import component.GlassDemoDefaults
@@ -68,7 +67,6 @@ import top.yukonga.miuix.kmp.glass.GlassBottomSheetDefaults
 import top.yukonga.miuix.kmp.glass.GlassDialogDefaults
 import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.glass.GlassIconButton
-import top.yukonga.miuix.kmp.glass.GlassMotion
 import top.yukonga.miuix.kmp.glass.GlassNavigationBar
 import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
@@ -213,11 +211,6 @@ fun GlassPage(padding: PaddingValues) {
     var navIndex by remember { mutableIntStateOf(0) }
     var showNavigationActions by remember { mutableStateOf(false) }
     var navigationBarSearchButton by remember(navIndex) { mutableStateOf(navIndex == 0 || navIndex == 2) }
-    val navigationSearchProgress = animateFloatAsState(
-        targetValue = if (navigationBarSearchButton) 1f else 0f,
-        animationSpec = GlassMotion.navShowHide(),
-        label = "Navigation search width",
-    )
     var primaryTab by remember { mutableIntStateOf(0) }
     var neutralTab by remember { mutableIntStateOf(0) }
     var joinedTab by remember { mutableIntStateOf(0) }
@@ -318,16 +311,7 @@ fun GlassPage(padding: PaddingValues) {
                 ) {
                     GlassNavigationBar(
                         modifier = Modifier
-                            .layout { measurable, constraints ->
-                                val progress = navigationSearchProgress.value.coerceIn(0f, 1f)
-                                val actionWidth = (GlassNavigationBarDefaults.Height.roundToPx() * progress).toInt()
-                                val spacing = (GlassNavigationBarDefaults.ActionSpacing.toPx() * progress).toInt()
-                                val width = constraints.constrainWidth(
-                                    GlassNavigationBarDefaults.maxWidth(NavItems.size).roundToPx() + actionWidth + spacing,
-                                )
-                                val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
-                                layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
-                            },
+                            .widthIn(max = GlassNavigationBarDefaults.maxWidth(NavItems.size) + GlassNavigationBarDefaults.Height + GlassNavigationBarDefaults.ActionSpacing),
                         items = NavItems,
                         selectedIndex = navIndex,
                         onSelect = { navIndex = it },
@@ -337,6 +321,7 @@ fun GlassPage(padding: PaddingValues) {
                         visible = !showNavigationActions,
                         stroke = stroke,
                         material = material ?: GlassNavigationBarDefaults.material(),
+                        capsuleMaxWidth = GlassNavigationBarDefaults.maxWidth(NavItems.size),
                         trailingAction = if (navigationBarSearchButton) {
                             {
                                 GlassIconButton(

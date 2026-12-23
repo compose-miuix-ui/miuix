@@ -33,6 +33,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
@@ -135,6 +136,77 @@ class GlassNavigationActionTest {
         mainClock.advanceTimeBy(1500)
         assertTrue(capsuleWidth() > middle, "The capsule must finish expanding after exit")
         onNodeWithTag("animated-action").assertDoesNotExist()
+    }
+
+    @Test
+    fun enteringSearchStaysOutsideTheLastDestination() = runComposeUiTest {
+        val show = mutableStateOf(false)
+        setContent {
+            GlassNavigationBarLayout(
+                modifier = Modifier.width(360.dp),
+                trailingAction = if (show.value) {
+                    { Box(Modifier.size(54.dp).testTag("search")) }
+                } else {
+                    null
+                },
+            ) {
+                Box(Modifier.size(360.dp, 54.dp).testTag("capsule"))
+            }
+        }
+        mainClock.autoAdvance = false
+        runOnIdle { show.value = true }
+        var sawPartialButton = false
+        repeat(24) {
+            mainClock.advanceTimeByFrame()
+            val capsule = onNodeWithTag("capsule").fetchSemanticsNode().boundsInRoot
+            val search = onNodeWithTag("search")
+            if (!search.isDisplayed()) return@repeat
+            val button = search.fetchSemanticsNode().boundsInRoot
+            if (button.width > 0f) {
+                assertTrue(button.left >= capsule.right, "Search overlaps the capsule: $button, $capsule")
+                if (button.width < with(density) { 54.dp.toPx() } - 1f) sawPartialButton = true
+            }
+        }
+        assertTrue(sawPartialButton)
+    }
+
+    @Test
+    fun trailingSearchButtonGrowsFromItsCenter() = assertSearchButtonEntry(LayoutDirection.Ltr)
+
+    @Test
+    fun trailingSearchButtonGrowsFromItsCenterInRtl() = assertSearchButtonEntry(LayoutDirection.Rtl)
+
+    private fun assertSearchButtonEntry(direction: LayoutDirection) = runComposeUiTest {
+        val showSearch = mutableStateOf(false)
+        setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                GlassNavigationBarLayout(
+                    modifier = Modifier.width(600.dp),
+                    capsuleMaxWidth = 344.dp,
+                    trailingAction = if (showSearch.value) {
+                        { Box(Modifier.size(54.dp).testTag("search")) }
+                    } else {
+                        null
+                    },
+                ) {
+                    Box(Modifier.size(600.dp, 54.dp))
+                }
+            }
+        }
+
+        val fullWidth = with(density) { 54.dp.toPx() }
+        val search = onNodeWithTag("search")
+        mainClock.autoAdvance = false
+        runOnIdle { showSearch.value = true }
+        mainClock.advanceTimeBy(48)
+        val entering = search.fetchSemanticsNode().boundsInRoot
+        assertTrue(entering.width > 0f && entering.width < fullWidth * 0.6f)
+
+        mainClock.advanceTimeBy(500)
+        val settled = search.fetchSemanticsNode().boundsInRoot
+        assertEquals(fullWidth, settled.width, 1f)
+        assertEquals(settled.center.x, entering.center.x, 1f)
+        assertEquals(settled.center.y, entering.center.y, 1f)
     }
 
     @Test

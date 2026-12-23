@@ -235,6 +235,7 @@ object GlassNavigationBarDefaults {
  * @param indicatorColor Fill of the capsule behind the selected destination.
  * @param selectedColor Tint of the selected icon and label.
  * @param unselectedColor Tint of the unselected icons and labels, without additional dimming.
+ * @param capsuleMaxWidth Maximum width of the navigation capsule, excluding the trailing action.
  * @param trailingAction Optional independent action outside the glass capsule. It owns its size
  *   and material, and shares the bar's show/hide transition. Adding or removing it animates its
  *   size, opacity and reserved space. Use [GlassIconButton] for a round action.
@@ -259,6 +260,7 @@ fun GlassNavigationBar(
     indicatorPressedColor: Color = GlassNavigationBarDefaults.indicatorPressedColor(),
     selectedColor: Color = if (MiuixTheme.isDynamicColor) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onBackground,
     unselectedColor: Color = MiuixTheme.colorScheme.onBackground,
+    capsuleMaxWidth: Dp = Dp.Unspecified,
     trailingAction: (@Composable () -> Unit)? = null,
 ) {
     if (items.isEmpty()) return
@@ -401,6 +403,7 @@ fun GlassNavigationBar(
                 val blurPx = ((1f - visibility) * GlassMotion.NAV_HIDE_BLUR_DP).dp.toPx()
                 renderEffect = if (blurPx > 0.5f) BlurEffect(blurPx, blurPx, TileMode.Decal) else null
             },
+        capsuleMaxWidth = capsuleMaxWidth,
         trailingAction = wrappedTrailingAction,
     ) {
         Box(

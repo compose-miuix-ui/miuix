@@ -101,7 +101,8 @@ Use `visible` to show or hide the group. A fully hidden bar waits 100 ms before 
 | indicatorPressedColor | Color | Pressed indicator fill | GlassNavigationBarDefaults.indicatorPressedColor() | No |
 | selectedColor | Color | Selected icon and label tint | MiuixTheme.colorScheme.onBackground | No |
 | unselectedColor | Color | Unselected icon and label tint | MiuixTheme.colorScheme.onBackground | No |
-| trailingAction | (@Composable () -> Unit)? | Independent action outside the capsule; adding or removing it animates scale, opacity, capsule width and spacing | null | No |
+| capsuleMaxWidth | Dp | Maximum capsule width, excluding the trailing action and gap | Dp.Unspecified | No |
+| trailingAction | (@Composable () -> Unit)? | Independent action outside the capsule. It scales between 0% and 100% around its center, fading and blurring as the capsule adjusts. | null | No |
 
 ### GlassActionBar Properties {#glassactionbar}
 
