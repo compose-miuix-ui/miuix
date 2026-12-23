@@ -63,10 +63,12 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassActionBar
 import top.yukonga.miuix.kmp.glass.GlassBottomSheetDefaults
 import top.yukonga.miuix.kmp.glass.GlassDialogDefaults
 import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassMotion
 import top.yukonga.miuix.kmp.glass.GlassNavigationBar
 import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
@@ -92,12 +94,15 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
 import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.Desktop
 import top.yukonga.miuix.kmp.icon.symbol.Edit
 import top.yukonga.miuix.kmp.icon.symbol.Image
 import top.yukonga.miuix.kmp.icon.symbol.More
+import top.yukonga.miuix.kmp.icon.symbol.MoveFile
 import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.icon.symbol.Settings
+import top.yukonga.miuix.kmp.icon.symbol.Share
 import top.yukonga.miuix.kmp.layout.CascadingPopupDefaults
 import top.yukonga.miuix.kmp.material.EdgeStroke
 import top.yukonga.miuix.kmp.material.GlassDefaults
@@ -127,6 +132,13 @@ private val NavItems: List<GlassNavigationItem> = listOf(
     GlassNavigationItem(MiuixIcons.Symbol.Add.toImageVector(), "Add"),
     GlassNavigationItem(MiuixIcons.Symbol.Image.toImageVector(), "Image"),
     GlassNavigationItem(MiuixIcons.Symbol.Settings.toImageVector(), "Settings"),
+)
+
+private val NavigationActionItems = listOf(
+    GlassNavigationItem(MiuixIcons.Symbol.Share.toImageVector(), "Share"),
+    GlassNavigationItem(MiuixIcons.Symbol.MoveFile.toImageVector(), "Move"),
+    GlassNavigationItem(MiuixIcons.Symbol.Delete.toImageVector(), "Delete"),
+    GlassNavigationItem(MiuixIcons.Symbol.More.toImageVector(), "More"),
 )
 
 private val TabRowPlacements = listOf("TopAppBar", "List")
@@ -199,7 +211,13 @@ fun GlassPage(padding: PaddingValues) {
     var topBarTabRowCount by remember { mutableIntStateOf(4) }
     var topAppBarProgressiveBlur by remember { mutableStateOf(true) }
     var navIndex by remember { mutableIntStateOf(0) }
+    var showNavigationActions by remember { mutableStateOf(false) }
     var navigationBarSearchButton by remember(navIndex) { mutableStateOf(navIndex == 0 || navIndex == 2) }
+    val navigationSearchProgress = animateFloatAsState(
+        targetValue = if (navigationBarSearchButton) 1f else 0f,
+        animationSpec = GlassMotion.navShowHide(),
+        label = "Navigation search width",
+    )
     var primaryTab by remember { mutableIntStateOf(0) }
     var neutralTab by remember { mutableIntStateOf(0) }
     var joinedTab by remember { mutableIntStateOf(0) }
@@ -291,32 +309,32 @@ fun GlassPage(padding: PaddingValues) {
                 .then(if (pageBackdropActive) Modifier.layerBackdrop(pageBackdrop) else Modifier)
                 .then(if (searchExpanded) Modifier.clearAndSetSemantics { } else Modifier),
             bottomBar = {
-                Column(
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .appPageHorizontalInsets()
                         .padding(horizontal = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                    contentAlignment = Alignment.BottomCenter,
                 ) {
                     GlassNavigationBar(
+                        modifier = Modifier
+                            .layout { measurable, constraints ->
+                                val progress = navigationSearchProgress.value.coerceIn(0f, 1f)
+                                val actionWidth = (GlassNavigationBarDefaults.Height.roundToPx() * progress).toInt()
+                                val spacing = (GlassNavigationBarDefaults.ActionSpacing.toPx() * progress).toInt()
+                                val width = constraints.constrainWidth(
+                                    GlassNavigationBarDefaults.maxWidth(NavItems.size).roundToPx() + actionWidth + spacing,
+                                )
+                                val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+                                layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
+                            },
                         items = NavItems,
                         selectedIndex = navIndex,
                         onSelect = { navIndex = it },
                         backdrop = backdrop,
-                        modifier = Modifier.layout { measurable, constraints ->
-                            val actionWidth = (GlassNavigationBarDefaults.Height + GlassNavigationBarDefaults.ActionSpacing).roundToPx()
-                            val available = constraints.maxWidth - actionWidth + (10.dp * (NavItems.size - 1) - 6.dp).roundToPx()
-                            val width = if (constraints.hasBoundedWidth && available > 400.dp.roundToPx()) {
-                                constraints.constrainWidth(344.dp.roundToPx() + actionWidth)
-                            } else {
-                                constraints.maxWidth
-                            }
-                            val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
-                            layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
-                        },
                         style = style,
                         alpha = alpha,
+                        visible = !showNavigationActions,
                         stroke = stroke,
                         material = material ?: GlassNavigationBarDefaults.material(),
                         trailingAction = if (navigationBarSearchButton) {
@@ -342,6 +360,17 @@ fun GlassPage(padding: PaddingValues) {
                         } else {
                             null
                         },
+                    )
+                    GlassActionBar(
+                        items = NavigationActionItems,
+                        onAction = {},
+                        backdrop = backdrop,
+                        visible = showNavigationActions,
+                        enterDelayMillis = 100L,
+                        style = style,
+                        material = material ?: GlassNavigationBarDefaults.material(),
+                        stroke = stroke,
+                        alpha = alpha,
                     )
                 }
             },
@@ -615,6 +644,11 @@ fun GlassPage(padding: PaddingValues) {
                                 title = "NavigationBar Search Button",
                                 checked = navigationBarSearchButton,
                                 onCheckedChange = { navigationBarSearchButton = it },
+                            )
+                            SwitchPreference(
+                                title = "ActionBar",
+                                checked = showNavigationActions,
+                                onCheckedChange = { showNavigationActions = it },
                             )
                             GlassDropdownPreference(
                                 title = "TabRow Placement",

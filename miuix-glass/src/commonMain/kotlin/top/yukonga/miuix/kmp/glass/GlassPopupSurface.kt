@@ -417,6 +417,18 @@ internal fun BoxScope.GlassPopupBackground(
     )
 }
 
+/** Reserve space for self-blur even when the surface has no shadow. */
+internal fun Density.barTransitionOutsets(shadow: GlassShadow?): LayerOutsets {
+    val bounds = popupShadowOutsets(shadow)
+    val blur = GlassMotion.NAV_HIDE_BLUR_DP.dp
+    return LayerOutsets(
+        left = bounds.left + blur,
+        top = bounds.top + blur,
+        right = bounds.right + blur,
+        bottom = bounds.bottom + blur,
+    )
+}
+
 /** Match drawGlassShadow's bounds, including its density conversion and offset. */
 internal fun Density.popupShadowOutsets(shadow: GlassShadow?): LayerOutsets {
     if (shadow == null) return LayerOutsets.Zero
