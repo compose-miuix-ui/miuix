@@ -210,6 +210,7 @@ fun GlassPage(padding: PaddingValues) {
     var topAppBarProgressiveBlur by remember { mutableStateOf(true) }
     var navIndex by remember { mutableIntStateOf(0) }
     var showNavigationActions by remember { mutableStateOf(false) }
+    var showTopAppBarCloseButton by remember { mutableStateOf(false) }
     var navigationBarSearchButton by remember(navIndex) { mutableStateOf(navIndex == 0 || navIndex == 2) }
     var primaryTab by remember { mutableIntStateOf(0) }
     var neutralTab by remember { mutableIntStateOf(0) }
@@ -376,9 +377,7 @@ fun GlassPage(padding: PaddingValues) {
                     alpha = alpha,
                     stroke = stroke,
                     navigationIcon = {
-                        GlassIconButton(
-                            onClick = { navigator.pop() },
-                        ) {
+                        GlassIconButton(onClick = { navigator.pop() }) {
                             Icon(
                                 imageVector = MiuixIcons.Symbol.ChevronBackward.toImageVector(),
                                 contentDescription = "Back",
@@ -389,9 +388,7 @@ fun GlassPage(padding: PaddingValues) {
                     },
                     actions = {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            GlassIconButton(
-                                onClick = openSearch,
-                            ) {
+                            GlassIconButton(onClick = openSearch) {
                                 Icon(
                                     imageVector = MiuixIcons.Symbol.Search.toImageVector(),
                                     contentDescription = "Search",
@@ -419,6 +416,18 @@ fun GlassPage(padding: PaddingValues) {
                             }
                         }
                     },
+                    showAlternateButtons = showTopAppBarCloseButton,
+                    alternateNavigationIcon = {
+                        GlassIconButton(onClick = { showTopAppBarCloseButton = false }) {
+                            Icon(
+                                imageVector = MiuixIcons.Symbol.Close1.toImageVector(),
+                                contentDescription = "Close action mode",
+                                modifier = Modifier.size(28.dp),
+                                tint = MiuixTheme.colorScheme.onSurface,
+                            )
+                        }
+                    },
+                    alternateActions = {},
                     bottomContent = {
                         if (tabsInTopBar) {
                             GlassPageTabRows(
@@ -625,6 +634,11 @@ fun GlassPage(padding: PaddingValues) {
                                     onCheckedChange = { topAppBarProgressiveBlur = it },
                                 )
                             }
+                            SwitchPreference(
+                                title = "Toggle TopAppBar Button",
+                                checked = showTopAppBarCloseButton,
+                                onCheckedChange = { showTopAppBarCloseButton = it },
+                            )
                             SwitchPreference(
                                 title = "NavigationBar Search Button",
                                 checked = navigationBarSearchButton,

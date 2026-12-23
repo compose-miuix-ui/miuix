@@ -72,6 +72,20 @@ Only the list is recorded into `backdrop`. The glass controls use the bar's back
 - Use `listState.canScrollBackward` for `isContentScrolled`. The scrolled state controls the button material and the background band when the band is independent of collapse progress. The overload without `isContentScrolled` infers the state from `scrollBehavior` or treats content as scrolled when no behavior is provided.
 - Elastic overscroll can also trigger the button material and the scroll-driven band. Bind `overScrollVertical(onOffsetChanged = ...)` before `.nestedScroll(...)`. See [Overscroll](/guide/utils#vertical-overscroll).
 
+### Switching Top Bar Buttons
+
+Supply or remove either alternate slot independently, or use `showAlternateButtons` to switch both together. Custom controls fade with the slot. Each `GlassIconButton` scales between 60% and 100% about its center, with a fade and self-blur. Outgoing buttons stop responding as soon as they begin to exit.
+
+```kotlin
+GlassTopAppBar(
+    title = "Library",
+    navigationIcon = { GlassIconButton(onClick = onBack) { Icon(backIcon, contentDescription = "Back") } },
+    showAlternateButtons = selecting,
+    alternateNavigationIcon = { GlassIconButton(onClick = onClose) { Icon(closeIcon, contentDescription = "Close") } },
+    alternateActions = {},
+)
+```
+
 ## Properties
 
 ### GlassTopAppBar Properties
@@ -102,6 +116,9 @@ These parameters are shared by both overloads:
 | titleAlpha | () -> Float | Draw-phase opacity multiplier for compact and large titles and subtitles | { 1f } | No |
 | navigationIcon | @Composable () -> Unit | Leading control slot | {} | No |
 | actions | @Composable RowScope.() -> Unit | Trailing action slot | {} | No |
+| showAlternateButtons | Boolean | Null switches each side by slot presence. False forces regular buttons | null | No |
+| alternateNavigationIcon | (@Composable () -> Unit)? | Alternate leading slot. Null keeps the regular slot | null | No |
+| alternateActions | (@Composable RowScope.() -> Unit)? | Alternate trailing slot. Null keeps the regular slot. An empty slot hides trailing actions | null | No |
 | bottomContent | @Composable () -> Unit | Content below the titles | {} | No |
 
 The explicit-overlap overload adds one required parameter:
