@@ -293,7 +293,9 @@ internal fun BottomSheetContentLayout(
             } else {
                 null
             }
-            val exitMs = if (dragOffsetY.value > 0f) {
+            // The settle spring can cross zero while the sheet is still visible.
+            val draggedOffScreen = sheetHeight > 0f && dragOffsetY.value >= sheetHeight
+            val exitMs = if (draggedOffScreen) {
                 0
             } else if (offScreenTarget != null) {
                 findExitThresholdMillis(
@@ -306,8 +308,7 @@ internal fun BottomSheetContentLayout(
                 null
             }
             val dimJob = launch { dimProgress.animateTo(0f, motionAtStart.dimExitSpec(exitMs)) }
-            if (dragOffsetY.value > 0f) {
-                // Sheet already dragged off-screen — snap immediately
+            if (draggedOffScreen) {
                 animationProgress.snapTo(0f)
             } else if (offScreenTarget != null) {
                 val slideJob = launch {
