@@ -287,14 +287,19 @@ internal fun BottomSheetContentLayout(
             val sheetHeight = sheetHeightPx.intValue.toFloat()
             val containerHeight = with(density) { windowInfo.containerDpSize.height.toPx() }
             val oneDpPx = with(density) { 1.dp.toPx() }
+            // The settle spring can cross zero while the sheet is still visible.
+            val offScreenThreshold = if (sheetHeight > 0f) sheetHeight else containerHeight
+            val draggedOffScreen = offScreenThreshold > 0f && dragOffsetY.value >= offScreenThreshold
+            if (!draggedOffScreen && dragOffsetY.value > 0f) {
+                dragOffsetY.stop()
+            }
             val offScreenTarget = if (sheetHeight > 0f && containerHeight > 0f) {
                 val distance = if (motionAtStart.isGlass) sheetHeight else containerHeight
-                ((distance - (sheetHeight - oneDpPx).coerceAtLeast(0f)) / distance).coerceIn(0f, 1f)
+                val remainingTravel = (sheetHeight - dragOffsetY.value.coerceAtLeast(0f) - oneDpPx).coerceAtLeast(0f)
+                ((distance - remainingTravel) / distance).coerceIn(0f, 1f)
             } else {
                 null
             }
-            // The settle spring can cross zero while the sheet is still visible.
-            val draggedOffScreen = sheetHeight > 0f && dragOffsetY.value >= sheetHeight
             val exitMs = if (draggedOffScreen) {
                 0
             } else if (offScreenTarget != null) {

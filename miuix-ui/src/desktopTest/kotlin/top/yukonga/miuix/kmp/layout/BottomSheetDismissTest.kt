@@ -74,10 +74,104 @@ class BottomSheetDismissTest {
         mainClock.advanceTimeBy(48)
         assertFalse(show)
         assertEquals(0, finished)
-        assertTrue(sheetTop > reboundTop)
+        assertTrue(sheetTop > reboundTop + 16f)
 
         mainClock.autoAdvance = true
         waitForIdle()
+        assertEquals(1, finished)
+    }
+
+    @Test
+    fun scrimTapDuringDownwardDragReboundContinuesDownwardWithoutJump() = runDesktopComposeUiTest(width = 480, height = 1400) {
+        val owner = object : NavigationEventDispatcherOwner {
+            override val navigationEventDispatcher = NavigationEventDispatcher()
+        }
+        var show by mutableStateOf(true)
+        var finished = 0
+        var sheetTop = Float.NaN
+        setContent {
+            CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides owner) {
+                MiuixTheme {
+                    Scaffold {
+                        OverlayBottomSheet(
+                            show = show,
+                            modifier = Modifier.onGloballyPositioned { sheetTop = it.positionInRoot().y },
+                            onDismissRequest = { show = false },
+                            onDismissFinished = { finished++ },
+                        ) {
+                            Box(Modifier.height(240.dp))
+                        }
+                    }
+                }
+            }
+        }
+        waitForIdle()
+        mainClock.autoAdvance = false
+        val restingTop = sheetTop
+        onRoot().performTouchInput {
+            down(Offset(centerX, restingTop + 12.dp.toPx()))
+            repeat(10) { moveBy(Offset(0f, 10f), delayMillis = 16) }
+        }
+        mainClock.advanceTimeByFrame()
+        assertTrue(sheetTop > restingTop + 50f)
+        onRoot().performTouchInput { up() }
+
+        // Advance until the settle spring is actively pulling the sheet back up.
+        val releaseTop = sheetTop
+        mainClock.advanceTimeUntil(timeoutMillis = 1000) { sheetTop < releaseTop && sheetTop > restingTop + 20f }
+        onRoot().performTouchInput { click(Offset(centerX, restingTop / 2)) }
+        // First frame recomposes show = false and stops the in-flight settle spring.
+        mainClock.advanceTimeByFrame()
+        assertFalse(show)
+        val dismissStartTop = sheetTop
+        // Next frame starts the exit slide; the settle spring must not pull the sheet back up.
+        mainClock.advanceTimeByFrame()
+        assertTrue(sheetTop >= dismissStartTop, "Exit slide should not jump upward: $sheetTop < $dismissStartTop")
+        mainClock.advanceTimeByFrame()
+        assertEquals(0, finished)
+        assertTrue(sheetTop > dismissStartTop + 16f)
+
+        mainClock.autoAdvance = true
+        waitForIdle()
+        assertEquals(1, finished)
+    }
+
+    @Test
+    fun dragOffScreenStillCompletesDismissalImmediately() = runDesktopComposeUiTest(width = 480, height = 1400) {
+        val owner = object : NavigationEventDispatcherOwner {
+            override val navigationEventDispatcher = NavigationEventDispatcher()
+        }
+        var show by mutableStateOf(true)
+        var finished = 0
+        var sheetTop = Float.NaN
+        setContent {
+            CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides owner) {
+                MiuixTheme {
+                    Scaffold {
+                        OverlayBottomSheet(
+                            show = show,
+                            modifier = Modifier.onGloballyPositioned { sheetTop = it.positionInRoot().y },
+                            onDismissRequest = { show = false },
+                            onDismissFinished = { finished++ },
+                        ) {
+                            Box(Modifier.height(240.dp))
+                        }
+                    }
+                }
+            }
+        }
+        waitForIdle()
+        mainClock.autoAdvance = false
+        val restingTop = sheetTop
+        onRoot().performTouchInput {
+            down(Offset(centerX, restingTop + 12.dp.toPx()))
+            repeat(12) { moveBy(Offset(0f, 16f), delayMillis = 16) }
+            up()
+        }
+
+        mainClock.advanceTimeUntil(timeoutMillis = 1000) { !show }
+        mainClock.advanceTimeByFrame()
+        assertFalse(show)
         assertEquals(1, finished)
     }
 }
