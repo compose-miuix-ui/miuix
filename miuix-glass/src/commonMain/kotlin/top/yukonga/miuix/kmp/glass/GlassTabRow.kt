@@ -1,6 +1,8 @@
 // Copyright 2026, compose-miuix-ui contributors
 // SPDX-License-Identifier: Apache-2.0
 
+@file:OptIn(InternalGraphicsResourceApi::class)
+
 package top.yukonga.miuix.kmp.glass
 
 import androidx.compose.animation.animateColorAsState
@@ -25,6 +27,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -92,7 +95,9 @@ import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.GlassStyle
 import top.yukonga.miuix.kmp.material.ShaderBrushCache
 import top.yukonga.miuix.kmp.material.drawGlassEdge
+import top.yukonga.miuix.kmp.material.drawGlassFill
 import top.yukonga.miuix.kmp.material.drawGlassRim
+import top.yukonga.miuix.kmp.material.internal.InternalGraphicsResourceApi
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.material.withUnderlayBlur
 import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
@@ -344,6 +349,7 @@ fun GlassTabRow(
                 val selected = position == index
                 val interactionSource = remember { MutableInteractionSource() }
                 val edgeBrushCache = remember { ShaderBrushCache() }
+                val fillBrushCache = remember { ShaderBrushCache() }
                 val target = animateColorAsState(
                     targetValue = if (selected) colors.selectedContainerColor else colors.containerColor,
                     animationSpec = GlassMotion.navContent(),
@@ -379,10 +385,11 @@ fun GlassTabRow(
                         .weight(1f)
                         .fillMaxHeight()
                         .glassShadow(shape, shadow) { alpha * if (resolvedBackdrop != null) rampState.value else 1f }
-                        .clip(shape)
+                        // The fills draw the exact silhouette; this native clip only bounds the press overlay.
+                        .clip(CircleShape)
                         .drawBehind {
                             if (!selected) {
-                                drawRect(colors.restingContainerColor)
+                                drawGlassFill(shape, colors.restingContainerColor, fillBrushCache)
                             }
                         },
                     contentAlignment = Alignment.Center,
@@ -425,11 +432,11 @@ fun GlassTabRow(
                                 val settled = target.value
                                 val currentRamp = if (resolvedBackdrop != null) rampState.value else 0f
                                 if (selected) {
-                                    drawRect(settled)
+                                    drawGlassFill(shape, settled, fillBrushCache)
                                 } else if (settled.alpha > 0f) {
                                     val fillAlpha = if (settled != colors.containerColor) 1f else currentRamp
                                     if (fillAlpha > 0f) {
-                                        drawRect(settled.copy(alpha = settled.alpha * fillAlpha))
+                                        drawGlassFill(shape, settled.copy(alpha = settled.alpha * fillAlpha), fillBrushCache)
                                     }
                                 }
                             }
@@ -575,6 +582,7 @@ fun GlassScrollableTabRow(
                     val selected = position == index
                     val interactionSource = remember { MutableInteractionSource() }
                     val edgeBrushCache = remember { ShaderBrushCache() }
+                    val fillBrushCache = remember { ShaderBrushCache() }
                     val target = animateColorAsState(
                         targetValue = if (selected) colors.selectedContainerColor else colors.containerColor,
                         animationSpec = GlassMotion.navContent(),
@@ -610,10 +618,10 @@ fun GlassScrollableTabRow(
                             .fillMaxHeight()
                             .widthIn(min = minTabWidth)
                             .glassShadow(shape, shadow, alpha * if (resolvedBackdrop != null) rampState.value else 1f)
-                            .clip(shape)
+                            .clip(CircleShape)
                             .drawBehind {
                                 if (!selected) {
-                                    drawRect(colors.restingContainerColor)
+                                    drawGlassFill(shape, colors.restingContainerColor, fillBrushCache)
                                 }
                             },
                         contentAlignment = Alignment.Center,
@@ -643,11 +651,11 @@ fun GlassScrollableTabRow(
                                     val settled = target.value
                                     val currentRamp = if (resolvedBackdrop != null) rampState.value else 0f
                                     if (selected) {
-                                        drawRect(settled)
+                                        drawGlassFill(shape, settled, fillBrushCache)
                                     } else if (settled.alpha > 0f) {
                                         val fillAlpha = if (settled != colors.containerColor) 1f else currentRamp
                                         if (fillAlpha > 0f) {
-                                            drawRect(settled.copy(alpha = settled.alpha * fillAlpha))
+                                            drawGlassFill(shape, settled.copy(alpha = settled.alpha * fillAlpha), fillBrushCache)
                                         }
                                     }
                                 }
@@ -916,12 +924,14 @@ fun GlassSegmentedTabRow(
         animationSpec = if (indicatorPressed) GlassMotion.pressDown() else GlassMotion.pressUp(),
         label = "glassSegmentedTabIndicatorPress",
     )
+    val trackBrushCache = remember { ShaderBrushCache() }
+    val indicatorBrushCache = remember { ShaderBrushCache() }
     Box(
         modifier = modifier
             .height(height)
             .glassShadow(shape, shadow) { alpha * if (resolvedBackdrop != null) rampState.value else 1f }
-            .clip(shape)
-            .drawBehind { drawRect(trackColor) },
+            .clip(CircleShape)
+            .drawBehind { drawGlassFill(shape, trackColor, trackBrushCache) },
     ) {
         if (resolvedBackdrop != null) {
             val materialSurface = if (underlayMaterial != null) {
@@ -1054,8 +1064,8 @@ fun GlassSegmentedTabRow(
                         scaleX = if (size.width > 0f) ((size.width - insetPx) / size.width).fastCoerceIn(0f, 1f) else 1f
                         scaleY = scale
                     }
-                    .clip(shape)
-                    .drawBehind { drawRect(animatedIndicatorColor.value) },
+                    .clip(CircleShape)
+                    .drawBehind { drawGlassFill(shape, animatedIndicatorColor.value, indicatorBrushCache) },
             )
             Row(
                 modifier = Modifier.fillMaxHeight().selectableGroup(),
@@ -1071,7 +1081,6 @@ fun GlassSegmentedTabRow(
                             pressedIndexProvider = pressedIndexProvider,
                             selectedContentColor = selectedContentColor,
                             contentColor = contentColor,
-                            indicatorShape = shape,
                             onSelect = onSelectState,
                         )
                     }
@@ -1089,7 +1098,6 @@ private fun androidx.compose.foundation.layout.RowScope.GlassSegmentedTabItem(
     pressedIndexProvider: () -> Int,
     selectedContentColor: Color,
     contentColor: Color,
-    indicatorShape: GlassShape,
     onSelect: (Int) -> Unit,
 ) {
     val contentColorState = animateColorAsState(
@@ -1114,7 +1122,7 @@ private fun androidx.compose.foundation.layout.RowScope.GlassSegmentedTabItem(
         modifier = Modifier
             .weight(1f)
             .fillMaxHeight()
-            .clip(indicatorShape)
+            .clip(CircleShape)
             .semantics(mergeDescendants = true) {
                 this.role = Role.Tab
                 this.selected = selected

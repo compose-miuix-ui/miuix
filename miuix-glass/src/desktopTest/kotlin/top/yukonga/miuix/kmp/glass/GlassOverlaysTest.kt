@@ -35,6 +35,7 @@ import top.yukonga.miuix.kmp.material.agsl.MaterialAgsl
 import top.yukonga.miuix.kmp.material.asBrush
 import top.yukonga.miuix.kmp.material.drawEdgeStroke
 import top.yukonga.miuix.kmp.material.drawGlassEdge
+import top.yukonga.miuix.kmp.material.drawGlassFill
 import top.yukonga.miuix.kmp.material.drawGlassMask
 import top.yukonga.miuix.kmp.material.drawGlassRim
 import top.yukonga.miuix.kmp.material.drawGlassShadowForSize
@@ -107,6 +108,33 @@ class GlassOverlaysTest {
             }
             assertTrue(changed > 0, "$size: smooth mask matches the circular fallback")
             assertTrue(disagreements < 24, "$size: $disagreements mask differences")
+        }
+    }
+
+    @OptIn(InternalGraphicsResourceApi::class)
+    @Test
+    fun capsuleFillMatchesItsOutlineForSuccessiveColors() {
+        val size = Size(240f, 80f)
+        val density = Density(1f)
+        val direction = LayoutDirection.Ltr
+        val cache = ShaderBrushCache()
+        fun render(draw: DrawScope.() -> Unit) = ImageBitmap(240, 80).also {
+            CanvasDrawScope().draw(density, direction, Canvas(it), size, draw)
+        }.toPixelMap()
+        for (shape in listOf(GlassCapsule, GlassCapsule(extension = 1f))) {
+            val outline = shape.createOutline(size, direction, density)
+            for (color in listOf(Color.Red, Color.Blue.copy(alpha = 0.5f))) {
+                val fill = render { drawGlassFill(shape, color, cache) }
+                val expected = render { drawOutline(outline, color) }
+                assertEquals(expected[120, 40], fill[120, 40])
+                var disagreements = 0
+                for (y in 0 until fill.height) {
+                    for (x in 0 until fill.width) {
+                        if (abs(fill[x, y].alpha - expected[x, y].alpha) > 0.5f * color.alpha) disagreements++
+                    }
+                }
+                assertTrue(disagreements < 24, "$shape $color: $disagreements fill differences")
+            }
         }
     }
 

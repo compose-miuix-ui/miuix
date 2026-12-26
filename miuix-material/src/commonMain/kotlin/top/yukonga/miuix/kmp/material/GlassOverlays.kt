@@ -9,7 +9,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
@@ -23,6 +25,7 @@ import top.yukonga.miuix.kmp.material.internal.GLASS_RIM_SHADER
 import top.yukonga.miuix.kmp.material.internal.GLASS_RIM_SHADER_KEY
 import top.yukonga.miuix.kmp.material.internal.GLASS_SHADOW_SHADER
 import top.yukonga.miuix.kmp.material.internal.GLASS_SHADOW_SHADER_KEY
+import top.yukonga.miuix.kmp.material.internal.InternalGraphicsResourceApi
 import top.yukonga.miuix.kmp.material.internal.glassEdgeShader
 import top.yukonga.miuix.kmp.material.internal.setEdgeStrokeUniforms
 import top.yukonga.miuix.kmp.material.internal.sharedShaderCache
@@ -289,20 +292,33 @@ fun DrawScope.drawGlassMask(shape: GlassShape) = drawGlassMask(shape, brushCache
 fun DrawScope.drawGlassMask(shape: GlassShape, brushCache: ShaderBrushCache?) {
     if (!(size.width > 0f && size.height > 0f)) return
     if (!isRuntimeShaderSupported()) return
-    val brush = if (brushCache != null) {
-        brushCache.obtain(this, shape, 1f) { ts, te, be, bs ->
-            buildGlassMaskBrush(shape, ts, te, be, bs)
-        }
-    } else {
-        buildGlassMaskBrush(
-            shape,
-            shape.topStart.toPx(size, this),
-            shape.topEnd.toPx(size, this),
-            shape.bottomEnd.toPx(size, this),
-            shape.bottomStart.toPx(size, this),
-        )
-    }
+    val brush = obtainGlassMaskBrush(shape, brushCache)
     drawRect(brush = brush, blendMode = BlendMode.DstIn)
+}
+
+/** Fills [shape] with [color] using the silhouette shader, without a path or a clip. */
+@InternalGraphicsResourceApi
+fun DrawScope.drawGlassFill(shape: GlassShape, color: Color, brushCache: ShaderBrushCache) {
+    if (color.alpha <= 0f || !(size.width > 0f && size.height > 0f)) return
+    if (!isRuntimeShaderSupported() || !shape.requiresContinuousMask(size, this)) {
+        drawOutline(shape.createOutline(size, layoutDirection, this), color)
+        return
+    }
+    drawRect(brush = obtainGlassMaskBrush(shape, brushCache), colorFilter = ColorFilter.tint(color))
+}
+
+private fun DrawScope.obtainGlassMaskBrush(shape: GlassShape, brushCache: ShaderBrushCache?): ShaderBrush = if (brushCache != null) {
+    brushCache.obtain(this, shape, 1f) { ts, te, be, bs ->
+        buildGlassMaskBrush(shape, ts, te, be, bs)
+    }
+} else {
+    buildGlassMaskBrush(
+        shape,
+        shape.topStart.toPx(size, this),
+        shape.topEnd.toPx(size, this),
+        shape.bottomEnd.toPx(size, this),
+        shape.bottomStart.toPx(size, this),
+    )
 }
 
 private fun DrawScope.buildGlassMaskBrush(
