@@ -48,7 +48,7 @@ fun Modifier.glassPanel(
         val panel = graphicsLayer { this.alpha = alpha }
             .glassShadow(resolvedShape, shadow, 1f)
             .then(
-                if (requiresStrokeIsolation(stroke)) {
+                if (isRuntimeShaderSupported() && requiresStrokeIsolation(stroke)) {
                     Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                 } else {
                     Modifier
@@ -90,7 +90,7 @@ fun Modifier.glassPanel(
         graphicsLayer { this.alpha = alpha }
             .glassShadow(resolvedShape, shadow, 1f)
             .graphicsLayer {
-                if (requiresStrokeIsolation(stroke())) {
+                if (isRuntimeShaderSupported() && requiresStrokeIsolation(stroke())) {
                     compositingStrategy = CompositingStrategy.Offscreen
                 }
             }
