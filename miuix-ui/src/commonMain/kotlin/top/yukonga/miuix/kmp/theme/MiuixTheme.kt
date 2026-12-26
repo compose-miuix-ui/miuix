@@ -27,6 +27,7 @@ fun MiuixTheme(
     content: @Composable () -> Unit,
 ) {
     ProvideDisplayCutoutFix()
+    PlatformBackProgressSource()
     val rawColors = controller.currentColors()
     val miuixColors = remember { rawColors.copy() }.apply { updateColorsFrom(rawColors) }
     val miuixTextStyles = remember { textStyles.copy() }.apply { updateTextStylesFrom(textStyles) }
@@ -58,6 +59,7 @@ fun MiuixTheme(
     content: @Composable () -> Unit,
 ) {
     ProvideDisplayCutoutFix()
+    PlatformBackProgressSource()
     val miuixColors = remember { colors.copy() }.apply { updateColorsFrom(colors) }
     val miuixTextStyles = remember { textStyles.copy() }.apply { updateTextStylesFrom(textStyles) }
     val miuixIndication = rememberMiuixIndication(miuixColors.onBackground, miuixColors.background)
