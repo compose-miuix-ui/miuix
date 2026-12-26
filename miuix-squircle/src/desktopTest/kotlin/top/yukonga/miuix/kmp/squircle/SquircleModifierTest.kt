@@ -386,6 +386,26 @@ class SquircleModifierTest {
     }
 
     @Test
+    fun translucentSquircleBackgroundMatchesAPlainFill() = runComposeUiTest {
+        val color = Color(0xFF277AF7).copy(alpha = 0.2f)
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                Column(Modifier.background(Color.Black)) {
+                    Box(Modifier.size(80.dp, 40.dp).squircleBackground(color, 20.dp))
+                    Box(Modifier.size(80.dp, 40.dp).background(color))
+                }
+            }
+        }
+
+        val pixels = onRoot().captureToImage().toPixelMap()
+        val smooth = pixels[40, 20]
+        val plain = pixels[40, 60]
+        assertEquals(plain.red, smooth.red, 1.5f / 255f)
+        assertEquals(plain.green, smooth.green, 1.5f / 255f)
+        assertEquals(plain.blue, smooth.blue, 1.5f / 255f)
+    }
+
+    @Test
     fun smoothHorizontalAndVerticalCapsulesMatchPath() = runComposeUiTest {
         val longSide = 241
         val shortSide = 101

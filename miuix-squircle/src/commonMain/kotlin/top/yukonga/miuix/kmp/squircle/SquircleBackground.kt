@@ -746,7 +746,9 @@ private class SquircleShaderHolder {
 private fun RuntimeShader.updateUniforms(geometry: SquircleGeometry, color: Color, uniforms: SquircleUniforms?) {
     val previous = uniforms?.geometry
     if (uniforms?.color != color) {
-        setColorUniform("color", color)
+        // Platforms disagree on premultiplying color uniforms, so apply the alpha in the shader.
+        setColorUniform("color", color.copy(alpha = 1f))
+        setFloatUniform("alpha", color.alpha)
         uniforms?.color = color
     }
     if (previous === geometry) return
@@ -804,8 +806,9 @@ float squircleDistance(float2 coord) {
 private const val SQUIRCLE_SHADER = """
 $SQUIRCLE_DISTANCE
 layout(color) uniform half4 color;
+uniform float alpha;
 
 half4 main(float2 coord) {
-    return color * half(clamp(0.5 - squircleDistance(coord), 0.0, 1.0));
+    return color * half(alpha * clamp(0.5 - squircleDistance(coord), 0.0, 1.0));
 }
 """
