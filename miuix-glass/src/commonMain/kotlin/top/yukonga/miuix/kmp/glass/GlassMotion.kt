@@ -80,6 +80,9 @@ object GlassMotion {
     @Stable
     fun <T> navShowHide(): SpringSpec<T> = springOf(1f, 0.3f)
 
+    /** A finer settle threshold keeps the last scale step small even on a wide bar. */
+    internal fun navigationBarScale(): SpringSpec<Float> = transformSpring(1f, 0.3f)
+
     /** Default spring used by the segmented tab indicator. */
     @Stable
     fun <T> default(): SpringSpec<T> = springOf(0.95f, 0.35f)
@@ -356,6 +359,10 @@ object GlassMotion {
 
     /** How much a press takes off a surface, across the whole of its smaller side, in dp. */
     const val PRESS_INSET_DP: Float = 10f
+
+    internal fun actionBarFade(): FiniteAnimationSpec<Float> = tween(150, easing = LinearEasing)
+    internal fun actionBarSlide(): SpringSpec<Float> = springOf(0.82f, 0.3f)
+    internal const val ACTION_BAR_OFFSET_DP = 15f
 
     /** The scale the bottom bar shrinks to as it leaves. */
     const val NAV_HIDE_SCALE: Float = 0.6f

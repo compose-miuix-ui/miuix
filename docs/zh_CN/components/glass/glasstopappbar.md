@@ -72,6 +72,20 @@ Scaffold(
 - 建议将 `listState.canScrollBackward` 传给 `isContentScrolled`。滚动状态控制按钮材质，也控制按滚动状态淡入淡出的背景带。省略 `isContentScrolled` 时，从 `scrollBehavior` 推导滚动状态，未传入滚动行为时视为已滚动。
 - 弹性越界也可触发按钮材质切换，以及按滚动状态淡入淡出的背景带。在 `.nestedScroll(...)` 前绑定 `overScrollVertical(onOffsetChanged = ...)`，见[越界回弹示例](/zh_CN/guide/utils#垂直越界回弹)。
 
+### 切换顶栏按钮
+
+可独立传入或移除左右备用插槽，也可用 `showAlternateButtons` 统一切换。普通控件随插槽淡入淡出。每个 `GlassIconButton` 默认以自身中心在 60% 和 100% 之间缩放，同时淡入淡出并过渡自身模糊。退场按钮在动画期间停止响应操作。
+
+```kotlin
+GlassTopAppBar(
+    title = "Library",
+    navigationIcon = { GlassIconButton(onClick = onBack) { Icon(backIcon, contentDescription = "Back") } },
+    showAlternateButtons = selecting,
+    alternateNavigationIcon = { GlassIconButton(onClick = onClose) { Icon(closeIcon, contentDescription = "Close") } },
+    alternateActions = {},
+)
+```
+
 ## 属性
 
 ### GlassTopAppBar 属性
@@ -102,6 +116,9 @@ Scaffold(
 | titleAlpha | () -> Float | 大小标题及副标题在绘制阶段使用的透明度乘数 | { 1f } | 否 |
 | navigationIcon | @Composable () -> Unit | 前导控件插槽 | {} | 否 |
 | actions | @Composable RowScope.() -> Unit | 尾部操作插槽 | {} | 否 |
+| showAlternateButtons | Boolean | 默认按左右插槽是否非空独立切换，false 强制显示普通按钮 | null | 否 |
+| alternateNavigationIcon | (@Composable () -> Unit)? | 备用起始按钮插槽。为 null 时沿用普通插槽 | null | 否 |
+| alternateActions | (@Composable RowScope.() -> Unit)? | 备用尾部按钮插槽。为 null 时沿用普通插槽，传空插槽可隐藏尾部按钮 | null | 否 |
 | bottomContent | @Composable () -> Unit | 标题下方的内容 | {} | 否 |
 
 显式重叠状态重载额外包含一个必填参数：

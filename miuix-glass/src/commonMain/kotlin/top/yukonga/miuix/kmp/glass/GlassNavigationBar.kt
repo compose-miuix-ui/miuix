@@ -46,9 +46,11 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorProducer
+import androidx.compose.ui.graphics.LayerOutsets
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
@@ -59,6 +61,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
@@ -103,7 +106,7 @@ import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * One destination in a [GlassNavigationBar] or a [GlassNavigationRail].
+ * One item in a [GlassNavigationBar], [GlassNavigationRail], or [GlassActionBar].
  *
  * @property icon Icon for this destination.
  * @property label Optional caption below the icon.
@@ -125,6 +128,15 @@ object GlassNavigationBarDefaults {
 
     /** Minimum height; wrapped captions can make the bar taller. */
     val Height: Dp = 54.dp
+
+    /** Maximum width per item in a width-limited capsule. */
+    val MaxItemWidth: Dp = 82.dp
+
+    /** Maximum total width of a width-limited capsule. */
+    val MaxWidth: Dp = 344.dp
+
+    /** Maximum capsule width for [itemCount] equal slots, excluding trailing actions and window insets. */
+    fun maxWidth(itemCount: Int): Dp = minOf(MaxWidth, ContentPaddingHorizontal * 2 + MaxItemWidth * itemCount.coerceAtLeast(0))
 
     /** Space between the glass capsule and an optional trailing action. */
     val ActionSpacing: Dp = 12.dp
@@ -223,6 +235,7 @@ object GlassNavigationBarDefaults {
  * @param indicatorColor Fill of the capsule behind the selected destination.
  * @param selectedColor Tint of the selected icon and label.
  * @param unselectedColor Tint of the unselected icons and labels, without additional dimming.
+ * @param capsuleMaxWidth Maximum width of the navigation capsule, excluding the trailing action.
  * @param trailingAction Optional independent action outside the glass capsule. It owns its size
  *   and material, and shares the bar's show/hide transition. Adding or removing it animates its
  *   size, opacity and reserved space. Use [GlassIconButton] for a round action.
@@ -247,6 +260,7 @@ fun GlassNavigationBar(
     indicatorPressedColor: Color = GlassNavigationBarDefaults.indicatorPressedColor(),
     selectedColor: Color = if (MiuixTheme.isDynamicColor) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onBackground,
     unselectedColor: Color = MiuixTheme.colorScheme.onBackground,
+    capsuleMaxWidth: Dp = Dp.Unspecified,
     trailingAction: (@Composable () -> Unit)? = null,
 ) {
     if (items.isEmpty()) return
@@ -254,9 +268,7 @@ fun GlassNavigationBar(
     val iconGeneration = rememberGraphicsResourceGeneration()
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
-    val labelSize = with(density) {
-        if (fontScale >= 1.6f) GlassNavigationBarDefaults.LargeLabelSize.toSp() else GlassNavigationBarDefaults.LabelSize.toSp()
-    }
+    val labelSize = glassBarLabelSize()
     val contentStart = with(density) {
         GlassNavigationBarDefaults.ContentPaddingHorizontal.toPx()
     }
@@ -269,15 +281,15 @@ fun GlassNavigationBar(
     var settleGeneration by remember { mutableIntStateOf(0) }
 
     val showScale = remember { Animatable(if (visible) 1f else GlassMotion.NAV_HIDE_SCALE) }
-    var interactionEnabled by remember { mutableStateOf(visible) }
+    val shown by remember { computedStateOf { showScale.value > GlassMotion.NAV_HIDE_SCALE } }
+    val interactionEnabled = visible && shown
     LaunchedEffect(visible) {
         if (visible) {
-            interactionEnabled = true
-            delay(GlassMotion.NAV_SHOW_DELAY_MS.milliseconds)
-            showScale.animateTo(1f, GlassMotion.navShowHide())
+            // An interrupted exit already has a visible bar to animate from.
+            if (showScale.value == GlassMotion.NAV_HIDE_SCALE) delay(GlassMotion.NAV_SHOW_DELAY_MS.milliseconds)
+            showScale.animateTo(1f, GlassMotion.navigationBarScale())
         } else {
-            showScale.animateTo(GlassMotion.NAV_HIDE_SCALE, GlassMotion.navShowHide())
-            interactionEnabled = false
+            showScale.animateTo(GlassMotion.NAV_HIDE_SCALE, GlassMotion.navigationBarScale())
         }
     }
 
@@ -331,19 +343,49 @@ fun GlassNavigationBar(
             {
                 Box(
                     modifier = Modifier
-                        .then(if (interactionEnabled) Modifier else Modifier.clearAndSetSemantics { })
+                        .then(
+                            if (interactionEnabled) {
+                                Modifier
+                            } else {
+                                Modifier.clearAndSetSemantics { }
+                                    .focusProperties { canFocus = false }
+                                    .pointerInput(Unit) {
+                                        awaitPointerEventScope {
+                                            while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+                                        }
+                                    }
+                            },
+                        )
                         .layout { measurable, constraints ->
                             val placeable = measurable.measure(constraints)
                             layout(placeable.width, placeable.height) {
-                                if (interactionEnabled) placeable.placeRelative(0, 0)
+                                if (showScale.value > GlassMotion.NAV_HIDE_SCALE) placeable.placeRelative(0, 0)
                             }
                         },
                 ) { action() }
             }
         }
     }
+    val hasTrailingAction = trailingAction != null
+    val shadowOutsets = remember(density, shadow, hasTrailingAction) {
+        with(density) {
+            val capsule = barTransitionOutsets(shadow)
+            if (hasTrailingAction) {
+                val action = barTransitionOutsets(GlassShadows.Regular)
+                LayerOutsets(
+                    left = maxOf(capsule.left, action.left),
+                    top = maxOf(capsule.top, action.top),
+                    right = maxOf(capsule.right, action.right),
+                    bottom = maxOf(capsule.bottom, action.bottom),
+                )
+            } else {
+                capsule
+            }
+        }
+    }
     GlassNavigationBarLayout(
         modifier = Modifier
+            .then(if (interactionEnabled) Modifier else Modifier.clearAndSetSemantics { })
             .then(horizontalInsetsModifier)
             .then(modifier)
             .fillMaxWidth()
@@ -355,9 +397,13 @@ fun GlassNavigationBar(
                 scaleX = show
                 scaleY = show
                 this.alpha = visibility
+                // Alpha and self-blur can both put the group in an offscreen layer.
+                // Keep the shadow visible across the handoff to the settled layer.
+                outsets = if (visibility < 1f) shadowOutsets else LayerOutsets.Zero
                 val blurPx = ((1f - visibility) * GlassMotion.NAV_HIDE_BLUR_DP).dp.toPx()
                 renderEffect = if (blurPx > 0.5f) BlurEffect(blurPx, blurPx, TileMode.Decal) else null
             },
+        capsuleMaxWidth = capsuleMaxWidth,
         trailingAction = wrappedTrailingAction,
     ) {
         Box(
@@ -459,6 +505,12 @@ fun GlassNavigationBar(
                                     dragging.value = false
                                     settleGeneration++
                                 }
+                            }
+                        }
+                    } else if (shown && !visible) {
+                        Modifier.pointerInput(Unit) {
+                            awaitPointerEventScope {
+                                while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
                             }
                         }
                     } else {
@@ -612,35 +664,50 @@ private fun androidx.compose.foundation.layout.RowScope.GlassNavigationBarItemCo
             ),
         contentAlignment = Alignment.Center,
     ) {
-        androidx.compose.foundation.layout.Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(GlassNavigationBarDefaults.LabelSpacing),
-        ) {
-            BadgedBox(badge = { item.badge?.invoke() }) {
-                // Recreate the icon's draw cache and its tint layer after resume.
-                key(iconGeneration) {
-                    Icon(
-                        painter = rememberVectorPainter(item.icon),
-                        tint = tintProducer,
-                        contentDescription = null,
-                        modifier = Modifier.size(GlassNavigationBarDefaults.IconSize),
-                    )
-                }
-            }
-            if (item.label != null) {
-                val baseLabelStyle = MiuixTheme.textStyles.footnote2
-                val labelTextStyle = remember(baseLabelStyle, labelSize) {
-                    baseLabelStyle.copy(fontSize = labelSize)
-                }
-                Text(
-                    text = item.label,
-                    color = tintProducer,
-                    style = labelTextStyle,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+        GlassBarItemContent(item, tintProducer, labelSize, iconGeneration)
+    }
+}
+
+@Composable
+internal fun glassBarLabelSize() = with(LocalDensity.current) {
+    if (fontScale >= 1.6f) GlassNavigationBarDefaults.LargeLabelSize.toSp() else GlassNavigationBarDefaults.LabelSize.toSp()
+}
+
+@Composable
+internal fun GlassBarItemContent(
+    item: GlassNavigationItem,
+    tintProducer: ColorProducer,
+    labelSize: androidx.compose.ui.unit.TextUnit,
+    iconGeneration: Any?,
+) {
+    androidx.compose.foundation.layout.Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(GlassNavigationBarDefaults.LabelSpacing),
+    ) {
+        BadgedBox(badge = { item.badge?.invoke() }) {
+            // Recreate the icon's draw cache and its tint layer after resume.
+            key(iconGeneration) {
+                Icon(
+                    painter = rememberVectorPainter(item.icon),
+                    tint = tintProducer,
+                    contentDescription = null,
+                    modifier = Modifier.size(GlassNavigationBarDefaults.IconSize),
                 )
             }
+        }
+        if (item.label != null) {
+            val baseLabelStyle = MiuixTheme.textStyles.footnote2
+            val labelTextStyle = remember(baseLabelStyle, labelSize) {
+                baseLabelStyle.copy(fontSize = labelSize)
+            }
+            Text(
+                text = item.label,
+                color = tintProducer,
+                style = labelTextStyle,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

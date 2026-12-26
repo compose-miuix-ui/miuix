@@ -42,6 +42,25 @@ GlassNavigationBar(
 
 Destinations share the available width. Labels allow two lines. Pressing and dragging only preview the indicator; `onSelect` fires once with the final destination on release. The indicator settles to the `selectedIndex` committed by the caller, including after an external selection change. Cancellation restores the current selection without a callback. Keyboard and accessibility activation still select immediately. Provide `contentDescription` for icon-only items.
 
+## Contextual actions
+
+Use `GlassActionBar` for momentary actions. It centers itself in the bottom slot and can be used with side or top navigation.
+
+```kotlin
+import top.yukonga.miuix.kmp.glass.GlassActionBar
+
+GlassActionBar(
+    items = actions,
+    onAction = { index -> performAction(index) },
+    backdrop = backdrop,
+    visible = showActions,
+)
+```
+
+Use `enterDelayMillis = 100L` when the action bar replaces a navigation bar that is animating out. Standalone action bars show without an added delay. The height, icon, label and highlight use the navigation bar defaults. The capsule is limited to 82 dp per action plus its two 8 dp insets. The entire capsule is capped at 344 dp.
+
+`onAction` receives the activated item's index. `defaultWindowInsetsPadding` is enabled by default. Use `style`, `alpha`, `stroke`, and `material` to customize the glass surface.
+
 ## Component States
 
 ### Visibility
@@ -56,7 +75,7 @@ GlassNavigationBar(
 )
 ```
 
-Use `visible` to show or hide the group. `alpha` controls material opacity.
+Use `visible` to show or hide the group. A fully hidden bar waits 100 ms before returning. If the bar is still leaving, it reverses from its current scale. `alpha` controls material opacity.
 
 ## Properties
 
@@ -82,7 +101,28 @@ Use `visible` to show or hide the group. `alpha` controls material opacity.
 | indicatorPressedColor | Color | Pressed indicator fill | GlassNavigationBarDefaults.indicatorPressedColor() | No |
 | selectedColor | Color | Selected icon and label tint | MiuixTheme.colorScheme.onBackground | No |
 | unselectedColor | Color | Unselected icon and label tint | MiuixTheme.colorScheme.onBackground | No |
-| trailingAction | (@Composable () -> Unit)? | Independent action outside the capsule; adding or removing it animates scale, opacity, capsule width and spacing | null | No |
+| capsuleMaxWidth | Dp | Maximum capsule width, excluding the trailing action and gap | Dp.Unspecified | No |
+| trailingAction | (@Composable () -> Unit)? | Independent action outside the capsule. It scales between 0% and 100% around its center, fading and blurring as the capsule adjusts. | null | No |
+
+### GlassActionBar Properties {#glassactionbar}
+
+| Property | Type | Description | Default | Required |
+| --- | --- | --- | --- | --- |
+| items | `List<GlassNavigationItem>` | Actions | - | Yes |
+| onAction | (Int) -> Unit | Activated action index | - | Yes |
+| backdrop | Backdrop? | Sampling source | - | Yes |
+| modifier | Modifier | Outer container | Modifier | No |
+| visible | Boolean | Target visibility | true | No |
+| defaultWindowInsetsPadding | Boolean | Platform insets | true | No |
+| enterDelayMillis | Long | Delay from fully hidden | 0L | No |
+| style | GlassStyle | Glass style | GlassDefaults.Style | No |
+| alpha | Float | Surface opacity | 1f | No |
+| stroke | EdgeStroke? | Capsule stroke | GlassNavigationBarDefaults.stroke() | No |
+| material | GlassMaterial? | Optional body material | GlassNavigationBarDefaults.material() | No |
+| shadow | GlassShadow? | Outer shadow | GlassShadows.Float | No |
+| height | Dp | Minimum height | GlassNavigationBarDefaults.Height | No |
+| contentColor | Color | Icon and label tint | MiuixTheme.colorScheme.onBackground | No |
+| indicatorColor | Color | Pressed fill | GlassNavigationBarDefaults.indicatorPressedColor() | No |
 
 ### GlassNavigationItem Properties {#glassnavigationitem}
 
@@ -99,6 +139,8 @@ Use `visible` to show or hide the group. `alpha` controls material opacity.
 
 | Constant Name | Type | Description | Default Value |
 | --- | --- | --- | --- |
+| MaxItemWidth | Dp | Item width limit | 82.dp |
+| MaxWidth | Dp | Capsule width limit | 344.dp |
 | Height | Dp | Minimum capsule height | 54.dp |
 | ActionSpacing | Dp | Capsule-to-action gap | 12.dp |
 | IconSize | Dp | Destination icon size | 25.dp |
@@ -115,6 +157,7 @@ Use `visible` to show or hide the group. `alpha` controls material opacity.
 
 | Method Name | Return Type | Description |
 | --- | --- | --- |
+| maxWidth(itemCount) | Dp | Capsule limit including side padding. Negative counts are treated as zero. |
 | material() | GlassMaterial | Theme-selected `GlassMaterials.puredThinGlass` |
 | stroke() | EdgeStroke | `GlassEdgeStrokes.MiddleLight` in light mode; `MiddleDark` in dark mode |
 | indicatorColor() | Color | Black at 0.06 alpha in light mode; white at 0.12 alpha in dark mode |

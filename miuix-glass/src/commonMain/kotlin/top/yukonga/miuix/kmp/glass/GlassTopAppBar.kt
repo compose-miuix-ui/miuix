@@ -3,6 +3,10 @@
 
 package top.yukonga.miuix.kmp.glass
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.background
@@ -18,6 +22,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.computedStateOf
@@ -32,10 +37,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.LayerOutsets
 import androidx.compose.ui.graphics.LinearGradientShader
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shader
@@ -43,11 +50,14 @@ import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
@@ -56,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastCoerceAtLeast
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastRoundToInt
+import androidx.compose.ui.zIndex
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.TopAppBarDefaults
 import top.yukonga.miuix.kmp.basic.TopAppBarLayout
@@ -67,6 +78,7 @@ import top.yukonga.miuix.kmp.blur.progressiveTextureBlur
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.glass.internal.GlassHeaderContext
 import top.yukonga.miuix.kmp.glass.internal.LocalGlassHeaderContext
+import top.yukonga.miuix.kmp.glass.internal.LocalGlassTopAppBarButtonProgress
 import top.yukonga.miuix.kmp.material.EdgeStroke
 import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
@@ -240,6 +252,10 @@ private class TopAppBarFixedFadeBrush(
  * @param titleAlpha Draw-phase opacity for title containers.
  * @param navigationIcon Leading control slot. Use [GlassIconButton] for a glass button.
  * @param actions Trailing control slot. Use [GlassIconButton] for glass buttons.
+ * @param showAlternateButtons When null, each non-null alternate slot replaces its regular controls independently.
+ * @param alternateNavigationIcon Replacement leading control slot. Null leaves [navigationIcon] in place.
+ * @param alternateActions Replacement trailing control slot. Null leaves [actions] in place.
+ *   Pass an empty slot to hide the trailing controls in the alternate state.
  * @param bottomContent Content pinned below the title inside the bar.
  */
 @Composable
@@ -272,6 +288,9 @@ fun GlassTopAppBar(
     centerObstructionStart: Dp = Dp.Unspecified,
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
+    showAlternateButtons: Boolean? = null,
+    alternateNavigationIcon: (@Composable () -> Unit)? = null,
+    alternateActions: (@Composable RowScope.() -> Unit)? = null,
     bottomContent: @Composable () -> Unit = {},
 ) {
     val isContentScrolled by remember(scrollBehavior) {
@@ -307,6 +326,9 @@ fun GlassTopAppBar(
         centerObstructionStart = centerObstructionStart,
         navigationIcon = navigationIcon,
         actions = actions,
+        showAlternateButtons = showAlternateButtons,
+        alternateNavigationIcon = alternateNavigationIcon,
+        alternateActions = alternateActions,
         bottomContent = bottomContent,
     )
 }
@@ -319,6 +341,10 @@ fun GlassTopAppBar(
  *   Elastic overscroll can also raise material progress.
  * @param defaultWindowInsetsPadding Whether to apply horizontal cutout and navigation-bar insets and
  *   share the rail’s top safe area and minimum inset. Top system-bar insets always apply.
+ * @param showAlternateButtons When null, each non-null alternate slot replaces its regular controls independently.
+ * @param alternateNavigationIcon Replacement leading control slot. Null leaves [navigationIcon] in place.
+ * @param alternateActions Replacement trailing control slot. Null leaves [actions] in place.
+ *   Pass an empty slot to hide the trailing controls in the alternate state.
  */
 @Composable
 fun GlassTopAppBar(
@@ -351,6 +377,9 @@ fun GlassTopAppBar(
     centerObstructionStart: Dp = Dp.Unspecified,
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
+    showAlternateButtons: Boolean? = null,
+    alternateNavigationIcon: (@Composable () -> Unit)? = null,
+    alternateActions: (@Composable RowScope.() -> Unit)? = null,
     bottomContent: @Composable () -> Unit = {},
 ) {
     val contentScrolled by remember(isContentScrolled, scrollBehavior) {
@@ -502,8 +531,23 @@ fun GlassTopAppBar(
                 navigationIconPadding = GlassTopAppBarDefaults.HorizontalPadding,
                 actionIconPadding = GlassTopAppBarDefaults.HorizontalPadding,
                 centerObstructionStart = centerObstructionStart,
-                navigationIcon = navigationIcon,
-                actions = actions,
+                navigationIcon = {
+                    GlassTopAppBarButtons(
+                        alternate = alternateNavigationIcon.takeUnless { showAlternateButtons == false },
+                        alignEnd = false,
+                        regular = navigationIcon,
+                    )
+                },
+                actions = {
+                    GlassTopAppBarButtons(
+                        alternate = alternateActions.takeUnless { showAlternateButtons == false }?.let { slot ->
+                            { Row(verticalAlignment = Alignment.CenterVertically, content = slot) }
+                        },
+                        alignEnd = true,
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, content = actions)
+                    }
+                },
                 bottomContent = {
                     Box(
                         modifier = Modifier.layout { measurable, constraints ->
@@ -516,6 +560,76 @@ fun GlassTopAppBar(
                     }
                 },
             )
+        }
+    }
+}
+
+@Composable
+private fun GlassTopAppBarButtons(
+    alternate: (@Composable () -> Unit)?,
+    alignEnd: Boolean,
+    regular: @Composable () -> Unit,
+) {
+    Box(contentAlignment = if (alignEnd) Alignment.CenterEnd else Alignment.CenterStart) {
+        GlassTopAppBarButtonVisibility(alternate == null, alignEnd) { regular() }
+        GlassTopAppBarButtonVisibility(alternate != null, alignEnd) {
+            // Keep the previous slot only for the lifetime of its exit animation.
+            var retained by remember { mutableStateOf(alternate) }
+            SideEffect { if (alternate != null) retained = alternate }
+            (alternate ?: retained)?.invoke()
+        }
+    }
+}
+
+@Composable
+private fun GlassTopAppBarButtonVisibility(visible: Boolean, alignEnd: Boolean, content: @Composable () -> Unit) {
+    // A slot can exit and re-enter between down and up without receiving a move.
+    val visibleSession by rememberUpdatedState(remember(visible) { if (visible) Any() else null })
+    AnimatedVisibility(
+        visible = visible,
+        modifier = if (visible) {
+            Modifier.zIndex(1f)
+        } else {
+            Modifier
+                .layout { measurable, constraints ->
+                    val child = measurable.measure(constraints)
+                    layout(constraints.minWidth, child.height) {
+                        child.placeRelative(if (alignEnd) constraints.minWidth - child.width else 0, 0)
+                    }
+                }
+                .clearAndSetSemantics { }
+                .focusProperties { canFocus = false }
+        },
+        enter = EnterTransition.None,
+        exit = ExitTransition.None,
+    ) {
+        val progress = transition.animateFloat(
+            transitionSpec = { GlassMotion.navShowHide() },
+            label = "glassTopAppBarButtonVisibility",
+        ) { if (it == EnterExitState.Visible) 1f else 0f }
+        val density = LocalDensity.current
+        val shadow = LocalGlassHeaderContext.current?.shadow
+        val bounds = remember(density, shadow) { with(density) { barTransitionOutsets(shadow) } }
+        Box(
+            Modifier
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        var pressSession: Any? = null
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            if (event.changes.none { it.previousPressed }) pressSession = visibleSession
+                            if (pressSession == null || pressSession !== visibleSession) {
+                                event.changes.forEach { it.consume() }
+                            }
+                        }
+                    }
+                }
+                .graphicsLayer {
+                    alpha = progress.value.coerceIn(0f, 1f)
+                    outsets = if (alpha < 1f) bounds else LayerOutsets.Zero
+                },
+        ) {
+            CompositionLocalProvider(LocalGlassTopAppBarButtonProgress provides progress, content = content)
         }
     }
 }
