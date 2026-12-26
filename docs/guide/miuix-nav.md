@@ -15,11 +15,11 @@ Annotate your route hierarchy with `@Serializable` so the back stack can be save
 ## Basic usage
 
 ```kotlin
+import androidx.compose.runtime.Composable
 import kotlinx.serialization.Serializable
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavKey
 import top.yukonga.miuix.kmp.nav.core.rememberNavBackStack
-import top.yukonga.miuix.kmp.nav.transition.NavTransitions
 
 @Serializable
 sealed interface Route : NavKey {
@@ -119,10 +119,174 @@ NavDisplay(
 }
 ```
 
-- Attach `navTransitionSource` after padding and before the background/clip. Match the source's `containerColor` and outline (`cornerRadius`, `corners`, or `shape`); custom shapes must have one contour without holes.
-- Use an opaque destination background matching the container color. `Expansion` uses the first opaque color from `expansion(containerColor = ...)`, `NavDisplayEffects.backdropColor`, or the source's `containerColor`. `cornerClipRadius` supplies the final moving-frame radius; settled pages are not clipped.
-- Source and destination must share a window. Opening a page without a capturable source or an opaque container color uses `MiuixDefault`. If multiple components bind the same route, the pressed source wins.
+- Attach `navTransitionSource` after padding and before the background/clip. Match the source's `containerColor` and `shape` (`RoundedCornerShape`, `CircleShape`, `RectangleShape`, or a custom `Shape`, defaulting to `RoundedCornerShape(16.dp)`); custom shapes must be a single convex or star-shaped contour (polygonal or curved, such as a rounded star) without holes.
+- For opaque pages, `Expansion` resolves its container fill from `expansion(containerColor = ...)`, `NavDisplayEffects.backdropColor`, or the source's `containerColor`. Pass explicit `Color.Transparent` on `navTransitionSource(containerColor = Color.Transparent)` (for frameless/transparent sources such as top-bar icon buttons) and/or `NavTransitions.expansion(containerColor = Color.Transparent)` (for translucent or glass destinations) to opt out of solid fallback fills on that end — including transparent-to-transparent handoffs. `cornerClipRadius` supplies the final moving-frame radius; settled pages are not clipped.
+- Source and destination must share a window. Opening a page without a capturable source or any specified container color (leaving preset, backdrop, and source all `Color.Unspecified`) falls back to `MiuixDefault`. If multiple components bind the same route, the pressed source wins.
 - When an Expansion entry returns, the original source must have a visible area within the navigation container. If an entry can be recomposed after being covered, pass a stable `sourceKey` to reconnect the source. Use a distinct key for each source within the same origin and destination. A source that is still detached or fully clipped uses the centered shrink and fade.
+- If the destination lets the user switch items (for example via a `HorizontalPager`), call `NavExpansionReturnSource(sourceKey = ...)` (or `route = ...`) inside the destination so returning collapses back into the currently displayed item's card instead of the card that originally opened the page. If the redirected target is currently off-screen, returning gracefully falls back to centered shrink and fade.
+- **Custom container content handoff (`contentTransition`) & `scaleMode`**: pass `contentTransition` to `NavTransitions.expansion(contentTransition = ...)` to hand off between the expanding source card and the destination page using any `SharedContentTransition` strategy (`Crossfade`, `Fade`, `scaleDissolve(...)`, `dissolve(...)`, `dipThrough(...)`, `flip(...)`, `wipe(...)`, `slide(...)`, `.withBlur()`, or custom lambdas), or override it per card with `Modifier.navTransitionSource(..., contentTransition = ...)` (which also follows `NavExpansionReturnSource` redirection). Leaving it `null` or passing `SharedContentTransition.Skip` (including decorated chains such as `Skip.withBlur()`) uses the default veil reveal (recording only the source layer without extra target or composite offscreen layers). Pass `scaleMode = SharedElementScaleMode.Warp` when expanding circular/pill sources (such as glass icon buttons) to UV-warp the source rim smoothly into the expanding container silhouette (defaults to `SharedElementScaleMode.Crop`). Nested `sharedElement` remains compatible via cutout subtraction, though standalone container handoff is generally recommended.
+
+## Shared elements
+
+::: tip
+The underlying shared-element and shared-bounds engine lives in the standalone `miuix-sharedTransition` module (transitively exposed by `miuix-nav`). See [Shared Transition](/guide/miuix-shared-transition) for the full API reference, `OverlayDialog` / `OverlayBottomSheet` / standalone `SharedTransitionHost` integration, multi-step `MultiPush` / `MultiPop` flights, nested displays, and known limitations.
+:::
+
+Annotate matching elements in adjacent entries with `Modifier.sharedElement(key = ...)`. During a single-step transition, `NavDisplay` automatically pairs matching keys and flies them in a top-level overlay driven by the same continuous navigation depth — so push, pop, predictive back, swipe-to-dismiss, and mid-flight interruption stay 1:1 reversible. Recording layers are allocated lazily only on press or during an active flight and released as soon as the transition settles, leaving idle scrolling with zero persistent offscreen layers.
+
+```kotlin
+import top.yukonga.miuix.kmp.sharedtransition.SharedElementScaleMode
+import top.yukonga.miuix.kmp.sharedtransition.SharedElementSpec
+import top.yukonga.miuix.kmp.sharedtransition.hideDuringSharedFlight
+import top.yukonga.miuix.kmp.sharedtransition.sharedElement
+
+// Source card: place after static .clip(...) and before the drawn fill/image
+Box(
+    modifier = Modifier
+        .size(96.dp)
+        .clip(RoundedCornerShape(14.dp))
+        .sharedElement(key = "cover-${item.id}", shape = RoundedCornerShape(14.dp))
+        .background(coverBrush),
+)
+
+// Decorative badge attached around the cover: hidden while the cover is flying
+Badge(modifier = Modifier.hideDuringSharedFlight("cover-${item.id}"))
+
+// Destination hero
+Box(
+    modifier = Modifier
+        .fillMaxWidth()
+        .aspectRatio(1.35f)
+        .clip(RoundedCornerShape(24.dp))
+        .sharedElement(
+            key = "cover-${item.id}",
+            shape = RoundedCornerShape(24.dp),
+            spec = SharedElementSpec(
+                scaleMode = SharedElementScaleMode.Crop,
+            ),
+        )
+        .background(coverBrush),
+)
+```
+
+`Modifier.sharedElement` parameters:
+
+| Parameter | Default | Description |
+| :-- | :-- | :-- |
+| `key` | required | Stable identity matching source and destination nodes across adjacent entries |
+| `shape` | `RectangleShape` | Clip `Shape` for this endpoint (`RoundedCornerShape`, `AbsoluteRoundedCornerShape` for physical corners in RTL, `CircleShape`, `RectangleShape`, or a single-sided convex/star custom `Shape`) |
+| `enabled` | `true` | Excludes this node from pairing when `false` (ideal for gating the active page in a `HorizontalPager`) |
+| `captureLayer` | `true` | Lazily records this node into a `GraphicsLayer`; pass `false` on skeleton/placeholder targets to supply landing bounds without overwriting the crisp source layer |
+| `clipToParentBounds` | `false` | Clips this flight against the live silhouette of its nearest enclosing `sharedBounds` flight (up to 8 nested levels) |
+| `zIndex` | `0f` | Draw order among concurrent shared elements in the overlay (higher draws on top) |
+| `spec` | `SharedElementSpec.Default` | Configures `scaleMode` (`Crop` / `Fit` / `Warp`), pluggable `contentTransition` (defaults to `SharedContentTransition.Crossfade`; pass `SharedContentTransition.Skip` to skip destination capture for identical content), and `boundsTransform: SharedBoundsTransform` (`arcBias`, `easing`, `startFraction..endFraction`) |
+
+`SharedElementSpec.contentTransition` accepts a `SharedContentTransition` functional interface controlling how source and target layers hand off inside `destRect`, with nine built-in strategies (constants + factory functions):
+
+- `SharedContentTransition.Skip`: skips destination capture and flies only the source layer with zero `saveLayer` (recommended only when both endpoints render identical content);
+- `SharedContentTransition.Crossfade` / `crossfade(endFraction = 0.25f)` / `crossfade(startFraction, endFraction)` (default): keeps the source opaque underneath while fading the target in across `startFraction..endFraction`;
+- `SharedContentTransition.Fade` / `fade(exitStart, exitEnd, enterStart, enterEnd)`: independent linear fade-out and fade-in windows (default for `SharedBoundsSpec`);
+- `SharedContentTransition.scaleDissolve(scale = 1.05f, startFraction, endFraction)`: smoothstep focus-zoom dissolve scaling source `1 -> scale` while settling target `scale -> 1`, staying full-bleed throughout;
+- `SharedContentTransition.dissolve(featherFraction, followTravelDirection)`: soft-feathered directional gradient dissolve (`BlendMode.DstIn`) melting source into target along the flight vector across all platforms;
+- `SharedContentTransition.dipThrough(dipColor, dipAlpha, startFraction, endFraction)`: color-relay crossfade peaking a subtle veil at the midpoint so contrasting artworks stay clean;
+- `SharedContentTransition.flip(axis / axisAngleDegrees, cameraDistance, direction, pivot, halfTurns)`: 3D card flip (`halfTurns * 180°`) around horizontal/vertical or oblique axes through `pivot`, swapping edge-on near the midpoint (`FlipAxis`, `FlipDirection`);
+- `SharedContentTransition.wipe(direction)`: zero-alpha clip reveal (`SharedContentTransition.WipeDirection`: `StartToEnd`, `EndToStart`, `TopToBottom`, `BottomToTop`, `CircularReveal`);
+- `SharedContentTransition.slide(direction, parallaxFraction, scrimAlpha)`: symmetric smoothstep parallax-layered slide with a light source scrim and soft leading-edge shadow (`SharedContentTransition.SlideDirection`);
+- Decorate any strategy via `.withEasing(easing, startFraction, endFraction)` (custom progress pacing curve), `.withRotate(direction, quarterTurns)` (`quarterTurns * 90°` in-plane rotation composable with flat strategies and `flip(...)`), `.withBlur(maxRadius, directional)`, or `.withRenderEffect { scope -> ... }` (reusing a single composite layer when directly decorating bare `flip(...)` or `.withRotate(...)`, and wrapping an outer composite layer when stacking multiple `RenderEffect` decorators);
+- or pass a custom `SharedContentTransition { scope -> ... }` lambda using `scope.drawSource`, `scope.drawTarget`, and `scope.withCompositeLayer`.
+
+### Shared bounds
+
+When both screens share a **container whose internal layout differs across screens** (such as a compact card morphing into a detail container, a search pill expanding into a search bar, or text that reflows across widths), use `Modifier.sharedBounds`. It interpolates the container bounds, corner radii or shape, and optional `containerColor` fill while blending source and destination content inside that silhouette via `SharedBoundsSpec.contentTransition`.
+
+```kotlin
+import top.yukonga.miuix.kmp.sharedtransition.SharedBoundsSpec
+import top.yukonga.miuix.kmp.sharedtransition.sharedBounds
+import top.yukonga.miuix.kmp.sharedtransition.sharedElement
+
+// Outer card uses sharedBounds while the nested cover uses sharedElement.
+// Both default to zIndex = 0f; modifier-tree nesting depth automatically orders
+// the enclosing container behind the nested child.
+Card(
+    modifier = Modifier.sharedBounds(
+        key = "card-${item.id}",
+        containerColor = MiuixTheme.colorScheme.surfaceContainer,
+        shape = RoundedCornerShape(16.dp),
+        spec = SharedBoundsSpec.ContainerTransform, // or SharedBoundsSpec.Remeasure
+    ),
+) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(14.dp))
+            .sharedElement(key = "cover-${item.id}", shape = RoundedCornerShape(14.dp))
+            .background(coverBrush),
+    )
+    Text(item.title)
+}
+```
+
+`Modifier.sharedBounds` options and `SharedBoundsSpec`:
+
+| Parameter / Option | Default | Description |
+| :-- | :-- | :-- |
+| `containerColor` | `Color.Unspecified` | Fill color painted behind crossfading content inside the morphing clip; interpolates across specified endpoints or fades cleanly to/from transparent when specified on one side |
+| `shape` | `RectangleShape` | Clip `Shape` for this endpoint (`RoundedCornerShape`, `AbsoluteRoundedCornerShape` for physical corners in RTL, `CircleShape`, `RectangleShape`, or a single-sided convex/star custom `Shape`) |
+| `clipToParentBounds` | `false` | When `true`, clips this flight in the overlay against the live interpolated silhouette of its nearest enclosing `sharedBounds` flight (ParentClip, ideal for edge-aligned artwork inside rounded cards); also supported on `sharedElement` |
+| `zIndex` | `0f` | Matches `sharedElement`'s `0f` default; ties break by ascending modifier-tree nesting depth so enclosing containers always draw behind nested shared children |
+| `spec.resizeMode` | `SharedBoundsResizeMode.scaleToBounds()` | `scaleToBounds(contentScale = ContentScale.FillWidth, alignment = Alignment.Center)` scales and aligns recorded layers with zero remeasurement (default); `WarpToBounds` applies radial UV warping for circular/rounded rims; `RemeasureToBounds` remeasures child content live against the deferred animated bounds while keeping the outer layout slot fixed so surrounding siblings never shift |
+| `spec.contentTransition` | `SharedContentTransition.Fade` | `SharedContentTransition` strategy (defaults to overlapping `Fade` `0..0.5` / `0.25..1`; passing `SharedContentTransition.Skip` falls back to `Fade`; customize via `SharedContentTransition.fade(...)`, any built-in strategy, `.withBlur(...)`, `.withRenderEffect(...)`, or a custom lambda) |
+| `spec.boundsTransform` | `SharedBoundsTransform.Default` | Optional lateral quadratic Bezier arc `arcBias` (`[-1, 1]`), per-element `easing`, and normalized stagger window `startFraction..endFraction` |
+
+Built-in presets: `SharedBoundsSpec.Default` (overlapping `Fade` + `scaleToBounds()`), `SharedBoundsSpec.ContainerTransform` (staggered Material container-transform `fade(0f, 0.35f, 0.35f, 0.85f)` + `scaleToBounds()`), and `SharedBoundsSpec.Remeasure` (`RemeasureToBounds` + overlapping `Fade`).
+
+### Overlay clipping and elevation
+
+Shared flights draw in a host-level overlay above every `NavEntryHost`. Two zero-key companion modifiers handle chrome occlusion and floating controls:
+
+```kotlin
+import top.yukonga.miuix.kmp.sharedtransition.renderInSharedOverlay
+import top.yukonga.miuix.kmp.sharedtransition.sharedClipBounds
+
+Scaffold(
+    topBar = { TopAppBar(...) },
+) { innerPadding ->
+    // 1. Regular top/bottom bars: clip descendant flights to the scrolling viewport
+    LazyColumn(
+        modifier = Modifier.sharedClipBounds(clipPadding = innerPadding),
+        contentPadding = innerPadding,
+    ) { /* shared item cards */ }
+
+    // 2. Floating controls / irregular chrome: elevate into the overlay by zIndex
+    FloatingActionButton(
+        modifier = Modifier.renderInSharedOverlay(zIndex = 1f),
+        onClick = { /* ... */ },
+    ) { /* ... */ }
+}
+```
+
+- **`Modifier.sharedClipBounds(clipPadding, shape, enabled)`**:
+  - Applied to scrolling containers or content areas; automatically applies to all descendant `sharedElement` and `sharedBounds` nodes (nested clips intersect).
+  - **Scrolled-off filtering**: items scrolled completely behind chrome (even before lazy disposal) are excluded from pairing and host press pre-recording so they never pop out from behind a top bar.
+  - **Smooth single-sided interpolation**: when only one side defines clip bounds (e.g. a list with a top bar pushing into a full-screen detail page), the clip edges interpolate smoothly between the viewport and the full host bounds with 1:1 gesture reversibility.
+  - **Preferred for regular top/bottom bars**: keeps chrome inside its own entry so the host `dimAmount` scrim and incoming-page occlusion stay intact.
+- **`Modifier.renderInSharedOverlay(zIndex = 1f, enabled = true, transition = SharedOverlayPinTransition.None)`**:
+  - Lazily records and temporarily elevates a non-shared composable into the overlay only while active shared flights exist on the animating boundary, sorting alongside flights by ascending `zIndex` (defaults to `1f`, above flights at `0f`) while tracking the owning entry's live transform matrix.
+  - **Optional `transition`**: pass a 1:1 reversible `SharedOverlayPinTransition` (`fade`, `slideVertically`, `slideHorizontally`, `scale`, `custom`, composed via `+`) to animate elevated chrome in/out smoothly with the transition progress; leaving `SharedOverlayPinTransition.None` keeps following the owning entry's transform and `entryAlpha`.
+  - **Zero idle overhead**: does not trigger overlay mounting on screens without shared flights; ideal for floating action buttons, translucent top-entry pills, or persistent floating bars.
+
+::: warning Known limitation with blurred transparent (`color = Color.Transparent`) chrome
+If a page makes heavy use of blurred components with `color = Color.Transparent` (such as `GlassTopAppBar` or glass navigation bars), using `sharedClipBounds` or `renderInSharedOverlay` can look worse than leaving both off and allowing flights to pass over the bar (clipping produces a hard seam against translucent blur, while overlay elevation breaks inter-page z-ordering or leaves chrome lingering during fade/morph transitions).
+
+**The only reliable workaround today** is to hoist any navigation bars or top bars that would be overlapped outside `NavDisplay` and sample the whole app directly (no `clip` or `overlay` modifier needed). This limitation will be resolved automatically once SurfaceFlinger hardware composition sampling is broadly deployed alongside `RenderNode.setBackdropRenderEffect(RenderEffect)` (Android SDK >= 37.2).
+:::
+
+Key guidelines and fallback behavior:
+
+- **Modifier order**: place `sharedElement` after the static `.clip(...)` and before the fill or image content. The recorded layer stays full-bleed while the overlay interpolates the corner radius cleanly in both directions (`14.dp ↔ 24.dp`) without transparent corner gaps.
+- **Nesting containers and elements**: when an outer container uses `sharedBounds` and an inner cover or avatar uses `sharedElement`, no manual `zIndex` tuning is needed — both share default `0f`, and nesting-depth sorting keeps the child flying above its enclosing container.
+- **Combining with `Expansion`**: when a card uses `navTransitionSource` and an inner cover uses `sharedElement`, the expansion renderer automatically cuts out the flying child region with `ClipOp.Difference` so the cover never ghosts behind the flight.
+- **Pager return redirect**: inside a detail `HorizontalPager`, pass `enabled = pagerState.currentPage == page` on the card/cover. When combined with `Expansion`, also call `NavExpansionReturnSource(sourceKey = ...)` for the active item so both the collapsing container and the flying cover redirect together to the newly active card (as long as it intersects the `NavDisplay` viewport).
+- **Graceful fallback**: `ReplaceAll` (full-stack resets) is not supported, and `Replace` (equal-depth top swap) or endpoints scrolled outside the `NavDisplay` bounds automatically skip flight (`MultiPush` and `MultiPop` support continuous cross-layer flights; for one-for-one replacement flows such as `Splash -> Home` or step swaps, use `SharedAnimatedContent`, or low-level `SharedTransitionHost` + `SharedTransitionScopeBox` + `BindSharedTransition` in [Shared Transition](/guide/miuix-shared-transition)). If multiple nodes in the same entry share a key, the most recently pressed node wins.
 
 ## Swipe-to-dismiss direction
 
@@ -403,13 +567,13 @@ Port that approach (or a `SavedStateHandle`-style holder) into your own app laye
 
 ## Scope and extension boundaries (v1)
 
-`miuix-nav` v1 is deliberately a **single, flat back stack**. The following are explicitly **not supported in v1** and are deferred to v2+; do not build on them yet:
+`miuix-nav` v1 is deliberately a **single, flat back stack**. The current v1 support boundaries are:
 
 | Capability | v1 status |
 | :-- | :-- |
 | Dialog / bottom-sheet scene strategy (overlay destinations) | Not supported |
-| Shared-element content matching across destinations | Not supported; `Expansion` supports page-container expansion only |
+| Shared elements & shared bounds across destinations (`Modifier.sharedElement` / `Modifier.sharedBounds`) | Supported (single-step & `MultiPush` / `MultiPop` flights and container transforms, live remeasurement, automatic nesting-depth ordering, viewport clipping via `sharedClipBounds`, `clipToParentBounds`, overlay elevation via `renderInSharedOverlay`, 1:1 gesture reversibility, and `Expansion` cutout; `Replace` / `ReplaceAll` fall back automatically) |
 | KSP / annotation-based route registration | Not supported (register entries via the `entry<T> { }` DSL) |
 | Built-in result channel on `NavController` | Not supported (see the section above) |
 
-These boundaries exist so the v1 surface stays small and the continuous-depth model stays the single source of truth. They are tracked for v2+.
+These boundaries exist so the v1 surface stays small and the continuous-depth model stays the single source of truth. Uncovered items are tracked for v2+.

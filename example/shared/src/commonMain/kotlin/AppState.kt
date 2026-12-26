@@ -42,6 +42,8 @@ data class AppState(
     val enablePredictiveBack: Boolean = true,
     // Squircle
     val enableSquircle: Boolean = true,
+    // Shared Transition
+    val enableSharedTransitionDebug: Boolean = false,
     // Blur
     val enableBlur: Boolean = true,
     // Display

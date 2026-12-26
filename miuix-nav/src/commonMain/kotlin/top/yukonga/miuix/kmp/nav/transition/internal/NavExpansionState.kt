@@ -34,13 +34,66 @@ internal class NavExpansionState(private val backStack: NavBackStack, private va
     }
 
     fun reconnectPlacedSource(binding: NavExpansionBinding) {
-        val sourceKey = binding.sourceKey ?: return
-        val anchor = anchors[binding.destination]?.value ?: return
-        if (anchor.sourceOrigin != binding.origin || anchor.sourceKey != sourceKey) return
-        val previous = anchor.source ?: return
-        if (previous === binding.source || previous.hasLivePlacement || !binding.source.hasLivePlacement) return
-        if (bindings.any { it !== binding && it.origin == binding.origin && it.destination == binding.destination && it.sourceKey == sourceKey }) return
-        anchor.reconnectSource(binding.source)
+        if (!binding.source.hasLivePlacement) return
+        val sourceKey = binding.sourceKey
+        for ((entryKey, slot) in anchors) {
+            val anchor = slot.value ?: continue
+            if (anchor.sourceOrigin != binding.origin) continue
+            val matches = if (anchor.sourceKey != null) {
+                sourceKey != null && anchor.sourceKey == sourceKey &&
+                    (anchor.sourceDestination == null || anchor.sourceDestination == binding.destination)
+            } else {
+                (anchor.sourceDestination ?: entryKey) == binding.destination
+            }
+            if (!matches) continue
+            val previous = anchor.source
+            if (previous === binding.source || previous?.hasLivePlacement == true) continue
+            val ambiguous = bindings.any {
+                it !== binding &&
+                    it.origin == binding.origin &&
+                    (if (anchor.sourceKey != null) it.sourceKey == sourceKey else it.destination == binding.destination) &&
+                    (anchor.sourceDestination == null || it.destination == anchor.sourceDestination)
+            }
+            if (ambiguous) continue
+            anchor.reconnectSource(binding.source)
+            anchor.updateOrigin()
+        }
+    }
+
+    /**
+     * Retargets [entryKey]'s active expansion anchor to another source on the same origin entry.
+     * Detaches the old source when the requested target is currently unplaced so returning falls
+     * back cleanly instead of collapsing back into the stale opening card.
+     */
+    fun redirectAnchor(entryKey: NavKey, sourceKey: String?, route: NavKey?) {
+        if (sourceKey == null && route == null) return
+        val anchor = anchors[entryKey]?.value ?: return
+        val origin = anchor.sourceOrigin ?: return
+        val effectiveDestination = route ?: if (sourceKey == null) entryKey else null
+        val alreadyMatched =
+            anchor.sourceKey == sourceKey &&
+                anchor.sourceDestination == effectiveDestination &&
+                anchor.source?.hasLivePlacement == true
+        if (alreadyMatched) return
+        val target = bindings.singleOrNull { binding ->
+            binding.origin == origin &&
+                binding.source.hasLivePlacement &&
+                (sourceKey == null || binding.sourceKey == sourceKey) &&
+                (effectiveDestination == null || binding.destination == effectiveDestination)
+        }
+        if (target != null) {
+            anchor.redirectSource(
+                source = target.source,
+                sourceKey = target.sourceKey ?: sourceKey,
+                sourceDestination = effectiveDestination,
+            )
+        } else {
+            anchor.redirectSource(
+                source = null,
+                sourceKey = sourceKey,
+                sourceDestination = effectiveDestination,
+            )
+        }
     }
 
     fun activate(binding: NavExpansionBinding) {
@@ -99,7 +152,7 @@ internal class NavExpansionState(private val backStack: NavBackStack, private va
         val originStack = backStack.toList()
         val origin = originStack.lastOrNull() ?: return null
         if (key in originStack) return null
-        val binding = bindings.firstOrNull { it.source === source && it.origin == origin && it.destination == key } ?: return null
+        val binding = bindings.firstOrNull { it.source === source && it.origin == origin } ?: return null
         if (!source.containsVisiblePoint(host, positionInWindow)) return null
         return reopen@{ releaseInWindow ->
             if (binding !in bindings || backStack.toList() != originStack || !source.containsVisiblePoint(host, releaseInWindow)) {
@@ -133,5 +186,6 @@ internal class NavExpansionBinding(
     fun captureAnchor(): NavTransitionAnchor? = source.capture()?.also {
         it.sourceOrigin = origin
         it.sourceKey = sourceKey
+        it.sourceDestination = destination
     }
 }

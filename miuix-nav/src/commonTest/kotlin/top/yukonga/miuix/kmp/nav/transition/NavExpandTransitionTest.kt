@@ -3,14 +3,26 @@
 
 package top.yukonga.miuix.kmp.nav.transition
 
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CutCornerShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.nav.transition.internal.NavExpandFrame
+import top.yukonga.miuix.kmp.nav.transition.internal.isExplicitTransparent
+import top.yukonga.miuix.kmp.nav.transition.internal.isOpaqueContainerColor
 import top.yukonga.miuix.kmp.nav.transition.internal.navExpandFrame
+import top.yukonga.miuix.kmp.nav.transition.internal.navExpansionContainerColor
+import top.yukonga.miuix.kmp.sharedtransition.internal.InternalSharedTransitionApi
+import top.yukonga.miuix.kmp.sharedtransition.internal.sharedExpandBounds
+import top.yukonga.miuix.kmp.sharedtransition.internal.sharedExpandProgress
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -38,7 +50,7 @@ class NavExpandTransitionTest {
 
     @Test
     fun windowCoordinatesBecomeHostLocalAndLandExactlyAtFullSize() {
-        val source = NavTransitionAnchor(Rect(120f, 380f, 440f, 500f), 16.dp)
+        val source = NavTransitionAnchor(Rect(120f, 380f, 440f, 500f), RoundedCornerShape(16.dp))
         val start = frame(source, 0f, Offset(100f, 200f))
         assertEquals(Rect(20f, 180f, 340f, 300f), start.bounds)
         assertEquals(32f, start.cornerRadius)
@@ -96,6 +108,31 @@ class NavExpandTransitionTest {
         )
         assertEquals(visible, frame.bounds)
         assertEquals(full, frame.sourceBounds)
+        // Full source height is 120px; default 16.dp@2x = 32px must not be clamped to visible height 60px (30px).
+        assertEquals(32f, frame.cornerRadius, 1e-3f)
+    }
+
+    @Test
+    fun clippedCircularSourcePreservesFullEndpointCornerRadius() {
+        val full = Rect(140f, 740f, 260f, 860f) // 120x120 with bottom 60px outside the 400x800 viewport
+        val circleAnchor = NavTransitionAnchor(full, CircleShape)
+        val result = frame(circleAnchor, 0f)
+        assertEquals(Rect(140f, 740f, 260f, 800f), result.bounds)
+        assertEquals(60f, result.cornerRadius, 1e-3f)
+    }
+
+    @Test
+    fun anchorMaxCornerRadiusHandlesCircleCustomShapeAndRtlCorners() {
+        val density = Density(2f)
+        val size = Size(200f, 120f)
+        assertEquals(60f, NavTransitionAnchor(Rect.Zero, CircleShape).maxCornerRadiusPx(size, LayoutDirection.Ltr, density), 1e-3f)
+        assertEquals(0f, NavTransitionAnchor(Rect.Zero, RectangleShape).maxCornerRadiusPx(size, LayoutDirection.Ltr, density), 1e-3f)
+        assertEquals(0f, NavTransitionAnchor(Rect.Zero, CutCornerShape(16.dp)).maxCornerRadiusPx(size, LayoutDirection.Ltr, density), 1e-3f)
+
+        val asymmetric = RoundedCornerShape(topStart = 20.dp, topEnd = 6.dp, bottomEnd = 0.dp, bottomStart = 4.dp)
+        val anchor = NavTransitionAnchor(Rect.Zero, asymmetric)
+        assertEquals(40f, anchor.maxCornerRadiusPx(size, LayoutDirection.Ltr, density), 1e-3f)
+        assertEquals(40f, anchor.maxCornerRadiusPx(size, LayoutDirection.Rtl, density), 1e-3f)
     }
 
     @Test
@@ -142,7 +179,7 @@ class NavExpandTransitionTest {
 
     @Test
     fun cornerHandoffWaitsForEveryEdgeAndPreservesTheDeviceRadius() {
-        val source = NavTransitionAnchor(Rect(20f, 100f, 380f, 220f), 8.dp)
+        val source = NavTransitionAnchor(Rect(20f, 100f, 380f, 220f), RoundedCornerShape(8.dp))
         assertEquals(16f, frame(source, 0f).cornerRadius)
         assertEquals(28f, frame(source, 0.5f).cornerRadius, 0.01f)
         assertTrue(frame(source, 0.75f).cornerRadius in 0f..28f)
@@ -150,7 +187,7 @@ class NavExpandTransitionTest {
         for (step in 50..100) {
             assertEquals(48f, frame(source, step / 100f, targetCornerRadius = 48f).cornerRadius, 0.01f)
         }
-        val fullHostSource = NavTransitionAnchor(Rect(0f, 0f, 400f, 800f), 8.dp)
+        val fullHostSource = NavTransitionAnchor(Rect(0f, 0f, 400f, 800f), RoundedCornerShape(8.dp))
         assertEquals(16f, frame(fullHostSource, 0f).cornerRadius)
         assertEquals(0f, frame(fullHostSource, 1f).cornerRadius)
     }
@@ -158,7 +195,50 @@ class NavExpandTransitionTest {
     @Test
     fun invalidPublicGeometryOptionsFailEarly() {
         assertFailsWith<IllegalArgumentException> { NavTransitions.expansion(cornerRadius = (-1).dp) }
-        assertFailsWith<IllegalArgumentException> { NavTransitionAnchor(Rect.Zero, Float.NaN.dp) }
         assertFailsWith<IllegalArgumentException> { NavTransitions.expandFrom(Color.White, targetCornerRadius = (-1).dp) { null } }
+    }
+
+    @OptIn(InternalSharedTransitionApi::class)
+    @Test
+    fun expandFrameBoundsMatchSharedExpandGeometry() {
+        val start = Rect(24f, 420f, 184f, 580f)
+        val end = Rect(0f, 0f, 400f, 800f)
+        val anchor = NavTransitionAnchor(
+            bounds = start,
+            initialShape = RoundedCornerShape(16.dp),
+            initialContainerColor = Color.White,
+        )
+        for (step in 0..20) {
+            val p = step / 20f
+            val sharedBounds = sharedExpandBounds(start, end, sharedExpandProgress(p))
+            val expand = navExpandFrame(
+                anchor = anchor,
+                layoutSize = IntSize(400, 800),
+                layoutPosition = Offset.Zero,
+                progress = p,
+                initialScale = 0.85f,
+                cornerRadius = 28f,
+                targetCornerRadius = 0f,
+                density = Density(1f),
+            )
+            assertEquals(expand.bounds.left, sharedBounds.left, 1e-3f)
+            assertEquals(expand.bounds.top, sharedBounds.top, 1e-3f)
+            assertEquals(expand.bounds.right, sharedBounds.right, 1e-3f)
+            assertEquals(expand.bounds.bottom, sharedBounds.bottom, 1e-3f)
+        }
+    }
+
+    @Test
+    fun expansionContainerColorRespectsExplicitTransparentAndFallbackPrecedence() {
+        // Explicit Color.Transparent blocks fallback to an opaque backdrop/destination color.
+        assertEquals(Color.Transparent, navExpansionContainerColor(Color.Transparent, Color.Black))
+        assertEquals(Color.Transparent, navExpansionContainerColor(Color.Unspecified, Color.Transparent))
+        assertTrue(Color.Transparent.isExplicitTransparent())
+        assertTrue(!Color.Transparent.isOpaqueContainerColor())
+
+        // Color.Unspecified falls back to opaque colors, and stays Unspecified when all inputs are Unspecified.
+        assertEquals(Color.Black, navExpansionContainerColor(Color.Unspecified, Color.Black))
+        assertEquals(Color.Red, navExpansionContainerColor(Color.Red, Color.Black))
+        assertEquals(Color.Unspecified, navExpansionContainerColor(Color.Unspecified, Color.Unspecified))
     }
 }

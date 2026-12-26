@@ -49,6 +49,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -77,8 +78,27 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import navigation.ComponentDemo
 import navigation.CrossActivityTransition
+import navigation.GlassNavTransitionState
+import navigation.GlassPageNavTransition
+import navigation.LocalGlassNavTransitionState
 import navigation.Navigator
 import navigation.Route
+import sharedtransition.GlassMorphNavDemoPage
+import sharedtransition.GlassTransitionLoopPage
+import sharedtransition.SharedContentHandoffDetailPage
+import sharedtransition.SharedContentHandoffPage
+import sharedtransition.SharedGeometryDetailPage
+import sharedtransition.SharedGeometryMorphPage
+import sharedtransition.SharedGlassExpansionPage
+import sharedtransition.SharedLiveReflowDetailPage
+import sharedtransition.SharedMultiStepPage
+import sharedtransition.SharedNavigationOcclusionPage
+import sharedtransition.SharedNestedDetailPage
+import sharedtransition.SharedOcclusionDetailPage
+import sharedtransition.SharedOverlaysPage
+import sharedtransition.SharedResizeScalePage
+import sharedtransition.SharedStaggerDetailPage
+import sharedtransition.SharedTransitionShowcasePage
 import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.FabPosition
 import top.yukonga.miuix.kmp.basic.FloatingActionButton
@@ -141,6 +161,9 @@ import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
 import top.yukonga.miuix.kmp.nav.transition.NavTransition
 import top.yukonga.miuix.kmp.nav.transition.NavTransitions
 import top.yukonga.miuix.kmp.nav.transition.navGraphicsTransition
+import top.yukonga.miuix.kmp.sharedtransition.SharedContentTransition
+import top.yukonga.miuix.kmp.sharedtransition.SharedElementScaleMode
+import top.yukonga.miuix.kmp.sharedtransition.withBlur
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -192,6 +215,18 @@ val LocalIsWideScreen = compositionLocalOf { false }
 val LocalMainPagerState = staticCompositionLocalOf<MainPagerState> { error("LocalMainPagerState not provided") }
 private val DefaultTopAppBarTitleAlpha: () -> Float = { 1f }
 private val DefaultTopAppBarCenterObstructionStart: () -> Dp = { Dp.Unspecified }
+
+private val BlurLoopExpansionTransition = NavTransitions.expansion(
+    contentTransition = SharedContentTransition.scaleDissolve(
+        scale = 1.08f,
+        startFraction = 0.08f,
+        endFraction = 0.72f,
+    ).withBlur(
+        maxRadius = 18.dp,
+        directional = false,
+    ),
+    scaleMode = SharedElementScaleMode.Warp,
+)
 
 @Composable
 fun AppContent(
@@ -442,66 +477,168 @@ private fun AppNavHost(
     primaryTitleAlpha: () -> Float,
     modifier: Modifier = Modifier,
 ) {
-    NavDisplay(
-        backStack = backStack,
-        modifier = modifier,
-        onBack = { navigator.pop() },
-        transition = transition,
-        effects = effects,
+    var useBlurLoopTransition by rememberSaveable { mutableStateOf(true) }
+    val glassNavTransitionState = remember(backStack) { GlassNavTransitionState(backStack) }
+    CompositionLocalProvider(
+        LocalGlassNavTransitionState provides glassNavTransitionState,
     ) {
-        entry<Route.Main>(swipeDismiss = swipeBackDirection) {
-            CompositionLocalProvider(
-                LocalTopAppBarTitleAlpha provides primaryTitleAlpha,
-                LocalTopAppBarCenterObstructionStart provides DefaultTopAppBarCenterObstructionStart,
-            ) {
-                Home(
-                    navigationItems = navigationItems,
-                    mainPagerState = mainPagerState,
+        NavDisplay(
+            backStack = backStack,
+            modifier = modifier,
+            onBack = { navigator.pop() },
+            transition = transition,
+            effects = effects,
+        ) {
+            entry<Route.Main>(swipeDismiss = swipeBackDirection) {
+                CompositionLocalProvider(
+                    LocalTopAppBarTitleAlpha provides primaryTitleAlpha,
+                    LocalTopAppBarCenterObstructionStart provides DefaultTopAppBarCenterObstructionStart,
+                ) {
+                    Home(
+                        navigationItems = navigationItems,
+                        mainPagerState = mainPagerState,
+                    )
+                }
+            }
+            entry<Route.Component>(swipeDismiss = swipeBackDirection) { route ->
+                ComponentPage(demo = route.demo, padding = padding)
+            }
+            entry<Route.PullToRefresh>(swipeDismiss = swipeBackDirection) {
+                PullToRefreshPage(padding = padding)
+            }
+            entry<Route.About>(swipeDismiss = swipeBackDirection) {
+                AboutPage(padding = padding)
+            }
+            entry<Route.ThemeSettings>(swipeDismiss = swipeBackDirection) {
+                ThemeSettingsPage(padding = padding)
+            }
+            entry<Route.License>(swipeDismiss = swipeBackDirection) {
+                LicensePage(padding = padding)
+            }
+            entry<Route.Navigation>(swipeDismiss = swipeBackDirection) { route ->
+                val index = remember(route) {
+                    backStack.filter { it is Route.Navigation || it is Route.ExpansionDetail }.indexOf(route) + 1
+                }
+                NavTestPage(
+                    index = index,
+                    padding = padding,
+                    route = route,
                 )
             }
-        }
-        entry<Route.Component>(swipeDismiss = swipeBackDirection) { route ->
-            ComponentPage(demo = route.demo, padding = padding)
-        }
-        entry<Route.PullToRefresh>(swipeDismiss = swipeBackDirection) {
-            PullToRefreshPage(padding = padding)
-        }
-        entry<Route.About>(swipeDismiss = swipeBackDirection) {
-            AboutPage(padding = padding)
-        }
-        entry<Route.ThemeSettings>(swipeDismiss = swipeBackDirection) {
-            ThemeSettingsPage(padding = padding)
-        }
-        entry<Route.License>(swipeDismiss = swipeBackDirection) {
-            LicensePage(padding = padding)
-        }
-        entry<Route.Navigation>(swipeDismiss = swipeBackDirection) { route ->
-            val index = remember(route) {
-                backStack.filter { it is Route.Navigation || it is Route.ExpansionDetail }.indexOf(route) + 1
+            entry<Route.MultiScaffold>(swipeDismiss = swipeBackDirection) {
+                MultiScaffoldTestPage(padding = padding)
             }
-            NavTestPage(
-                index = index,
-                padding = padding,
-                route = route,
-            )
-        }
-        entry<Route.MultiScaffold>(swipeDismiss = swipeBackDirection) {
-            MultiScaffoldTestPage(padding = padding)
-        }
-        entry<Route.NestedNav>(swipeDismiss = swipeBackDirection) {
-            NestedNavTestPage(padding = padding)
-        }
-        entry<Route.ExpansionDetail>(transition = NavTransitions.Expansion, swipeDismiss = swipeBackDirection) { route ->
-            val index = remember(route) {
-                backStack.filter { it is Route.Navigation || it is Route.ExpansionDetail }.indexOf(route) + 1
+            entry<Route.NestedNav>(swipeDismiss = swipeBackDirection) {
+                NestedNavTestPage(padding = padding)
             }
-            NavTestPage(index = index, padding = padding, route = route)
-        }
-        entry<Route.OverscrollLoadMore>(swipeDismiss = swipeBackDirection) {
-            OverscrollLoadMorePage(padding = padding)
-        }
-        entry<Route.Glass>(swipeDismiss = swipeBackDirection) {
-            GlassPage(padding = padding)
+            entry<Route.SharedTransition>(swipeDismiss = swipeBackDirection) {
+                SharedTransitionShowcasePage(padding = padding)
+            }
+            entry<Route.SharedGeometryMorph>(swipeDismiss = swipeBackDirection) {
+                SharedGeometryMorphPage(padding = padding)
+            }
+            entry<Route.SharedGeometryDetail>(swipeDismiss = swipeBackDirection) { route ->
+                SharedGeometryDetailPage(scenarioId = route.scenarioId, padding = padding)
+            }
+            entry<Route.SharedStaggerDetail>(swipeDismiss = swipeBackDirection) { route ->
+                SharedStaggerDetailPage(index = route.index, padding = padding)
+            }
+            entry<Route.SharedResizeScale>(swipeDismiss = swipeBackDirection) {
+                SharedResizeScalePage(padding = padding)
+            }
+            entry<Route.SharedLiveReflowDetail>(swipeDismiss = swipeBackDirection) {
+                SharedLiveReflowDetailPage(padding = padding)
+            }
+            entry<Route.SharedContentHandoff>(swipeDismiss = swipeBackDirection) {
+                SharedContentHandoffPage(padding = padding)
+            }
+            entry<Route.SharedContentHandoffDetail>(swipeDismiss = swipeBackDirection) { route ->
+                SharedContentHandoffDetailPage(
+                    demoId = route.demoId,
+                    combineWithBlur = route.combineWithBlur,
+                    combineWithRotate = route.combineWithRotate,
+                    useSharedBounds = route.useSharedBounds,
+                    useSharedElement = route.useSharedElement,
+                    combineWithExpansion = route.combineWithExpansion,
+                    expansionUsesContentTransition = route.expansionUsesContentTransition,
+                    clipToParentBounds = route.clipToParentBounds,
+                    padding = padding,
+                )
+            }
+            entry<Route.SharedContentHandoffExpansionDetail>(
+                transition = NavTransitions.Expansion,
+                swipeDismiss = swipeBackDirection,
+            ) { route ->
+                SharedContentHandoffDetailPage(
+                    demoId = route.demoId,
+                    combineWithBlur = route.combineWithBlur,
+                    combineWithRotate = route.combineWithRotate,
+                    useSharedBounds = route.useSharedBounds,
+                    useSharedElement = route.useSharedElement,
+                    combineWithExpansion = true,
+                    expansionUsesContentTransition = route.expansionUsesContentTransition,
+                    clipToParentBounds = route.clipToParentBounds,
+                    padding = padding,
+                )
+            }
+            entry<Route.SharedOverlays>(swipeDismiss = swipeBackDirection) {
+                SharedOverlaysPage(padding = padding)
+            }
+            entry<Route.SharedNavigationOcclusion>(swipeDismiss = swipeBackDirection) {
+                SharedNavigationOcclusionPage(padding = padding)
+            }
+            entry<Route.SharedNestedDetail>(swipeDismiss = swipeBackDirection) { route ->
+                SharedNestedDetailPage(index = route.index, padding = padding)
+            }
+            entry<Route.SharedMultiStep>(swipeDismiss = swipeBackDirection) { route ->
+                SharedMultiStepPage(step = route.step, itemId = route.itemId, padding = padding)
+            }
+            entry<Route.SharedOcclusionDetail>(swipeDismiss = swipeBackDirection) {
+                SharedOcclusionDetailPage(padding = padding)
+            }
+            entry<Route.SharedGlassExpansion>(swipeDismiss = swipeBackDirection) {
+                SharedGlassExpansionPage(
+                    useBlurLoopTransition = useBlurLoopTransition,
+                    onToggleBlurLoopTransition = { useBlurLoopTransition = it },
+                    padding = padding,
+                )
+            }
+            entry<Route.ExpansionDetail>(transition = NavTransitions.Expansion, swipeDismiss = swipeBackDirection) { route ->
+                val index = remember(route) {
+                    backStack.filter { it is Route.Navigation || it is Route.ExpansionDetail }.indexOf(route) + 1
+                }
+                NavTestPage(index = index, padding = padding, route = route)
+            }
+            entry<Route.GlassLoop>(transition = BlurLoopExpansionTransition, swipeDismiss = swipeBackDirection) { route ->
+                GlassTransitionLoopPage(
+                    depth = route.depth,
+                    enteredWithBlur = true,
+                    useBlurTransition = useBlurLoopTransition,
+                    onToggleBlurTransition = { useBlurLoopTransition = it },
+                    padding = padding,
+                )
+            }
+            entry<Route.GlassMorphNav>(transition = GlassPageNavTransition, swipeDismiss = swipeBackDirection) { route ->
+                GlassMorphNavDemoPage(
+                    depth = route.depth,
+                    padding = padding,
+                )
+            }
+            entry<Route.PlainLoop>(transition = NavTransitions.Expansion, swipeDismiss = swipeBackDirection) { route ->
+                GlassTransitionLoopPage(
+                    depth = route.depth,
+                    enteredWithBlur = false,
+                    useBlurTransition = useBlurLoopTransition,
+                    onToggleBlurTransition = { useBlurLoopTransition = it },
+                    padding = padding,
+                )
+            }
+            entry<Route.OverscrollLoadMore>(swipeDismiss = swipeBackDirection) {
+                OverscrollLoadMorePage(padding = padding)
+            }
+            entry<Route.Glass>(swipeDismiss = swipeBackDirection) {
+                GlassPage(padding = padding)
+            }
         }
     }
 }

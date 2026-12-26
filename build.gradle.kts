@@ -19,6 +19,7 @@ dependencies {
     dokka(project(":miuix-material"))
     dokka(project(":miuix-blur"))
     dokka(project(":miuix-squircle"))
+    dokka(project(":miuix-sharedTransition"))
     dokka(project(":miuix-glass"))
     dokka(project(":miuix-nav"))
     dokka(project(":miuix-window"))

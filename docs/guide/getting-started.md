@@ -35,6 +35,7 @@ Miuix is composed of several modules that can be used independently:
 | `miuix-material`    | Render primitives and material definitions                 |
 | `miuix-blur`        | Blur effect library, can be used independently             |
 | `miuix-squircle`    | Squircle shapes library, can be used independently         |
+| `miuix-sharedTransition` | Shared element & shared bounds transition engine (transitively included by `miuix-ui` and `miuix-nav`; can also be used independently) |
 | `miuix-glass`       | Glass surfaces and components library                      |
 | `miuix-nav`         | Navigation library, can be used independently              |
 | `miuix-window`      | Desktop window & caption bar styling library (Desktop JVM) |
@@ -58,6 +59,8 @@ kotlin {
             implementation("top.yukonga.miuix.kmp:miuix-blur:<version>")
             // Optional: Add miuix-squircle for squircle (smooth rounded corner) shapes
             implementation("top.yukonga.miuix.kmp:miuix-squircle:<version>")
+            // Optional: Add miuix-sharedTransition for standalone shared transitions (already included via miuix-ui / miuix-nav)
+            implementation("top.yukonga.miuix.kmp:miuix-sharedTransition:<version>")
             // Optional: Add miuix-glass for the glass surfaces and components
             implementation("top.yukonga.miuix.kmp:miuix-glass:<version>")
             // Optional: Add miuix-nav for navigation
@@ -86,6 +89,8 @@ dependencies {
     implementation("top.yukonga.miuix.kmp:miuix-blur-android:<version>")
     // Optional: Add miuix-squircle for squircle (smooth rounded corner) shapes
     implementation("top.yukonga.miuix.kmp:miuix-squircle-android:<version>")
+    // Optional: Add miuix-sharedTransition for standalone shared transitions (already included via miuix-ui / miuix-nav)
+    implementation("top.yukonga.miuix.kmp:miuix-sharedTransition-android:<version>")
     // Optional: Add miuix-glass for the glass surfaces and components
     implementation("top.yukonga.miuix.kmp:miuix-glass-android:<version>")
     // Optional: Add miuix-nav for navigation
@@ -108,6 +113,8 @@ dependencies {
     implementation("top.yukonga.miuix.kmp:miuix-blur-desktop:<version>")
     // Optional: Add miuix-squircle for smooth rounded corner shapes
     implementation("top.yukonga.miuix.kmp:miuix-squircle-desktop:<version>")
+    // Optional: Add miuix-sharedTransition for standalone shared transitions (already included via miuix-ui / miuix-nav)
+    implementation("top.yukonga.miuix.kmp:miuix-sharedTransition-desktop:<version>")
     // Optional: Add miuix-glass for glass surfaces and components
     implementation("top.yukonga.miuix.kmp:miuix-glass-desktop:<version>")
     // Optional: Add miuix-nav for navigation

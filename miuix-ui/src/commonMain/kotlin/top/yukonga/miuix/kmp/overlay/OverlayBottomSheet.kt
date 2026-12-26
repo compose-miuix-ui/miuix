@@ -112,6 +112,7 @@ fun OverlayBottomSheet(
         dimColor = dimColor,
         motion = motion,
         surface = surface,
+        enableSharedTransition = true,
         content = content,
     )
 }

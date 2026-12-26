@@ -35,6 +35,7 @@ Miuix 由多个可独立使用的模块组成：
 | `miuix-material` | 渲染原语与材质定义 |
 | `miuix-blur` | 模糊效果库，可独立使用 |
 | `miuix-squircle` | 平滑圆角形状，可独立使用（已由 `miuix-ui` 传递包含） |
+| `miuix-sharedTransition` | 共享元素与共享容器形变引擎（已由 `miuix-ui` 与 `miuix-nav` 传递包含，也可独立使用） |
 | `miuix-glass` | 玻璃表面与组件库 |
 | `miuix-nav` | 自包含导航库，可独立使用 |
 | `miuix-window` | 桌面端窗口与自绘标题栏样式库（仅支持 Desktop JVM） |
@@ -58,6 +59,8 @@ kotlin {
             implementation("top.yukonga.miuix.kmp:miuix-blur:<version>")
             // 可选：添加 miuix-squircle 以获取平滑圆角形状
             implementation("top.yukonga.miuix.kmp:miuix-squircle:<version>")
+            // 可选：独立添加 miuix-sharedTransition 以获取共享元素转场（已由 miuix-ui / miuix-nav 传递包含）
+            implementation("top.yukonga.miuix.kmp:miuix-sharedTransition:<version>")
             // 可选：添加 miuix-glass 以获取玻璃表面与组件
             implementation("top.yukonga.miuix.kmp:miuix-glass:<version>")
             // 可选：添加 miuix-nav 以获取导航支持
@@ -86,6 +89,8 @@ dependencies {
     implementation("top.yukonga.miuix.kmp:miuix-blur-android:<version>")
     // 可选：添加 miuix-squircle 以获取平滑圆角形状
     implementation("top.yukonga.miuix.kmp:miuix-squircle-android:<version>")
+    // 可选：独立添加 miuix-sharedTransition 以获取共享元素转场（已由 miuix-ui / miuix-nav 传递包含）
+    implementation("top.yukonga.miuix.kmp:miuix-sharedTransition-android:<version>")
     // 可选：添加 miuix-glass 以获取玻璃表面与组件
     implementation("top.yukonga.miuix.kmp:miuix-glass-android:<version>")
     // 可选：添加 miuix-nav 以获取导航支持
@@ -108,6 +113,8 @@ dependencies {
     implementation("top.yukonga.miuix.kmp:miuix-blur-desktop:<version>")
     // 可选：添加 miuix-squircle 以获取平滑圆角形状
     implementation("top.yukonga.miuix.kmp:miuix-squircle-desktop:<version>")
+    // 可选：独立添加 miuix-sharedTransition 以获取共享元素转场（已由 miuix-ui / miuix-nav 传递包含）
+    implementation("top.yukonga.miuix.kmp:miuix-sharedTransition-desktop:<version>")
     // 可选：添加 miuix-glass 以获取玻璃表面与组件
     implementation("top.yukonga.miuix.kmp:miuix-glass-desktop:<version>")
     // 可选：添加 miuix-nav 以获取导航支持

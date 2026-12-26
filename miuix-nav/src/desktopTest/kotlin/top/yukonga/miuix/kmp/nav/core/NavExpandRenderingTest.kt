@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toPixelMap
@@ -582,7 +583,7 @@ class NavExpandRenderingTest {
     @Test
     fun scaledPaneConvertsWindowAnchorsInsteadOfOnlySubtractingTheOrigin() = runComposeUiTest {
         val stack = navBackStackOf(ExpandRoot)
-        val source = NavTransitionAnchor(Rect(100f, 316f, 310f, 412f), 0.dp)
+        val source = NavTransitionAnchor(Rect(100f, 316f, 310f, 412f), RectangleShape)
         val transition = NavTransitions.expandFrom(Color.Blue, cornerRadius = 0.dp) { source }
         var detailScope: NavTransitionScope? = null
         setContent {

@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.drop
+import top.yukonga.miuix.kmp.sharedtransition.LocalSharedTransitionDebug
 import top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.TextStyles
@@ -84,6 +85,7 @@ fun App(
         LocalAppState provides appState,
         LocalUpdateAppState provides onUpdateAppState,
         LocalSquircleEnabled provides appState.enableSquircle,
+        LocalSharedTransitionDebug provides appState.enableSharedTransitionDebug,
         LocalPlatformDensity provides currentDensity,
         LocalDensity provides appDensity,
         LocalOnPredictiveBackChange provides onPredictiveBackChange,

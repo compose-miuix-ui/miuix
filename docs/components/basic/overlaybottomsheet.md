@@ -21,6 +21,10 @@ popupHost: MiuixPopupHost
 This component depends on `Scaffold` providing `MiuixPopupHost` to render popup content. It must be used within `Scaffold`, otherwise popup content will not render correctly.
 :::
 
+::: tip Shared Transition
+`OverlayBottomSheet` automatically supports `Modifier.sharedElement` and `Modifier.sharedBounds` inside `Scaffold` (including 1:1 drag-to-dismiss and predictive back). See [Shared Transition](/guide/miuix-shared-transition) for details.
+:::
+
 ## Import
 
 ```kotlin

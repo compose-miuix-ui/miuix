@@ -21,11 +21,17 @@ import top.yukonga.miuix.kmp.nav.transition.NavTransition
 import top.yukonga.miuix.kmp.nav.transition.NavTransitionAnchor
 import top.yukonga.miuix.kmp.nav.transition.NavTransitionScope
 import top.yukonga.miuix.kmp.nav.transition.NavTransitions
+import top.yukonga.miuix.kmp.sharedtransition.SharedContentTransition
+import top.yukonga.miuix.kmp.sharedtransition.SharedElementScaleMode
+import top.yukonga.miuix.kmp.sharedtransition.internal.InternalSharedTransitionApi
 
+@OptIn(InternalSharedTransitionApi::class)
 internal data class NavExpansionPreset(
     private val containerColor: Color,
     private val cornerRadius: Dp,
     override val motion: NavMotion,
+    private val contentTransition: SharedContentTransition? = null,
+    private val scaleMode: SharedElementScaleMode = SharedElementScaleMode.Crop,
 ) : NavTransition,
     NavTransitionHostBinding {
     override val needsSource: Boolean = true
@@ -46,6 +52,10 @@ internal data class NavExpansionPreset(
                 initialScale = 0.85f,
                 motion = motion,
                 anchor = { anchor?.value },
+                sharedElements = context.sharedElements,
+                sharedSessionId = context.sharedSessionId,
+                contentTransition = contentTransition,
+                scaleMode = scaleMode,
             ),
         )
     }
@@ -80,9 +90,23 @@ private class NavExpansionTransition(
     override fun reentryAt(key: NavKey, host: LayoutCoordinates, positionInWindow: Offset): ((Offset) -> Unit)? = state.reentryAt(key, host, positionInWindow)
 }
 
-/** A fading page needs an opaque surface underneath it throughout the handoff. */
+/** Explicit transparent color opting out of opaque backdrop/container fallback fills. */
+internal fun Color.isExplicitTransparent(): Boolean = isSpecified && alpha == 0f
+
+/** Opaque container color suitable for solid surface fills during expansion. */
+internal fun Color.isOpaqueContainerColor(): Boolean = isSpecified && alpha == 1f
+
+/**
+ * Resolves the effective expansion surface color from [preferred] and [fallback].
+ *
+ * Explicit [Color.Transparent] (`alpha == 0f`) intentionally blocks opaque fallback so transparent
+ * sources or transparent destination pages never receive an unwanted solid backdrop rectangle.
+ * Leaving both [Color.Unspecified] still returns [Color.Unspecified] (falling back to MiuixDefault).
+ */
 internal fun navExpansionContainerColor(preferred: Color, fallback: Color): Color = when {
-    preferred.isSpecified && preferred.alpha == 1f -> preferred
-    fallback.isSpecified && fallback.alpha == 1f -> fallback
+    preferred.isExplicitTransparent() -> Color.Transparent
+    preferred.isOpaqueContainerColor() -> preferred
+    fallback.isExplicitTransparent() -> Color.Transparent
+    fallback.isOpaqueContainerColor() -> fallback
     else -> Color.Unspecified
 }

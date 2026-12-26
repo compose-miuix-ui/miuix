@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -62,7 +63,7 @@ fun NavExpandDemo() {
                         val cardRoute = ExpandDemoDetail(1)
                         Card(
                             modifier = Modifier.weight(1f).aspectRatio(1f)
-                                .navTransitionSource(cardRoute, CardDefaults.CornerRadius, sourceColor),
+                                .navTransitionSource(cardRoute, RoundedCornerShape(CardDefaults.CornerRadius), sourceColor),
                             onClick = { if (cardRoute !in stack) stack.add(cardRoute) },
                         ) {
                             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -72,7 +73,7 @@ fun NavExpandDemo() {
                         val circleRoute = ExpandDemoDetail(2)
                         Card(
                             modifier = Modifier.weight(1f).aspectRatio(1f)
-                                .navTransitionSource(circleRoute, cornerRadius = 0.dp, containerColor = sourceColor, shape = CircleShape)
+                                .navTransitionSource(circleRoute, shape = CircleShape, containerColor = sourceColor)
                                 .clip(CircleShape),
                             cornerRadius = 0.dp,
                             onClick = { if (circleRoute !in stack) stack.add(circleRoute) },
@@ -84,7 +85,7 @@ fun NavExpandDemo() {
                         val starRoute = ExpandDemoDetail(3)
                         Card(
                             modifier = Modifier.weight(1f).aspectRatio(1f)
-                                .navTransitionSource(starRoute, cornerRadius = 0.dp, containerColor = sourceColor, shape = DemoStarShape)
+                                .navTransitionSource(starRoute, shape = DemoStarShape, containerColor = sourceColor)
                                 .clip(DemoStarShape),
                             cornerRadius = 0.dp,
                             onClick = { if (starRoute !in stack) stack.add(starRoute) },
