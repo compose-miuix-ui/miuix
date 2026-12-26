@@ -3,9 +3,7 @@
 
 package top.yukonga.miuix.kmp.basic
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -14,14 +12,11 @@ import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.Interaction
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
+import androidx.compose.foundation.style.rememberUpdatedStyleState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,11 +30,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -49,43 +42,54 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastRoundToInt
 import top.yukonga.miuix.kmp.anim.folmeSpring
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.MiuixStylePartKey
+import top.yukonga.miuix.kmp.style.MiuixStyleProperties
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleModifiers
+import top.yukonga.miuix.kmp.style.rememberMiuixStylePartResolver
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleResolver
+import top.yukonga.miuix.kmp.style.then
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.absoluteValue
 
-private val ThumbStart = 4.dp
-private val ThumbTravel = 21.dp
+private val DefaultThumbTravel = 21.dp
 private val ThumbPositionSpring = folmeSpring(damping = 0.6f, response = 0.346f, visibilityThreshold = 0.001f)
 private val ThumbScaleSpring = spring<Float>(dampingRatio = 0.6f, stiffness = 987f)
-private val TrackColorSpring = spring<Color>(dampingRatio = 0.99f, stiffness = 438.6f)
+internal val TrackColorStyleSpring = spring<Float>(dampingRatio = 0.99f, stiffness = 438.6f)
 
 /**
  * A [Switch] component with Miuix style.
  *
+ * Styles are merged from [SwitchDefaults.DefaultStyle] -> `MiuixTheme.styles.switch` -> [style].
+ * The track is styled directly on the root scope, while the thumb can be customized via
+ * `part(SwitchDefaults.ThumbPart) { ... }`. State-driven colors and thumb press/hover/drag scaling
+ * animate in layout/draw phases without recomposing the switch.
+ *
  * @param checked The checked state of the [Switch].
  * @param onCheckedChange The callback to be called when the state of the [Switch] changes.
  * @param modifier The modifier to be applied to the [Switch].
- * @param colors The [SwitchColors] of the [Switch].
  * @param enabled Whether the [Switch] is enabled.
+ * @param style The [MiuixStyle] overrides applied on top of default and theme switch styles.
  */
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
 fun Switch(
     checked: Boolean,
     onCheckedChange: ((Boolean) -> Unit)?,
     modifier: Modifier = Modifier,
-    colors: SwitchColors = SwitchDefaults.switchColors(),
     enabled: Boolean = true,
+    style: MiuixStyle = MiuixStyle,
 ) {
     val currentOnCheckedChange by rememberUpdatedState(onCheckedChange)
     val currentChecked by rememberUpdatedState(checked)
     val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val isHovered by interactionSource.collectIsHoveredAsState()
 
     val currentHapticFeedback by rememberUpdatedState(LocalHapticFeedback.current)
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -97,9 +101,10 @@ fun Switch(
     var startPosition by remember { mutableFloatStateOf(0f) }
     var rawPosition by remember { mutableFloatStateOf(0f) }
     var lastHaptic by remember { mutableStateOf<Boolean?>(null) }
-    val travelPx = with(LocalDensity.current) { ThumbTravel.toPx() }
-
-    val capsuleShape = CircleShape
+    val density = LocalDensity.current
+    val defaultTravelPx = with(density) { DefaultThumbTravel.toPx() }
+    val oneDpPx = with(density) { 1.dp.toPx() }
+    val measuredTravelPx = remember { FloatBox(defaultTravelPx) }
 
     val thumbPosition = remember { Animatable(if (checked) 1f else 0f) }
     LaunchedEffect(checked, isDragging, canDrag, completedDrags) {
@@ -118,7 +123,7 @@ fun Switch(
             if (released && canDrag) {
                 val target = position >= 0.5f
                 if (target != currentChecked) currentOnCheckedChange?.invoke(target)
-                if (lastHaptic != target && (position - startPosition).absoluteValue >= 1f / ThumbTravel.value) {
+                if (lastHaptic != target && (position - startPosition).absoluteValue * measuredTravelPx.value >= oneDpPx) {
                     currentHapticFeedback.performHapticFeedback(if (target) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
                 }
             }
@@ -129,7 +134,7 @@ fun Switch(
     }
     val draggableState = rememberDraggableState { amount ->
         if (isDragging) {
-            rawPosition += amount / travelPx
+            rawPosition += amount / measuredTravelPx.value
             val previousPosition = dragPosition
             dragPosition = rawPosition.fastCoerceIn(0f, 1f)
             if (dragPosition != previousPosition && (dragPosition == 0f || dragPosition == 1f)) {
@@ -140,25 +145,20 @@ fun Switch(
         }
     }
 
-    val thumbScaleState = animateFloatAsState(
-        targetValue = if (!enabled) {
-            1f
-        } else if (isPressed || isDragging || isHovered) {
-            1.127f
-        } else {
-            1f
-        },
-        animationSpec = ThumbScaleSpring,
-    )
+    val themeStyle = MiuixTheme.styles.switch
+    val mergedStyle = remember(themeStyle, style) {
+        SwitchDefaults.DefaultStyle then themeStyle then style
+    }
+    val styleState = rememberUpdatedStyleState(interactionSource) { state ->
+        state.isEnabled = enabled
+        state.isChecked = checked
+        state[MiuixStyleProperties.DraggingStateKey] = isDragging
+    }
+    val trackResolver = rememberMiuixStyleResolver(mergedStyle, styleState)
+    val trackModifiers = rememberMiuixStyleModifiers(trackResolver)
 
-    val thumbColorState = animateColorAsState(
-        if (checked) colors.checkedThumbColor(enabled) else colors.uncheckedThumbColor(enabled),
-    )
-
-    val backgroundColorState = animateColorAsState(
-        if (checked) colors.checkedTrackColor(enabled) else colors.uncheckedTrackColor(enabled),
-        animationSpec = TrackColorSpring,
-    )
+    val thumbResolver = rememberMiuixStylePartResolver(mergedStyle, SwitchDefaults.ThumbPart, styleState)
+    val thumbModifiers = rememberMiuixStyleModifiers(thumbResolver)
 
     val toggleableModifier = if (hasCallback) {
         remember(checked, enabled, interactionSource) {
@@ -183,51 +183,51 @@ fun Switch(
         }
     }
 
-    Box(
+    Layout(
+        content = {
+            Box(
+                modifier = Modifier
+                    .draggable(
+                        state = draggableState,
+                        orientation = Orientation.Horizontal,
+                        enabled = canDrag,
+                        interactionSource = dragInteractionSource,
+                        reverseDirection = isRtl,
+                        onDragStarted = {
+                            startPosition = (if (dragPosition.isNaN()) thumbPosition.value else dragPosition).fastCoerceIn(0f, 1f)
+                            rawPosition = startPosition
+                            dragPosition = startPosition
+                            lastHaptic = null
+                            isDragging = true
+                        },
+                    )
+                    .then(thumbModifiers.outer)
+                    .then(thumbModifiers.overlay),
+            )
+        },
         modifier = modifier
             .wrapContentSize(Alignment.Center)
-            .size(49.dp, 28.dp)
-            .clip(capsuleShape)
-            .drawBehind {
-                drawRect(backgroundColorState.value)
-            }
+            .then(trackModifiers.outer)
             .hoverable(
                 interactionSource = interactionSource,
                 enabled = enabled,
             )
-            .then(toggleableModifier),
-    ) {
-        Box(
-            modifier = Modifier
-                .size(20.dp)
-                .align(Alignment.CenterStart)
-                .offset {
-                    // Keep spring overshoot in the rendered position. Only finger tracking is clamped.
-                    val position = if (dragPosition.isNaN()) thumbPosition.value else dragPosition
-                    IntOffset((ThumbStart.toPx() + position * ThumbTravel.toPx()).fastRoundToInt(), 0)
-                }
-                .draggable(
-                    state = draggableState,
-                    orientation = Orientation.Horizontal,
-                    enabled = canDrag,
-                    interactionSource = dragInteractionSource,
-                    reverseDirection = isRtl,
-                    onDragStarted = {
-                        startPosition = (if (dragPosition.isNaN()) thumbPosition.value else dragPosition).fastCoerceIn(0f, 1f)
-                        rawPosition = startPosition
-                        dragPosition = startPosition
-                        lastHaptic = null
-                        isDragging = true
-                    },
-                )
-                .graphicsLayer {
-                    scaleX = thumbScaleState.value
-                    scaleY = thumbScaleState.value
-                }
-                .drawBehind {
-                    drawCircle(color = thumbColorState.value)
-                },
-        )
+            .then(toggleableModifier)
+            .then(trackModifiers.overlay),
+    ) { measurables, constraints ->
+        val thumbPlaceable = measurables[0].measure(constraints.copy(minWidth = 0, minHeight = 0))
+        val trackWidth = constraints.constrainWidth(thumbPlaceable.width)
+        val trackHeight = constraints.constrainHeight(thumbPlaceable.height)
+        val insetPx = ((trackHeight - thumbPlaceable.height) / 2f).coerceAtLeast(0f)
+        val travel = (trackWidth - thumbPlaceable.width - 2f * insetPx).coerceAtLeast(1f)
+        measuredTravelPx.value = travel
+        layout(trackWidth, trackHeight) {
+            // Keep spring overshoot in the rendered position. Only finger tracking is clamped.
+            val position = if (dragPosition.isNaN()) thumbPosition.value else dragPosition
+            val x = (insetPx + position * travel).fastRoundToInt()
+            val y = ((trackHeight - thumbPlaceable.height) / 2f).fastRoundToInt()
+            thumbPlaceable.placeRelative(x, y)
+        }
     }
 }
 
@@ -257,8 +257,79 @@ private class SwitchDragInteractionSource(
 object SwitchDefaults {
 
     /**
+     * Sub-part key identifying the thumb inside a style-driven [Switch].
+     *
+     * Use inside a [MiuixStyle] via `part(SwitchDefaults.ThumbPart) { ... }`.
+     */
+    val ThumbPart: MiuixStylePartKey = MiuixStylePartKey("Switch.Thumb")
+
+    /**
+     * The default [MiuixStyle] matching standard Miuix switches, including both track and
+     * [ThumbPart] sub-part styling.
+     */
+    val DefaultStyle: MiuixStyle = MiuixStyle {
+        size(49.dp, 28.dp)
+        cornerRadius(14.dp)
+        clip(true)
+        animate(TrackColorStyleSpring) {
+            background(colors.secondary)
+        }
+        checked {
+            animate(TrackColorStyleSpring) {
+                background(colors.primary)
+            }
+        }
+        disabled {
+            background(colors.disabledSecondary)
+            checked {
+                background(colors.disabledPrimary)
+            }
+        }
+        part(ThumbPart) {
+            size(20.dp)
+            cornerRadius(10.dp)
+            animate {
+                background(colors.onSecondary)
+            }
+            checked {
+                animate {
+                    background(colors.onPrimary)
+                }
+            }
+            pressed {
+                animate(ThumbScaleSpring) {
+                    scale(1.127f)
+                }
+            }
+            hovered {
+                animate(ThumbScaleSpring) {
+                    scale(1.127f)
+                }
+            }
+            dragging {
+                animate(ThumbScaleSpring) {
+                    scale(1.127f)
+                }
+            }
+            disabled {
+                scale(1f)
+                background(colors.disabledOnSecondary)
+                checked {
+                    background(colors.disabledOnPrimary)
+                }
+            }
+        }
+    }
+
+    /**
      * The default colors for the [Switch].
      */
+    @Suppress("DEPRECATION")
+    @Deprecated(
+        message = "Use SwitchDefaults.DefaultStyle with Switch(style = ...) instead.",
+        replaceWith = ReplaceWith("SwitchDefaults.DefaultStyle"),
+        level = DeprecationLevel.WARNING,
+    )
     @Composable
     fun switchColors(
         checkedThumbColor: Color = MiuixTheme.colorScheme.onPrimary,
@@ -292,6 +363,10 @@ object SwitchDefaults {
     }
 }
 
+@Deprecated(
+    message = "Use MiuixStyle with Switch(style = ...) instead.",
+    level = DeprecationLevel.WARNING,
+)
 @Immutable
 data class SwitchColors(
     private val checkedThumbColor: Color,
@@ -315,3 +390,5 @@ data class SwitchColors(
     @Stable
     internal fun uncheckedTrackColor(enabled: Boolean): Color = if (enabled) uncheckedTrackColor else disabledUncheckedTrackColor
 }
+
+private class FloatBox(var value: Float)

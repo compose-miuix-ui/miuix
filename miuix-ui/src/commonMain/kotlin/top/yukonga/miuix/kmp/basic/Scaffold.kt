@@ -3,6 +3,7 @@
 
 package top.yukonga.miuix.kmp.basic
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -29,6 +30,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -37,6 +40,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.LocalDialogStates
 import top.yukonga.miuix.kmp.utils.LocalPopupStates
@@ -106,18 +110,21 @@ fun Scaffold(
     val rootDialogStates = parentRootDialogStates ?: dialogStates
     val parentRootPopupStates = LocalRootPopupStates.current
     val rootPopupStates = parentRootPopupStates ?: popupStates
-    Surface(
-        modifier = modifier
-            .then(TopAppBarInputTrackerElement(topAppBarInputTracker))
-            .onConsumedWindowInsetsChanged(onConsumedInsetsChanged),
-        color = containerColor,
+    CompositionLocalProvider(
+        LocalContentColor provides MiuixTheme.colorScheme.onSurface,
+        LocalPopupStates provides popupStates,
+        LocalDialogStates provides dialogStates,
+        LocalRootDialogStates provides rootDialogStates,
+        LocalRootPopupStates provides rootPopupStates,
+        LocalTopAppBarInputTracker provides topAppBarInputTracker,
     ) {
-        CompositionLocalProvider(
-            LocalPopupStates provides popupStates,
-            LocalDialogStates provides dialogStates,
-            LocalRootDialogStates provides rootDialogStates,
-            LocalRootPopupStates provides rootPopupStates,
-            LocalTopAppBarInputTracker provides topAppBarInputTracker,
+        Box(
+            modifier = modifier
+                .semantics(mergeDescendants = false) { isTraversalGroup = true }
+                .background(containerColor)
+                .then(TopAppBarInputTrackerElement(topAppBarInputTracker))
+                .onConsumedWindowInsetsChanged(onConsumedInsetsChanged),
+            propagateMinConstraints = true,
         ) {
             ScaffoldLayout(
                 topBar = topBar,

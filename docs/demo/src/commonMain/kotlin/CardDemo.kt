@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,10 +17,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
+
+private val DemoPrimaryCardStyle = MiuixStyle {
+    background(colors.primaryVariant)
+    contentPadding(16.dp)
+}
+
+private val DemoPaddedCardStyle = MiuixStyle {
+    contentPadding(16.dp)
+}
 
 @Composable
 fun CardDemo() {
@@ -43,10 +51,7 @@ fun CardDemo() {
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp),
-                colors = CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.primaryVariant,
-                ),
-                insideMargin = PaddingValues(16.dp),
+                style = DemoPrimaryCardStyle,
             ) {
                 Text(
                     color = MiuixTheme.colorScheme.onPrimary,
@@ -68,7 +73,7 @@ fun CardDemo() {
             ) {
                 Card(
                     modifier = Modifier.weight(1f),
-                    insideMargin = PaddingValues(16.dp),
+                    style = DemoPaddedCardStyle,
                     pressFeedbackType = PressFeedbackType.Sink,
                     showIndication = true,
                     onClick = { },
@@ -88,7 +93,7 @@ fun CardDemo() {
                 )
                 Card(
                     modifier = Modifier.weight(1f),
-                    insideMargin = PaddingValues(16.dp),
+                    style = DemoPaddedCardStyle,
                     pressFeedbackType = PressFeedbackType.Tilt,
                     content = {
                         Text(

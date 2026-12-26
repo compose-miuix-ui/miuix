@@ -12,6 +12,8 @@ This project builds upon it to provide some extended components, enabling develo
 
 ```kotlin
 import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## Basic Usage
@@ -116,61 +118,67 @@ BasicComponent(
 
 ### BasicComponent Properties (title and summary variant)
 
-| Property Name     | Type                               | Description                                           | Default Value                         | Required |
-| ----------------- | ---------------------------------- | ----------------------------------------------------- | ------------------------------------- | -------- |
-| modifier          | Modifier                           | Modifier for the component                            | Modifier                              | No       |
-| title             | String?                            | Title of the component                                | null                                  | No       |
-| titleColor        | BasicComponentColors               | Title color configuration                             | BasicComponentDefaults.titleColor()   | No       |
-| summary           | String?                            | Summary of the component                              | null                                  | No       |
-| summaryColor      | BasicComponentColors               | Summary color configuration                           | BasicComponentDefaults.summaryColor() | No       |
-| startAction       | @Composable (() -> Unit)?          | Composable content on the start side of the component | null                                  | No       |
-| endActions        | @Composable (RowScope.() -> Unit)? | Composable content on the end side of the component   | null                                  | No       |
-| bottomAction      | @Composable (() -> Unit)?          | Composable content at the bottom of the component     | null                                  | No       |
-| insideMargin      | PaddingValues                      | Internal padding of the component                     | BasicComponentDefaults.InsideMargin   | No       |
-| onClick           | (() -> Unit)?                      | Callback triggered when the component is clicked      | null                                  | No       |
-| onClickLabel      | String?                            | Accessibility label describing the click action       | null                                  | No       |
-| role              | Role?                              | Semantic role for accessibility services              | null                                  | No       |
-| holdDownState     | Boolean                            | Shows pressed feedback even without `onClick`        | false                                 | No       |
-| enabled           | Boolean                            | Whether the component is enabled                      | true                                  | No       |
-| interactionSource | MutableInteractionSource?          | Interaction source of the component                   | null                                  | No       |
+| Property Name     | Type                               | Description                                                                                             | Default Value | Required |
+| ----------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------- | -------- |
+| modifier          | Modifier                           | Modifier for the component                                                                              | Modifier      | No       |
+| title             | String?                            | Title of the component                                                                                  | null          | No       |
+| summary           | String?                            | Summary of the component                                                                                | null          | No       |
+| startAction       | @Composable (() -> Unit)?          | Composable content on the start side of the component                                                   | null          | No       |
+| endActions        | @Composable (RowScope.() -> Unit)? | Composable content on the end side of the component                                                     | null          | No       |
+| bottomAction      | @Composable (() -> Unit)?          | Composable content at the bottom of the component                                                       | null          | No       |
+| onClick           | (() -> Unit)?                      | Callback triggered when the component is clicked                                                        | null          | No       |
+| onClickLabel      | String?                            | Accessibility label describing the click action                                                         | null          | No       |
+| role              | Role?                              | Semantic role for accessibility services                                                                | null          | No       |
+| holdDownState     | Boolean                            | Shows pressed feedback even without `onClick`                                                           | false         | No       |
+| enabled           | Boolean                            | Whether the component is enabled                                                                        | true          | No       |
+| style             | MiuixStyle                         | Style overrides merged on top of `BasicComponentDefaults.DefaultStyle` and `MiuixTheme.styles.basicComponent` | MiuixStyle    | No       |
+| interactionSource | MutableInteractionSource?          | Interaction source of the component                                                                     | null          | No       |
 
 ### BasicComponent Properties (custom content variant)
 
-| Property Name     | Type                               | Description                                           | Default Value                       | Required |
-| ----------------- | ---------------------------------- | ----------------------------------------------------- | ----------------------------------- | -------- |
-| modifier          | Modifier                           | Modifier for the component                            | Modifier                            | No       |
-| startAction       | @Composable (() -> Unit)?          | Composable content on the start side of the component | null                                | No       |
-| endActions        | @Composable (RowScope.() -> Unit)? | Composable content on the end side of the component   | null                                | No       |
-| bottomAction      | @Composable (() -> Unit)?          | Composable content at the bottom of the component     | null                                | No       |
-| insideMargin      | PaddingValues                      | Internal padding of the component                     | BasicComponentDefaults.InsideMargin | No       |
-| onClick           | (() -> Unit)?                      | Callback triggered when the component is clicked      | null                                | No       |
-| onClickLabel      | String?                            | Accessibility label describing the click action       | null                                | No       |
-| role              | Role?                              | Semantic role for accessibility services              | null                                | No       |
-| holdDownState     | Boolean                            | Shows pressed feedback even without `onClick`        | false                               | No       |
-| enabled           | Boolean                            | Whether the component is enabled                      | true                                | No       |
-| interactionSource | MutableInteractionSource?          | Interaction source of the component                   | null                                | No       |
-| content           | @Composable ColumnScope.() -> Unit | Composable content of the component                   | -                                   | Yes      |
+| Property Name     | Type                               | Description                                                                                             | Default Value | Required |
+| ----------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------- | -------- |
+| modifier          | Modifier                           | Modifier for the component                                                                              | Modifier      | No       |
+| startAction       | @Composable (() -> Unit)?          | Composable content on the start side of the component                                                   | null          | No       |
+| endActions        | @Composable (RowScope.() -> Unit)? | Composable content on the end side of the component                                                     | null          | No       |
+| bottomAction      | @Composable (() -> Unit)?          | Composable content at the bottom of the component                                                       | null          | No       |
+| onClick           | (() -> Unit)?                      | Callback triggered when the component is clicked                                                        | null          | No       |
+| onClickLabel      | String?                            | Accessibility label describing the click action                                                         | null          | No       |
+| role              | Role?                              | Semantic role for accessibility services                                                                | null          | No       |
+| holdDownState     | Boolean                            | Shows pressed feedback even without `onClick`                                                           | false         | No       |
+| enabled           | Boolean                            | Whether the component is enabled                                                                        | true          | No       |
+| style             | MiuixStyle                         | Style overrides merged on top of `BasicComponentDefaults.DefaultStyle` and `MiuixTheme.styles.basicComponent` | MiuixStyle    | No       |
+| interactionSource | MutableInteractionSource?          | Interaction source of the component                                                                     | null          | No       |
+| content           | @Composable ColumnScope.() -> Unit | Composable content of the component                                                                     | -             | Yes      |
+
+::: tip Styles System
+`BasicComponent` uses the unified [Styles System](/guide/styles) (`MiuixTheme.styles.basicComponent`). The root scope configures container padding (`contentPadding`), sizing (`minHeight`), background/border, and interactive states (`pressed`, `hovered`, `focused`, `disabled`, `holdDown`), while `part(BasicComponentDefaults.TitlePart)` and `part(BasicComponentDefaults.SummaryPart)` style the title and summary text. Legacy `titleColor`, `summaryColor`, and `insideMargin` overloads remain `@Deprecated` for one release.
+:::
 
 ### BasicComponentDefaults Object
 
-The BasicComponentDefaults object provides default values and color configurations for the BasicComponent.
+The `BasicComponentDefaults` object provides default values, part keys, and built-in style for `BasicComponent`.
 
 #### BasicComponentDefaults Constants
 
-| Constant Name | Type          | Description                       | Default Value        |
-| ------------- | ------------- | --------------------------------- | -------------------- |
-| InsideMargin  | PaddingValues | Internal padding of the component | PaddingValues(16.dp) |
+| Constant Name | Type              | Description                                                           | Default Value                          |
+| ------------- | ----------------- | --------------------------------------------------------------------- | -------------------------------------- |
+| TitlePart     | MiuixStylePartKey | Sub-part key targeting the title text inside `BasicComponent`         | `MiuixStylePartKey("BasicComponent.Title")`   |
+| SummaryPart   | MiuixStylePartKey | Sub-part key targeting the summary text inside `BasicComponent`       | `MiuixStylePartKey("BasicComponent.Summary")` |
+| InsideMargin  | PaddingValues     | Default internal padding of the component                             | `PaddingValues(16.dp)`                 |
+| MinHeight     | Dp                | Default minimum height of the component                               | `56.dp`                                |
+| DefaultStyle  | MiuixStyle        | Built-in default style (minimum height, padding, title/summary parts) | `BasicComponentDefaults.DefaultStyle`  |
 
 #### BasicComponentDefaults Methods
 
-| Method Name    | Type                 | Description                         |
-| -------------- | -------------------- | ----------------------------------- |
-| titleColor()   | BasicComponentColors | Creates title color configuration   |
-| summaryColor() | BasicComponentColors | Creates summary color configuration |
+| Method Name    | Type                 | Description                                                                                      |
+| -------------- | -------------------- | ------------------------------------------------------------------------------------------------ |
+| titleColor()   | BasicComponentColors | *(Deprecated)* Creates title color configuration; use `BasicComponentDefaults.TitlePart` instead |
+| summaryColor() | BasicComponentColors | *(Deprecated)* Creates summary color configuration; use `BasicComponentDefaults.SummaryPart` instead |
 
-### BasicComponentColors Class
+### BasicComponentColors Class *(Deprecated)*
 
-Used to configure the color states of the component.
+*(Deprecated)* Use `MiuixStyle` with `BasicComponentDefaults.TitlePart` and `BasicComponentDefaults.SummaryPart` instead.
 
 | Property Name | Type  | Description             |
 | ------------- | ----- | ----------------------- |
@@ -219,16 +227,22 @@ BasicComponent(
 BasicComponent(
     title = "Custom Component",
     summary = "Using custom colors",
-    titleColor = BasicComponentColors(
-        color = Color.Blue,
-        disabledColor = Color.Gray
-    ),
-    summaryColor = BasicComponentColors(
-        color = Color.DarkGray,
-        disabledColor = Color.LightGray
-    ),
-    insideMargin = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
-    onClick = { /* Handle option click */ }
+    style = MiuixStyle {
+        contentPadding(horizontal = 24.dp, vertical = 12.dp)
+        part(BasicComponentDefaults.TitlePart) {
+            contentColor(Color.Blue)
+            disabled {
+                contentColor(Color.Gray)
+            }
+        }
+        part(BasicComponentDefaults.SummaryPart) {
+            contentColor(Color.DarkGray)
+            disabled {
+                contentColor(Color.LightGray)
+            }
+        }
+    },
+    onClick = { /* Handle option click */ },
 )
 ```
 

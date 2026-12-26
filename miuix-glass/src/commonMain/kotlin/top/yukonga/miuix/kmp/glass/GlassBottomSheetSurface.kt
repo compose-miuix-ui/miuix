@@ -4,6 +4,7 @@
 package top.yukonga.miuix.kmp.glass
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
@@ -21,15 +22,17 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.internal.ScrimBackdrop
-import top.yukonga.miuix.kmp.layout.BottomSheetDefaults
 import top.yukonga.miuix.kmp.layout.BottomSheetSurfaceScope
 import top.yukonga.miuix.kmp.material.EdgeStroke
+import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
 import top.yukonga.miuix.kmp.material.GlassMaterial
 import top.yukonga.miuix.kmp.material.GlassMaterials
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.drawEdgeStroke
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.theme.Colors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** Default values for [GlassBottomSheet] and [glassBottomSheetSurface]. */
@@ -38,6 +41,20 @@ object GlassBottomSheetDefaults {
 
     /** Default panel content padding for [GlassBottomSheet]. */
     val InsideMargin: DpSize = DpSize(12.dp, 0.dp)
+
+    /**
+     * Built-in [MiuixStyle] layered over `BottomSheetDefaults.DefaultStyle` by [GlassBottomSheet]:
+     * the narrower glass [InsideMargin]. The panel fill comes from the glass material and
+     * `containerColor`, not from `background`.
+     */
+    val DefaultStyle: MiuixStyle = MiuixStyle {
+        contentPadding(
+            start = InsideMargin.width,
+            top = 0.dp,
+            end = InsideMargin.width,
+            bottom = InsideMargin.height,
+        )
+    }
 
     /** Maximum blur radius of the progressive header band. */
     val ProgressiveBlurRadius: Dp = 32.dp
@@ -70,7 +87,7 @@ object GlassBottomSheetDefaults {
     /** Opaque fallback when no scene or runtime shader support is available. */
     @Composable
     @ReadOnlyComposable
-    fun containerColor(): Color = BottomSheetDefaults.backgroundColor()
+    fun containerColor(): Color = glassSheetContainerColor(MiuixTheme.colorScheme, MiuixTheme.isDynamicColor)
 
     /** Fallback fill for bottom-sheet header buttons when backdrop material is unavailable. */
     @Composable
@@ -114,9 +131,7 @@ fun glassBottomSheetSurface(
     containerColor: Color = GlassBottomSheetDefaults.containerColor(),
 ): @Composable BottomSheetSurfaceScope.() -> Modifier = {
     val panel = glassBottomSheetPanelSurface(backdrop, material, containerColor).invoke(this)
-    val shape = remember(cornerRadius) {
-        GlassShape(topStart = cornerRadius, topEnd = cornerRadius, bottomEnd = 0.dp, bottomStart = 0.dp)
-    }
+    val shape = remember(cornerTopStart, cornerTopEnd) { glassSheetShape(cornerTopStart, cornerTopEnd) }
     panel.glassBottomSheetEdgeStroke(shape = shape, stroke = stroke, isOverscroll = isOverscroll)
 }
 
@@ -131,9 +146,7 @@ internal fun glassBottomSheetPanelSurface(
     } else {
         null
     }
-    val shape = remember(cornerRadius) {
-        GlassShape(topStart = cornerRadius, topEnd = cornerRadius, bottomEnd = 0.dp, bottomStart = 0.dp)
-    }
+    val shape = remember(cornerTopStart, cornerTopEnd) { glassSheetShape(cornerTopStart, cornerTopEnd) }
     Modifier.glassPanel(
         backdrop = effectiveBackdrop,
         shape = shape,
@@ -149,9 +162,7 @@ internal fun glassBottomSheetPanelSurface(
 internal fun glassBottomSheetForegroundSurface(
     stroke: EdgeStroke? = GlassBottomSheetDefaults.stroke(),
 ): @Composable BottomSheetSurfaceScope.() -> Modifier = {
-    val shape = remember(cornerRadius) {
-        GlassShape(topStart = cornerRadius, topEnd = cornerRadius, bottomEnd = 0.dp, bottomStart = 0.dp)
-    }
+    val shape = remember(cornerTopStart, cornerTopEnd) { glassSheetShape(cornerTopStart, cornerTopEnd) }
     Modifier
         .clip(shape)
         .glassBottomSheetEdgeStroke(shape = shape, stroke = stroke, isOverscroll = isOverscroll)
@@ -183,5 +194,25 @@ private fun Modifier.glassBottomSheetEdgeStroke(
                 }
             }
         }
+    }
+}
+
+private fun glassSheetShape(topStart: CornerSize, topEnd: CornerSize): GlassShape = GlassShape(
+    topStart = topStart,
+    topEnd = topEnd,
+    bottomEnd = CornerSize(0.dp),
+    bottomStart = CornerSize(0.dp),
+    smoothing = GlassDefaults.Smoothing,
+)
+
+// Mirrors the miuix-ui bottom-sheet background resolution for the opaque glass fallback.
+internal fun glassSheetContainerColor(colors: Colors, isDynamicColor: Boolean): Color {
+    val background = colors.background
+    val isDark = background.luminance() < 0.5f
+    if (isDynamicColor) return if (isDark) colors.surfaceVariant else colors.surface
+    if (isDark) return background
+    return when {
+        colors.surface.luminance() < colors.surfaceContainer.luminance() -> colors.surface
+        else -> colors.surfaceContainerHigh
     }
 }

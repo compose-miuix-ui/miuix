@@ -30,6 +30,7 @@ import top.yukonga.miuix.kmp.nav.transition.NavTransitionCorners
 import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.squircle.absoluteSquircleSurface
+import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.PI
 import kotlin.math.cos
@@ -97,6 +98,10 @@ private fun ExpansionCard(destination: Route.ExpansionDetail, modifier: Modifier
     }
 }
 
+private val SquareCardStyle = MiuixStyle {
+    cornerRadius(0.dp)
+}
+
 @Composable
 private fun ExpansionShapeCard(destination: Route.ExpansionDetail, shape: Shape, modifier: Modifier = Modifier) {
     val navigator = LocalNavigator.current
@@ -105,7 +110,7 @@ private fun ExpansionShapeCard(destination: Route.ExpansionDetail, shape: Shape,
         modifier = modifier.aspectRatio(1f)
             .navTransitionSource(destination, cornerRadius = 0.dp, containerColor = sourceColor, shape = shape, sourceKey = "expansion-${destination.id}")
             .clip(shape),
-        cornerRadius = 0.dp,
+        style = SquareCardStyle,
         onClick = { navigator.push(destination) },
     ) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

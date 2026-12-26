@@ -9,7 +9,9 @@
 ## 引入
 
 ```kotlin
+import androidx.compose.ui.graphics.shadow.Shadow
 import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## 基本用法
@@ -21,9 +23,11 @@ Surface(
     modifier = Modifier
         .size(200.dp)
         .padding(16.dp),
-    color = MiuixTheme.colorScheme.background,
-    shape = RoundedCornerShape(16.dp),
-    shadowElevation = 4.dp
+    style = MiuixStyle {
+        background(colors.background)
+        cornerRadius(16.dp)
+        dropShadow(Shadow(radius = 4.dp, color = Color.Black, alpha = 0.1f))
+    }
 ) {
     Text(
         text = "Surface 示例",
@@ -34,17 +38,17 @@ Surface(
 
 ## 属性
 
+::: tip 样式系统
+`Surface` 统一通过[样式系统](/zh_CN/guide/styles)解析视觉外观（`SurfaceDefaults.DefaultStyle` → `MiuixTheme.styles.surface` → `style`）。内部的 Miuix `Text` 与 `Icon` 会在绘制阶段直接继承 `contentColor`，无需触发重组。原有的 `shape`、`color`、`contentColor`、`border` 与 `shadowElevation` 重载已标为 `@Deprecated`，保留一个过渡版本。
+:::
+
 ### 基础 Surface 属性
 
-| 属性名          | 类型                   | 说明                         | 默认值                            | 是否必须 |
-| --------------- | ---------------------- | ---------------------------- | --------------------------------- | -------- |
-| modifier        | Modifier               | 应用于 Surface 的修饰符      | Modifier                          | 否       |
-| shape           | Shape                  | Surface 的形状               | SurfaceDefaults.Shape             | 否       |
-| color           | Color                  | Surface 的背景颜色           | MiuixTheme.colorScheme.surface    | 否       |
-| contentColor    | Color                  | Surface 的内容颜色           | MiuixTheme.colorScheme.onSurface  | 否       |
-| border          | BorderStroke?          | Surface 的边框样式           | null                              | 否       |
-| shadowElevation | Dp                     | Surface 的阴影高度           | SurfaceDefaults.ShadowElevation   | 否       |
-| content         | @Composable () -> Unit | Surface 内容区域的可组合函数 | -                                 | 是       |
+| 属性名   | 类型                   | 说明                                                                               | 默认值     | 是否必须 |
+| -------- | ---------------------- | ---------------------------------------------------------------------------------- | ---------- | -------- |
+| modifier | Modifier               | 应用于 Surface 的修饰符                                                            | Modifier   | 否       |
+| style    | MiuixStyle             | 覆盖在 `SurfaceDefaults.DefaultStyle` 与 `MiuixTheme.styles.surface` 之上的样式定义 | MiuixStyle | 否       |
+| content  | @Composable () -> Unit | Surface 内容区域的可组合函数                                                       | -          | 是       |
 
 ### 可点击 Surface 额外属性
 
@@ -57,14 +61,15 @@ Surface(
 
 ### SurfaceDefaults 对象
 
-SurfaceDefaults 对象提供了 Surface 组件的默认值。
+SurfaceDefaults 对象提供了 Surface 组件的默认样式与常量。
 
 #### 常量
 
-| 常量名          | 类型  | 说明                  | 默认值         |
-| --------------- | ----- | --------------------- | -------------- |
-| Shape           | Shape | Surface 的默认形状    | RectangleShape |
-| ShadowElevation | Dp    | 默认的阴影高度        | 0.dp           |
+| 常量名          | 类型       | 说明                                                               | 默认值               |
+| --------------- | ---------- | ------------------------------------------------------------------ | -------------------- |
+| DefaultStyle    | MiuixStyle | 默认样式（`surface` 背景、`onSurface` 内容色，默认裁切）            | `MiuixStyle { ... }` |
+| Shape           | Shape      | Surface 的默认形状（供旧版兼容重载使用）                           | RectangleShape       |
+| ShadowElevation | Dp         | 默认阴影高度（供旧版兼容重载使用）                                 | 0.dp                 |
 
 ## 进阶用法
 
@@ -76,9 +81,11 @@ SurfaceDefaults 对象提供了 Surface 组件的默认值。
 Surface(
     onClick = { /* 处理点击事件 */ },
     modifier = Modifier.size(200.dp).padding(16.dp),
-    shape = RoundedCornerShape(16.dp),
-    color = MiuixTheme.colorScheme.primaryContainer,
-    shadowElevation = 4.dp
+    style = MiuixStyle {
+        background(colors.primaryContainer)
+        cornerRadius(16.dp)
+        dropShadow(Shadow(radius = 4.dp, color = Color.Black, alpha = 0.1f))
+    }
 ) {
     Box(
         modifier = Modifier.fillMaxSize(),
@@ -95,15 +102,17 @@ Surface(
 
 ### 自定义样式
 
-使用不同形状、颜色和边框创建自定义样式：
+使用不同圆角、颜色和边框创建自定义样式：
 
 ```kotlin
 Surface(
     modifier = Modifier.size(200.dp).padding(16.dp),
-    shape = CircleShape,
-    color = MiuixTheme.colorScheme.secondaryContainer,
-    border = BorderStroke(2.dp, MiuixTheme.colorScheme.secondary),
-    shadowElevation = 8.dp
+    style = MiuixStyle {
+        background(colors.secondaryContainer)
+        cornerRadius(100.dp)
+        border(2.dp, colors.secondary)
+        dropShadow(Shadow(radius = 8.dp, color = Color.Black, alpha = 0.12f))
+    }
 ) {
     Box(
         modifier = Modifier.fillMaxSize(),
@@ -125,14 +134,15 @@ Surface(
 ```kotlin
 Surface(
     modifier = Modifier.fillMaxWidth().padding(16.dp),
-    shape = RoundedCornerShape(16.dp),
-    color = MiuixTheme.colorScheme.surface,
-    border = BorderStroke(1.dp, MiuixTheme.colorScheme.outline.copy(alpha = 0.2f)),
-    shadowElevation = 4.dp
+    style = MiuixStyle {
+        background(colors.surface)
+        cornerRadius(16.dp)
+        border(1.dp, colors.outline.copy(alpha = 0.2f))
+        dropShadow(Shadow(radius = 4.dp, color = Color.Black, alpha = 0.1f))
+        contentPadding(16.dp)
+    }
 ) {
-    Column(
-        modifier = Modifier.padding(16.dp)
-    ) {
+    Column {
         Text(
             text = "卡片标题",
             style = MiuixTheme.textStyles.headline1
@@ -154,7 +164,7 @@ Surface(
 
 ### 禁用状态
 
-创建可禁用状态的可点击 Surface：
+创建带禁用态样式的可点击 Surface：
 
 ```kotlin
 var isEnabled by remember { mutableStateOf(false) }
@@ -163,9 +173,14 @@ Surface(
     onClick = { /* 处理点击事件 */ },
     enabled = isEnabled,
     modifier = Modifier.size(200.dp).padding(16.dp),
-    shape = RoundedCornerShape(16.dp),
-    color = MiuixTheme.colorScheme.surface.copy(alpha = 0.6f),
-    shadowElevation = 1.dp
+    style = MiuixStyle {
+        cornerRadius(16.dp)
+        dropShadow(Shadow(radius = 4.dp, color = Color.Black, alpha = 0.1f))
+        disabled {
+            background(colors.surface.copy(alpha = 0.6f))
+            dropShadow(Shadow(radius = 1.dp, color = Color.Black, alpha = 0.08f))
+        }
+    }
 ) {
     Box(
         modifier = Modifier.fillMaxSize(),

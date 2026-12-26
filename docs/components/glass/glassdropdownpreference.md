@@ -209,14 +209,12 @@ Keep the component composed during exit; no external `if (expanded)` wrapper or 
 | enabled | Boolean | Whether the row can open the popup; also requires non-empty options | true | No |
 | showValue | Boolean | Display the selected value beside the arrow | true | No |
 | renderInRootScaffold | Boolean | Use the outermost Scaffold; false uses the current Scaffold | true | No |
-| titleColor | BasicComponentColors | Enabled and disabled title colors | BasicComponentDefaults.titleColor() | No |
 | summary | String? | Supporting text beneath the title | null | No |
-| summaryColor | BasicComponentColors | Enabled and disabled summary colors | BasicComponentDefaults.summaryColor() | No |
 | startAction | (@Composable () -> Unit)? | Leading content | null | No |
 | bottomAction | (@Composable () -> Unit)? | Content below the row | null | No |
-| insideMargin | PaddingValues | Row content padding | BasicComponentDefaults.InsideMargin | No |
 | sizing | GlassPopupSizing | Popup size limits and window safe margin | GlassPopupSizing() | No |
 | visuals | GlassPopupVisuals | Popup material, stroke, shadow and fallback color | GlassPopupDefaults.visuals() | No |
+| style | MiuixStyle | Row style merged over `BasicComponentDefaults.DefaultStyle`, `MiuixTheme.styles.basicComponent` and `MiuixTheme.styles.glassDropdownPreference`: `contentPadding` and `BasicComponentDefaults.TitlePart` / `SummaryPart` colors | MiuixStyle | No |
 | onExpandedChange | ((Boolean) -> Unit)? | Reports target expansion changes, not animation completion | null | No |
 
 ### Entry Overload Properties

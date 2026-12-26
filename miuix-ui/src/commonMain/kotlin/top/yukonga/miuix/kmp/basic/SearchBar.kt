@@ -12,7 +12,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.Interaction
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -22,13 +21,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
+import androidx.compose.foundation.style.MutableStyleState
+import androidx.compose.foundation.style.rememberUpdatedStyleState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
@@ -39,7 +40,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -58,6 +58,14 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Search
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.MiuixStylePartKey
+import top.yukonga.miuix.kmp.style.ProvideMiuixStyleContent
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleModifiers
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleNodeModifier
+import top.yukonga.miuix.kmp.style.rememberMiuixStylePartResolver
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleResolver
+import top.yukonga.miuix.kmp.style.then
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -66,30 +74,42 @@ import top.yukonga.miuix.kmp.utils.hasFocusReassignBug
 /**
  * A [SearchBar] component with Miuix style.
  *
+ * Styles are merged from [SearchBarDefaults.DefaultStyle] -> [style] for the search bar wrapper's
+ * input-field margin (`contentPadding`) and optional container decoration. Theme-level styling for
+ * the search bar capsule itself is applied through `MiuixTheme.styles.searchBar` on [InputField].
+ *
  * @param inputField the input field to input a query in the [SearchBar].
  * @param onExpandedChange the callback to be invoked when the [SearchBar]'s expanded state is
  *   changed.
  * @param modifier the [Modifier] to be applied to the [SearchBar].
- * @param insideMargin The margin inside the [SearchBar].
  * @param expanded whether the [SearchBar] is expanded and showing search results.
+ * @param style [MiuixStyle] overrides applied on top of [SearchBarDefaults.DefaultStyle].
  * @param outsideEndAction the action to be shown at the end side of the [SearchBar] when it is
  *   expanded.
  * @param content the content to be shown when the [SearchBar] is expanded.
  */
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
 fun SearchBar(
     inputField: @Composable () -> Unit,
     onExpandedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
-    insideMargin: DpSize = SearchBarDefaults.InsideMargin,
     expanded: Boolean = false,
+    style: MiuixStyle = MiuixStyle,
     outsideEndAction: @Composable (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val currentOnExpandedChange by rememberUpdatedState(onExpandedChange)
     val navigationEventState = rememberNavigationEventState(currentInfo = NavigationEventInfo.None)
+    val mergedStyle = remember(style) { SearchBarDefaults.DefaultStyle then style }
+    val styleState = remember { MutableStyleState(null) }
+    val resolver = rememberMiuixStyleResolver(mergedStyle, styleState)
+    val modifiers = rememberMiuixStyleModifiers(resolver)
+
     Column(
-        modifier = modifier,
+        modifier = modifier
+            .then(modifiers.outer)
+            .then(modifiers.overlay),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -98,7 +118,7 @@ fun SearchBar(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(vertical = insideMargin.height, horizontal = insideMargin.width),
+                    .then(modifiers.contentPadding),
             ) {
                 inputField()
             }
@@ -130,6 +150,11 @@ fun SearchBar(
 /**
  * A text field to input a query in a search bar with Miuix style.
  *
+ * Styles are merged from [SearchBarDefaults.InputFieldDefaultStyle] -> `MiuixTheme.styles.searchBar`
+ * -> [style]. The root scope styles the input capsule (`background`, `cornerRadius`, `border`,
+ * `minHeight`, `focused`, `disabled`), [SearchBarDefaults.LabelPart] styles the placeholder label,
+ * and [SearchBarDefaults.LeadingIconPart] styles the default leading search icon.
+ *
  * @param query the query text to be shown in the input field.
  * @param onQueryChange the callback to be invoked when the input service updates the query. An
  *   updated text comes as a parameter of the callback.
@@ -144,8 +169,7 @@ fun SearchBar(
  *   respond to user input, and it will appear visually disabled and disabled to accessibility
  *   services.
  * @param textStyle Style configuration that applies at character level such as color, font etc.
- * @param color the background color of the input field's capsule. Pass [Color.Transparent] when
- *   drawing your own background behind it (e.g. a backdrop blur).
+ * @param style [MiuixStyle] overrides applied on top of default and theme search bar styles.
  * @param leadingIcon the leading icon to be displayed at the start of the input field.
  * @param trailingIcon the trailing icon to be displayed at the end of the input field.
  * @param interactionSource an optional hoisted [MutableInteractionSource] for observing and
@@ -153,6 +177,7 @@ fun SearchBar(
  *   appearance or preview the search bar in different states. Note that if `null` is provided,
  *   interactions will still happen internally.
  */
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
 fun InputField(
     query: String,
@@ -164,7 +189,7 @@ fun InputField(
     label: String = "",
     enabled: Boolean = true,
     textStyle: TextStyle? = null,
-    color: Color = MiuixTheme.colorScheme.surfaceContainerHigh,
+    style: MiuixStyle = MiuixStyle,
     leadingIcon: @Composable (() -> Unit)? = null,
     trailingIcon: @Composable (() -> Unit)? = null,
     interactionSource: MutableInteractionSource? = null,
@@ -173,7 +198,6 @@ fun InputField(
     val currentOnSearch by rememberUpdatedState(onSearch)
     val currentOnExpandedChange by rememberUpdatedState(onExpandedChange)
     val internalInteractionSource = interactionSource ?: remember { MutableInteractionSource() }
-    val capsuleShape = CircleShape
     val currentQuery by rememberUpdatedState(query)
 
     val focused = internalInteractionSource.collectIsFocusedAsState().value
@@ -196,6 +220,16 @@ fun InputField(
     val labelText by remember(query, expanded, label) {
         computedStateOf { if (!(query.isNotEmpty() || expanded)) label else "" }
     }
+
+    val themeStyle = MiuixTheme.styles.searchBar
+    val mergedStyle = remember(themeStyle, style) {
+        SearchBarDefaults.InputFieldDefaultStyle then themeStyle then style
+    }
+    val styleState = rememberUpdatedStyleState(internalInteractionSource) { s ->
+        s.isEnabled = enabled
+    }
+    val rootResolver = rememberMiuixStyleResolver(mergedStyle, styleState)
+    val rootModifiers = rememberMiuixStyleModifiers(rootResolver)
 
     // On API 26-27, focus is incorrectly reassigned after clearFocus(), preventing the
     // SearchBar from closing. Workaround: disable the TextField when collapsed and use
@@ -231,33 +265,42 @@ fun InputField(
         decorationBox = { innerTextField ->
             Box(
                 modifier = Modifier
-                    .background(
-                        color = color,
-                        shape = capsuleShape,
-                    ),
+                    .then(rootModifiers.outer)
+                    .then(rootModifiers.overlay),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(rootModifiers.contentPadding),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (leadingIcon != null) {
                         leadingIcon()
                     } else {
-                        Icon(
-                            modifier = Modifier.padding(
-                                start = SearchBarDefaults.LeadingIconStartPadding,
-                                end = SearchBarDefaults.LeadingIconEndPadding,
-                            ),
-                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Search, defaultSize = 20.dp),
-                            tint = MiuixTheme.colorScheme.onSurfaceContainerHigh,
-                            contentDescription = "Search",
+                        val iconResolver = rememberMiuixStylePartResolver(
+                            style = mergedStyle,
+                            partKey = SearchBarDefaults.LeadingIconPart,
+                            styleState = styleState,
                         )
+                        val iconModifier = rememberMiuixStyleNodeModifier(iconResolver)
+                        CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onSurfaceContainerHigh) {
+                            ProvideMiuixStyleContent(iconResolver) {
+                                Icon(
+                                    modifier = Modifier
+                                        .padding(
+                                            start = SearchBarDefaults.LeadingIconStartPadding,
+                                            end = SearchBarDefaults.LeadingIconEndPadding,
+                                        )
+                                        .then(iconModifier),
+                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Search, defaultSize = 20.dp),
+                                    contentDescription = "Search",
+                                )
+                            }
+                        }
                     }
                     Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = SearchBarDefaults.InputFieldMinHeight),
+                        modifier = Modifier.weight(1f),
                         contentAlignment = Alignment.CenterStart,
                     ) {
                         val baseLabelStyle = MiuixTheme.textStyles.main
@@ -265,11 +308,21 @@ fun InputField(
                             baseLabelStyle.copy(fontSize = SearchBarDefaults.InputFieldFontSize, fontWeight = FontWeight.Medium)
                                 .merge(textStyle)
                         }
-                        Text(
-                            text = labelText,
-                            style = mergedLabelStyle,
-                            color = MiuixTheme.colorScheme.onSurfaceContainerHigh,
+                        val labelResolver = rememberMiuixStylePartResolver(
+                            style = mergedStyle,
+                            partKey = SearchBarDefaults.LabelPart,
+                            styleState = styleState,
                         )
+                        val labelModifier = rememberMiuixStyleNodeModifier(labelResolver)
+                        CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onSurfaceContainerHigh) {
+                            ProvideMiuixStyleContent(labelResolver) {
+                                Text(
+                                    text = labelText,
+                                    style = mergedLabelStyle,
+                                    modifier = labelModifier,
+                                )
+                            }
+                        }
                         Box(modifier = Modifier.graphicsLayer { alpha = textAlpha.value }) {
                             innerTextField()
                         }
@@ -317,6 +370,12 @@ fun InputField(
 
 /** Contains default values used by [SearchBar] and [InputField]. */
 object SearchBarDefaults {
+    /** Sub-part key targeting the placeholder label inside [InputField]. */
+    val LabelPart = MiuixStylePartKey("SearchBar.Label")
+
+    /** Sub-part key targeting the default leading search icon inside [InputField]. */
+    val LeadingIconPart = MiuixStylePartKey("SearchBar.LeadingIcon")
+
     /** The default inside margin of the [SearchBar]. */
     val InsideMargin = DpSize(12.dp, 0.dp)
 
@@ -337,6 +396,26 @@ object SearchBarDefaults {
 
     /** The end padding for the default trailing icon. */
     val TrailingIconEndPadding = 16.dp
+
+    /** Built-in default [MiuixStyle] for the [SearchBar] wrapper. */
+    val DefaultStyle: MiuixStyle = MiuixStyle {
+        contentPadding(horizontal = InsideMargin.width, vertical = InsideMargin.height)
+    }
+
+    /** Built-in default [MiuixStyle] for [InputField] (`MiuixTheme.styles.searchBar`). */
+    val InputFieldDefaultStyle: MiuixStyle = MiuixStyle {
+        background(colors.surfaceContainerHigh)
+        cornerRadius(50.dp)
+        squircleExtension(1f)
+        clip(true)
+        minHeight(InputFieldMinHeight)
+        part(LabelPart) {
+            contentColor(colors.onSurfaceContainerHigh)
+        }
+        part(LeadingIconPart) {
+            contentColor(colors.onSurfaceContainerHigh)
+        }
+    }
 }
 
 private val SearchBarEnterTransition = expandHorizontally() + slideInHorizontally(initialOffsetX = { it })

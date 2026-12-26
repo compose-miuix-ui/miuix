@@ -23,7 +23,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.BasicComponent
@@ -44,6 +43,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Close1
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.material.EdgeStroke
 import top.yukonga.miuix.kmp.material.GlassMaterial
+import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -75,7 +75,7 @@ internal fun GlassBottomSheetDemo(
     val tabTitles = remember { listOf("Featured", "Shortcuts") }
     GlassBottomSheet(
         show = show,
-        insideMargin = DpSize(0.dp, 0.dp),
+        style = EdgeToEdgeSheetStyle,
         modifier = modifier,
         progressiveBlur = true,
         scrollOffset = { scrollStates[pagerState.currentPage].value.toFloat() },
@@ -121,7 +121,7 @@ internal fun GlassBottomSheetDemo(
                     },
                     backdrop = backdrop,
                     surfaceAlpha = tabSurfaceAlpha,
-                    trackColor = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.06f),
+                    style = SheetTabTrackStyle,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp)
@@ -258,3 +258,7 @@ internal fun GlassHalfBottomSheetDemo(
         }
     }
 }
+
+private val EdgeToEdgeSheetStyle = MiuixStyle { contentPadding(0.dp) }
+
+private val SheetTabTrackStyle = MiuixStyle { background(colors.onSurface.copy(alpha = 0.06f)) }

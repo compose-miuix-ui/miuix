@@ -143,7 +143,7 @@ fun SnackbarDemo() {
                                     }
                                 },
                                 modifier = Modifier.weight(1f),
-                                colors = ButtonDefaults.textButtonColorsPrimary(),
+                                style = ButtonDefaults.PrimaryStyle,
                             )
                         }
                         Row(

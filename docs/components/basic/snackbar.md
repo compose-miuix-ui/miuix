@@ -12,10 +12,12 @@
 
 ```kotlin
 import top.yukonga.miuix.kmp.basic.Snackbar
+import top.yukonga.miuix.kmp.basic.SnackbarDefaults
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.SnackbarDuration
 import top.yukonga.miuix.kmp.basic.SnackbarResult
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## Basic Usage
@@ -107,66 +109,64 @@ In most cases you can keep the default `content` which uses the built‑in `Snac
 
 `Snackbar` defines the default visual style for messages.
 
+::: tip Styles System
+`Snackbar` resolves visual styling through the unified [Styles System](/guide/styles) (`SnackbarDefaults.DefaultStyle` → `MiuixTheme.styles.snackbar` → `style`). The root scope styles the container and message text (`contentColor`), while `SnackbarDefaults.ActionPart` and `SnackbarDefaults.DismissActionPart` style the action pill and dismiss icon. Legacy `cornerRadius`, `colors`, and `insideMargin` overloads remain `@Deprecated` for one release.
+:::
+
 ```kotlin
 @Composable
 fun Snackbar(
     data: SnackbarData,
     modifier: Modifier = Modifier,
-    cornerRadius: Dp = SnackbarDefaults.CornerRadius,
-    colors: SnackbarColors = SnackbarDefaults.snackbarColors(),
-    insideMargin: PaddingValues = SnackbarDefaults.InsideMargin,
+    style: MiuixStyle = MiuixStyle,
 )
 ```
 
-| Parameter Name | Type           | Description                                | Default Value                     | Required |
-| -------------- | -------------- | ------------------------------------------ | --------------------------------- | -------- |
-| data           | SnackbarData   | Data describing message and actions        | -                                 | Yes      |
-| modifier       | Modifier       | Modifier applied to the Snackbar container | Modifier                          | No       |
-| cornerRadius   | Dp             | Corner radius of the Snackbar              | SnackbarDefaults.CornerRadius     | No       |
-| colors         | SnackbarColors | Color configuration for the Snackbar       | SnackbarDefaults.snackbarColors() | No       |
-| insideMargin   | PaddingValues  | Inner padding of the Snackbar content      | SnackbarDefaults.InsideMargin     | No       |
+| Parameter Name | Type         | Description                                                                                | Default Value | Required |
+| -------------- | ------------ | ------------------------------------------------------------------------------------------ | ------------- | -------- |
+| data           | SnackbarData | Data describing message and actions                                                        | -             | Yes      |
+| modifier       | Modifier     | Modifier applied to the Snackbar container                                                 | Modifier      | No       |
+| style          | MiuixStyle   | Style overrides merged on top of `SnackbarDefaults.DefaultStyle` and `MiuixTheme.styles.snackbar` | MiuixStyle    | No       |
 
-### SnackbarColors and SnackbarDefaults
+### SnackbarDefaults
 
-`SnackbarColors` defines the color set used by the Snackbar:
+By default the Snackbar uses an inverse surface tone (a dark bar in light theme, a light bar in dark theme) so it stands out over the content behind it. The action label is rendered as a filled pill styled via `SnackbarDefaults.ActionPart` — override its `background` and `contentColor` together to maintain contrast.
 
 ```kotlin
-data class SnackbarColors(
-    val containerColor: Color,
-    val contentColor: Color,
-    val actionContentColor: Color,
-    val dismissActionContentColor: Color,
-    val actionContainerColor: Color,
+Snackbar(
+    data = snackbarData,
+    style = MiuixStyle {
+        background(colors.onSecondaryVariant)
+        contentColor(colors.secondaryVariant)
+        cornerRadius(16.dp)
+        part(SnackbarDefaults.ActionPart) {
+            background(colors.primary)
+            contentColor(colors.onPrimary)
+        }
+        part(SnackbarDefaults.DismissActionPart) {
+            contentColor(colors.onSurfaceContainerVariant)
+        }
+    },
 )
 ```
-
-You can create a color configuration via `SnackbarDefaults.snackbarColors`:
-
-```kotlin
-val colors = SnackbarDefaults.snackbarColors(
-    containerColor = MiuixTheme.colorScheme.onSecondaryVariant,
-    contentColor = MiuixTheme.colorScheme.secondaryVariant,
-    actionContentColor = MiuixTheme.colorScheme.onPrimary,
-    dismissActionContentColor = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-    actionContainerColor = MiuixTheme.colorScheme.primary,
-)
-```
-
-By default the Snackbar uses an inverse surface tone (a dark bar in light theme, a light bar in dark theme) so it stands out over the content behind it.
-
-The action label is rendered as a filled pill; `actionContainerColor` is its background and `actionContentColor` its text color, so override them together to keep enough contrast.
 
 #### Constants
 
-`SnackbarDefaults` also exposes the default dimensions and paddings used by `Snackbar`:
+| Constant Name      | Type              | Description                                                                                   | Default Value                                         |
+| ------------------ | ----------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| DefaultStyle       | MiuixStyle        | Default style for `Snackbar`, including `ActionPart` and `DismissActionPart`                  | `MiuixStyle { ... }`                                  |
+| ActionPart         | MiuixStylePartKey | Sub-part key targeting the action pill button inside `Snackbar`                               | `MiuixStylePartKey("Snackbar.Action")`                |
+| DismissActionPart  | MiuixStylePartKey | Sub-part key targeting the dismiss icon inside `Snackbar` (`contentColor` and layer transforms) | `MiuixStylePartKey("Snackbar.DismissAction")`         |
+| CornerRadius       | Dp                | Default corner radius of the Snackbar                                                         | 16.dp                                                 |
+| InsideMargin       | PaddingValues     | Default inner padding of the Snackbar content                                                 | PaddingValues(all = 12.dp)                            |
+| OuterPadding       | PaddingValues     | Default outer padding around the Snackbar                                                     | PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp) |
+| ActionCornerRadius | Dp                | Default corner radius of the action pill                                                      | 50.dp                                                 |
+| ActionInsideMargin | PaddingValues     | Default inner padding of the action pill                                                      | PaddingValues(horizontal = 12.dp, vertical = 0.dp)    |
 
-| Constant Name      | Type          | Description                                   | Default Value                                         |
-| ------------------ | ------------- | --------------------------------------------- | ----------------------------------------------------- |
-| CornerRadius       | Dp            | Default corner radius of the Snackbar         | 16.dp                                                 |
-| InsideMargin       | PaddingValues | Default inner padding of the Snackbar content | PaddingValues(all = 12.dp)                            |
-| OuterPadding       | PaddingValues | Default outer padding around the Snackbar     | PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp) |
-| ActionCornerRadius | Dp            | Default corner radius of the action pill      | 50.dp                                                 |
-| ActionInsideMargin | PaddingValues | Default inner padding of the action pill      | PaddingValues(horizontal = 12.dp, vertical = 0.dp)    |
+#### Deprecated Methods and Types
+
+- `SnackbarDefaults.snackbarColors(...)` — **Deprecated.** Use `SnackbarDefaults.DefaultStyle` with `Snackbar(style = ...)` instead.
+- `SnackbarColors` — **Deprecated.** Use `MiuixStyle` with `Snackbar(style = ...)` instead.
 
 ## SnackbarDuration and SnackbarResult
 

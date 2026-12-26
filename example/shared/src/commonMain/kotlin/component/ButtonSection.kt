@@ -50,7 +50,7 @@ fun LazyListScope.buttonSection() {
                     submitButtonText = "Click: $submitClickCount"
                 },
                 modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.textButtonColorsPrimary(),
+                style = ButtonDefaults.PrimaryStyle,
             )
         }
         Row(
@@ -71,7 +71,7 @@ fun LazyListScope.buttonSection() {
                 onClick = {},
                 enabled = false,
                 modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.textButtonColorsPrimary(),
+                style = ButtonDefaults.PrimaryStyle,
             )
         }
     }

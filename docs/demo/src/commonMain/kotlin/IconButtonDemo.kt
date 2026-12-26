@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,8 +20,13 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Favorites
 import top.yukonga.miuix.kmp.icon.symbol.More
+import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+private val IconButtonCardStyle = MiuixStyle {
+    contentPadding(16.dp)
+}
 
 @Composable
 fun IconButtonDemo() {
@@ -41,7 +45,7 @@ fun IconButtonDemo() {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Card(
-                insideMargin = PaddingValues(16.dp),
+                style = IconButtonCardStyle,
             ) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(32.dp),

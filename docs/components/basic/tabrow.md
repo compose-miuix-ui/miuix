@@ -10,7 +10,9 @@
 
 ```kotlin
 import top.yukonga.miuix.kmp.basic.TabRow // Standard style
+import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.TabRowWithContour // Contour style
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## Basic Usage
@@ -58,68 +60,74 @@ TabRowWithContour(
 
 ## Properties
 
+::: tip Styles System
+`TabRow` and `TabRowWithContour` resolve visual styling through the unified [Styles System](/guide/styles) (`TabRowDefaults.DefaultStyle` → `MiuixTheme.styles.tabRow` → `style`, and `TabRowDefaults.ContourDefaultStyle` → `MiuixTheme.styles.tabRowWithContour` → `style`). The root scope styles the container (`height`, `background`, `cornerRadius`, `contentPadding`), `TabRowDefaults.IndicatorPart` styles the selected-tab indicator, and `TabRowDefaults.TabPart` styles each tab item (supporting `selected`, `hovered`, and `pressed` states). Legacy `colors`, `height`, and `cornerRadius` overloads remain `@Deprecated` for one release.
+:::
+
 ### TabRow Properties
 
-| Property Name     | Type                      | Description                      | Default Value                     | Required |
-| ----------------- | ------------------------- | -------------------------------- | --------------------------------- | -------- |
-| tabs              | List\<String>             | List of tab texts                | -                                 | Yes      |
-| selectedTabIndex  | Int                       | Current selected tab index       | -                                 | Yes      |
-| onTabSelected     | (Int) -> Unit             | Callback when tab is selected    | -                                 | Yes      |
-| modifier          | Modifier                  | Modifier for the tab row         | Modifier                          | No       |
-| colors            | TabRowColors              | Color configuration              | TabRowDefaults.tabRowColors()     | No       |
-| minWidth          | Dp                        | Minimum width of each tab        | TabRowDefaults.TabRowMinWidth     | No       |
-| maxWidth          | Dp                        | Maximum width of each tab        | TabRowDefaults.TabRowMaxWidth     | No       |
-| height            | Dp                        | Height of the tab row            | TabRowDefaults.TabRowHeight       | No       |
-| cornerRadius      | Dp                        | Corner radius of tabs            | TabRowDefaults.TabRowCornerRadius | No       |
-| itemSpacing       | Dp                        | Spacing between tabs             | 9.dp                              | No       |
-| contentAlignment  | Alignment                 | Alignment of tab content         | Alignment.Center                  | No       |
-| listState         | LazyListState?            | External scroll state for tabs   | null                              | No       |
-| interactionSource | MutableInteractionSource? | Interaction source for tab items | null                              | No       |
-| indication        | Indication?               | Indication for tab items         | null                              | No       |
+| Property Name     | Type                      | Description                                                                                 | Default Value                 | Required |
+| ----------------- | ------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------- | -------- |
+| tabs              | List\<String>             | List of tab texts                                                                           | -                             | Yes      |
+| selectedTabIndex  | Int                       | Current selected tab index                                                                  | -                             | Yes      |
+| onTabSelected     | (Int) -> Unit             | Callback when tab is selected                                                               | -                             | Yes      |
+| modifier          | Modifier                  | Modifier for the tab row                                                                    | Modifier                      | No       |
+| style             | MiuixStyle                | Style overrides merged on top of `TabRowDefaults.DefaultStyle` and `MiuixTheme.styles.tabRow` | MiuixStyle                    | No       |
+| minWidth          | Dp                        | Minimum width of each tab                                                                   | TabRowDefaults.TabRowMinWidth | No       |
+| maxWidth          | Dp                        | Maximum width of each tab                                                                   | TabRowDefaults.TabRowMaxWidth | No       |
+| itemSpacing       | Dp                        | Spacing between tabs                                                                        | 9.dp                          | No       |
+| contentAlignment  | Alignment                 | Alignment of tab content                                                                    | Alignment.Center              | No       |
+| listState         | LazyListState?            | External scroll state for tabs                                                              | null                          | No       |
+| interactionSource | MutableInteractionSource? | Interaction source for tab items                                                            | null                          | No       |
+| indication        | Indication?               | Indication for tab items                                                                    | null                          | No       |
 
 ### TabRowWithContour Properties
 
-| Property Name     | Type                      | Description                      | Default Value                                | Required |
-| ----------------- | ------------------------- | -------------------------------- | -------------------------------------------- | -------- |
-| tabs              | List\<String>             | List of tab texts                | -                                            | Yes      |
-| selectedTabIndex  | Int                       | Current selected tab index       | -                                            | Yes      |
-| onTabSelected     | (Int) -> Unit             | Callback when tab is selected    | -                                            | Yes      |
-| modifier          | Modifier                  | Modifier for the tab row         | Modifier                                     | No       |
-| colors            | TabRowColors              | Color configuration              | TabRowDefaults.tabRowColors()                | No       |
-| minWidth          | Dp                        | Minimum width of each tab        | TabRowDefaults.TabRowWithContourMinWidth     | No       |
-| maxWidth          | Dp                        | Maximum width of each tab        | TabRowDefaults.TabRowWithContourMaxWidth     | No       |
-| height            | Dp                        | Height of the tab row            | TabRowDefaults.TabRowWithContourHeight       | No       |
-| cornerRadius      | Dp                        | Corner radius of tabs            | TabRowDefaults.TabRowWithContourCornerRadius | No       |
-| itemSpacing       | Dp                        | Spacing between tabs             | 5.dp                                         | No       |
-| contentAlignment  | Alignment                 | Alignment of tab content         | Alignment.Center                             | No       |
-| listState         | LazyListState?            | External scroll state for tabs   | null                                         | No       |
-| interactionSource | MutableInteractionSource? | Interaction source for tab items | null                                         | No       |
-| indication        | Indication?               | Indication for tab items         | null                                         | No       |
+| Property Name     | Type                      | Description                                                                                                       | Default Value                            | Required |
+| ----------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | -------- |
+| tabs              | List\<String>             | List of tab texts                                                                                                 | -                                        | Yes      |
+| selectedTabIndex  | Int                       | Current selected tab index                                                                                        | -                                        | Yes      |
+| onTabSelected     | (Int) -> Unit             | Callback when tab is selected                                                                                     | -                                        | Yes      |
+| modifier          | Modifier                  | Modifier for the tab row                                                                                          | Modifier                                 | No       |
+| style             | MiuixStyle                | Style overrides merged on top of `TabRowDefaults.ContourDefaultStyle` and `MiuixTheme.styles.tabRowWithContour`   | MiuixStyle                               | No       |
+| minWidth          | Dp                        | Minimum width of each tab                                                                                         | TabRowDefaults.TabRowWithContourMinWidth | No       |
+| maxWidth          | Dp                        | Maximum width of each tab                                                                                         | TabRowDefaults.TabRowWithContourMaxWidth | No       |
+| itemSpacing       | Dp                        | Spacing between tabs                                                                                              | 5.dp                                     | No       |
+| contentAlignment  | Alignment                 | Alignment of tab content                                                                                          | Alignment.Center                         | No       |
+| listState         | LazyListState?            | External scroll state for tabs                                                                                    | null                                     | No       |
+| interactionSource | MutableInteractionSource? | Interaction source for tab items                                                                                  | null                                     | No       |
+| indication        | Indication?               | Indication for tab items                                                                                          | null                                     | No       |
 
 ### TabRowDefaults Object
 
-The TabRowDefaults object provides default configurations for the TabRow component.
+The TabRowDefaults object provides default styles, sub-part keys, and layout constants for TabRow components.
 
 #### Constants
 
-| Constant Name                 | Type | Value | Description                                  |
-| ----------------------------- | ---- | ----- | -------------------------------------------- |
-| TabRowHeight                  | Dp   | 42.dp | Default height of tab row for standard style |
-| TabRowWithContourHeight       | Dp   | 45.dp | Default height of tab row for contour style  |
-| TabRowCornerRadius            | Dp   | 12.dp | Default corner radius for standard style     |
-| TabRowWithContourCornerRadius | Dp   | 8.dp  | Default corner radius for contour style      |
-| TabRowMinWidth                | Dp   | 76.dp | Min width of tabs for standard style         |
-| TabRowWithContourMinWidth     | Dp   | 62.dp | Min width of tabs for contour style          |
-| TabRowMaxWidth                | Dp   | 98.dp | Max width of tabs for standard style         |
-| TabRowWithContourMaxWidth     | Dp   | 84.dp | Max width of tabs for contour style          |
+| Constant Name                 | Type              | Value                                  | Description                                                             |
+| ----------------------------- | ----------------- | -------------------------------------- | ----------------------------------------------------------------------- |
+| DefaultStyle                  | MiuixStyle        | `MiuixStyle { ... }`                   | Default style for `TabRow`                                              |
+| ContourDefaultStyle           | MiuixStyle        | `MiuixStyle { ... }`                   | Default style for `TabRowWithContour`                                   |
+| IndicatorPart                 | MiuixStylePartKey | `MiuixStylePartKey("TabRow.Indicator")` | Sub-part key targeting the sliding selected-tab indicator               |
+| TabPart                       | MiuixStylePartKey | `MiuixStylePartKey("TabRow.Tab")`      | Sub-part key targeting each tab item (`selected`, `hovered`, `pressed`) |
+| TabRowHeight                  | Dp                | 42.dp                                  | Default height of tab row for standard style                            |
+| TabRowWithContourHeight       | Dp                | 45.dp                                  | Default height of tab row for contour style                             |
+| TabRowCornerRadius            | Dp                | 12.dp                                  | Default corner radius for standard style                                |
+| TabRowWithContourCornerRadius | Dp                | 8.dp                                   | Default corner radius for contour style                                 |
+| TabRowMinWidth                | Dp                | 76.dp                                  | Min width of tabs for standard style                                    |
+| TabRowWithContourMinWidth     | Dp                | 62.dp                                  | Min width of tabs for contour style                                     |
+| TabRowMaxWidth                | Dp                | 98.dp                                  | Max width of tabs for standard style                                    |
+| TabRowWithContourMaxWidth     | Dp                | 84.dp                                  | Max width of tabs for contour style                                     |
 
 #### Methods
 
-| Method Name    | Type         | Description                        |
-| -------------- | ------------ | ---------------------------------- |
-| tabRowColors() | TabRowColors | Create default color configuration |
+| Method Name    | Type         | Description                                                                                                       |
+| -------------- | ------------ | ----------------------------------------------------------------------------------------------------------------- |
+| tabRowColors() | TabRowColors | **Deprecated.** Use `TabRowDefaults.DefaultStyle` / `TabRowDefaults.ContourDefaultStyle` with `style = ...` instead |
 
-### TabRowColors Class
+### TabRowColors Class (Deprecated)
+
+> Deprecated. Use `MiuixStyle` with `TabRow(style = ...)` or `TabRowWithContour(style = ...)` instead.
 
 | Property Name           | Type  | Description                      |
 | ----------------------- | ----- | -------------------------------- |
@@ -140,12 +148,18 @@ TabRow(
     tabs = tabs,
     selectedTabIndex = selectedTabIndex,
     onTabSelected = { selectedTabIndex = it },
-    colors = TabRowDefaults.tabRowColors(
-        backgroundColor = Color.LightGray.copy(alpha = 0.5f),
-        contentColor = Color.Gray,
-        selectedBackgroundColor = MiuixTheme.colorScheme.primary,
-        selectedContentColor = Color.White
-    )
+    style = MiuixStyle {
+        background(Color.LightGray.copy(alpha = 0.5f))
+        part(TabRowDefaults.IndicatorPart) {
+            background(colors.primary)
+        }
+        part(TabRowDefaults.TabPart) {
+            contentColor(Color.Gray)
+            selected {
+                contentColor(Color.White)
+            }
+        }
+    }
 )
 ```
 
@@ -160,8 +174,16 @@ TabRowWithContour(
     selectedTabIndex = selectedTabIndex,
     onTabSelected = { selectedTabIndex = it },
     minWidth = 100.dp,
-    height = 50.dp,
-    cornerRadius = 15.dp
+    style = MiuixStyle {
+        height(50.dp)
+        cornerRadius(20.dp)
+        part(TabRowDefaults.IndicatorPart) {
+            cornerRadius(15.dp)
+        }
+        part(TabRowDefaults.TabPart) {
+            cornerRadius(15.dp)
+        }
+    }
 )
 ```
 

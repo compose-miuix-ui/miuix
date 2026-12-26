@@ -10,7 +10,9 @@
 
 ```kotlin
 import top.yukonga.miuix.kmp.basic.TabRow // 标准样式
+import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.TabRowWithContour // 带轮廓样式
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## 基本用法
@@ -58,68 +60,74 @@ TabRowWithContour(
 
 ## 属性
 
+::: tip 样式系统
+`TabRow` 与 `TabRowWithContour` 统一通过[样式系统](/zh_CN/guide/styles)解析视觉外观（`TabRowDefaults.DefaultStyle` → `MiuixTheme.styles.tabRow` → `style`，以及 `TabRowDefaults.ContourDefaultStyle` → `MiuixTheme.styles.tabRowWithContour` → `style`）。根作用域控制外层容器（`height`、`background`、`cornerRadius`、`contentPadding`），`TabRowDefaults.IndicatorPart` 控制选中指示器，`TabRowDefaults.TabPart` 控制各个标签项（支持 `selected`、`hovered`、`pressed` 状态）。原有的 `colors`、`height` 与 `cornerRadius` 重载已标为 `@Deprecated`，保留一个过渡版本。
+:::
+
 ### TabRow 属性
 
-| 属性名            | 类型                      | 说明                 | 默认值                            | 是否必须 |
-| ----------------- | ------------------------- | -------------------- | --------------------------------- | -------- |
-| tabs              | List\<String>             | 标签文本列表         | -                                 | 是       |
-| selectedTabIndex  | Int                       | 当前选中的标签索引   | -                                 | 是       |
-| onTabSelected     | (Int) -> Unit             | 标签选中时的回调函数 | -                                 | 是       |
-| modifier          | Modifier                  | 应用于标签行的修饰符 | Modifier                          | 否       |
-| colors            | TabRowColors              | 标签行的颜色配置     | TabRowDefaults.tabRowColors()     | 否       |
-| minWidth          | Dp                        | 每个标签的最小宽度   | TabRowDefaults.TabRowMinWidth     | 否       |
-| maxWidth          | Dp                        | 每个标签的最大宽度   | TabRowDefaults.TabRowMaxWidth     | 否       |
-| height            | Dp                        | 标签行的高度         | TabRowDefaults.TabRowHeight       | 否       |
-| cornerRadius      | Dp                        | 标签的圆角半径       | TabRowDefaults.TabRowCornerRadius | 否       |
-| itemSpacing       | Dp                        | 标签之间的间距       | 9.dp                              | 否       |
-| contentAlignment  | Alignment                 | 标签内容的对齐方式   | Alignment.Center                  | 否       |
-| listState         | LazyListState?            | 标签列表的外部滚动状态 | null                            | 否       |
-| interactionSource | MutableInteractionSource? | 标签项的交互源       | null                              | 否       |
-| indication        | Indication?               | 标签项的点击反馈效果 | null                              | 否       |
+| 属性名            | 类型                      | 说明                                                                               | 默认值                        | 是否必须 |
+| ----------------- | ------------------------- | ---------------------------------------------------------------------------------- | ----------------------------- | -------- |
+| tabs              | List\<String>             | 标签文本列表                                                                       | -                             | 是       |
+| selectedTabIndex  | Int                       | 当前选中的标签索引                                                                 | -                             | 是       |
+| onTabSelected     | (Int) -> Unit             | 标签选中时的回调函数                                                               | -                             | 是       |
+| modifier          | Modifier                  | 应用于标签行的修饰符                                                               | Modifier                      | 否       |
+| style             | MiuixStyle                | 覆盖在 `TabRowDefaults.DefaultStyle` 与 `MiuixTheme.styles.tabRow` 之上的样式定义   | MiuixStyle                    | 否       |
+| minWidth          | Dp                        | 每个标签的最小宽度                                                                 | TabRowDefaults.TabRowMinWidth | 否       |
+| maxWidth          | Dp                        | 每个标签的最大宽度                                                                 | TabRowDefaults.TabRowMaxWidth | 否       |
+| itemSpacing       | Dp                        | 标签之间的间距                                                                     | 9.dp                          | 否       |
+| contentAlignment  | Alignment                 | 标签内容的对齐方式                                                                 | Alignment.Center              | 否       |
+| listState         | LazyListState?            | 标签列表的外部滚动状态                                                             | null                          | 否       |
+| interactionSource | MutableInteractionSource? | 标签项的交互源                                                                     | null                          | 否       |
+| indication        | Indication?               | 标签项的点击反馈效果                                                               | null                          | 否       |
 
 ### TabRowWithContour 属性
 
-| 属性名            | 类型                      | 说明                 | 默认值                                       | 是否必须 |
-| ----------------- | ------------------------- | -------------------- | -------------------------------------------- | -------- |
-| tabs              | List\<String>             | 标签文本列表         | -                                            | 是       |
-| selectedTabIndex  | Int                       | 当前选中的标签索引   | -                                            | 是       |
-| onTabSelected     | (Int) -> Unit             | 标签选中时的回调函数 | -                                            | 是       |
-| modifier          | Modifier                  | 应用于标签行的修饰符 | Modifier                                     | 否       |
-| colors            | TabRowColors              | 标签行的颜色配置     | TabRowDefaults.tabRowColors()                | 否       |
-| minWidth          | Dp                        | 每个标签的最小宽度   | TabRowDefaults.TabRowWithContourMinWidth     | 否       |
-| maxWidth          | Dp                        | 每个标签的最大宽度   | TabRowDefaults.TabRowWithContourMaxWidth     | 否       |
-| height            | Dp                        | 标签行的高度         | TabRowDefaults.TabRowWithContourHeight       | 否       |
-| cornerRadius      | Dp                        | 标签的圆角半径       | TabRowDefaults.TabRowWithContourCornerRadius | 否       |
-| itemSpacing       | Dp                        | 标签之间的间距       | 5.dp                                         | 否       |
-| contentAlignment  | Alignment                 | 标签内容的对齐方式   | Alignment.Center                             | 否       |
-| listState         | LazyListState?            | 标签列表的外部滚动状态 | null                                      | 否       |
-| interactionSource | MutableInteractionSource? | 标签项的交互源       | null                                         | 否       |
-| indication        | Indication?               | 标签项的点击反馈效果 | null                                         | 否       |
+| 属性名            | 类型                      | 说明                                                                                                     | 默认值                                   | 是否必须 |
+| ----------------- | ------------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------- | -------- |
+| tabs              | List\<String>             | 标签文本列表                                                                                             | -                                        | 是       |
+| selectedTabIndex  | Int                       | 当前选中的标签索引                                                                                       | -                                        | 是       |
+| onTabSelected     | (Int) -> Unit             | 标签选中时的回调函数                                                                                     | -                                        | 是       |
+| modifier          | Modifier                  | 应用于标签行的修饰符                                                                                     | Modifier                                 | 否       |
+| style             | MiuixStyle                | 覆盖在 `TabRowDefaults.ContourDefaultStyle` 与 `MiuixTheme.styles.tabRowWithContour` 之上的样式定义       | MiuixStyle                               | 否       |
+| minWidth          | Dp                        | 每个标签的最小宽度                                                                                       | TabRowDefaults.TabRowWithContourMinWidth | 否       |
+| maxWidth          | Dp                        | 每个标签的最大宽度                                                                                       | TabRowDefaults.TabRowWithContourMaxWidth | 否       |
+| itemSpacing       | Dp                        | 标签之间的间距                                                                                           | 5.dp                                     | 否       |
+| contentAlignment  | Alignment                 | 标签内容的对齐方式                                                                                       | Alignment.Center                         | 否       |
+| listState         | LazyListState?            | 标签列表的外部滚动状态                                                                                   | null                                     | 否       |
+| interactionSource | MutableInteractionSource? | 标签项的交互源                                                                                           | null                                     | 否       |
+| indication        | Indication?               | 标签项的点击反馈效果                                                                                     | null                                     | 否       |
 
 ### TabRowDefaults 对象
 
-TabRowDefaults 对象提供了 TabRow 组件的默认配置。
+TabRowDefaults 对象提供了 TabRow 组件的默认样式、子部位键与尺寸常量。
 
 #### 常量
 
-| 常量名                        | 类型 | 值    | 说明                         |
-| ----------------------------- | ---- | ----- | ---------------------------- |
-| TabRowHeight                  | Dp   | 42.dp | 标准样式的默认高度           |
-| TabRowWithContourHeight       | Dp   | 45.dp | 带轮廓样式的默认高度         |
-| TabRowCornerRadius            | Dp   | 12.dp | 标准样式的默认圆角半径       |
-| TabRowWithContourCornerRadius | Dp   | 8.dp  | 带轮廓样式的默认圆角半径     |
-| TabRowMinWidth                | Dp   | 76.dp | 标准样式的每个标签最小宽度   |
-| TabRowWithContourMinWidth     | Dp   | 62.dp | 带轮廓样式的每个标签最小宽度 |
-| TabRowMaxWidth                | Dp   | 98.dp | 标准样式的每个标签最大宽度   |
-| TabRowWithContourMaxWidth     | Dp   | 84.dp | 带轮廓样式的每个标签最大宽度 |
+| 常量名                        | 类型              | 值                                      | 说明                                                   |
+| ----------------------------- | ----------------- | --------------------------------------- | ------------------------------------------------------ |
+| DefaultStyle                  | MiuixStyle        | `MiuixStyle { ... }`                    | `TabRow` 默认样式                                      |
+| ContourDefaultStyle           | MiuixStyle        | `MiuixStyle { ... }`                    | `TabRowWithContour` 默认样式                           |
+| IndicatorPart                 | MiuixStylePartKey | `MiuixStylePartKey("TabRow.Indicator")` | 选中指示器的子部位键                                   |
+| TabPart                       | MiuixStylePartKey | `MiuixStylePartKey("TabRow.Tab")`       | 单个标签项的子部位键（支持 `selected`、`hovered`、`pressed`） |
+| TabRowHeight                  | Dp                | 42.dp                                   | 标准样式的默认高度                                     |
+| TabRowWithContourHeight       | Dp                | 45.dp                                   | 带轮廓样式的默认高度                                   |
+| TabRowCornerRadius            | Dp                | 12.dp                                   | 标准样式的默认圆角半径                                 |
+| TabRowWithContourCornerRadius | Dp                | 8.dp                                    | 带轮廓样式的默认圆角半径                               |
+| TabRowMinWidth                | Dp                | 76.dp                                   | 标准样式的每个标签最小宽度                             |
+| TabRowWithContourMinWidth     | Dp                | 62.dp                                   | 带轮廓样式的每个标签最小宽度                           |
+| TabRowMaxWidth                | Dp                | 98.dp                                   | 标准样式的每个标签最大宽度                             |
+| TabRowWithContourMaxWidth     | Dp                | 84.dp                                   | 带轮廓样式的每个标签最大宽度                           |
 
 #### 方法
 
-| 方法名         | 类型         | 说明                     |
-| -------------- | ------------ | ------------------------ |
-| tabRowColors() | TabRowColors | 创建标签行的默认颜色配置 |
+| 方法名         | 类型         | 说明                                                                                              |
+| -------------- | ------------ | ------------------------------------------------------------------------------------------------- |
+| tabRowColors() | TabRowColors | **已弃用。** 请改用 `TabRowDefaults.DefaultStyle` / `TabRowDefaults.ContourDefaultStyle` 搭配 `style` |
 
-### TabRowColors 类
+### TabRowColors 类（已弃用）
+
+> 已弃用。请改用 `MiuixStyle` 搭配 `TabRow(style = ...)` 或 `TabRowWithContour(style = ...)`。
 
 | 属性名                  | 类型  | 说明                   |
 | ----------------------- | ----- | ---------------------- |
@@ -140,12 +148,18 @@ TabRow(
     tabs = tabs,
     selectedTabIndex = selectedTabIndex,
     onTabSelected = { selectedTabIndex = it },
-    colors = TabRowDefaults.tabRowColors(
-        backgroundColor = Color.LightGray.copy(alpha = 0.5f),
-        contentColor = Color.Gray,
-        selectedBackgroundColor = MiuixTheme.colorScheme.primary,
-        selectedContentColor = Color.White
-    )
+    style = MiuixStyle {
+        background(Color.LightGray.copy(alpha = 0.5f))
+        part(TabRowDefaults.IndicatorPart) {
+            background(colors.primary)
+        }
+        part(TabRowDefaults.TabPart) {
+            contentColor(Color.Gray)
+            selected {
+                contentColor(Color.White)
+            }
+        }
+    }
 )
 ```
 
@@ -160,8 +174,16 @@ TabRowWithContour(
     selectedTabIndex = selectedTabIndex,
     onTabSelected = { selectedTabIndex = it },
     minWidth = 100.dp,
-    height = 50.dp,
-    cornerRadius = 15.dp
+    style = MiuixStyle {
+        height(50.dp)
+        cornerRadius(20.dp)
+        part(TabRowDefaults.IndicatorPart) {
+            cornerRadius(15.dp)
+        }
+        part(TabRowDefaults.TabPart) {
+            cornerRadius(15.dp)
+        }
+    }
 )
 ```
 

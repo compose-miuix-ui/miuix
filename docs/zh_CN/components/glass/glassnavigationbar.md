@@ -70,7 +70,7 @@ GlassNavigationBar(
 | backdrop | Backdrop? | 背景采样源；null 时使用主题纯色填充 | - | 是 |
 | modifier | Modifier | 应用于胶囊和尾部操作组合的修饰符 | Modifier | 否 |
 | defaultWindowInsetsPadding | Boolean | 是否应用窗口嵌入边距及基于屏幕圆角的底部间距，见[窗口边距](#窗口边距) | true | 否 |
-| style | GlassStyle | 渲染样式 | GlassDefaults.Style | 否 |
+| glassStyle | GlassStyle | 渲染样式 | GlassDefaults.Style | 否 |
 | shape | GlassShape | 胶囊形状 | GlassShape(CornerSize(50), CornerSize(50), CornerSize(50), CornerSize(50)) | 否 |
 | alpha | Float | 胶囊材质透明度乘数 | 1f | 否 |
 | visible | Boolean | 整个组合的目标可见状态 | true | 否 |
@@ -78,10 +78,7 @@ GlassNavigationBar(
 | shadow | GlassShadow? | 胶囊阴影，null 表示不绘制 | GlassShadows.Float | 否 |
 | height | Dp | 胶囊最小高度 | GlassNavigationBarDefaults.Height | 否 |
 | material | GlassMaterial? | 胶囊主体，null 表示不使用显式材质色层 | GlassNavigationBarDefaults.material() | 否 |
-| indicatorColor | Color | 静止时的指示器填充色 | GlassNavigationBarDefaults.indicatorColor() | 否 |
-| indicatorPressedColor | Color | 按下时的指示器填充色 | GlassNavigationBarDefaults.indicatorPressedColor() | 否 |
-| selectedColor | Color | 选中图标和标签颜色 | MiuixTheme.colorScheme.onBackground | 否 |
-| unselectedColor | Color | 未选中图标和标签颜色 | MiuixTheme.colorScheme.onBackground | 否 |
+| style | MiuixStyle | 颜色样式，叠加在 `GlassNavigationBarDefaults.DefaultStyle` 与 `MiuixTheme.styles.glassNavigationBar` 之上：`GlassNavigationBarDefaults.ItemPart` 设置图标与标签颜色（`selected` 状态为选中色），`IndicatorPart` 设置指示器填充（`pressed` 状态为按压填充） | MiuixStyle | 否 |
 | trailingAction | (@Composable () -> Unit)? | 胶囊外的独立操作；添加或移除时平滑调整缩放、透明度、胶囊宽度和间距 | null | 否 |
 
 ### GlassNavigationItem 属性 {#glassnavigationitem}
@@ -110,6 +107,9 @@ GlassNavigationBar(
 | ContentPaddingHorizontal | Dp | 目的地的水平内缩 | 8.dp |
 | IndicatorOverhang | Dp | 指示器在目的地两侧各延伸的距离 | 5.dp |
 | PressedAlpha | Float | 按下时的目的地内容透明度 | 0.6f |
+| DefaultStyle | MiuixStyle | 内置颜色：`onBackground` 内容色、动态取色时选中项使用强调色，以及随主题变化的指示器填充 | `GlassNavigationBarDefaults.DefaultStyle` |
+| ItemPart | MiuixStylePartKey | 目标图标与标签的样式部件（`selected` 状态） | — |
+| IndicatorPart | MiuixStylePartKey | 选中指示器的样式部件（`pressed` 状态） | — |
 
 #### 方法
 
@@ -117,8 +117,24 @@ GlassNavigationBar(
 | --- | --- | --- |
 | material() | GlassMaterial | 随主题选择的 `GlassMaterials.puredThinGlass` |
 | stroke() | EdgeStroke | 浅色模式为 `GlassEdgeStrokes.MiddleLight`，深色模式为 `MiddleDark` |
-| indicatorColor() | Color | 浅色模式为透明度 0.06 的黑色，深色模式为透明度 0.12 的白色 |
-| indicatorPressedColor() | Color | 浅色模式为透明度 0.16 的黑色，深色模式为透明度 0.26 的白色 |
+| indicatorColor() | Color | *(已弃用)* 浅色模式为透明度 0.06 的黑色，深色模式为透明度 0.12 的白色。请改用 `style` 中的 `IndicatorPart` |
+| indicatorPressedColor() | Color | *(已弃用)* 浅色模式为透明度 0.16 的黑色，深色模式为透明度 0.26 的白色。请改用 `style` 中带 `pressed` 的 `IndicatorPart` |
+
+接收 `style: GlassStyle`、`indicatorColor`、`indicatorPressedColor`、`selectedColor` 或 `unselectedColor` 的旧重载保留一个版本，并标记为 `@Deprecated`。
+
+```kotlin
+GlassNavigationBar(
+    items = items,
+    selectedIndex = selectedIndex,
+    onSelect = { selectedIndex = it },
+    backdrop = backdrop,
+    style = MiuixStyle {
+        part(GlassNavigationBarDefaults.ItemPart) {
+            selected { contentColor(colors.primary) }
+        }
+    },
+)
+```
 
 ## 进阶用法
 

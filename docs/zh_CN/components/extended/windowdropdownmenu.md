@@ -127,6 +127,46 @@ WindowDropdownMenu(
 )
 ```
 
+## 自定义样式
+
+通过 `style` 定制菜单行样式，通过 `dropdownStyle` 定制下拉选项行样式：
+
+```kotlin
+var selectedIndex by remember { mutableStateOf(0) }
+val entry = DropdownEntry(
+    items = listOf("选项 1", "选项 2", "选项 3").mapIndexed { index, text ->
+        DropdownItem(
+            text = text,
+            selected = selectedIndex == index,
+            onClick = { selectedIndex = index },
+        )
+    }
+)
+
+WindowDropdownMenu(
+    title = "自定义样式",
+    summary = "自定义行样式与下拉项样式",
+    entry = entry,
+    style = MiuixStyle {
+        contentPadding(horizontal = 20.dp, vertical = 14.dp)
+        part(BasicComponentDefaults.TitlePart) {
+            contentColor(colors.primary)
+        }
+    },
+    dropdownStyle = MiuixStyle {
+        selected {
+            background(colors.tertiaryContainer)
+            contentColor(colors.onTertiaryContainer)
+        }
+        part(DropdownDefaults.IndicatorPart) {
+            selected {
+                contentColor(colors.onTertiaryContainer)
+            }
+        }
+    }
+)
+```
+
 ## 组件状态
 
 ### 禁用状态
@@ -144,24 +184,26 @@ WindowDropdownMenu(
 
 ## 属性
 
+::: tip 样式与主题插槽
+行样式按 `BasicComponentDefaults.DefaultStyle` → `MiuixTheme.styles.basicComponent` → `MiuixTheme.styles.dropdownMenu` → `style` 顺序合并，下拉选项行按 `DropdownDefaults.DefaultStyle` → `MiuixTheme.styles.dropdownItem` → `dropdownStyle` 顺序合并。详见[样式系统](/zh_CN/guide/styles)；旧版颜色与边距参数重载在当前过渡版本中保留为 `@Deprecated`。
+:::
+
 ### WindowDropdownMenu 属性（Entries 重载）
 
-| 属性名              | 类型                      | 说明                       | 默认值                                | 是否必须 |
-| ------------------- | ------------------------- | -------------------------- | ------------------------------------- | -------- |
-| entries             | List\<DropdownEntry>      | 由分割线隔开的下拉选项分组 | -                                     | 是       |
-| title               | String                    | 菜单行的标题               | -                                     | 是       |
-| modifier            | Modifier                  | 应用于组件的修饰符         | Modifier                              | 否       |
-| titleColor          | BasicComponentColors      | 标题文本的颜色配置         | BasicComponentDefaults.titleColor()   | 否       |
-| summary             | String?                   | 菜单的摘要说明             | null                                  | 否       |
-| summaryColor        | BasicComponentColors      | 摘要文本的颜色配置         | BasicComponentDefaults.summaryColor() | 否       |
-| dropdownColors      | DropdownColors            | 下拉选项的颜色配置         | DropdownDefaults.dropdownColors()     | 否       |
-| startAction         | @Composable (() -> Unit)? | 左侧显示的自定义内容       | null                                  | 否       |
-| bottomAction        | @Composable (() -> Unit)? | 底部显示的自定义内容       | null                                  | 否       |
-| insideMargin        | PaddingValues             | 组件内部内容的边距         | BasicComponentDefaults.InsideMargin   | 否       |
-| maxHeight           | Dp?                       | 下拉菜单的最大高度         | null                                  | 否       |
-| enabled             | Boolean                   | 组件是否可交互             | true                                  | 否       |
-| collapseOnSelection | Boolean                   | 每次选中后是否关闭弹出框   | entries.size <= 1                     | 否       |
-| onExpandedChange    | ((Boolean) -> Unit)?      | 展开状态变化时的回调       | null                                  | 否       |
+| 属性名              | 类型                      | 说明                                         | 默认值            | 是否必须 |
+| ------------------- | ------------------------- | -------------------------------------------- | ----------------- | -------- |
+| entries             | List\<DropdownEntry>      | 由分割线隔开的下拉选项分组                   | -                 | 是       |
+| title               | String                    | 菜单行的标题                                 | -                 | 是       |
+| modifier            | Modifier                  | 应用于组件的修饰符                           | Modifier          | 否       |
+| summary             | String?                   | 菜单的摘要说明                               | null              | 否       |
+| startAction         | @Composable (() -> Unit)? | 左侧显示的自定义内容                         | null              | 否       |
+| bottomAction        | @Composable (() -> Unit)? | 底部显示的自定义内容                         | null              | 否       |
+| maxHeight           | Dp?                       | 下拉菜单的最大高度                           | null              | 否       |
+| enabled             | Boolean                   | 组件是否可交互                               | true              | 否       |
+| collapseOnSelection | Boolean                   | 每次选中后是否关闭弹出框                     | entries.size <= 1 | 否       |
+| style               | MiuixStyle                | 应用于底层 `BasicComponent` 行的样式         | MiuixStyle        | 否       |
+| dropdownStyle       | MiuixStyle                | 应用于每个下拉选项行（`DropdownImpl`）的样式 | MiuixStyle        | 否       |
+| onExpandedChange    | ((Boolean) -> Unit)?      | 展开状态变化时的回调                         | null              | 否       |
 
 ### Entry 重载属性
 
@@ -190,15 +232,3 @@ WindowDropdownMenu(
 | icon     | @Composable ((Modifier) -> Unit)? | 显示在选项文本前的图标       | null   | 否       |
 | summary  | String?                           | 显示在选项文本下方的摘要文本 | null   | 否       |
 | children | List\<DropdownItem>?              | 可选的子菜单项；仅级联变体   | null   | 否       |
-
-### DropdownColors 属性
-
-| 属性名                 | 类型  | 说明             |
-| ---------------------- | ----- | ---------------- |
-| contentColor           | Color | 选项标题颜色     |
-| summaryColor           | Color | 选项摘要颜色     |
-| containerColor         | Color | 选项背景颜色     |
-| selectedContentColor   | Color | 选中项标题颜色   |
-| selectedSummaryColor   | Color | 选中项摘要颜色   |
-| selectedContainerColor | Color | 选中项背景颜色   |
-| selectedIndicatorColor | Color | 选中指示图标颜色 |

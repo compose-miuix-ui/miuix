@@ -17,8 +17,10 @@ import top.yukonga.miuix.kmp.basic.NavigationBar
 import top.yukonga.miuix.kmp.basic.NavigationBarDefaults
 import top.yukonga.miuix.kmp.basic.NavigationBarItem
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBar
+import top.yukonga.miuix.kmp.basic.FloatingNavigationBarDefaults
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBarItem
 import top.yukonga.miuix.kmp.basic.NavigationBarDisplayMode
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## Basic Usage
@@ -75,13 +77,21 @@ Scaffold(
 
 ### Custom Colors
 
-Both item components accept `colors` from `NavigationBarDefaults.navigationBarItemColors()`. For example, use the theme's primary color for the selected item:
+Both item components accept `style: MiuixStyle` with `selected`, `pressed`, and `disabled` state blocks. For example, use the theme's primary color for the selected item:
 
 ```kotlin
-val itemColors = NavigationBarDefaults.navigationBarItemColors(
-    unselectedContentColor = MiuixTheme.colorScheme.onSurfaceContainer,
-    selectedContentColor = MiuixTheme.colorScheme.primary,
-)
+val itemStyle = MiuixStyle {
+    contentColor(colors.onSurfaceContainer.copy(alpha = NavigationBarDefaults.UnselectedAlpha))
+    pressed {
+        contentColor(colors.onSurfaceContainer.copy(alpha = NavigationBarDefaults.UnselectedPressedAlpha))
+    }
+    selected {
+        contentColor(colors.primary)
+        pressed {
+            contentColor(colors.primary.copy(alpha = NavigationBarDefaults.SelectedPressedAlpha))
+        }
+    }
+}
 
 NavigationBar {
     items.forEachIndexed { index, label ->
@@ -90,15 +100,13 @@ NavigationBar {
             onClick = { selectedIndex = index },
             icon = icons[index],
             label = label,
-            colors = itemColors,
+            style = itemStyle,
         )
     }
 }
 ```
 
-Pass the same `colors = itemColors` to `FloatingNavigationBarItem` inside a `FloatingNavigationBar` to customize its icons.
-
-Colors are base colors: their alpha is multiplied by `0.4` when unselected, `0.6` when unselected and pressed, and `0.5` when selected and pressed. Selected, unpressed content uses the supplied color unchanged. `Color.Transparent` stays transparent in every state.
+Pass the same `style = itemStyle` to `FloatingNavigationBarItem` inside a `FloatingNavigationBar` to customize its icons. State-driven icon and label color updates resolve in the draw phase without recomposing.
 
 ## Component States
 
@@ -110,98 +118,102 @@ Colors are base colors: their alpha is multiplied by `0.4` when unselected, `0.6
 
 ### NavigationBar Properties
 
-| Property Name              | Type                     | Description                         | Default Value                         | Required |
-| -------------------------- | ------------------------ | ----------------------------------- | ------------------------------------- | -------- |
-| modifier                   | Modifier                 | Modifier applied to the nav bar     | Modifier                              | No       |
-| color                      | Color                    | Background color of the nav bar     | MiuixTheme.colorScheme.surface        | No       |
-| showDivider                | Boolean                  | Show top divider line or not        | true                                  | No       |
-| defaultWindowInsetsPadding | Boolean                  | Apply window insets and a corner-based bottom gap, see [Handling Window Insets](#handling-window-insets) | true                                  | No       |
-| mode                       | NavigationBarDisplayMode    | Display mode for items              | NavigationBarDisplayMode.IconAndText     | No       |
-| content                    | @Composable RowScope.()  | The content of the nav bar          | -                                     | Yes      |
+| Property Name              | Type                            | Description                                                                                             | Default Value                        | Required |
+| -------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------ | -------- |
+| modifier                   | Modifier                        | Modifier applied to the nav bar                                                                         | Modifier                             | No       |
+| showDivider                | Boolean                         | Show top divider line or not                                                                            | true                                 | No       |
+| defaultWindowInsetsPadding | Boolean                         | Apply window insets and a corner-based bottom gap, see [Handling Window Insets](#handling-window-insets) | true                                 | No       |
+| mode                       | NavigationBarDisplayMode        | Display mode for items                                                                                  | NavigationBarDisplayMode.IconAndText | No       |
+| style                      | MiuixStyle                      | Style overrides merged on top of `NavigationBarDefaults.DefaultStyle` and `MiuixTheme.styles.navigationBar` | MiuixStyle                           | No       |
+| content                    | @Composable RowScope.() -> Unit | The content of the nav bar                                                                              | -                                    | Yes      |
 
 ### NavigationBarItem Properties
 
-| Property Name | Type          | Description                      | Default Value | Required |
-| ------------- | ------------- | -------------------------------- | ------------- | -------- |
-| selected      | Boolean       | Whether the item is selected     | -             | Yes      |
-| onClick       | () -> Unit    | Callback when the item is clicked| -             | Yes      |
-| icon          | ImageVector   | Icon of the item                 | -             | Yes      |
-| label         | String        | Label of the item                | -             | Yes      |
-| modifier      | Modifier      | Modifier applied to the item     | Modifier      | No       |
-| enabled       | Boolean       | Whether the item is enabled      | true          | No       |
-| colors | NavigationBarItemColors | Icon and label base colors | NavigationBarDefaults.navigationBarItemColors() | No |
-| badge         | (@Composable () -> Unit)? | Optional badge shown on the item's icon, e.g. a `Badge` | null | No |
+| Property Name | Type                      | Description                                                                                                     | Default Value | Required |
+| ------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------- | -------- |
+| selected      | Boolean                   | Whether the item is selected                                                                                    | -             | Yes      |
+| onClick       | () -> Unit                | Callback when the item is clicked                                                                               | -             | Yes      |
+| icon          | ImageVector               | Icon of the item                                                                                                | -             | Yes      |
+| label         | String                    | Label of the item                                                                                               | -             | Yes      |
+| modifier      | Modifier                  | Modifier applied to the item                                                                                    | Modifier      | No       |
+| enabled       | Boolean                   | Whether the item is enabled                                                                                     | true          | No       |
+| style         | MiuixStyle                | Style overrides merged on top of `NavigationBarDefaults.ItemDefaultStyle` and `MiuixTheme.styles.navigationBarItem` | MiuixStyle    | No       |
+| badge         | (@Composable () -> Unit)? | Optional badge shown on the item's icon, e.g. a `Badge`                                                         | null          | No       |
 
 ### FloatingNavigationBar Properties
 
-| Property Name              | Type                     | Description                             | Default Value                           | Required |
-| -------------------------- | ------------------------ | --------------------------------------- | --------------------------------------- | -------- |
-| modifier                   | Modifier                 | Modifier applied to the nav bar         | Modifier                                | No       |
-| color                      | Color                    | Background color of the nav bar         | MiuixTheme.colorScheme.surfaceContainer | No       |
-| cornerRadius               | Dp                       | Corner radius of the nav bar            | FloatingToolbarDefaults.CornerRadius    | No       |
-| horizontalAlignment        | Alignment.Horizontal     | Horizontal alignment within its parent  | CenterHorizontally                      | No       |
-| horizontalOutSidePadding   | Dp                       | Horizontal padding outside the nav bar  | FloatingNavigationBarDefaults.HorizontalOutSidePadding | No       |
-| shadowElevation            | Dp                       | The shadow elevation of the nav bar     | FloatingNavigationBarDefaults.ShadowElevation          | No       |
-| showDivider                | Boolean                  | Show divider line around the nav bar    | false                                   | No       |
-| defaultWindowInsetsPadding | Boolean                  | Apply window insets and a corner-based bottom gap, see [Handling Window Insets](#handling-window-insets) | true                                    | No       |
-| content                    | @Composable () -> Unit   | The content of the nav bar              | -                                       | Yes      |
+| Property Name              | Type                   | Description                                                                                                                     | Default Value                                          | Required |
+| -------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | -------- |
+| modifier                   | Modifier               | Modifier applied to the nav bar                                                                                                 | Modifier                                               | No       |
+| horizontalAlignment        | Alignment.Horizontal   | Horizontal alignment within its parent                                                                                          | CenterHorizontally                                     | No       |
+| horizontalOutSidePadding   | Dp                     | Horizontal padding outside the nav bar                                                                                          | FloatingNavigationBarDefaults.HorizontalOutSidePadding | No       |
+| showDivider                | Boolean                | Show divider border around the nav bar                                                                                          | false                                                  | No       |
+| defaultWindowInsetsPadding | Boolean                | Apply window insets and a corner-based bottom gap, see [Handling Window Insets](#handling-window-insets) | true                                                   | No       |
+| style                      | MiuixStyle             | Style overrides merged on top of `FloatingNavigationBarDefaults.DefaultStyle` and `MiuixTheme.styles.floatingNavigationBar`     | MiuixStyle                                             | No       |
+| content                    | @Composable () -> Unit | The content of the nav bar                                                                                                      | -                                                      | Yes      |
 
 ### FloatingNavigationBarItem Properties
 
-| Property Name | Type          | Description                      | Default Value | Required |
-| ------------- | ------------- | -------------------------------- | ------------- | -------- |
-| selected      | Boolean       | Whether the item is selected     | -             | Yes      |
-| onClick       | () -> Unit    | Callback when the item is clicked| -             | Yes      |
-| icon          | ImageVector   | Icon of the item                 | -             | Yes      |
-| label         | String        | Label of the item                | -             | Yes      |
-| modifier      | Modifier      | Modifier applied to the item     | Modifier      | No       |
-| enabled       | Boolean       | Whether the item is enabled      | true          | No       |
-| colors | NavigationBarItemColors | Icon and label base colors | NavigationBarDefaults.navigationBarItemColors() | No |
-| badge         | (@Composable () -> Unit)? | Optional badge shown on the item's icon, e.g. a `Badge` | null | No |
+| Property Name | Type                      | Description                                                                                                     | Default Value | Required |
+| ------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------- | -------- |
+| selected      | Boolean                   | Whether the item is selected                                                                                    | -             | Yes      |
+| onClick       | () -> Unit                | Callback when the item is clicked                                                                               | -             | Yes      |
+| icon          | ImageVector               | Icon of the item                                                                                                | -             | Yes      |
+| label         | String                    | Label of the item                                                                                               | -             | Yes      |
+| modifier      | Modifier                  | Modifier applied to the item                                                                                    | Modifier      | No       |
+| enabled       | Boolean                   | Whether the item is enabled                                                                                     | true          | No       |
+| style         | MiuixStyle                | Style overrides merged on top of `NavigationBarDefaults.ItemDefaultStyle` and `MiuixTheme.styles.navigationBarItem` | MiuixStyle    | No       |
+| badge         | (@Composable () -> Unit)? | Optional badge shown on the item's icon, e.g. a `Badge`                                                         | null          | No       |
+
+::: tip Styles System
+`NavigationBar` (`MiuixTheme.styles.navigationBar`), `FloatingNavigationBar` (`MiuixTheme.styles.floatingNavigationBar`), and both item components (`MiuixTheme.styles.navigationBarItem`) use the unified [Styles System](/guide/styles). Legacy `color`, `cornerRadius`, `shadowElevation`, and `colors` overloads remain `@Deprecated` for one release.
+:::
 
 ### NavigationBarDefaults Object
 
-The NavigationBarDefaults object provides default values for NavigationBar and NavigationBarItem components.
+The `NavigationBarDefaults` object provides default dimensions and built-in styles for `NavigationBar`, `NavigationBarItem`, and `FloatingNavigationBarItem`.
 
 #### Constants
 
-| Constant Name          | Type     | Description                                  | Default Value |
-| ---------------------- | -------- | -------------------------------------------- | ------------- |
-| ItemHeight             | Dp       | Baseline item height                         | 56.dp         |
-| IconSize               | Dp       | Icon size                                    | 26.dp         |
-| LabelFontSize          | TextUnit | Label font size                              | 12.sp         |
-| IconTopPadding         | Dp       | Top padding for the icon                     | 8.dp          |
-| BottomPadding          | Dp       | Maximum reduction in item height             | 8.dp          |
-| SelectedPressedAlpha   | Float    | Alpha value for selected item when pressed   | 0.5f          |
-| UnselectedPressedAlpha | Float    | Alpha value for unselected item when pressed | 0.6f          |
-| UnselectedAlpha        | Float    | Alpha value for unselected item              | 0.4f          |
+| Constant Name          | Type       | Description                                                                           | Default Value                            |
+| ---------------------- | ---------- | ------------------------------------------------------------------------------------- | ---------------------------------------- |
+| ItemHeight             | Dp         | Baseline item height                                                                  | 56.dp                                    |
+| IconSize               | Dp         | Icon size                                                                             | 26.dp                                    |
+| LabelFontSize          | TextUnit   | Label font size                                                                       | 12.sp                                    |
+| IconTopPadding         | Dp         | Top padding for the icon                                                              | 8.dp                                     |
+| BottomPadding          | Dp         | Maximum reduction in item height                                                      | 8.dp                                     |
+| SelectedPressedAlpha   | Float      | Alpha value for selected item when pressed                                            | 0.5f                                     |
+| UnselectedPressedAlpha | Float      | Alpha value for unselected item when pressed                                          | 0.6f                                     |
+| UnselectedAlpha        | Float      | Alpha value for unselected item                                                       | 0.4f                                     |
+| DefaultStyle           | MiuixStyle | Built-in default style for `NavigationBar` (`background(colors.surface)`)             | `NavigationBarDefaults.DefaultStyle`     |
+| ItemDefaultStyle       | MiuixStyle | Built-in default style for `NavigationBarItem` and `FloatingNavigationBarItem`        | `NavigationBarDefaults.ItemDefaultStyle` |
 
-#### navigationBarItemColors()
+#### navigationBarItemColors() *(Deprecated)*
 
-A composable factory returning a remembered `NavigationBarItemColors`, shared by both navigation item components. Omitting `colors` preserves the default theme appearance.
+*(Deprecated)* Use `MiuixStyle` with `NavigationBarItem(style = ...)` / `FloatingNavigationBarItem(style = ...)` instead. `NavigationBarItemColors` is also `@Deprecated`.
 
-| Parameter | Type | Description | Default Value |
-| --------- | ---- | ----------- | ------------- |
+| Parameter              | Type  | Description                       | Default Value                           |
+| ---------------------- | ----- | --------------------------------- | --------------------------------------- |
 | unselectedContentColor | Color | Base color for unselected content | MiuixTheme.colorScheme.onSurfaceContainer |
-| selectedContentColor | Color | Base color for selected content | MiuixTheme.colorScheme.onSurfaceContainer |
+| selectedContentColor   | Color | Base color for selected content   | MiuixTheme.colorScheme.onSurfaceContainer |
 
 ### FloatingNavigationBarDefaults Object
 
-The FloatingNavigationBarDefaults object provides default values for FloatingNavigationBar and FloatingNavigationBarItem components.
+The `FloatingNavigationBarDefaults` object provides default dimensions and built-in style for `FloatingNavigationBar` and `FloatingNavigationBarItem`.
 
 #### Constants
 
-| Constant Name            | Type  | Description                         | Default Value |
-| ------------------------ | ----- | ----------------------------------- | ------------- |
-| HorizontalOutSidePadding | Dp    | Horizontal outside padding          | 36.dp         |
-| ShadowElevation          | Dp    | Shadow elevation                    | 1.dp          |
-| HorizontalPadding        | Dp    | Horizontal padding inside the bar   | 12.dp         |
-| ItemSpacing              | Dp    | Spacing between items               | 12.dp         |
-| IconSize                 | Dp    | Icon size                           | 28.dp         |
-| IconPadding              | Dp    | Padding around the icon             | 10.dp         |
-| SelectedPressedAlpha     | Float | Alpha for selected pressed item     | 0.5f          |
-| UnselectedPressedAlpha   | Float | Alpha for unselected pressed item   | 0.6f          |
-| UnselectedAlpha          | Float | Alpha for unselected item           | 0.4f          |
+| Constant Name            | Type       | Description                                                                                | Default Value                                |
+| ------------------------ | ---------- | ------------------------------------------------------------------------------------------ | -------------------------------------------- |
+| HorizontalOutSidePadding | Dp         | Horizontal outside padding                                                                 | 36.dp                                        |
+| ShadowElevation          | Dp         | Shadow elevation                                                                           | 1.dp                                         |
+| HorizontalPadding        | Dp         | Horizontal padding inside the bar                                                          | 12.dp                                        |
+| ItemSpacing              | Dp         | Spacing between items                                                                      | 12.dp                                        |
+| IconSize                 | Dp         | Icon size                                                                                  | 28.dp                                        |
+| IconPadding              | Dp         | Padding around the icon                                                                    | 10.dp                                        |
+| UnselectedAlpha          | Float      | Alpha for unselected item                                                                  | 0.4f                                         |
+| MinHeight                | Dp         | Default minimum height of the floating bar                                                 | 52.dp                                        |
+| DefaultStyle             | MiuixStyle | Built-in default style (`background`, `cornerRadius`, `clip`, `minHeight`, `contentPadding`, `dropShadow`) | `FloatingNavigationBarDefaults.DefaultStyle` |
 
 ### NavigationBarDisplayMode Enum
 
@@ -219,7 +231,9 @@ The FloatingNavigationBarDefaults object provides default values for FloatingNav
 
 ```kotlin
 NavigationBar(
-    color = Color.Red.copy(alpha = 0.3f)
+    style = MiuixStyle {
+        background(Color.Red.copy(alpha = 0.3f))
+    },
 ) {
     // ... items ...
 }
@@ -262,8 +276,10 @@ NavigationBar(
 
 ```kotlin
 FloatingNavigationBar(
-    color = MiuixTheme.colorScheme.primaryContainer,
-    cornerRadius = 28.dp
+    style = MiuixStyle {
+        background(colors.primaryContainer)
+        cornerRadius(28.dp)
+    },
 ) {
     // ... items ...
 }

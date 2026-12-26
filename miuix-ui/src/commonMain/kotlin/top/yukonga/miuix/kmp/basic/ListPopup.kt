@@ -5,7 +5,6 @@ package top.yukonga.miuix.kmp.basic
 
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -16,6 +15,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
+import androidx.compose.foundation.style.MutableStyleState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -25,12 +26,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.Layout
@@ -57,6 +62,13 @@ import top.yukonga.miuix.kmp.anim.SinOutEasing
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.squircle.addSquircleRect
 import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
+import top.yukonga.miuix.kmp.squircle.squircleBorder
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.MiuixStyleProperties
+import top.yukonga.miuix.kmp.style.bindMiuixStyleResolver
+import top.yukonga.miuix.kmp.style.brushOrNull
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleResolver
+import top.yukonga.miuix.kmp.style.then
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.intersectIntRect
 import top.yukonga.miuix.kmp.window.windowInsetsBounds
@@ -240,10 +252,21 @@ object ListPopupDefaults {
     val MinWidth = 200.dp
 
     /**
+     * Default corner radius of the popup container.
+     */
+    val CornerRadius = 16.dp
+
+    /**
      * Default minimum height the popup will occupy when measured. Used as the floor for the
      * effective `maxHeight` and `minHeight` constraints during placement.
      */
     val MinPopupHeight = 50.dp
+
+    /** Built-in default [MiuixStyle] for list popup containers (`MiuixTheme.styles.listPopup`). */
+    val DefaultStyle: MiuixStyle = MiuixStyle {
+        background(colors.surfaceContainer)
+        cornerRadius(CornerRadius)
+    }
 
     /**
      * Creates a [PopupPositionProvider] that anchors the popup directly below (or above when there
@@ -658,6 +681,7 @@ fun ListPopupContent(
     popupLayoutPosition: PopupLayoutPosition,
     localTransformOrigin: TransformOrigin,
     modifier: Modifier = Modifier,
+    style: MiuixStyle = MiuixStyle,
     content: @Composable () -> Unit,
 ) {
     ListPopupContentImpl(
@@ -665,6 +689,7 @@ fun ListPopupContent(
         alphaProgress = alphaProgress,
         popupLayoutPosition = { popupLayoutPosition },
         localTransformOrigin = { localTransformOrigin },
+        style = style,
         modifier = modifier.onGloballyPositioned { coordinates ->
             val size = coordinates.size
             if (popupContentSize != size) onPopupContentSizeChange(size)
@@ -673,6 +698,7 @@ fun ListPopupContent(
     )
 }
 
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
 internal fun ListPopupContentImpl(
     fractionProgress: () -> Float,
@@ -680,10 +706,52 @@ internal fun ListPopupContentImpl(
     popupLayoutPosition: () -> PopupLayoutPosition,
     localTransformOrigin: () -> TransformOrigin,
     modifier: Modifier = Modifier,
+    style: MiuixStyle = MiuixStyle,
     content: @Composable () -> Unit,
 ) {
-    val cornerRadius = 16.dp
-    val backgroundColor = MiuixTheme.colorScheme.surfaceContainer
+    val themeStyle = MiuixTheme.styles.listPopup
+    val mergedStyle = remember(themeStyle, style) {
+        ListPopupDefaults.DefaultStyle then themeStyle then style
+    }
+    val styleState = remember { MutableStyleState(null) }
+    val resolver = rememberMiuixStyleResolver(mergedStyle, styleState)
+    val surfaceDecoration = remember(resolver) {
+        var lastBg = Color.Transparent
+        var lastCorner = ListPopupDefaults.CornerRadius
+        var lastBorderWidth = 0.dp
+        var lastBorderColor = Color.Transparent
+        var lastBorderBrush: Brush? = null
+        val cornerProvider = {
+            resolver.resolve(lastCorner) { MiuixStyleProperties.CornerTopStart.value }
+                .also { lastCorner = it }
+        }
+        Triple(
+            cornerProvider,
+            Modifier.drawBehind {
+                val bg = resolver.resolve(lastBg) { MiuixStyleProperties.Background.value.asColor() }
+                    .also { lastBg = it }
+                    .takeOrElse { Color.Transparent }
+                if (bg != Color.Transparent) {
+                    drawRect(bg)
+                }
+            },
+            Modifier.squircleBorder(
+                width = {
+                    resolver.resolve(lastBorderWidth) { MiuixStyleProperties.BorderWidth.value }
+                        .also { lastBorderWidth = it }
+                },
+                color = {
+                    resolver.resolve(lastBorderColor) { MiuixStyleProperties.BorderFill.value.asColor() }
+                        .also { lastBorderColor = it }
+                },
+                cornerRadius = cornerProvider,
+                brush = {
+                    resolver.resolve(lastBorderBrush) { MiuixStyleProperties.BorderFill.value.brushOrNull() }
+                        .also { lastBorderBrush = it }
+                },
+            ),
+        )
+    }
 
     Box(
         // The layer must precede the user modifier: draw modifiers before a graphicsLayer don't follow its transform (issue #373).
@@ -696,9 +764,11 @@ internal fun ListPopupContentImpl(
                 alpha = alphaProgress()
                 transformOrigin = localTransformOrigin()
             }
+            .bindMiuixStyleResolver(resolver)
             .then(modifier)
-            .popupClipReveal(fractionProgress, popupLayoutPosition, cornerRadius, isSquircleEnabled())
-            .background(color = backgroundColor),
+            .popupClipReveal(fractionProgress, popupLayoutPosition, surfaceDecoration.first, isSquircleEnabled())
+            .then(surfaceDecoration.second)
+            .then(surfaceDecoration.third),
     ) {
         content()
     }
@@ -719,7 +789,7 @@ fun Modifier.popupClipReveal(
 ): Modifier = this then PopupClipRevealElement(
     fractionProgress = fractionProgress,
     popupLayoutPositionProvider = { popupLayoutPosition },
-    cornerRadius = cornerRadius,
+    cornerRadiusProvider = { cornerRadius },
     squircleEnabled = squircleEnabled,
 )
 
@@ -731,27 +801,39 @@ internal fun Modifier.popupClipReveal(
 ): Modifier = this then PopupClipRevealElement(
     fractionProgress = fractionProgress,
     popupLayoutPositionProvider = popupLayoutPosition,
-    cornerRadius = cornerRadius,
+    cornerRadiusProvider = { cornerRadius },
+    squircleEnabled = squircleEnabled,
+)
+
+internal fun Modifier.popupClipReveal(
+    fractionProgress: () -> Float,
+    popupLayoutPosition: () -> PopupLayoutPosition,
+    cornerRadiusProvider: () -> Dp,
+    squircleEnabled: Boolean,
+): Modifier = this then PopupClipRevealElement(
+    fractionProgress = fractionProgress,
+    popupLayoutPositionProvider = popupLayoutPosition,
+    cornerRadiusProvider = cornerRadiusProvider,
     squircleEnabled = squircleEnabled,
 )
 
 private class PopupClipRevealElement(
     private val fractionProgress: () -> Float,
     private val popupLayoutPositionProvider: () -> PopupLayoutPosition,
-    private val cornerRadius: Dp,
+    private val cornerRadiusProvider: () -> Dp,
     private val squircleEnabled: Boolean,
 ) : ModifierNodeElement<PopupClipRevealNode>() {
     override fun create(): PopupClipRevealNode = PopupClipRevealNode(
         fractionProgress = fractionProgress,
         popupLayoutPositionProvider = popupLayoutPositionProvider,
-        cornerRadius = cornerRadius,
+        cornerRadiusProvider = cornerRadiusProvider,
         squircleEnabled = squircleEnabled,
     )
 
     override fun update(node: PopupClipRevealNode) {
         node.fractionProgress = fractionProgress
         node.popupLayoutPositionProvider = popupLayoutPositionProvider
-        node.cornerRadius = cornerRadius
+        node.cornerRadiusProvider = cornerRadiusProvider
         node.squircleEnabled = squircleEnabled
     }
 
@@ -760,21 +842,20 @@ private class PopupClipRevealElement(
         if (other !is PopupClipRevealElement) return false
         return fractionProgress === other.fractionProgress &&
             popupLayoutPositionProvider === other.popupLayoutPositionProvider &&
-            cornerRadius == other.cornerRadius &&
+            cornerRadiusProvider === other.cornerRadiusProvider &&
             squircleEnabled == other.squircleEnabled
     }
 
     override fun hashCode(): Int {
         var result = fractionProgress.hashCode()
         result = 31 * result + popupLayoutPositionProvider.hashCode()
-        result = 31 * result + cornerRadius.hashCode()
+        result = 31 * result + cornerRadiusProvider.hashCode()
         result = 31 * result + squircleEnabled.hashCode()
         return result
     }
 
     override fun InspectorInfo.inspectableProperties() {
         name = "popupClipReveal"
-        properties["cornerRadius"] = cornerRadius
         properties["squircleEnabled"] = squircleEnabled
     }
 }
@@ -782,7 +863,7 @@ private class PopupClipRevealElement(
 private class PopupClipRevealNode(
     var fractionProgress: () -> Float,
     var popupLayoutPositionProvider: () -> PopupLayoutPosition,
-    var cornerRadius: Dp,
+    var cornerRadiusProvider: () -> Dp,
     var squircleEnabled: Boolean,
 ) : Modifier.Node(),
     DrawModifierNode {
@@ -804,7 +885,7 @@ private class PopupClipRevealNode(
         path.addSquircleRect(
             width = size.width,
             height = visibleHeight,
-            cornerRadius = cornerRadius.toPx(),
+            cornerRadius = cornerRadiusProvider().toPx(),
             squircleEnabled = squircleEnabled,
         )
         if (clipStart == 0f) {

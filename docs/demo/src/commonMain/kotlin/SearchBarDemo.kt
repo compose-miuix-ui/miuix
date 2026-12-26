@@ -24,7 +24,14 @@ import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.SearchBar
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+private val SuggestionRowStyle = MiuixStyle {
+    part(BasicComponentDefaults.TitlePart) {
+        contentColor(Color.White)
+    }
+}
 
 @Composable
 fun SearchBarDemo() {
@@ -79,7 +86,7 @@ fun SearchBarDemo() {
                         val resultText = "Suggestion $idx"
                         BasicComponent(
                             title = resultText,
-                            titleColor = BasicComponentDefaults.titleColor(Color.White),
+                            style = SuggestionRowStyle,
                             modifier = Modifier
                                 .fillMaxWidth(),
                             onClick = {

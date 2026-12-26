@@ -12,8 +12,10 @@
 
 ```kotlin
 import top.yukonga.miuix.kmp.basic.BreadcrumbBar
+import top.yukonga.miuix.kmp.basic.BreadcrumbBarDefaults
 import top.yukonga.miuix.kmp.basic.BreadcrumbItem
 import top.yukonga.miuix.kmp.basic.joinToPath
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## 基本用法
@@ -75,19 +77,22 @@ BreadcrumbBar(
 
 ### BreadcrumbBar 属性
 
-| 属性名            | 类型                       | 说明                                                      | 默认值                                      | 是否必须 |
-| ----------------- | -------------------------- | --------------------------------------------------------- | ------------------------------------------- | -------- |
-| items             | List&lt;BreadcrumbItem&gt; | 要显示的面包屑项列表                                      | -                                           | 是       |
-| onItemClick       | (Int) -> Unit              | 点击某段时触发，回传索引                                  | -                                           | 是       |
-| modifier          | Modifier                   | 应用于面包屑栏的修饰符                                    | Modifier                                    | 否       |
-| highlightIndex    | Int                        | 高亮段的索引；负值表示不高亮且不自动滚动                  | items.lastIndex                             | 否       |
-| enabled           | Boolean                    | 面包屑项是否可点击；禁用时仍可水平滚动                    | true                                        | 否       |
-| colors            | BreadcrumbBarColors        | 面包屑栏颜色配置                                          | BreadcrumbBarDefaults.breadcrumbBarColors() | 否       |
-| insideMargin      | PaddingValues              | 面包屑栏内部边距                                          | BreadcrumbBarDefaults.InsideMargin          | 否       |
-| itemMaxWidth      | Dp                         | 每个胶囊项的最大宽度；超出此宽度的文本会被截断            | BreadcrumbBarDefaults.ItemMaxWidth          | 否       |
-| listState         | LazyListState?             | 水平 Lazy 列表状态；传入外部提升的 state 可在重组时保留滚动位置 | null                                        | 否       |
-| interactionSource | MutableInteractionSource?  | 交互源                                                    | null                                        | 否       |
-| indication        | Indication?                | 点击交互的反馈效果                                        | LocalIndication.current                     | 否       |
+| 属性名            | 类型                       | 说明                                                                                              | 默认值                             | 是否必须 |
+| ----------------- | -------------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------- | -------- |
+| items             | List&lt;BreadcrumbItem&gt; | 要显示的面包屑项列表                                                                              | -                                  | 是       |
+| onItemClick       | (Int) -> Unit              | 点击某段时触发，回传索引                                                                          | -                                  | 是       |
+| modifier          | Modifier                   | 应用于面包屑栏的修饰符                                                                            | Modifier                           | 否       |
+| highlightIndex    | Int                        | 高亮段的索引；负值表示不高亮且不自动滚动                                                          | items.lastIndex                    | 否       |
+| enabled           | Boolean                    | 面包屑项是否可点击；禁用时仍可水平滚动                                                            | true                               | 否       |
+| style             | MiuixStyle                 | 样式覆盖，合并在 `BreadcrumbBarDefaults.DefaultStyle` 与 `MiuixTheme.styles.breadcrumbBar` 之上   | MiuixStyle                         | 否       |
+| itemMaxWidth      | Dp                         | 每个胶囊项的最大宽度；超出此宽度的文本会被截断                                                    | BreadcrumbBarDefaults.ItemMaxWidth | 否       |
+| listState         | LazyListState?             | 水平 Lazy 列表状态；传入外部提升的 state 可在重组时保留滚动位置                                   | null                               | 否       |
+| interactionSource | MutableInteractionSource?  | 交互源                                                                                            | null                               | 否       |
+| indication        | Indication?                | 点击交互的反馈效果                                                                                | LocalIndication.current            | 否       |
+
+::: tip 样式系统
+`BreadcrumbBar` 已接入统一的[样式系统](/zh_CN/guide/styles)（主题插槽：`MiuixTheme.styles.breadcrumbBar`）。根作用域控制容器内边距和背景，每个路径胶囊通过 `part(BreadcrumbBarDefaults.ItemPart)` 定制（支持 `selected` 高亮态与 `disabled` 禁用态），箭头分隔符通过 `part(BreadcrumbBarDefaults.SeparatorPart)` 定制。旧版 `colors` 与 `insideMargin` 重载已标记为 `@Deprecated`，并将在一个过渡版本内保持兼容。
+:::
 
 ### BreadcrumbItem 属性
 
@@ -98,24 +103,29 @@ BreadcrumbBar(
 
 ### BreadcrumbBarDefaults 对象
 
-BreadcrumbBarDefaults 对象提供了面包屑栏组件的默认值和颜色配置。
+`BreadcrumbBarDefaults` 对象提供了面包屑栏组件的默认值、子部位键和内置样式。
 
 #### 常量
 
-| 常量名                | 类型          | 说明             | 默认值 |
-| --------------------- | ------------- | ---------------- | ------ |
-| InsideMargin          | PaddingValues | 面包屑栏内部边距 | PaddingValues(horizontal = 12.dp, vertical = 8.dp) |
-| ItemHeight            | Dp            | 每个胶囊项的高度 | 32.dp  |
-| ItemHorizontalPadding | Dp            | 每个胶囊项的水平内边距（等于圆角半径，使左右端形成完整半圆） | 10.dp |
-| ItemMaxWidth          | Dp            | 每个胶囊项的最大宽度；超出此宽度的文本会被截断 | 160.dp |
+| 常量名                | 类型              | 说明                                                           | 默认值                                             |
+| --------------------- | ----------------- | -------------------------------------------------------------- | -------------------------------------------------- |
+| ItemPart              | MiuixStylePartKey | 每个路径段胶囊的子部位键                                       | `MiuixStylePartKey("BreadcrumbBar.Item")`          |
+| SeparatorPart         | MiuixStylePartKey | 路径段之间箭头分隔符的子部位键                                 | `MiuixStylePartKey("BreadcrumbBar.Separator")`     |
+| InsideMargin          | PaddingValues     | 面包屑栏内部边距                                               | PaddingValues(horizontal = 12.dp, vertical = 8.dp) |
+| ItemHeight            | Dp                | 每个胶囊项的高度                                               | 32.dp                                              |
+| ItemHorizontalPadding | Dp                | 每个胶囊项的水平内边距（等于圆角半径，使左右端形成完整半圆）   | 10.dp                                              |
+| ItemMaxWidth          | Dp                | 每个胶囊项的最大宽度；超出此宽度的文本会被截断                 | 160.dp                                             |
+| DefaultStyle          | MiuixStyle        | 内置默认样式（容器内边距、`ItemPart` 与 `SeparatorPart`）      | `BreadcrumbBarDefaults.DefaultStyle`               |
 
 #### 方法
 
-| 方法名                | 类型                | 说明                       |
-| --------------------- | ------------------- | -------------------------- |
-| breadcrumbBarColors() | BreadcrumbBarColors | 创建面包屑栏的颜色配置     |
+| 方法名                | 类型                | 说明                                                                                              |
+| --------------------- | ------------------- | ------------------------------------------------------------------------------------------------- |
+| breadcrumbBarColors() | BreadcrumbBarColors | *（已废弃）* 创建颜色配置，请改用 `MiuixStyle` 搭配 `BreadcrumbBarDefaults.ItemPart` / `SeparatorPart` |
 
-### BreadcrumbBarColors
+### BreadcrumbBarColors（已废弃）
+
+*（已废弃）* 请改用 `MiuixStyle` 搭配 `BreadcrumbBarDefaults.ItemPart` 与 `BreadcrumbBarDefaults.SeparatorPart`。
 
 | 属性名                   | 类型  | 说明                   |
 | ------------------------ | ----- | ---------------------- |
@@ -135,12 +145,19 @@ BreadcrumbBarDefaults 对象提供了面包屑栏组件的默认值和颜色配�
 BreadcrumbBar(
     items = items,
     onItemClick = { index -> /* 处理点击 */ },
-    colors = BreadcrumbBarDefaults.breadcrumbBarColors(
-        color = MiuixTheme.colorScheme.onBackground.copy(alpha = 0.55f),
-        highlightColor = MiuixTheme.colorScheme.primary,
-        backgroundColor = MiuixTheme.colorScheme.onBackground.copy(alpha = 0.1f),
-        highlightBackgroundColor = MiuixTheme.colorScheme.primary.copy(alpha = 0.2f),
-    ),
+    style = MiuixStyle {
+        part(BreadcrumbBarDefaults.ItemPart) {
+            contentColor(colors.onBackground.copy(alpha = 0.55f))
+            background(colors.onBackground.copy(alpha = 0.1f))
+            selected {
+                contentColor(colors.primary)
+                background(colors.primary.copy(alpha = 0.2f))
+            }
+        }
+        part(BreadcrumbBarDefaults.SeparatorPart) {
+            contentColor(colors.onSurfaceVariantActions)
+        }
+    },
 )
 ```
 

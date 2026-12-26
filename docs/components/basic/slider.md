@@ -14,6 +14,7 @@ Miuix also provides `VerticalSlider` for vertical orientation and `RangeSlider` 
 import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.VerticalSlider
 import top.yukonga.miuix.kmp.basic.RangeSlider
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## Basic Usage
@@ -76,11 +77,15 @@ var value by remember { mutableFloatStateOf(0.5f) }
 Slider(
     value = value,
     onValueChange = { value = it },
-    hapticEffect = SliderHapticEffect.Step
+    hapticEffect = SliderDefaults.SliderHapticEffect.Step
 )
 ```
 
 ## Properties
+
+::: tip Styles System
+`Slider`, `VerticalSlider`, and `RangeSlider` resolve visual styling through the unified [Styles System](/guide/styles) (`SliderDefaults.DefaultStyle` → `MiuixTheme.styles.slider` → `style`). Use `background(...)` for the inactive track, `contentColor(...)` for the active fill, `height(...)` / `width(...)` for track thickness, and `part(SliderDefaults.ThumbPart)` / `part(SliderDefaults.KeyPointPart)` for the thumb and key points. Legacy `height`, `width`, and `colors` overloads remain `@Deprecated` for one release.
+:::
 
 ### Slider Properties
 
@@ -94,8 +99,7 @@ Slider(
 | steps                 | Int                               | Amount of discrete allowable values. If 0, the slider will behave continuously. Must not be negative                                                                           | 0                                  | No       |
 | onValueChangeFinished | (() -> Unit)?                     | Called when value change has ended                                                                                                                                             | null                               | No       |
 | reverseDirection      | Boolean                           | Controls the direction of slider. When false (default), follows LayoutDirection (L-R in LTR, R-L in RTL). When true, reverses the direction.                                   | false                              | No       |
-| height                | Dp                                | Height of the slider                                                                                                                                                           | SliderDefaults.MinHeight           | No       |
-| colors                | SliderColors                      | Color configuration of the slider                                                                                                                                              | SliderDefaults.sliderColors()      | No       |
+| style                 | MiuixStyle                        | Style overrides merged on top of `SliderDefaults.DefaultStyle` and `MiuixTheme.styles.slider`                                                                                  | MiuixStyle                         | No       |
 | hapticEffect          | SliderDefaults.SliderHapticEffect | Type of haptic feedback                                                                                                                                                        | SliderDefaults.DefaultHapticEffect | No       |
 | showKeyPoints         | Boolean                           | Whether to show key point indicators on the slider. Only works when keyPoints is not null                                                                                      | false                              | No       |
 | keyPoints             | List\<Float\>?                    | Custom key point values to display on the slider. If null, uses step positions from steps parameter. Values should be within valueRange                                        | null                               | No       |
@@ -113,8 +117,7 @@ Slider(
 | steps                 | Int                               | Amount of discrete allowable values                                                                                                                                            | 0                                  | No       |
 | onValueChangeFinished | (() -> Unit)?                     | Called when value change has ended                                                                                                                                             | null                               | No       |
 | reverseDirection      | Boolean                           | Controls the direction of slider. When false, increases bottom to top. When true, increases top to bottom                                                                      | false                              | No       |
-| width                 | Dp                                | Width of the vertical slider                                                                                                                                                   | SliderDefaults.MinHeight           | No       |
-| colors                | SliderColors                      | Color configuration of the slider                                                                                                                                              | SliderDefaults.sliderColors()      | No       |
+| style                 | MiuixStyle                        | Style overrides merged on top of `SliderDefaults.DefaultStyle` and `MiuixTheme.styles.slider`. Use `width(...)` to customize track thickness                                   | MiuixStyle                         | No       |
 | effect                | Boolean                           | Whether to show special effects                                                                                                                                                | false                              | No       |
 | hapticEffect          | SliderDefaults.SliderHapticEffect | Type of haptic feedback                                                                                                                                                        | SliderDefaults.DefaultHapticEffect | No       |
 | showKeyPoints         | Boolean                           | Whether to show key point indicators on the slider. Only works when keyPoints is not null                                                                                      | false                              | No       |
@@ -132,8 +135,7 @@ Slider(
 | valueRange            | ClosedFloatingPointRange\<Float\>           | Range of values that Range Slider values can take                                                                                                                              | 0f..1f                             | No       |
 | steps                 | Int                                         | Amount of discrete allowable values                                                                                                                                            | 0                                  | No       |
 | onValueChangeFinished | (() -> Unit)?                               | Called when value change has ended                                                                                                                                             | null                               | No       |
-| height                | Dp                                          | Height of the slider                                                                                                                                                           | SliderDefaults.MinHeight           | No       |
-| colors                | SliderColors                                | Color configuration of the slider                                                                                                                                              | SliderDefaults.sliderColors()      | No       |
+| style                 | MiuixStyle                                  | Style overrides merged on top of `SliderDefaults.DefaultStyle` and `MiuixTheme.styles.slider`                                                                                  | MiuixStyle                         | No       |
 | hapticEffect          | SliderDefaults.SliderHapticEffect           | Type of haptic feedback                                                                                                                                                        | SliderDefaults.DefaultHapticEffect | No       |
 | showKeyPoints         | Boolean                                     | Whether to show key point indicators on the slider. Only works when keyPoints is not null                                                                                      | false                              | No       |
 | keyPoints             | List\<Float\>?                              | Custom key point values to display on the slider. If null, uses step positions from steps parameter. Values should be within valueRange                                        | null                               | No       |
@@ -141,15 +143,18 @@ Slider(
 
 ### SliderDefaults Object
 
-The SliderDefaults object provides default configurations for the Slider component.
+The SliderDefaults object provides default configurations, styles, and sub-part keys for Slider components.
 
 #### Constants
 
-| Constant Name       | Type               | Default Value           | Description                  |
-| ------------------- | ------------------ | ----------------------- | ---------------------------- |
-| MinHeight           | Dp                 | 28.dp                   | Default height of the slider |
-| KeyPointRadius      | Dp                 | 3.855.dp                | Default radius of key points |
-| DefaultHapticEffect | SliderHapticEffect | SliderHapticEffect.Edge | Default haptic feedback type |
+| Constant Name       | Type               | Default Value                       | Description                                                                                                        |
+| ------------------- | ------------------ | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| DefaultStyle        | MiuixStyle         | `MiuixStyle { ... }`                | Default style shared across `Slider`, `VerticalSlider`, and `RangeSlider`, including `ThumbPart` and `KeyPointPart` |
+| ThumbPart           | MiuixStylePartKey  | `MiuixStylePartKey("Slider.Thumb")` | Sub-part key targeting the draggable thumb circle(s); use `background(...)` to set the thumb fill color            |
+| KeyPointPart        | MiuixStylePartKey  | `MiuixStylePartKey("Slider.KeyPoint")` | Sub-part key targeting step / key-point dots; use `background(...)` for inactive dots and `contentColor(...)` for active dots |
+| MinHeight           | Dp                 | 28.dp                               | Default thickness of the slider track                                                                              |
+| KeyPointRadius      | Dp                 | 3.855.dp                            | Default radius of key points                                                                                       |
+| DefaultHapticEffect | SliderHapticEffect | SliderHapticEffect.Edge             | Default haptic feedback type                                                                                       |
 
 ### SliderHapticEffect
 
@@ -161,22 +166,24 @@ The SliderDefaults object provides default configurations for the Slider compone
 
 #### Methods
 
-| Method Name    | Return Type  | Description                         |
-| -------------- | ------------ | ----------------------------------- |
-| sliderColors() | SliderColors | Creates default color configuration |
+| Method Name    | Return Type  | Description                                                                                         |
+| -------------- | ------------ | --------------------------------------------------------------------------------------------------- |
+| sliderColors() | SliderColors | **Deprecated.** Use `SliderDefaults.DefaultStyle` with `style = MiuixStyle { ... }` instead         |
 
-### SliderColors Class
+### SliderColors Class (Deprecated)
 
-| Property Name           | Type  | Description                                   |
-| ----------------------- | ----- | --------------------------------------------- |
-| foregroundColor         | Color | Foreground color of the slider                |
-| disabledForegroundColor | Color | Foreground color when disabled                |
-| backgroundColor         | Color | Background color of the slider                |
-| disabledBackgroundColor | Color | Background color when disabled                |
-| thumbColor              | Color | Thumb color                                   |
-| disabledThumbColor      | Color | Thumb color when disabled                     |
-| keyPointColor           | Color | Color of key point indicators in background   |
-| keyPointForegroundColor | Color | Color of key point indicators in foreground   |
+> Deprecated. Use `MiuixStyle` with `style = ...` instead.
+
+| Property Name           | Type  | Description                                 |
+| ----------------------- | ----- | ------------------------------------------- |
+| foregroundColor         | Color | Foreground color of the slider              |
+| disabledForegroundColor | Color | Foreground color when disabled              |
+| backgroundColor         | Color | Background color of the slider              |
+| disabledBackgroundColor | Color | Background color when disabled              |
+| thumbColor              | Color | Thumb color                                 |
+| disabledThumbColor      | Color | Thumb color when disabled                   |
+| keyPointColor           | Color | Color of key point indicators in background |
+| keyPointForegroundColor | Color | Color of key point indicators in foreground |
 
 ## Advanced Usage
 
@@ -219,10 +226,13 @@ var volume by remember { mutableFloatStateOf(0.7f) }
 Slider(
     value = volume,
     onValueChange = { volume = it },
-    colors = SliderDefaults.sliderColors(
-        foregroundColor = Color.Red,
-        backgroundColor = Color.LightGray
-    )
+    style = MiuixStyle {
+        contentColor(Color.Red)
+        background(Color.LightGray)
+        part(SliderDefaults.ThumbPart) {
+            background(Color.White)
+        }
+    }
 )
 ```
 
@@ -234,7 +244,9 @@ var brightness by remember { mutableFloatStateOf(0.8f) }
 Slider(
     value = brightness,
     onValueChange = { brightness = it },
-    height = 40.dp
+    style = MiuixStyle {
+        height(40.dp)
+    }
 )
 ```
 

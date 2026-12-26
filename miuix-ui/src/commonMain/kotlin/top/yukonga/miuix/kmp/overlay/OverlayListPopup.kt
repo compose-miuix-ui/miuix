@@ -15,6 +15,7 @@ import top.yukonga.miuix.kmp.basic.ListPopupColumn
 import top.yukonga.miuix.kmp.basic.ListPopupDefaults
 import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.layout.ListPopupLayout
+import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.PopupLayout
 
 /**
@@ -46,6 +47,7 @@ fun OverlayListPopup(
     maxHeight: Dp? = null,
     minWidth: Dp = ListPopupDefaults.MinWidth,
     renderInRootScaffold: Boolean = true,
+    style: MiuixStyle = MiuixStyle,
     content: @Composable () -> Unit,
 ) {
     ListPopupLayout(
@@ -73,6 +75,7 @@ fun OverlayListPopup(
         onDismissFinished = onDismissFinished,
         maxHeight = maxHeight,
         minWidth = minWidth,
+        style = style,
         content = content,
     )
 }

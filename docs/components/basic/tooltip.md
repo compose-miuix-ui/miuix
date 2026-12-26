@@ -19,6 +19,7 @@ import top.yukonga.miuix.kmp.basic.TooltipState
 import top.yukonga.miuix.kmp.basic.rememberTooltipState
 import top.yukonga.miuix.kmp.basic.TooltipDefaults
 import top.yukonga.miuix.kmp.basic.TooltipAnchorPosition
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## Basic Usage
@@ -79,19 +80,28 @@ TooltipBox(
 
 `PlainTooltip` is a short, non-interactive label rendered on the Miuix inverse surface. It is a `TooltipScope` extension, so it is used inside the `TooltipBox` `tooltip` slot.
 
+::: tip Styles System
+`PlainTooltip` and `RichTooltip` resolve visual styling through the unified [Styles System](/guide/styles) (`TooltipDefaults.PlainDefaultStyle` → `MiuixTheme.styles.plainTooltip` → `style`, and `TooltipDefaults.RichDefaultStyle` → `MiuixTheme.styles.richTooltip` → `style`). Legacy `cornerRadius`, `containerColor`, `contentColor`, `colors`, and `insideMargin` overloads remain `@Deprecated` for one release.
+:::
+
 ```kotlin
 @Composable
 fun TooltipScope.PlainTooltip(
     modifier: Modifier = Modifier,
     caretShape: Shape? = null,
     maxWidth: Dp = TooltipDefaults.PlainTooltipMaxWidth,
-    cornerRadius: Dp = TooltipDefaults.PlainTooltipCornerRadius,
-    containerColor: Color = TooltipDefaults.plainTooltipContainerColor,
-    contentColor: Color = TooltipDefaults.plainTooltipContentColor,
-    insideMargin: PaddingValues = TooltipDefaults.PlainTooltipInsideMargin,
+    style: MiuixStyle = MiuixStyle,
     content: @Composable () -> Unit,
 )
 ```
+
+| Parameter Name | Type                   | Description                                                                                             | Default Value                         | Required |
+| -------------- | ---------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------- | -------- |
+| modifier       | Modifier               | Modifier applied to the tooltip                                                                         | Modifier                              | No       |
+| caretShape     | Shape?                 | When non-null, draws a caret pointing at the anchor (`TooltipDefaults.caretShape()`)                    | null                                  | No       |
+| maxWidth       | Dp                     | Maximum width of the tooltip                                                                            | TooltipDefaults.PlainTooltipMaxWidth  | No       |
+| style          | MiuixStyle             | Style overrides merged on top of `TooltipDefaults.PlainDefaultStyle` and `MiuixTheme.styles.plainTooltip` | MiuixStyle                            | No       |
+| content        | @Composable () -> Unit | Tooltip content, usually a short `Text`                                                                 | -                                     | Yes      |
 
 By default the plain tooltip uses an inverse surface tone (a dark bubble in light theme, a light bubble in dark theme). Pass `caretShape = TooltipDefaults.caretShape()` to draw a caret pointing at the anchor; the default is caret-less.
 
@@ -107,12 +117,20 @@ fun TooltipScope.RichTooltip(
     action: (@Composable () -> Unit)? = null,
     caretShape: Shape? = null,
     maxWidth: Dp = TooltipDefaults.RichTooltipMaxWidth,
-    cornerRadius: Dp = TooltipDefaults.RichTooltipCornerRadius,
-    colors: RichTooltipColors = TooltipDefaults.richTooltipColors(),
-    insideMargin: PaddingValues = TooltipDefaults.RichTooltipInsideMargin,
+    style: MiuixStyle = MiuixStyle,
     text: @Composable () -> Unit,
 )
 ```
+
+| Parameter Name | Type                     | Description                                                                                                           | Default Value                        | Required |
+| -------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------ | -------- |
+| modifier       | Modifier                 | Modifier applied to the tooltip                                                                                       | Modifier                             | No       |
+| title          | (@Composable () -> Unit)? | Optional title shown above the body (styled via `TooltipDefaults.TitlePart`)                                          | null                                 | No       |
+| action         | (@Composable () -> Unit)? | Optional action shown below the body (styled via `TooltipDefaults.ActionPart`)                                        | null                                 | No       |
+| caretShape     | Shape?                   | When non-null, draws a caret pointing at the anchor (`TooltipDefaults.caretShape()`)                                  | null                                 | No       |
+| maxWidth       | Dp                       | Maximum width of the tooltip                                                                                          | TooltipDefaults.RichTooltipMaxWidth  | No       |
+| style          | MiuixStyle               | Style overrides merged on top of `TooltipDefaults.RichDefaultStyle` and `MiuixTheme.styles.richTooltip`               | MiuixStyle                           | No       |
+| text           | @Composable () -> Unit   | Body content of the tooltip (inherits root `contentColor`)                                                            | -                                    | Yes      |
 
 A rich tooltip is interactive, so set `focusable = true` on the `TooltipBox` (the convenience `RichTooltipBox` does this for you) so an outside tap dismisses it and its action is reachable.
 
@@ -174,7 +192,7 @@ When `isPersistent` is false (plain tooltips), the tooltip is dismissed automati
 
 ## TooltipDefaults
 
-`TooltipDefaults` provides position providers, colors, the caret, and dimension constants.
+`TooltipDefaults` provides position providers, default styles, sub-part keys, the caret, and dimension constants.
 
 ### Position provider
 
@@ -188,23 +206,44 @@ fun TooltipDefaults.rememberTooltipPositionProvider(
 
 `TooltipAnchorPosition` selects the preferred side: `Above`, `Below`, `Left`, `Right`, `Start`, `End`. The tooltip is centered on the cross axis and flips to the opposite side when there is not enough room.
 
-### Colors
+### Styles and Sub-Parts
+
+Customize tooltips by passing a `MiuixStyle` (merged on top of `TooltipDefaults.PlainDefaultStyle` / `TooltipDefaults.RichDefaultStyle` and `MiuixTheme.styles.plainTooltip` / `MiuixTheme.styles.richTooltip`):
 
 ```kotlin
-// Plain tooltip (inverse surface)
-val plainContainer = TooltipDefaults.plainTooltipContainerColor   // onSecondaryVariant
-val plainContent = TooltipDefaults.plainTooltipContentColor       // secondaryVariant
+// Plain tooltip
+PlainTooltip(
+    style = MiuixStyle {
+        background(colors.primary)
+        contentColor(colors.onPrimary)
+        cornerRadius(10.dp)
+    },
+) {
+    Text("Custom plain tooltip")
+}
 
-// Rich tooltip (surface container)
-val richColors = TooltipDefaults.richTooltipColors(
-    containerColor = MiuixTheme.colorScheme.surfaceContainer,
-    contentColor = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-    titleContentColor = MiuixTheme.colorScheme.onSurfaceContainer,
-    actionContentColor = MiuixTheme.colorScheme.primary,
-)
+// Rich tooltip
+RichTooltip(
+    title = { Text("Tip") },
+    style = MiuixStyle {
+        background(colors.surfaceContainer)
+        contentColor(colors.onSurfaceContainerVariant)
+        part(TooltipDefaults.TitlePart) {
+            contentColor(colors.onSurfaceContainer)
+        }
+        part(TooltipDefaults.ActionPart) {
+            contentColor(colors.primary)
+        }
+    },
+) {
+    Text("Custom rich tooltip body")
+}
 ```
 
-`RichTooltipColors` is a data class of `containerColor`, `contentColor`, `titleContentColor`, and `actionContentColor`.
+#### Deprecated Color APIs
+
+- `TooltipDefaults.plainTooltipContainerColor`, `TooltipDefaults.plainTooltipContentColor` — **Deprecated.** Use `TooltipDefaults.PlainDefaultStyle` or `MiuixTheme.colorScheme` tokens instead.
+- `TooltipDefaults.richTooltipColors(...)` and `RichTooltipColors` — **Deprecated.** Use `MiuixStyle` with `RichTooltip` / `RichTooltipBox` instead.
 
 ### Caret
 
@@ -217,18 +256,22 @@ Pass `caretShape = TooltipDefaults.caretShape()` to `PlainTooltip` / `RichToolti
 
 ### Constants
 
-| Constant Name              | Type          | Description                              | Default Value                                      |
-| -------------------------- | ------------- | ---------------------------------------- | -------------------------------------------------- |
-| SpacingBetweenTooltipAndAnchor | Dp        | Spacing between a tooltip and its anchor | 8.dp                                               |
-| PlainTooltipMaxWidth       | Dp            | Maximum width of a plain tooltip         | 200.dp                                             |
-| PlainTooltipCornerRadius   | Dp            | Corner radius of a plain tooltip         | 12.dp                                              |
-| PlainTooltipInsideMargin   | PaddingValues | Inner padding of a plain tooltip         | PaddingValues(horizontal = 12.dp, vertical = 8.dp) |
-| RichTooltipMaxWidth        | Dp            | Maximum width of a rich tooltip          | 320.dp                                             |
-| RichTooltipCornerRadius    | Dp            | Corner radius of a rich tooltip          | 16.dp                                              |
-| RichTooltipInsideMargin    | PaddingValues | Inner padding of a rich tooltip          | PaddingValues(all = 16.dp)                         |
-| RichTooltipActionCornerRadius | Dp         | Corner radius of a rich tooltip action button | 8.dp                                          |
-| RichTooltipActionInsideMargin | PaddingValues | Inner padding of a rich tooltip action button | PaddingValues(horizontal = 12.dp, vertical = 6.dp) |
-| caretSize                  | DpSize        | Size of the caret                        | DpSize(16.dp, 8.dp)                                |
+| Constant Name                  | Type              | Description                                                                   | Default Value                                      |
+| ------------------------------ | ----------------- | ----------------------------------------------------------------------------- | -------------------------------------------------- |
+| PlainDefaultStyle              | MiuixStyle        | Built-in default style for `PlainTooltip`                                     | `MiuixStyle { ... }`                               |
+| RichDefaultStyle               | MiuixStyle        | Built-in default style for `RichTooltip`, including `TitlePart` & `ActionPart` | `MiuixStyle { ... }`                               |
+| TitlePart                      | MiuixStylePartKey | Sub-part key targeting the optional title inside `RichTooltip`                | `MiuixStylePartKey("Tooltip.Title")`               |
+| ActionPart                     | MiuixStylePartKey | Sub-part key targeting the optional action inside `RichTooltip`               | `MiuixStylePartKey("Tooltip.Action")`              |
+| SpacingBetweenTooltipAndAnchor | Dp                | Spacing between a tooltip and its anchor                                      | 8.dp                                               |
+| PlainTooltipMaxWidth           | Dp                | Maximum width of a plain tooltip                                              | 200.dp                                             |
+| PlainTooltipCornerRadius       | Dp                | Corner radius of a plain tooltip                                              | 12.dp                                              |
+| PlainTooltipInsideMargin       | PaddingValues     | Inner padding of a plain tooltip                                              | PaddingValues(horizontal = 12.dp, vertical = 8.dp) |
+| RichTooltipMaxWidth            | Dp                | Maximum width of a rich tooltip                                               | 320.dp                                             |
+| RichTooltipCornerRadius        | Dp                | Corner radius of a rich tooltip                                               | 16.dp                                              |
+| RichTooltipInsideMargin        | PaddingValues     | Inner padding of a rich tooltip                                               | PaddingValues(all = 16.dp)                         |
+| RichTooltipActionCornerRadius  | Dp                | Corner radius of a rich tooltip action button                                 | 8.dp                                               |
+| RichTooltipActionInsideMargin  | PaddingValues     | Inner padding of a rich tooltip action button                                 | PaddingValues(horizontal = 12.dp, vertical = 6.dp) |
+| caretSize                      | DpSize            | Size of the caret                                                             | DpSize(16.dp, 8.dp)                                |
 
 ## Convenience overloads
 
@@ -244,8 +287,7 @@ fun TooltipBox(
     state: TooltipState = rememberTooltipState(isPersistent = false),
     enabled: Boolean = true,
     positioning: TooltipAnchorPosition = TooltipAnchorPosition.Below,
-    containerColor: Color = TooltipDefaults.plainTooltipContainerColor,
-    contentColor: Color = TooltipDefaults.plainTooltipContentColor,
+    style: MiuixStyle = MiuixStyle,
     content: @Composable () -> Unit,
 )
 ```
@@ -263,7 +305,7 @@ fun RichTooltipBox(
     onActionClick: (() -> Unit)? = null,
     enabled: Boolean = true,
     positioning: TooltipAnchorPosition = TooltipAnchorPosition.Below,
-    colors: RichTooltipColors = TooltipDefaults.richTooltipColors(),
+    style: MiuixStyle = MiuixStyle,
     content: @Composable () -> Unit,
 )
 ```

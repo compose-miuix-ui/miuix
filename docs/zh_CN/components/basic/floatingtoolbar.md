@@ -14,6 +14,7 @@
 import top.yukonga.miuix.kmp.basic.FloatingToolbar
 import top.yukonga.miuix.kmp.basic.FloatingToolbarDefaults
 import top.yukonga.miuix.kmp.basic.ToolbarPosition // 用于 Scaffold
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## 基本用法
@@ -43,23 +44,26 @@ Scaffold(
 
 ### FloatingToolbar 属性
 
-| 属性名                     | 类型                   | 说明                       | 默认值                                 | 是否必须 |
-| -------------------------- | ---------------------- | -------------------------- | -------------------------------------- | -------- |
-| modifier                   | Modifier               | 应用于工具栏的修饰符       | Modifier                               | 否       |
-| color                      | Color                  | 工具栏背景颜色             | FloatingToolbarDefaults.defaultColor() | 否       |
-| cornerRadius               | Dp                     | 工具栏圆角半径             | FloatingToolbarDefaults.CornerRadius   | 否       |
-| outSidePadding             | PaddingValues          | 工具栏外部的内边距         | FloatingToolbarDefaults.OutSidePadding | 否       |
-| shadowElevation            | Dp                     | 工具栏的阴影高度           | 4.dp                                   | 否       |
-| showDivider                | Boolean                | 是否显示工具栏周围的分割线 | false                                  | 否       |
-| content                    | @Composable () -> Unit | 工具栏内容区域的可组合函数 | -                                      | 是       |
+| 属性名         | 类型                   | 说明                                                                                                     | 默认值                                 | 是否必须 |
+| -------------- | ---------------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------- | -------- |
+| modifier       | Modifier               | 应用于工具栏的修饰符                                                                                     | Modifier                               | 否       |
+| showDivider    | Boolean                | 是否显示工具栏周围的分割线边框                                                                           | false                                  | 否       |
+| outSidePadding | PaddingValues          | 工具栏外部的留白边距                                                                                     | FloatingToolbarDefaults.OutSidePadding | 否       |
+| style          | MiuixStyle             | 样式覆盖，合并在 `FloatingToolbarDefaults.DefaultStyle` 与 `MiuixTheme.styles.floatingToolbar` 之上      | MiuixStyle                             | 否       |
+| content        | @Composable () -> Unit | 工具栏内容区域的可组合函数                                                                               | -                                      | 是       |
+
+::: tip 样式系统
+`FloatingToolbar` 已接入统一的[样式系统](/zh_CN/guide/styles)（主题插槽：`MiuixTheme.styles.floatingToolbar`），可通过 `style = MiuixStyle { ... }` 定制背景、圆角、阴影（`dropShadow`）、边框、内边距与内容颜色。旧版 `color`、`cornerRadius` 与 `shadowElevation` 重载已标记为 `@Deprecated`，并将在一个过渡版本内保持兼容。
+:::
 
 ### FloatingToolbarDefaults 对象
 
-| 属性名         | 类型                    | 说明           | 值                                      |
-| -------------- | ----------------------- | -------------- | --------------------------------------- |
-| CornerRadius   | Dp                      | 默认圆角半径   | 50.dp                                   |
-| defaultColor() | @Composable () -> Color | 默认背景颜色   | MiuixTheme.colorScheme.surfaceContainer |
-| OutSidePadding | PaddingValues           | 默认外部内边距 | PaddingValues(12.dp, 8.dp)              |
+| 属性名         | 类型                    | 说明                                                                               | 值                                      |
+| -------------- | ----------------------- | ---------------------------------------------------------------------------------- | --------------------------------------- |
+| CornerRadius   | Dp                      | 默认圆角半径                                                                       | 50.dp                                   |
+| OutSidePadding | PaddingValues           | 默认外部边距                                                                       | PaddingValues(12.dp, 8.dp)              |
+| DefaultStyle   | MiuixStyle              | 内置默认样式（`background`、`cornerRadius`、`clip`、`dropShadow`）                 | `FloatingToolbarDefaults.DefaultStyle`  |
+| defaultColor() | @Composable () -> Color | *（已废弃）* 默认背景颜色，请改用 `FloatingToolbarDefaults.DefaultStyle`           | MiuixTheme.colorScheme.surfaceContainer |
 
 ### ToolbarPosition (用于 Scaffold)
 
@@ -71,20 +75,23 @@ Scaffold(
 
 ```kotlin
 FloatingToolbar(
-    color = MiuixTheme.colorScheme.primaryContainer,
-    cornerRadius = 16.dp,
     outSidePadding = PaddingValues(24.dp),
-    showDivider = false
+    showDivider = false,
+    style = MiuixStyle {
+        background(colors.primaryContainer)
+        contentColor(colors.onPrimaryContainer)
+        cornerRadius(16.dp)
+    },
 ) {
     Row(
         modifier = Modifier.padding(8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) { // 或 Column
         IconButton(onClick = { /* 操作 1 */ }) {
-            Icon(MiuixIcons.Edit, contentDescription = "编辑", tint = MiuixTheme.colorScheme.onPrimaryContainer)
+            Icon(MiuixIcons.Edit, contentDescription = "编辑")
         }
         IconButton(onClick = { /* 操作 2 */ }) {
-            Icon(MiuixIcons.Delete, contentDescription = "删除", tint = MiuixTheme.colorScheme.onPrimaryContainer)
+            Icon(MiuixIcons.Delete, contentDescription = "删除")
         }
     }
 }

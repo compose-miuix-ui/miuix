@@ -6,9 +6,9 @@ package top.yukonga.miuix.kmp.glass
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
@@ -18,6 +18,10 @@ import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardColors
 import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.glassCard
+import top.yukonga.miuix.kmp.style.then
+import top.yukonga.miuix.kmp.theme.Colors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
@@ -29,58 +33,23 @@ internal val LocalGlassSheetOpaqueCards = compositionLocalOf { false }
  * The card does not sample or blur the backdrop itself. It draws a translucent light fill so the
  * glass material underneath stays visible while the card reads as a raised group.
  *
- * This [GlassCard] does not handle input events.
+ * Styles are merged from [GlassCardDefaults.DefaultStyle] -> `MiuixTheme.styles.glassCard` ->
+ * [style], on top of the [Card] defaults and `MiuixTheme.styles.card`.
  *
  * @param modifier The modifier to be applied to the [GlassCard].
- * @param cornerRadius The corner radius of the [GlassCard].
- * @param insideMargin The margin inside the [GlassCard].
- * @param colors [CardColors] that will be used to resolve the color(s) used for the [GlassCard].
- * @param content The [Composable] content of the [GlassCard].
- */
-@Composable
-@NonRestartableComposable
-fun GlassCard(
-    modifier: Modifier = Modifier,
-    cornerRadius: Dp = GlassCardDefaults.CornerRadius,
-    insideMargin: PaddingValues = GlassCardDefaults.InsideMargin,
-    colors: CardColors = GlassCardDefaults.colors(),
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Card(
-        modifier = modifier,
-        cornerRadius = cornerRadius,
-        insideMargin = insideMargin,
-        colors = colors,
-        content = content,
-    )
-}
-
-/**
- * A [Card] for content placed on a glass surface, such as a [GlassBottomSheet] or [GlassDialog].
- *
- * The card does not sample or blur the backdrop itself. It draws a translucent light fill so the
- * glass material underneath stays visible while the card reads as a raised group.
- *
- * This [GlassCard] handles input events.
- *
- * @param modifier The modifier to be applied to the [GlassCard].
- * @param cornerRadius The corner radius of the [GlassCard].
- * @param insideMargin The margin inside the [GlassCard].
- * @param colors [CardColors] that will be used to resolve the color(s) used for the [GlassCard].
+ * @param style The [MiuixStyle] overrides applied on top of the default and theme glass card styles.
  * @param pressFeedbackType The press feedback type of the [GlassCard].
  * @param showIndication Whether to show indication of the [GlassCard].
  * @param holdDownState Whether the [GlassCard] is in a hold-down state.
- * @param onClick The callback to be invoked when the [GlassCard] is clicked.
+ * @param onClick The callback to be invoked when the [GlassCard] is clicked. `null` makes the card
+ *   non-interactive.
  * @param onLongPress The callback to be invoked when the [GlassCard] is long pressed.
  * @param content The [Composable] content of the [GlassCard].
  */
 @Composable
-@NonRestartableComposable
 fun GlassCard(
     modifier: Modifier = Modifier,
-    cornerRadius: Dp = GlassCardDefaults.CornerRadius,
-    insideMargin: PaddingValues = GlassCardDefaults.InsideMargin,
-    colors: CardColors = GlassCardDefaults.colors(),
+    style: MiuixStyle = MiuixStyle,
     pressFeedbackType: PressFeedbackType = PressFeedbackType.None,
     showIndication: Boolean = false,
     holdDownState: Boolean = false,
@@ -88,11 +57,13 @@ fun GlassCard(
     onLongPress: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val themeStyle = MiuixTheme.styles.glassCard
+    val mergedStyle = remember(themeStyle, style) {
+        GlassCardDefaults.DefaultStyle then themeStyle then style
+    }
     Card(
         modifier = modifier,
-        cornerRadius = cornerRadius,
-        insideMargin = insideMargin,
-        colors = colors,
+        style = mergedStyle,
         pressFeedbackType = pressFeedbackType,
         showIndication = showIndication,
         holdDownState = holdDownState,
@@ -116,16 +87,58 @@ object GlassCardDefaults {
     private const val DYNAMIC_LIGHT_ALPHA: Float = 0.62f
     private const val DYNAMIC_DARK_ALPHA: Float = 0.12f
 
+    /**
+     * Built-in default [MiuixStyle] for [GlassCard]: the translucent fill for the current theme
+     * (opaque inside a sheet that disables translucent cards), content color, corner radius and
+     * content padding.
+     */
+    val DefaultStyle: MiuixStyle = MiuixStyle {
+        background(
+            glassCardColor(
+                scheme = colors,
+                isDynamicColor = isDynamicColor,
+                opaque = LocalGlassSheetOpaqueCards.currentValue,
+            ),
+        )
+        contentColor(colors.onSurfaceContainer)
+        cornerRadius(CornerRadius)
+        contentPadding(InsideMargin)
+    }
+
     /** Translucent fill for the current theme. */
+    @Deprecated(
+        message = "Use GlassCardDefaults.DefaultStyle with GlassCard(style = ...) instead.",
+        level = DeprecationLevel.WARNING,
+    )
     @Composable
     @ReadOnlyComposable
-    fun color(): Color {
-        val scheme = MiuixTheme.colorScheme
-        if (LocalGlassSheetOpaqueCards.current) return scheme.surfaceContainer
+    fun color(): Color = glassCardColor(
+        scheme = MiuixTheme.colorScheme,
+        isDynamicColor = MiuixTheme.isDynamicColor,
+        opaque = LocalGlassSheetOpaqueCards.current,
+    )
+
+    /** The default colors of the [GlassCard]. */
+    @Deprecated(
+        message = "Use GlassCardDefaults.DefaultStyle with GlassCard(style = ...) instead.",
+        level = DeprecationLevel.WARNING,
+    )
+    @Suppress("DEPRECATION")
+    @Composable
+    fun colors(
+        color: Color = color(),
+        contentColor: Color = MiuixTheme.colorScheme.onSurfaceContainer,
+    ): CardColors = CardDefaults.defaultColors(
+        color = color,
+        contentColor = contentColor,
+    )
+
+    private fun glassCardColor(scheme: Colors, isDynamicColor: Boolean, opaque: Boolean): Color {
+        if (opaque) return scheme.surfaceContainer
 
         val isDark = scheme.background.luminance() < 0.5f
         return when {
-            MiuixTheme.isDynamicColor -> if (isDark) {
+            isDynamicColor -> if (isDark) {
                 lerp(scheme.onSurfaceContainer, scheme.secondaryContainer, 0.30f).copy(alpha = DYNAMIC_DARK_ALPHA)
             } else {
                 lerp(scheme.background, scheme.secondaryContainer, 0.32f).copy(alpha = DYNAMIC_LIGHT_ALPHA)
@@ -136,14 +149,4 @@ object GlassCardDefaults {
             else -> scheme.surfaceContainer.copy(alpha = LIGHT_ALPHA)
         }
     }
-
-    /** The default colors of the [GlassCard]. */
-    @Composable
-    fun colors(
-        color: Color = color(),
-        contentColor: Color = MiuixTheme.colorScheme.onSurfaceContainer,
-    ): CardColors = CardDefaults.defaultColors(
-        color = color,
-        contentColor = contentColor,
-    )
 }

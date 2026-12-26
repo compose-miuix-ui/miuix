@@ -10,16 +10,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Dp
-import top.yukonga.miuix.kmp.basic.DropdownColors
-import top.yukonga.miuix.kmp.basic.DropdownDefaults
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.IconButtonDefaults
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.iconDropdownMenu
+import top.yukonga.miuix.kmp.style.then
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowCascadingListPopup
 
 /**
@@ -32,28 +32,22 @@ fun WindowIconCascadingDropdownMenu(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     maxHeight: Dp? = null,
-    dropdownColors: DropdownColors = DropdownDefaults.dropdownColors(),
     collapseOnSelection: Boolean = true,
     onExpandedChange: ((Boolean) -> Unit)? = null,
-    backgroundColor: Color = Color.Unspecified,
-    cornerRadius: Dp = IconButtonDefaults.CornerRadius,
-    minHeight: Dp = IconButtonDefaults.MinHeight,
-    minWidth: Dp = IconButtonDefaults.MinWidth,
+    style: MiuixStyle = MiuixStyle,
+    dropdownStyle: MiuixStyle = MiuixStyle,
     content: @Composable () -> Unit,
 ) {
     WindowIconCascadingDropdownMenu(
         entry = entry,
+        surface = null,
         modifier = modifier,
         enabled = enabled,
         maxHeight = maxHeight,
-        dropdownColors = dropdownColors,
         collapseOnSelection = collapseOnSelection,
-        surface = null,
         onExpandedChange = onExpandedChange,
-        backgroundColor = backgroundColor,
-        cornerRadius = cornerRadius,
-        minHeight = minHeight,
-        minWidth = minWidth,
+        style = style,
+        dropdownStyle = dropdownStyle,
         content = content,
     )
 }
@@ -62,13 +56,6 @@ fun WindowIconCascadingDropdownMenu(
  * An [IconButton] wrapper that opens a [WindowCascadingListPopup] for one [DropdownEntry], with a
  * caller-provided panel surface. Pass `glassSurface(...)` from `miuix-glass` to give this popup the
  * glass material.
- *
- * Items whose [top.yukonga.miuix.kmp.basic.DropdownItem.children] is non-empty become submenu
- * triggers; cascading depth is limited to 2. Keep the entry and item order stable while the menu is
- * shown; item state such as [top.yukonga.miuix.kmp.basic.DropdownItem.selected] may change.
- *
- * @param surface Paints the popup panel, given the silhouette it must fill. Pass `null` explicitly
- *   to use the default shadow and fill.
  */
 @Composable
 fun WindowIconCascadingDropdownMenu(
@@ -77,29 +64,23 @@ fun WindowIconCascadingDropdownMenu(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     maxHeight: Dp? = null,
-    dropdownColors: DropdownColors = DropdownDefaults.dropdownColors(),
     collapseOnSelection: Boolean = true,
     onExpandedChange: ((Boolean) -> Unit)? = null,
-    backgroundColor: Color = Color.Unspecified,
-    cornerRadius: Dp = IconButtonDefaults.CornerRadius,
-    minHeight: Dp = IconButtonDefaults.MinHeight,
-    minWidth: Dp = IconButtonDefaults.MinWidth,
+    style: MiuixStyle = MiuixStyle,
+    dropdownStyle: MiuixStyle = MiuixStyle,
     content: @Composable () -> Unit,
 ) {
     val entries = remember(entry) { listOf(entry) }
     WindowIconCascadingDropdownMenu(
         entries = entries,
+        surface = surface,
         modifier = modifier,
         enabled = enabled,
         maxHeight = maxHeight,
-        dropdownColors = dropdownColors,
         collapseOnSelection = collapseOnSelection,
-        surface = surface,
         onExpandedChange = onExpandedChange,
-        backgroundColor = backgroundColor,
-        cornerRadius = cornerRadius,
-        minHeight = minHeight,
-        minWidth = minWidth,
+        style = style,
+        dropdownStyle = dropdownStyle,
         content = content,
     )
 }
@@ -114,43 +95,29 @@ fun WindowIconCascadingDropdownMenu(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     maxHeight: Dp? = null,
-    dropdownColors: DropdownColors = DropdownDefaults.dropdownColors(),
     collapseOnSelection: Boolean = true,
     onExpandedChange: ((Boolean) -> Unit)? = null,
-    backgroundColor: Color = Color.Unspecified,
-    cornerRadius: Dp = IconButtonDefaults.CornerRadius,
-    minHeight: Dp = IconButtonDefaults.MinHeight,
-    minWidth: Dp = IconButtonDefaults.MinWidth,
+    style: MiuixStyle = MiuixStyle,
+    dropdownStyle: MiuixStyle = MiuixStyle,
     content: @Composable () -> Unit,
 ) {
     WindowIconCascadingDropdownMenu(
         entries = entries,
+        surface = null,
         modifier = modifier,
         enabled = enabled,
         maxHeight = maxHeight,
-        dropdownColors = dropdownColors,
         collapseOnSelection = collapseOnSelection,
-        surface = null,
         onExpandedChange = onExpandedChange,
-        backgroundColor = backgroundColor,
-        cornerRadius = cornerRadius,
-        minHeight = minHeight,
-        minWidth = minWidth,
+        style = style,
+        dropdownStyle = dropdownStyle,
         content = content,
     )
 }
 
 /**
  * An [IconButton] wrapper that opens a [WindowCascadingListPopup] for one or more
- * [DropdownEntry] groups, with a caller-provided panel surface. Pass `glassSurface(...)` from
- * `miuix-glass` to give this popup the glass material. Items whose
- * [top.yukonga.miuix.kmp.basic.DropdownItem.children] is non-empty become submenu triggers;
- * cascading depth is limited to 2. Keep the entry and item order stable while the menu is shown;
- * item state such as
- * [top.yukonga.miuix.kmp.basic.DropdownItem.selected] may change.
- *
- * @param surface Paints the popup panel, given the silhouette it must fill. Pass `null` explicitly
- *   to use the default shadow and fill.
+ * [DropdownEntry] groups, with a caller-provided panel surface.
  */
 @Composable
 fun WindowIconCascadingDropdownMenu(
@@ -159,13 +126,10 @@ fun WindowIconCascadingDropdownMenu(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     maxHeight: Dp? = null,
-    dropdownColors: DropdownColors = DropdownDefaults.dropdownColors(),
     collapseOnSelection: Boolean = true,
     onExpandedChange: ((Boolean) -> Unit)? = null,
-    backgroundColor: Color = Color.Unspecified,
-    cornerRadius: Dp = IconButtonDefaults.CornerRadius,
-    minHeight: Dp = IconButtonDefaults.MinHeight,
-    minWidth: Dp = IconButtonDefaults.MinWidth,
+    style: MiuixStyle = MiuixStyle,
+    dropdownStyle: MiuixStyle = MiuixStyle,
     content: @Composable () -> Unit,
 ) {
     val isDropdownExpanded = remember { mutableStateOf(false) }
@@ -197,16 +161,15 @@ fun WindowIconCascadingDropdownMenu(
     }
     val onDismissPopup = remember { { setExpanded(false) } }
     val onDismissFinishedPopup = remember { { isHoldDown.value = false } }
+    val themeStyle = MiuixTheme.styles.iconDropdownMenu
+    val mergedButtonStyle = remember(themeStyle, style) { themeStyle then style }
 
     Box(modifier = modifier) {
         IconButton(
             onClick = handleClick,
             enabled = actualEnabled,
             holdDownState = isHoldDown.value,
-            backgroundColor = backgroundColor,
-            cornerRadius = cornerRadius,
-            minHeight = minHeight,
-            minWidth = minWidth,
+            style = mergedButtonStyle,
             content = content,
         )
         if (nonEmptyEntries.isNotEmpty()) {
@@ -214,11 +177,11 @@ fun WindowIconCascadingDropdownMenu(
                 show = isDropdownExpanded.value,
                 entries = nonEmptyEntries,
                 onDismissRequest = onDismissPopup,
+                surface = surface,
                 onDismissFinished = onDismissFinishedPopup,
                 maxHeight = maxHeight,
-                dropdownColors = dropdownColors,
                 collapseOnSelection = collapseOnSelection,
-                surface = surface,
+                dropdownStyle = dropdownStyle,
             )
         }
     }

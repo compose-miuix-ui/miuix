@@ -102,22 +102,20 @@ Scaffold { padding ->
 | startAction | (@Composable () -> Unit)? | 标题栏前侧操作 | null | 否 |
 | endAction | (@Composable () -> Unit)? | 标题栏后侧操作 | null | 否 |
 | headerBottomContent | @Composable () -> Unit | 固定在标题下方、标题栏内部的内容 | {} | 否 |
-| cornerRadius | Dp | 顶角半径；底角保持直角 | BottomSheetDefaults.cornerRadius | 否 |
 | sheetMaxWidth | Dp | 抽屉最大宽度 | BottomSheetDefaults.maxWidth | 否 |
 | outsideMargin | DpSize | `width` 用作水平外边距；不应用 `height` | BottomSheetDefaults.outsideMargin | 否 |
-| insideMargin | DpSize | `width` 用作水平内容内边距，`height` 用作底部内边距 | GlassBottomSheetDefaults.InsideMargin | 否 |
-| dragHandleColor | Color | 应用按压透明度之前的拖动手柄颜色 | BottomSheetDefaults.dragHandleColor() | 否 |
 | material | GlassMaterial | 模糊及有序颜色层 | GlassBottomSheetDefaults.material() | 否 |
 | stroke | EdgeStroke? | 辉光描边；null 移除描边 | GlassBottomSheetDefaults.stroke() | 否 |
 | containerColor | Color | 不透明回退填充色 | GlassBottomSheetDefaults.containerColor() | 否 |
 | dimColor | Color | 应用动画进度之前的遮罩颜色 | GlassBottomSheetDefaults.ScrimColor | 否 |
+| style | MiuixStyle | 面板样式，按 `BottomSheetDefaults.DefaultStyle` → `MiuixTheme.styles.bottomSheet` → `GlassBottomSheetDefaults.DefaultStyle` → `MiuixTheme.styles.glassBottomSheet` → `style` 的顺序合并：`cornerRadius`（顶角；底角保持直角）、`contentPadding` 以及 `BottomSheetDefaults.TitlePart` / `DragHandlePart` 颜色。填充由 `material` 与 `containerColor` 决定，`background` 不生效 | MiuixStyle | 否 |
 | onDismissFinished | (() -> Unit)? | 隐藏动画完成后调用；隐藏被取消时不调用 | null | 否 |
 | scrollOffset | (() -> Float)? | 外部滚动偏移（像素）；`null` 时自动跟踪嵌套滚动 | null | 否 |
 | content | @Composable (PaddingValues) -> Unit | 接收顶部标题栏内边距的抽屉主体内容（`progressiveBlur` 为 `false` 时为 `0.dp`） | - | 是 |
 
 ### glassBottomSheetSurface 属性 {#glassbottomsheetsurface}
 
-`glassBottomSheetSurface` 返回 `@Composable BottomSheetSurfaceScope.() -> Modifier`，用于 `OverlayBottomSheet` 的 `surface` 插槽。尺寸、内边距、拖动手柄和手势由宿主管理；表面使用宿主圆角和遮罩。
+`glassBottomSheetSurface` 返回 `@Composable BottomSheetSurfaceScope.() -> Modifier`，用于 `OverlayBottomSheet` 的 `surface` 插槽。尺寸、内边距、拖动手柄和手势由宿主管理；表面使用宿主的遮罩及 `BottomSheetSurfaceScope.cornerTopStart` / `cornerTopEnd`，它们跟随抽屉 `style` 中设置的 `cornerRadius`。
 
 | 属性名 | 类型 | 说明 | 默认值 | 是否必须 |
 | --- | --- | --- | --- | --- |
@@ -134,6 +132,7 @@ Scaffold { padding ->
 | --- | --- | --- | --- |
 | ScrimColor | Color | 宿主应用动画之前的遮罩颜色 | GlassDialogDefaults.ScrimColor（`Color(0x33000000)`） |
 | InsideMargin | DpSize | 默认面板内容内边距 | `DpSize(12.dp, 0.dp)` |
+| DefaultStyle | MiuixStyle | 内置样式：12.dp 水平 `contentPadding` | `GlassBottomSheetDefaults.DefaultStyle` |
 | ProgressiveBlurRadius | Dp | 渐进模糊标题带的最大模糊半径 | `32.dp` |
 | ProgressiveBlurOverhang | Dp | 渐进模糊标题带向标题栏下方延伸的距离 | `24.dp` |
 | ButtonSize | Dp | 标题栏操作按钮直径 | `44.dp` |

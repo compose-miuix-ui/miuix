@@ -12,6 +12,8 @@
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator // 线性进度条
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator // 环形进度条
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator // 无限旋转指示器
+import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## 基本用法
@@ -93,74 +95,80 @@ CircularProgressIndicator(progress = null)
 
 ### LinearProgressIndicator 属性
 
-| 属性名   | 类型                    | 说明                           | 默认值                                                         | 是否必须 |
-| -------- | ----------------------- | ------------------------------ | -------------------------------------------------------------- | -------- |
-| modifier | Modifier                | 应用于进度条的修饰符           | Modifier                                                       | 否       |
-| progress | Float?                  | 当前进度值，null表示不确定状态 | null                                                           | 否       |
-| colors   | ProgressIndicatorColors | 进度条的颜色配置               | ProgressIndicatorDefaults.progressIndicatorColors()            | 否       |
-| height   | Dp                      | 进度条的高度                   | ProgressIndicatorDefaults.DefaultLinearProgressIndicatorHeight | 否       |
+| 属性名   | 类型       | 说明                                                                                                                   | 默认值     | 是否必须 |
+| -------- | ---------- | ---------------------------------------------------------------------------------------------------------------------- | ---------- | -------- |
+| modifier | Modifier   | 应用于进度条的修饰符                                                                                                   | Modifier   | 否       |
+| progress | Float?     | 当前进度值（0.0–1.0），null 表示不确定状态                                                                             | null       | 否       |
+| style    | MiuixStyle | 样式覆盖，合并在 `ProgressIndicatorDefaults.LinearDefaultStyle` 与 `MiuixTheme.styles.linearProgressIndicator` 之上    | MiuixStyle | 否       |
 
 ### LinearProgressIndicator（lambda-based）属性
 
-| 属性名   | 类型                    | 说明                                  | 默认值                                                         | 是否必须 |
-| -------- | ----------------------- | ------------------------------------- | -------------------------------------------------------------- | -------- |
-| progress | () -> Float             | 进度提供函数（0.0-1.0），绘制阶段读取 | -                                                              | 是       |
-| modifier | Modifier                | 应用于进度条的修饰符                  | Modifier                                                       | 否       |
-| colors   | ProgressIndicatorColors | 进度条的颜色配置                      | ProgressIndicatorDefaults.progressIndicatorColors()            | 否       |
-| height   | Dp                      | 进度条的高度                          | ProgressIndicatorDefaults.DefaultLinearProgressIndicatorHeight | 否       |
+| 属性名   | 类型        | 说明                                                                                                                   | 默认值     | 是否必须 |
+| -------- | ----------- | ---------------------------------------------------------------------------------------------------------------------- | ---------- | -------- |
+| progress | () -> Float | 进度提供函数（0.0–1.0），绘制阶段读取                                                                                  | -          | 是       |
+| modifier | Modifier    | 应用于进度条的修饰符                                                                                                   | Modifier   | 否       |
+| style    | MiuixStyle  | 样式覆盖，合并在 `ProgressIndicatorDefaults.LinearDefaultStyle` 与 `MiuixTheme.styles.linearProgressIndicator` 之上    | MiuixStyle | 否       |
 
 ### CircularProgressIndicator 属性
 
-| 属性名      | 类型                    | 说明                           | 默认值                                                                | 是否必须 |
-| ----------- | ----------------------- | ------------------------------ | --------------------------------------------------------------------- | -------- |
-| modifier    | Modifier                | 应用于进度条的修饰符           | Modifier                                                              | 否       |
-| progress    | Float?                  | 当前进度值，null表示不确定状态 | null                                                                  | 否       |
-| colors      | ProgressIndicatorColors | 进度条的颜色配置               | ProgressIndicatorDefaults.progressIndicatorColors()                   | 否       |
-| strokeWidth | Dp                      | 环形进度条的描边宽度           | ProgressIndicatorDefaults.DefaultCircularProgressIndicatorStrokeWidth | 否       |
-| size        | Dp                      | 环形进度条的大小               | ProgressIndicatorDefaults.DefaultCircularProgressIndicatorSize        | 否       |
+| 属性名   | 类型       | 说明                                                                                                                       | 默认值     | 是否必须 |
+| -------- | ---------- | -------------------------------------------------------------------------------------------------------------------------- | ---------- | -------- |
+| modifier | Modifier   | 应用于进度条的修饰符                                                                                                       | Modifier   | 否       |
+| progress | Float?     | 当前进度值（0.0–1.0），null 表示不确定状态                                                                                 | null       | 否       |
+| style    | MiuixStyle | 样式覆盖，合并在 `ProgressIndicatorDefaults.CircularDefaultStyle` 与 `MiuixTheme.styles.circularProgressIndicator` 之上    | MiuixStyle | 否       |
 
 ### CircularProgressIndicator（lambda-based）属性
 
-| 属性名      | 类型                    | 说明                                  | 默认值                                                                | 是否必须 |
-| ----------- | ----------------------- | ------------------------------------- | --------------------------------------------------------------------- | -------- |
-| progress    | () -> Float             | 进度提供函数（0.0-1.0），绘制阶段读取 | -                                                                     | 是       |
-| modifier    | Modifier                | 应用于进度条的修饰符                  | Modifier                                                              | 否       |
-| colors      | ProgressIndicatorColors | 进度条的颜色配置                      | ProgressIndicatorDefaults.progressIndicatorColors()                   | 否       |
-| strokeWidth | Dp                      | 环形进度条的描边宽度                  | ProgressIndicatorDefaults.DefaultCircularProgressIndicatorStrokeWidth | 否       |
-| size        | Dp                      | 环形进度条的大小                      | ProgressIndicatorDefaults.DefaultCircularProgressIndicatorSize        | 否       |
+| 属性名   | 类型        | 说明                                                                                                                       | 默认值     | 是否必须 |
+| -------- | ----------- | -------------------------------------------------------------------------------------------------------------------------- | ---------- | -------- |
+| progress | () -> Float | 进度提供函数（0.0–1.0），绘制阶段读取                                                                                      | -          | 是       |
+| modifier | Modifier    | 应用于进度条的修饰符                                                                                                       | Modifier   | 否       |
+| style    | MiuixStyle  | 样式覆盖，合并在 `ProgressIndicatorDefaults.CircularDefaultStyle` 与 `MiuixTheme.styles.circularProgressIndicator` 之上    | MiuixStyle | 否       |
 
 ### InfiniteProgressIndicator 属性
 
-| 属性名          | 类型     | 说明                 | 默认值                                                                    | 是否必须 |
-| --------------- | -------- | -------------------- | ------------------------------------------------------------------------- | -------- |
-| modifier        | Modifier | 应用于进度条的修饰符 | Modifier                                                                  | 否       |
-| color           | Color    | 进度指示器的颜色     | Color.Gray                                                                | 否       |
-| size            | Dp       | 进度指示器的大小     | ProgressIndicatorDefaults.DefaultInfiniteProgressIndicatorSize            | 否       |
-| strokeWidth     | Dp       | 环形轨道的描边宽度   | ProgressIndicatorDefaults.DefaultInfiniteProgressIndicatorStrokeWidth     | 否       |
-| orbitingDotSize | Dp       | 环绕点的大小         | ProgressIndicatorDefaults.DefaultInfiniteProgressIndicatorOrbitingDotSize | 否       |
+| 属性名          | 类型       | 说明                                                                                                                       | 默认值                                                                    | 是否必须 |
+| --------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | -------- |
+| modifier        | Modifier   | 应用于进度条的修饰符                                                                                                       | Modifier                                                                  | 否       |
+| style           | MiuixStyle | 样式覆盖，合并在 `ProgressIndicatorDefaults.InfiniteDefaultStyle` 与 `MiuixTheme.styles.infiniteProgressIndicator` 之上    | MiuixStyle                                                                | 否       |
+| orbitingDotSize | Dp         | 环绕点的大小                                                                                                               | ProgressIndicatorDefaults.DefaultInfiniteProgressIndicatorOrbitingDotSize | 否       |
+
+::: tip 样式系统
+进度指示器已接入统一的[样式系统](/zh_CN/guide/styles)，对应主题插槽为 `MiuixTheme.styles.linearProgressIndicator`、`MiuixTheme.styles.circularProgressIndicator` 与 `MiuixTheme.styles.infiniteProgressIndicator`：
+- **`LinearProgressIndicator`**：`background(...)`（轨道）、`contentColor(...)`（进度条）、`height(...)`（厚度）、`cornerRadius(...)`、`border(...)`。
+- **`CircularProgressIndicator`**：`background(...)`（轨道环）、`contentColor(...)`（进度弧）、`size(...)`（直径）、`borderWidth(...)`（描边宽度）。
+- **`InfiniteProgressIndicator`**：`contentColor(...)`（圆环与环绕点颜色）、`size(...)`（直径）、`borderWidth(...)`（描边宽度）。
+
+旧版 `colors`、`height`、`strokeWidth`、`size` 与 `color` 重载已标记为 `@Deprecated`，并将在一个过渡版本内保持兼容。
+:::
 
 ### ProgressIndicatorDefaults 对象
 
-ProgressIndicatorDefaults 对象提供了进度指示器组件的默认值和颜色配置。
+`ProgressIndicatorDefaults` 对象提供了进度指示器组件的默认尺寸与内置样式。
 
 #### 常量
 
-| 常量名                                          | 类型 | 默认值 | 说明                     |
-| ----------------------------------------------- | ---- | ------ | ------------------------ |
-| DefaultLinearProgressIndicatorHeight            | Dp   | 6.dp   | 线性进度条的默认高度     |
-| DefaultCircularProgressIndicatorStrokeWidth     | Dp   | 4.dp   | 环形进度条的默认描边宽度 |
-| DefaultCircularProgressIndicatorSize            | Dp   | 30.dp  | 环形进度条的默认大小     |
-| DefaultInfiniteProgressIndicatorStrokeWidth     | Dp   | 2.dp   | 无限指示器的默认描边宽度 |
-| DefaultInfiniteProgressIndicatorOrbitingDotSize | Dp   | 2.dp   | 无限指示器默认环绕点大小 |
-| DefaultInfiniteProgressIndicatorSize            | Dp   | 20.dp  | 无限指示器的默认大小     |
+| 常量名                                          | 类型       | 默认值                                           | 说明                                     |
+| ----------------------------------------------- | ---------- | ------------------------------------------------ | ---------------------------------------- |
+| DefaultLinearProgressIndicatorHeight            | Dp         | 6.dp                                             | 线性进度条的默认高度                     |
+| DefaultCircularProgressIndicatorStrokeWidth     | Dp         | 4.dp                                             | 环形进度条的默认描边宽度                 |
+| DefaultCircularProgressIndicatorSize            | Dp         | 30.dp                                            | 环形进度条的默认大小                     |
+| DefaultInfiniteProgressIndicatorStrokeWidth     | Dp         | 2.dp                                             | 无限指示器的默认描边宽度                 |
+| DefaultInfiniteProgressIndicatorOrbitingDotSize | Dp         | 2.dp                                             | 无限指示器默认环绕点大小                 |
+| DefaultInfiniteProgressIndicatorSize            | Dp         | 20.dp                                            | 无限指示器的默认大小                     |
+| LinearDefaultStyle                              | MiuixStyle | `ProgressIndicatorDefaults.LinearDefaultStyle`   | `LinearProgressIndicator` 内置默认样式   |
+| CircularDefaultStyle                            | MiuixStyle | `ProgressIndicatorDefaults.CircularDefaultStyle` | `CircularProgressIndicator` 内置默认样式 |
+| InfiniteDefaultStyle                            | MiuixStyle | `ProgressIndicatorDefaults.InfiniteDefaultStyle` | `InfiniteProgressIndicator` 内置默认样式 |
 
-#### 方法
+#### 方法（已废弃）
 
-| 方法名                    | 类型                    | 说明                         |
-| ------------------------- | ----------------------- | ---------------------------- |
-| progressIndicatorColors() | ProgressIndicatorColors | 创建进度指示器的默认颜色配置 |
+| 方法名                    | 类型                    | 说明                                                                                         |
+| ------------------------- | ----------------------- | -------------------------------------------------------------------------------------------- |
+| progressIndicatorColors() | ProgressIndicatorColors | *（已废弃）* 请改用 `ProgressIndicatorDefaults.LinearDefaultStyle` / `CircularDefaultStyle`  |
 
-### ProgressIndicatorColors 类
+### ProgressIndicatorColors 类（已废弃）
+
+*（已废弃）* 请改用 `MiuixStyle` 搭配 `LinearProgressIndicator(style = ...)` 或 `CircularProgressIndicator(style = ...)`。
 
 | 属性名                  | 类型  | 说明                         |
 | ----------------------- | ----- | ---------------------------- |
@@ -177,10 +185,10 @@ var progress by remember { mutableStateOf(0.4f) }
 
 LinearProgressIndicator(
     progress = progress,
-    colors = ProgressIndicatorDefaults.progressIndicatorColors(
-        foregroundColor = Color.Red,
-        backgroundColor = Color.LightGray
-    )
+    style = MiuixStyle {
+        contentColor(Color.Red)
+        background(Color.LightGray)
+    },
 )
 ```
 
@@ -191,8 +199,10 @@ var progress by remember { mutableStateOf(0.75f) }
 
 CircularProgressIndicator(
     progress = progress,
-    size = 50.dp,
-    strokeWidth = 6.dp
+    style = MiuixStyle {
+        size(50.dp)
+        borderWidth(6.dp)
+    },
 )
 ```
 
@@ -211,16 +221,17 @@ Button(
             isLoading = false
         }
     },
-    enabled = !isLoading
+    enabled = !isLoading,
 ) {
-     AnimatedVisibility(
-        visible = isLoading
+    AnimatedVisibility(
+        visible = isLoading,
     ) {
         CircularProgressIndicator(
-            modifier = Modifier
-                .padding(end = 8.dp),
-            size = 20.dp,
-            strokeWidth = 4.dp
+            modifier = Modifier.padding(end = 8.dp),
+            style = MiuixStyle {
+                size(20.dp)
+                borderWidth(4.dp)
+            },
         )
     }
     Text("提交")
@@ -231,10 +242,12 @@ Button(
 
 ```kotlin
 InfiniteProgressIndicator(
-    color = MiuixTheme.colorScheme.primary,
-    size = 40.dp,
-    strokeWidth = 3.dp,
-    orbitingDotSize = 4.dp
+    style = MiuixStyle {
+        contentColor(colors.primary)
+        size(40.dp)
+        borderWidth(3.dp)
+    },
+    orbitingDotSize = 4.dp,
 )
 ```
 

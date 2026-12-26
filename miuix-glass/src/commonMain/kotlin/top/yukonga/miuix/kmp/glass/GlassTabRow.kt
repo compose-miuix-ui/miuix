@@ -1,14 +1,16 @@
 // Copyright 2026, compose-miuix-ui contributors
 // SPDX-License-Identifier: Apache-2.0
 
+@file:OptIn(ExperimentalFoundationStyleApi::class, InternalMiuixStyleApi::class)
+
 package top.yukonga.miuix.kmp.glass
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Indication
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -25,10 +27,13 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
+import androidx.compose.foundation.style.rememberUpdatedStyleState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -45,11 +50,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -94,9 +99,24 @@ import top.yukonga.miuix.kmp.material.drawGlassEdge
 import top.yukonga.miuix.kmp.material.drawGlassRim
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.material.withUnderlayBlur
+import top.yukonga.miuix.kmp.style.InternalMiuixStyleApi
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.MiuixStylePartKey
+import top.yukonga.miuix.kmp.style.MiuixStyleProperties
+import top.yukonga.miuix.kmp.style.MiuixStyleResolver
+import top.yukonga.miuix.kmp.style.MiuixStyleScope
+import top.yukonga.miuix.kmp.style.bindMiuixStyleResolver
+import top.yukonga.miuix.kmp.style.contentPaddingValues
+import top.yukonga.miuix.kmp.style.glassSegmentedTabRow
+import top.yukonga.miuix.kmp.style.glassTabRow
+import top.yukonga.miuix.kmp.style.rememberMiuixStylePartResolver
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleResolver
+import top.yukonga.miuix.kmp.style.then
+import top.yukonga.miuix.kmp.theme.Colors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.MiuixIndication
 import kotlin.math.abs
+import kotlin.math.max
 
 /**
  * Colours used by a tab in each interaction state.
@@ -110,6 +130,11 @@ import kotlin.math.abs
  * @property pressedOverlayColor Overlay for the tab under a finger.
  * @property restingStrokeAlpha Additional rim alpha before material appears.
  */
+@Deprecated(
+    message = "Use GlassTabRow(style = MiuixStyle { ... }) with GlassTabRowDefaults.TabPart / RestingPart " +
+        "and the indication parameter. This class will be removed in a future release.",
+    level = DeprecationLevel.WARNING,
+)
 @Immutable
 data class GlassTabColors(
     val selectedContainerColor: Color,
@@ -127,7 +152,7 @@ object GlassTabRowDefaults {
     /** Tab height. */
     val Height: Dp = 40.dp
 
-    /** The shorter height that [neutralColors] goes with. */
+    /** The shorter height that [NeutralStyle] goes with. */
     val NeutralHeight: Dp = 35.dp
 
     /** Gap between tabs. */
@@ -142,8 +167,35 @@ object GlassTabRowDefaults {
     /** Minimum width of each tab in [GlassScrollableTabRow]. */
     val MinTabWidth: Dp = 76.dp
 
-    /** How much white an unselected tab carries over a dark page, before the material comes up. */
-    private val RestingAlpha: Float = 0.067f
+    /**
+     * Style part for each tab once the material is up: `background` is the tab's fill
+     * ([Color.Transparent] shows the glass body), `contentColor` its label, and `contentPadding`
+     * the space around the label. The `selected` state styles the current tab.
+     */
+    val TabPart = MiuixStylePartKey("GlassTabRow.Tab")
+
+    /**
+     * Style part for each tab before the material comes up: `background` is the opaque resting fill
+     * and `alpha` the strength of the resting rim. The `selected` state styles the current tab.
+     */
+    val RestingPart = MiuixStylePartKey("GlassTabRow.Resting")
+
+    /**
+     * The accented set: the selected tab carries the theme's own colour, paired with its on-primary
+     * label colour. Unselected tabs clear their fill once the material is up so it stays visible.
+     */
+    val DefaultStyle: MiuixStyle = MiuixStyle {
+        glassTabPalette(primaryTabPalette(colors, isDynamicColor, colors.primary, Color.Transparent))
+    }
+
+    /**
+     * The neutral set, layered over [DefaultStyle]: the selected tab is a strong neutral rather than
+     * the theme's colour, for a page whose content already owns the accent. Pair it with
+     * [NeutralHeight].
+     */
+    val NeutralStyle: MiuixStyle = MiuixStyle {
+        glassTabPalette(neutralTabPalette(colors, isDynamicColor))
+    }
 
     /** Each tab is a pill: a 999dp radius, which is a true semicircular cap. */
     @Composable
@@ -166,123 +218,220 @@ object GlassTabRowDefaults {
         isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f,
     )
 
+    /** Overlay drawn over the tab under a finger. */
+    @Composable
+    @ReadOnlyComposable
+    fun pressedOverlayColor(): Color = tabPressedOverlay(MiuixTheme.colorScheme)
+
+    /** Press feedback for a [GlassTabRow] tab, tinted with [pressedColor]. */
+    @Composable
+    fun indication(pressedColor: Color = pressedOverlayColor()): Indication = remember(pressedColor) {
+        MiuixIndication(color = pressedColor.copy(alpha = 1f), pressAlpha = pressedColor.alpha)
+    }
+
     /**
      * The accented set: the selected tab carries the theme's own colour, paired with its on-primary
      * label colour. Material is applied to every tab; unselected tabs clear their background so it
      * stays visible.
      */
+    @Deprecated(
+        message = "Use GlassTabRowDefaults.DefaultStyle, overriding TabPart in GlassTabRow(style = ...). " +
+            "This function will be removed in a future release.",
+        level = DeprecationLevel.WARNING,
+    )
+    @Suppress("DEPRECATION")
     @Composable
     fun primaryColors(
         selectedContainerColor: Color = MiuixTheme.colorScheme.primary,
         containerColor: Color = Color.Transparent,
     ): GlassTabColors {
-        val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
+        val colors = MiuixTheme.colorScheme
         val isDynamic = MiuixTheme.isDynamicColor
-        val surface = MiuixTheme.colorScheme.surface
-        val surfaceContainer = MiuixTheme.colorScheme.surfaceContainer
-        val onPrimary = MiuixTheme.colorScheme.onPrimary
-        val onSurface = MiuixTheme.colorScheme.onSurface
-        val unselectedContent = MiuixTheme.colorScheme.onSurfaceVariantSummary
-        return remember(
-            isDark,
-            isDynamic,
-            selectedContainerColor,
-            containerColor,
-            surface,
-            surfaceContainer,
-            onPrimary,
-            onSurface,
-            unselectedContent,
-        ) {
-            GlassTabColors(
-                selectedContainerColor = selectedContainerColor,
-                selectedContentColor = if (!isDynamic && isDark && onPrimary == Color.White) {
-                    onPrimary.copy(alpha = 0.8f)
-                } else {
-                    onPrimary
-                },
-                restingContainerColor = if (isDark) {
-                    (if (isDynamic) onSurface else Color.White)
-                        .copy(alpha = RestingAlpha)
-                        .compositeOver(surface)
-                } else if (isDynamic) {
-                    surfaceContainer
-                } else {
-                    Color.White
-                },
-                containerColor = containerColor,
-                contentColor = unselectedContent,
-                pressedOverlayColor = if (isDark) {
-                    Color.White.copy(alpha = 0.16f)
-                } else {
-                    Color.Black.copy(alpha = 0.05f)
-                },
-                restingStrokeAlpha = 1f,
-            )
+        return remember(colors, isDynamic, selectedContainerColor, containerColor) {
+            primaryTabPalette(colors, isDynamic, selectedContainerColor, containerColor).toGlassTabColors()
         }
     }
 
     /**
      * The neutral set: the selected tab is a strong neutral rather than the theme's colour, for a
      * page whose content already owns the accent.
-     *
-     * It rides the same ramp as the accented set: at rest the unselected tabs are an opaque grey
-     * over the page, and once the material is up they hand that body to the glass and go
-     * transparent.
      */
+    @Deprecated(
+        message = "Use GlassTabRowDefaults.NeutralStyle with GlassTabRow(style = ...). " +
+            "This function will be removed in a future release.",
+        level = DeprecationLevel.WARNING,
+    )
+    @Suppress("DEPRECATION")
     @Composable
     fun neutralColors(): GlassTabColors {
-        val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
+        val colors = MiuixTheme.colorScheme
         val isDynamic = MiuixTheme.isDynamicColor
-        val page = MiuixTheme.colorScheme.surface
-        val onSurface = MiuixTheme.colorScheme.onSurface
-        return remember(isDark, isDynamic, page, onSurface) {
-            val fill = (
-                if (isDynamic) {
-                    onSurface
-                } else if (isDark) {
-                    Color.White
-                } else {
-                    Color.Black
-                }
-                )
-                .copy(alpha = 0.06f)
-                .compositeOver(page)
-            GlassTabColors(
-                selectedContainerColor = if (isDynamic) {
-                    onSurface
-                } else if (isDark) {
-                    Color(0xFFE6E6E6)
-                } else {
-                    Color(0xFF383838)
-                },
-                selectedContentColor = if (isDynamic) {
-                    page
-                } else if (isDark) {
-                    Color.Black
-                } else {
-                    Color.White
-                },
-                restingContainerColor = fill,
-                containerColor = Color.Transparent,
-                contentColor = onSurface,
-                pressedOverlayColor = if (isDark) {
-                    Color.White.copy(alpha = 0.16f)
-                } else {
-                    Color.Black.copy(alpha = 0.05f)
-                },
-                restingStrokeAlpha = 0f,
-            )
+        return remember(colors, isDynamic) { neutralTabPalette(colors, isDynamic).toGlassTabColors() }
+    }
+}
+
+/** How much white an unselected tab carries over a dark page, before the material comes up. */
+private const val TAB_RESTING_ALPHA: Float = 0.067f
+
+/** Every colour a tab wears, resolved for one theme. */
+internal class GlassTabPalette(
+    val selectedContainerColor: Color,
+    val selectedContentColor: Color,
+    val restingContainerColor: Color,
+    val containerColor: Color,
+    val contentColor: Color,
+    val pressedOverlayColor: Color,
+    val restingStrokeAlpha: Float,
+)
+
+@Suppress("DEPRECATION")
+private fun GlassTabPalette.toGlassTabColors() = GlassTabColors(
+    selectedContainerColor = selectedContainerColor,
+    selectedContentColor = selectedContentColor,
+    restingContainerColor = restingContainerColor,
+    containerColor = containerColor,
+    contentColor = contentColor,
+    pressedOverlayColor = pressedOverlayColor,
+    restingStrokeAlpha = restingStrokeAlpha,
+)
+
+/** Writes [palette] into the [GlassTabRowDefaults.TabPart] and [GlassTabRowDefaults.RestingPart] parts. */
+internal fun MiuixStyleScope.glassTabPalette(palette: GlassTabPalette) {
+    part(GlassTabRowDefaults.TabPart) {
+        background(palette.containerColor)
+        contentColor(palette.contentColor)
+        contentPadding(
+            horizontal = GlassTabRowDefaults.TabPaddingHorizontal,
+            vertical = GlassTabRowDefaults.TabPaddingVertical,
+        )
+        selected {
+            animate(GlassMotion.navContentFloat()) {
+                background(palette.selectedContainerColor)
+                contentColor(palette.selectedContentColor)
+            }
         }
     }
+    part(GlassTabRowDefaults.RestingPart) {
+        background(palette.restingContainerColor)
+        alpha(palette.restingStrokeAlpha)
+        selected {
+            animate(GlassMotion.navContentFloat()) {
+                alpha(0f)
+            }
+        }
+    }
+}
+
+private fun tabPressedOverlay(colors: Colors): Color = if (colors.background.luminance() < 0.5f) {
+    Color.White.copy(alpha = 0.16f)
+} else {
+    Color.Black.copy(alpha = 0.05f)
+}
+
+private fun primaryTabPalette(
+    colors: Colors,
+    isDynamic: Boolean,
+    selectedContainerColor: Color,
+    containerColor: Color,
+): GlassTabPalette {
+    val isDark = colors.background.luminance() < 0.5f
+    val onPrimary = colors.onPrimary
+    return GlassTabPalette(
+        selectedContainerColor = selectedContainerColor,
+        selectedContentColor = if (!isDynamic && isDark && onPrimary == Color.White) {
+            onPrimary.copy(alpha = 0.8f)
+        } else {
+            onPrimary
+        },
+        restingContainerColor = if (isDark) {
+            (if (isDynamic) colors.onSurface else Color.White)
+                .copy(alpha = TAB_RESTING_ALPHA)
+                .compositeOver(colors.surface)
+        } else if (isDynamic) {
+            colors.surfaceContainer
+        } else {
+            Color.White
+        },
+        containerColor = containerColor,
+        contentColor = colors.onSurfaceVariantSummary,
+        pressedOverlayColor = tabPressedOverlay(colors),
+        restingStrokeAlpha = 1f,
+    )
+}
+
+private fun neutralTabPalette(colors: Colors, isDynamic: Boolean): GlassTabPalette {
+    val isDark = colors.background.luminance() < 0.5f
+    val page = colors.surface
+    val onSurface = colors.onSurface
+    val fill = (
+        if (isDynamic) {
+            onSurface
+        } else if (isDark) {
+            Color.White
+        } else {
+            Color.Black
+        }
+        )
+        .copy(alpha = 0.06f)
+        .compositeOver(page)
+    return GlassTabPalette(
+        selectedContainerColor = if (isDynamic) {
+            onSurface
+        } else if (isDark) {
+            Color(0xFFE6E6E6)
+        } else {
+            Color(0xFF383838)
+        },
+        selectedContentColor = if (isDynamic) {
+            page
+        } else if (isDark) {
+            Color.Black
+        } else {
+            Color.White
+        },
+        restingContainerColor = fill,
+        containerColor = Color.Transparent,
+        contentColor = onSurface,
+        pressedOverlayColor = tabPressedOverlay(colors),
+        restingStrokeAlpha = 0f,
+    )
+}
+
+/** The per-tab resolvers for [GlassTabRowDefaults.TabPart] and [GlassTabRowDefaults.RestingPart]. */
+@Stable
+private class GlassTabStyle(val tab: MiuixStyleResolver, val resting: MiuixStyleResolver) {
+    val tint = GlassStyledTint(tab)
+    val contentPadding: PaddingValues = tab.contentPaddingValues()
+
+    fun fill(): Color = tab.styledFill()
+
+    fun restingFill(): Color = resting.styledFill()
+
+    fun restingRimAlpha(): Float = resting.resolve(0f) { MiuixStyleProperties.Alpha.value }
+
+    fun bind(modifier: Modifier): Modifier = modifier.bindMiuixStyleResolver(tab).bindMiuixStyleResolver(resting)
+}
+
+@Composable
+private fun rememberGlassTabStyle(style: MiuixStyle, selected: Boolean): GlassTabStyle {
+    val styleState = rememberUpdatedStyleState(null) { state ->
+        state.isSelected = selected
+    }
+    val tab = rememberMiuixStylePartResolver(style, GlassTabRowDefaults.TabPart, styleState)
+    val resting = rememberMiuixStylePartResolver(style, GlassTabRowDefaults.RestingPart, styleState)
+    return remember(tab, resting) { GlassTabStyle(tab, resting) }
 }
 
 /**
  * A row of tabs, each one its own pill, with nothing travelling between them.
  *
  * Two sets of colours ship with it and they are not interchangeable:
- * [GlassTabRowDefaults.primaryColors] for the theme's own colour, and
- * [GlassTabRowDefaults.neutralColors] for a page whose content already owns the accent.
+ * [GlassTabRowDefaults.DefaultStyle] for the theme's own colour, and
+ * [GlassTabRowDefaults.NeutralStyle] for a page whose content already owns the accent.
+ *
+ * Styles are merged from [GlassTabRowDefaults.DefaultStyle] -> `MiuixTheme.styles.glassTabRow` ->
+ * [style]. [GlassTabRowDefaults.TabPart] styles each tab once the material is up and
+ * [GlassTabRowDefaults.RestingPart] before it, both with a `selected` state.
  *
  * @param tabs The tab labels, in order. Every tab takes an equal share of the row.
  * @param selectedIndex The index of the current tab.
@@ -290,16 +439,17 @@ object GlassTabRowDefaults {
  * @param backdrop The [Backdrop] supplying the material. Inside [GlassTopAppBar] the bar's own
  *   backdrop and effective blur take precedence. `null` outside a bar uses the resting fills.
  * @param modifier The modifier applied to the row.
- * @param style Blur style used only when [material] is null.
+ * @param glassStyle Blur style used only when [material] is null.
  * @param alpha Opacity multiplier for the material colour layers, bloom stroke and shadow.
  * @param surfaceAlpha How far the material has come up, 0 to 1. Drive this from the page-overlap
  *   state rather than the title's expand state.
  * @param stroke Optional bloom stroke along each tab's rim. The default is Middle.
  * @param shadow The shadow each tab casts. `null` removes it.
- * @param material Each tab's own body. `null` leaves the tabs at the blur selected by [style].
+ * @param material Each tab's own body. `null` leaves the tabs at the blur selected by [glassStyle].
  * @param height Height of a tab. [GlassTabRowDefaults.NeutralHeight] goes with the neutral colours.
  * @param tabGap Gap between two tabs.
- * @param colors The colours the tabs wear.
+ * @param style The [MiuixStyle] for the tabs' colours and padding.
+ * @param indication Press feedback drawn over the tab under a finger.
  */
 @Composable
 fun GlassTabRow(
@@ -308,7 +458,7 @@ fun GlassTabRow(
     onSelect: (Int) -> Unit,
     backdrop: Backdrop?,
     modifier: Modifier = Modifier,
-    style: GlassStyle = GlassDefaults.Style,
+    glassStyle: GlassStyle = GlassDefaults.Style,
     alpha: Float = 1f,
     surfaceAlpha: Float = 1f,
     stroke: EdgeStroke? = GlassTabRowDefaults.stroke(),
@@ -316,11 +466,14 @@ fun GlassTabRow(
     material: GlassMaterial? = GlassTabRowDefaults.material(),
     height: Dp = GlassTabRowDefaults.Height,
     tabGap: Dp = GlassTabRowDefaults.TabGap,
-    colors: GlassTabColors = GlassTabRowDefaults.primaryColors(),
+    style: MiuixStyle = MiuixStyle,
+    indication: Indication? = GlassTabRowDefaults.indication(),
 ) {
     if (tabs.isEmpty()) return
     val index = selectedIndex.coerceIn(0, tabs.lastIndex)
     val shape = GlassTabRowDefaults.shape(height)
+    val themeStyle = MiuixTheme.styles.glassTabRow
+    val mergedStyle = remember(themeStyle, style) { GlassTabRowDefaults.DefaultStyle then themeStyle then style }
     val headerContext = LocalGlassHeaderContext.current
     val resolvedBackdrop = (headerContext?.backdrop ?: backdrop)?.takeIf { isRuntimeShaderSupported() }
     val underlayMaterial = headerContext?.underlayMaterial
@@ -344,30 +497,21 @@ fun GlassTabRow(
                 val selected = position == index
                 val interactionSource = remember { MutableInteractionSource() }
                 val edgeBrushCache = remember { ShaderBrushCache() }
-                val target = animateColorAsState(
-                    targetValue = if (selected) colors.selectedContainerColor else colors.containerColor,
-                    animationSpec = GlassMotion.navContent(),
-                    label = "glassTabContainer",
-                )
-                val contentColorState = animateColorAsState(
-                    targetValue = if (selected) colors.selectedContentColor else colors.contentColor,
-                    animationSpec = GlassMotion.navContent(),
-                    label = "glassTabContent",
-                )
-                val contentColorProducer = remember { ColorProducer { contentColorState.value } }
-                val rim = animateFloatAsState(
-                    targetValue = if (selected) 0f else colors.restingStrokeAlpha,
+                val tabStyle = rememberGlassTabStyle(mergedStyle, selected)
+                // Follows the selection so a tab fading out of it stays opaque instead of dropping to the ramp.
+                val selection = animateFloatAsState(
+                    targetValue = if (selected) 1f else 0f,
                     animationSpec = GlassMotion.navContentFloat(),
-                    label = "glassTabRim",
+                    label = "glassTabSelection",
                 )
 
                 fun containerColor(): Color {
-                    val settled = target.value
+                    val settled = tabStyle.fill()
                     return if (selected) {
                         settled
                     } else {
                         lerp(
-                            colors.restingContainerColor,
+                            tabStyle.restingFill(),
                             settled,
                             if (resolvedBackdrop != null) rampState.value else 0f,
                         )
@@ -378,11 +522,12 @@ fun GlassTabRow(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
+                        .then(tabStyle.bind(Modifier))
                         .glassShadow(shape, shadow) { alpha * if (resolvedBackdrop != null) rampState.value else 1f }
                         .clip(shape)
                         .drawBehind {
                             if (!selected) {
-                                drawRect(colors.restingContainerColor)
+                                drawRect(tabStyle.restingFill())
                             }
                         },
                     contentAlignment = Alignment.Center,
@@ -392,7 +537,7 @@ fun GlassTabRow(
                             Modifier.glassOnActionBar(
                                 backdrop = resolvedBackdrop,
                                 shape = shape,
-                                style = style,
+                                style = glassStyle,
                                 alpha = alpha,
                                 material = resolvedMaterial,
                                 underlayMaterial = underlayMaterial,
@@ -403,7 +548,7 @@ fun GlassTabRow(
                             Modifier.glass(
                                 backdrop = resolvedBackdrop,
                                 shape = shape,
-                                style = style,
+                                style = glassStyle,
                                 alpha = alpha,
                                 material = resolvedMaterial,
                                 stroke = stroke,
@@ -422,12 +567,12 @@ fun GlassTabRow(
                         modifier = Modifier
                             .matchParentSize()
                             .drawBehind {
-                                val settled = target.value
+                                val settled = tabStyle.fill()
                                 val currentRamp = if (resolvedBackdrop != null) rampState.value else 0f
                                 if (selected) {
                                     drawRect(settled)
                                 } else if (settled.alpha > 0f) {
-                                    val fillAlpha = if (settled != colors.containerColor) 1f else currentRamp
+                                    val fillAlpha = max(currentRamp, selection.value)
                                     if (fillAlpha > 0f) {
                                         drawRect(settled.copy(alpha = settled.alpha * fillAlpha))
                                     }
@@ -436,12 +581,12 @@ fun GlassTabRow(
                             .drawWithContent {
                                 drawContent()
                                 val currentRamp = if (resolvedBackdrop != null) rampState.value else 0f
-                                val restingRim = alpha * (1f - currentRamp) * rim.value
+                                val restingRim = alpha * (1f - currentRamp) * tabStyle.restingRimAlpha()
                                 if (restingRim > 0.001f) {
                                     if (stroke != null) {
-                                        drawGlassEdge(shape, stroke, style, containerColor(), restingRim, brushCache = edgeBrushCache)
+                                        drawGlassEdge(shape, stroke, glassStyle, containerColor(), restingRim, brushCache = edgeBrushCache)
                                     } else {
-                                        drawGlassRim(shape, style, containerColor(), restingRim)
+                                        drawGlassRim(shape, glassStyle, containerColor(), restingRim)
                                     }
                                 }
                             }
@@ -449,22 +594,14 @@ fun GlassTabRow(
                                 selected = selected,
                                 role = Role.Tab,
                                 interactionSource = interactionSource,
-                                indication = remember(colors.pressedOverlayColor) {
-                                    MiuixIndication(
-                                        color = colors.pressedOverlayColor.copy(alpha = 1f),
-                                        pressAlpha = colors.pressedOverlayColor.alpha,
-                                    )
-                                },
+                                indication = indication,
                             ) { onSelect(position) }
-                            .padding(
-                                horizontal = GlassTabRowDefaults.TabPaddingHorizontal,
-                                vertical = GlassTabRowDefaults.TabPaddingVertical,
-                            ),
+                            .padding(tabStyle.contentPadding),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
                             text = label,
-                            color = contentColorProducer,
+                            color = tabStyle.tint,
                             style = if (selected) {
                                 MiuixTheme.textStyles.subtitle
                             } else {
@@ -493,16 +630,16 @@ private val EmptyDrawWithContent = Modifier.drawWithContent {}
  *   backdrop and effective blur take precedence. `null` outside a bar uses the resting fills.
  * @param modifier The modifier applied to the row.
  * @param contentPadding Padding around the scrollable tab list inside the scroll container.
- * @param style Blur style used only when [material] is null.
+ * @param glassStyle Blur style used only when [material] is null.
  * @param alpha Opacity multiplier for the material colour layers, bloom stroke and shadow.
  * @param surfaceAlpha How far the material has come up, 0 to 1.
  * @param stroke Optional bloom stroke along each tab's rim. The default is Middle.
  * @param shadow The shadow each tab casts. `null` removes it.
- * @param material Each tab's own body. `null` leaves the tabs at the blur selected by [style].
+ * @param material Each tab's own body. `null` leaves the tabs at the blur selected by [glassStyle].
  * @param height Height of a tab. [GlassTabRowDefaults.NeutralHeight] goes with the neutral colours.
  * @param tabGap Gap between two tabs.
  * @param minTabWidth Minimum width of each tab pill.
- * @param colors The colours the tabs wear.
+ * @param style The [MiuixStyle] for the tabs' colours and padding, merged like [GlassTabRow]'s.
  */
 @Composable
 fun GlassScrollableTabRow(
@@ -512,7 +649,7 @@ fun GlassScrollableTabRow(
     backdrop: Backdrop?,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
-    style: GlassStyle = GlassDefaults.Style,
+    glassStyle: GlassStyle = GlassDefaults.Style,
     alpha: Float = 1f,
     surfaceAlpha: Float = 1f,
     stroke: EdgeStroke? = GlassTabRowDefaults.stroke(),
@@ -521,11 +658,13 @@ fun GlassScrollableTabRow(
     height: Dp = GlassTabRowDefaults.Height,
     tabGap: Dp = GlassTabRowDefaults.TabGap,
     minTabWidth: Dp = GlassTabRowDefaults.MinTabWidth,
-    colors: GlassTabColors = GlassTabRowDefaults.primaryColors(),
+    style: MiuixStyle = MiuixStyle,
 ) {
     if (tabs.isEmpty()) return
     val index = selectedIndex.coerceIn(0, tabs.lastIndex)
     val shape = GlassTabRowDefaults.shape(height)
+    val themeStyle = MiuixTheme.styles.glassTabRow
+    val mergedStyle = remember(themeStyle, style) { GlassTabRowDefaults.DefaultStyle then themeStyle then style }
     val headerContext = LocalGlassHeaderContext.current
     val resolvedBackdrop = (headerContext?.backdrop ?: backdrop)?.takeIf { isRuntimeShaderSupported() }
     val underlayMaterial = headerContext?.underlayMaterial
@@ -575,30 +714,21 @@ fun GlassScrollableTabRow(
                     val selected = position == index
                     val interactionSource = remember { MutableInteractionSource() }
                     val edgeBrushCache = remember { ShaderBrushCache() }
-                    val target = animateColorAsState(
-                        targetValue = if (selected) colors.selectedContainerColor else colors.containerColor,
-                        animationSpec = GlassMotion.navContent(),
-                        label = "scrollableGlassTabContainer",
-                    )
-                    val contentColorState = animateColorAsState(
-                        targetValue = if (selected) colors.selectedContentColor else colors.contentColor,
-                        animationSpec = GlassMotion.navContent(),
-                        label = "scrollableGlassTabContent",
-                    )
-                    val contentColorProducer = remember { ColorProducer { contentColorState.value } }
-                    val rim = animateFloatAsState(
-                        targetValue = if (selected) 0f else colors.restingStrokeAlpha,
+                    val tabStyle = rememberGlassTabStyle(mergedStyle, selected)
+                    // Follows the selection so a tab fading out of it stays opaque instead of dropping to the ramp.
+                    val selection = animateFloatAsState(
+                        targetValue = if (selected) 1f else 0f,
                         animationSpec = GlassMotion.navContentFloat(),
-                        label = "scrollableGlassTabRim",
+                        label = "glassTabSelection",
                     )
 
                     fun containerColor(): Color {
-                        val settled = target.value
+                        val settled = tabStyle.fill()
                         return if (selected) {
                             settled
                         } else {
                             lerp(
-                                colors.restingContainerColor,
+                                tabStyle.restingFill(),
                                 settled,
                                 if (resolvedBackdrop != null) rampState.value else 0f,
                             )
@@ -609,11 +739,12 @@ fun GlassScrollableTabRow(
                         modifier = Modifier
                             .fillMaxHeight()
                             .widthIn(min = minTabWidth)
+                            .then(tabStyle.bind(Modifier))
                             .glassShadow(shape, shadow, alpha * if (resolvedBackdrop != null) rampState.value else 1f)
                             .clip(shape)
                             .drawBehind {
                                 if (!selected) {
-                                    drawRect(colors.restingContainerColor)
+                                    drawRect(tabStyle.restingFill())
                                 }
                             },
                         contentAlignment = Alignment.Center,
@@ -626,7 +757,7 @@ fun GlassScrollableTabRow(
                                     .glass(
                                         backdrop = resolvedBackdrop,
                                         shape = shape,
-                                        style = style,
+                                        style = glassStyle,
                                         alpha = alpha,
                                         material = resolvedMaterial,
                                         stroke = stroke,
@@ -640,12 +771,12 @@ fun GlassScrollableTabRow(
                                 .fillMaxHeight()
                                 .widthIn(min = minTabWidth)
                                 .drawBehind {
-                                    val settled = target.value
+                                    val settled = tabStyle.fill()
                                     val currentRamp = if (resolvedBackdrop != null) rampState.value else 0f
                                     if (selected) {
                                         drawRect(settled)
                                     } else if (settled.alpha > 0f) {
-                                        val fillAlpha = if (settled != colors.containerColor) 1f else currentRamp
+                                        val fillAlpha = max(currentRamp, selection.value)
                                         if (fillAlpha > 0f) {
                                             drawRect(settled.copy(alpha = settled.alpha * fillAlpha))
                                         }
@@ -654,12 +785,12 @@ fun GlassScrollableTabRow(
                                 .drawWithContent {
                                     drawContent()
                                     val currentRamp = if (resolvedBackdrop != null) rampState.value else 0f
-                                    val restingRim = alpha * (1f - currentRamp) * rim.value
+                                    val restingRim = alpha * (1f - currentRamp) * tabStyle.restingRimAlpha()
                                     if (restingRim > 0.001f) {
                                         if (stroke != null) {
-                                            drawGlassEdge(shape, stroke, style, containerColor(), restingRim, brushCache = edgeBrushCache)
+                                            drawGlassEdge(shape, stroke, glassStyle, containerColor(), restingRim, brushCache = edgeBrushCache)
                                         } else {
-                                            drawGlassRim(shape, style, containerColor(), restingRim)
+                                            drawGlassRim(shape, glassStyle, containerColor(), restingRim)
                                         }
                                     }
                                 }
@@ -670,10 +801,7 @@ fun GlassScrollableTabRow(
                                     interactionSource = interactionSource,
                                     indication = remember { MiuixIndication() },
                                 )
-                                .padding(
-                                    horizontal = GlassTabRowDefaults.TabPaddingHorizontal,
-                                    vertical = GlassTabRowDefaults.TabPaddingVertical,
-                                ),
+                                .padding(tabStyle.contentPadding),
                             contentAlignment = Alignment.Center,
                         ) {
                             if (!selected) {
@@ -687,7 +815,7 @@ fun GlassScrollableTabRow(
                             }
                             Text(
                                 text = label,
-                                color = contentColorProducer,
+                                color = tabStyle.tint,
                                 style = if (selected) {
                                     MiuixTheme.textStyles.subtitle
                                 } else {
@@ -724,6 +852,37 @@ object GlassSegmentedTabRowDefaults {
     /** Horizontal padding inside a tab. */
     val TabPaddingHorizontal: Dp = 16.dp
 
+    /** Style part for the indicator behind the current tab, with a `pressed` state while held. */
+    val IndicatorPart = MiuixStylePartKey("GlassSegmentedTabRow.Indicator")
+
+    /** Style part for each tab's label (`contentColor`) and padding, with a `selected` state. */
+    val TabPart = MiuixStylePartKey("GlassSegmentedTabRow.Tab")
+
+    /**
+     * Built-in [MiuixStyle]: the root `background` is the track's fill before the material comes up,
+     * [IndicatorPart] the indicator's resting and pressed fills, and [TabPart] the label colours.
+     */
+    val DefaultStyle: MiuixStyle = MiuixStyle {
+        background(segmentedRestingTrackFill(colors, isDynamicColor))
+        part(IndicatorPart) {
+            background(segmentedIndicatorFill(colors, isDynamicColor, pressed = false))
+            pressed {
+                animate(toSpec = GlassMotion.springOf(1f, 0.2f), fromSpec = GlassMotion.springOf(0.95f, 0.35f)) {
+                    background(segmentedIndicatorFill(colors, isDynamicColor, pressed = true))
+                }
+            }
+        }
+        part(TabPart) {
+            contentColor(colors.onSurface)
+            contentPadding(horizontal = TabPaddingHorizontal)
+            selected {
+                animate(GlassMotion.navContentFloat()) {
+                    contentColor(if (isDynamicColor) colors.primary else colors.onSurface)
+                }
+            }
+        }
+    }
+
     /** The track is a pill, and so is the indicator inside it. */
     @Composable
     fun shape(height: Dp = Height): GlassShape = remember(height) {
@@ -749,55 +908,80 @@ object GlassSegmentedTabRowDefaults {
      * Fill the track wears before the material comes up. Opaque, so nothing shows through the
      * control at rest.
      */
+    @Deprecated(
+        message = "Use GlassSegmentedTabRowDefaults.DefaultStyle with GlassSegmentedTabRow(style = ...). " +
+            "This function will be removed in a future release.",
+        level = DeprecationLevel.WARNING,
+    )
     @Composable
     @ReadOnlyComposable
-    fun restingTrackColor(): Color {
-        val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
-        return when {
-            isDark -> {
-                val tint = if (MiuixTheme.isDynamicColor) MiuixTheme.colorScheme.onSurface else Color.White
-                tint.copy(alpha = IndicatorAlpha).compositeOver(MiuixTheme.colorScheme.surface)
-            }
-
-            MiuixTheme.isDynamicColor -> MiuixTheme.colorScheme.surfaceContainer
-
-            else -> Color.White
-        }
-    }
+    fun restingTrackColor(): Color = segmentedRestingTrackFill(MiuixTheme.colorScheme, MiuixTheme.isDynamicColor)
 
     /** Fill of the indicator behind the current tab. */
+    @Deprecated(
+        message = "Use GlassSegmentedTabRowDefaults.DefaultStyle with GlassSegmentedTabRow(style = ...). " +
+            "This function will be removed in a future release.",
+        level = DeprecationLevel.WARNING,
+    )
     @Composable
     @ReadOnlyComposable
-    fun indicatorColor(): Color = indicatorTint().copy(
-        alpha = if (MiuixTheme.colorScheme.background.luminance() < 0.5f) IndicatorAlpha else 0.06f,
-    )
+    fun indicatorColor(): Color = segmentedIndicatorFill(MiuixTheme.colorScheme, MiuixTheme.isDynamicColor, pressed = false)
 
     /** Pressed indicator fill, using a higher opacity for touch feedback. */
-    @Composable
-    @ReadOnlyComposable
-    fun indicatorPressedColor(): Color = indicatorTint().copy(
-        alpha = if (MiuixTheme.colorScheme.background.luminance() < 0.5f) PressedIndicatorAlpha else 0.14f,
+    @Deprecated(
+        message = "Use GlassSegmentedTabRowDefaults.DefaultStyle with GlassSegmentedTabRow(style = ...). " +
+            "This function will be removed in a future release.",
+        level = DeprecationLevel.WARNING,
     )
-
     @Composable
     @ReadOnlyComposable
-    private fun indicatorTint(): Color = when {
-        MiuixTheme.isDynamicColor -> MiuixTheme.colorScheme.primary
-        MiuixTheme.colorScheme.background.luminance() < 0.5f -> Color.White
-        else -> Color.Black
-    }
+    fun indicatorPressedColor(): Color = segmentedIndicatorFill(MiuixTheme.colorScheme, MiuixTheme.isDynamicColor, pressed = true)
 
-    /**
-     * How much of the opposite tone one layer of the track carries, on a dark page: a byte alpha of
-     * `0x22`, against `0x0F` on the light side.
-     */
-    private val IndicatorAlpha: Float = 0.133f
-    private val PressedIndicatorAlpha: Float = 0.26f
     internal const val PRESSED_CONTENT_ALPHA: Float = 0.6f
 }
 
 /**
+ * How much of the opposite tone one layer of the track carries, on a dark page: a byte alpha of
+ * `0x22`, against `0x0F` on the light side.
+ */
+private const val SEGMENTED_INDICATOR_ALPHA: Float = 0.133f
+private const val SEGMENTED_PRESSED_INDICATOR_ALPHA: Float = 0.26f
+
+/** Fill the track wears before the material comes up. Opaque, so nothing shows through at rest. */
+internal fun segmentedRestingTrackFill(colors: Colors, isDynamicColor: Boolean): Color {
+    val isDark = colors.background.luminance() < 0.5f
+    return when {
+        isDark -> {
+            val tint = if (isDynamicColor) colors.onSurface else Color.White
+            tint.copy(alpha = SEGMENTED_INDICATOR_ALPHA).compositeOver(colors.surface)
+        }
+
+        isDynamicColor -> colors.surfaceContainer
+
+        else -> Color.White
+    }
+}
+
+/** Resting or [pressed] fill of the segmented indicator. */
+internal fun segmentedIndicatorFill(colors: Colors, isDynamicColor: Boolean, pressed: Boolean): Color {
+    val isDark = colors.background.luminance() < 0.5f
+    val tint = when {
+        isDynamicColor -> colors.primary
+        isDark -> Color.White
+        else -> Color.Black
+    }
+    val alpha = when {
+        pressed -> if (isDark) SEGMENTED_PRESSED_INDICATOR_ALPHA else 0.14f
+        else -> if (isDark) SEGMENTED_INDICATOR_ALPHA else 0.06f
+    }
+    return tint.copy(alpha = alpha)
+}
+
+/**
  * A row of tabs joined into one track, with an indicator that slides inside it.
+ *
+ * Styles are merged from [GlassSegmentedTabRowDefaults.DefaultStyle] ->
+ * `MiuixTheme.styles.glassSegmentedTabRow` -> [style].
  *
  * @param tabs The tab labels, in order. Every tab takes an equal share of the track.
  * @param selectedIndex The index of the current tab.
@@ -805,18 +989,17 @@ object GlassSegmentedTabRowDefaults {
  * @param backdrop The [Backdrop] supplying the material. Inside [GlassTopAppBar] the bar's own
  *   backdrop and effective blur take precedence.
  * @param modifier The modifier applied to the track.
- * @param style Blur style used only when [material] is null.
+ * @param glassStyle Blur style used only when [material] is null.
  * @param alpha Opacity multiplier for the material colour layers, bloom stroke and shadow.
- * @param surfaceAlpha Material strength from 0 to 1. At 0 the track restores [trackColor]; at 1 the
+ * @param surfaceAlpha Material strength from 0 to 1. At 0 the track restores its resting fill; at 1 the
  *   material is fully visible. The indicator and labels remain visible throughout.
  * @param stroke Optional bloom stroke along the track's rim. The default is Middle.
  * @param shadow The shadow the track casts. `null` removes it.
- * @param material The track's own body. `null` leaves it at the blur selected by [style].
+ * @param material The track's own body. `null` leaves it at the blur selected by [glassStyle].
  * @param height Height of the track.
- * @param trackColor Fill the track wears before the material comes up.
- * @param indicatorColor Fill of the indicator behind the current tab.
- * @param selectedContentColor Colour of the current tab's label.
- * @param contentColor Colour of the others.
+ * @param style The [MiuixStyle] for the track's resting fill (`background`), the indicator
+ *   ([GlassSegmentedTabRowDefaults.IndicatorPart]) and the labels
+ *   ([GlassSegmentedTabRowDefaults.TabPart]).
  */
 @Composable
 fun GlassSegmentedTabRow(
@@ -825,20 +1008,22 @@ fun GlassSegmentedTabRow(
     onSelect: (Int) -> Unit,
     backdrop: Backdrop,
     modifier: Modifier = Modifier,
-    style: GlassStyle = GlassDefaults.Style,
+    glassStyle: GlassStyle = GlassDefaults.Style,
     alpha: Float = 1f,
     surfaceAlpha: Float = 1f,
     stroke: EdgeStroke? = GlassSegmentedTabRowDefaults.stroke(),
     shadow: GlassShadow? = GlassShadows.Float,
     material: GlassMaterial? = GlassSegmentedTabRowDefaults.material(),
     height: Dp = GlassSegmentedTabRowDefaults.Height,
-    trackColor: Color = GlassSegmentedTabRowDefaults.restingTrackColor(),
-    indicatorColor: Color = GlassSegmentedTabRowDefaults.indicatorColor(),
-    selectedContentColor: Color = if (MiuixTheme.isDynamicColor) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface,
-    contentColor: Color = MiuixTheme.colorScheme.onSurface,
+    style: MiuixStyle = MiuixStyle,
 ) {
     if (tabs.isEmpty()) return
     val index = selectedIndex.coerceIn(0, tabs.lastIndex)
+    val themeStyle = MiuixTheme.styles.glassSegmentedTabRow
+    val mergedStyle = remember(themeStyle, style) {
+        GlassSegmentedTabRowDefaults.DefaultStyle then themeStyle then style
+    }
+    val trackResolver = rememberMiuixStyleResolver(mergedStyle)
     val runtimeShaderSupported = isRuntimeShaderSupported()
     val headerContext = LocalGlassHeaderContext.current
     val resolvedBackdrop = (headerContext?.backdrop ?: backdrop).takeIf { runtimeShaderSupported }
@@ -895,20 +1080,13 @@ fun GlassSegmentedTabRow(
         }
     }
     val indicatorPressed by remember { computedStateOf { pressedIndexState.intValue >= 0 } }
-    val targetIndicatorFill = if (indicatorPressed) {
-        val defaultIndicatorColor = GlassSegmentedTabRowDefaults.indicatorColor()
-        if (indicatorColor == defaultIndicatorColor) {
-            GlassSegmentedTabRowDefaults.indicatorPressedColor()
-        } else {
-            indicatorColor.copy(alpha = (indicatorColor.alpha * 1.8f).coerceAtMost(0.45f))
-        }
-    } else {
-        indicatorColor
+    val indicatorStyleState = rememberUpdatedStyleState(null) { state ->
+        state.isPressed = indicatorPressed
     }
-    val animatedIndicatorColor = animateColorAsState(
-        targetValue = targetIndicatorFill,
-        animationSpec = if (indicatorPressed) GlassMotion.navPressEnter() else GlassMotion.navPressExit(),
-        label = "glassSegmentedTabIndicatorFill",
+    val indicatorResolver = rememberMiuixStylePartResolver(
+        mergedStyle,
+        GlassSegmentedTabRowDefaults.IndicatorPart,
+        indicatorStyleState,
     )
     val indicatorScale = animateFloatAsState(
         targetValue = if (indicatorPressed) {
@@ -924,14 +1102,15 @@ fun GlassSegmentedTabRow(
             .height(height)
             .glassShadow(trackShape, shadow) { alpha * if (resolvedBackdrop != null) rampState.value else 1f }
             .clip(trackShape)
-            .drawBehind { drawRect(trackColor) },
+            .bindMiuixStyleResolver(trackResolver)
+            .drawBehind { drawRect(trackResolver.styledFill()) },
     ) {
         if (resolvedBackdrop != null) {
             val materialSurface = if (underlayMaterial != null) {
                 Modifier.glassOnActionBar(
                     backdrop = resolvedBackdrop,
                     shape = trackShape,
-                    style = style,
+                    style = glassStyle,
                     alpha = alpha,
                     material = resolvedMaterial,
                     underlayMaterial = underlayMaterial,
@@ -942,7 +1121,7 @@ fun GlassSegmentedTabRow(
                 Modifier.glass(
                     backdrop = resolvedBackdrop,
                     shape = trackShape,
-                    style = style,
+                    style = glassStyle,
                     alpha = alpha,
                     material = resolvedMaterial,
                     stroke = stroke,
@@ -1058,7 +1237,8 @@ fun GlassSegmentedTabRow(
                         scaleY = scale
                     }
                     .clip(indicatorShape)
-                    .drawBehind { drawRect(animatedIndicatorColor.value) },
+                    .bindMiuixStyleResolver(indicatorResolver)
+                    .drawBehind { drawRect(indicatorResolver.styledFill()) },
             )
             Row(
                 modifier = Modifier.fillMaxHeight().selectableGroup(),
@@ -1072,8 +1252,7 @@ fun GlassSegmentedTabRow(
                             position = position,
                             selected = position == index,
                             pressedIndexProvider = pressedIndexProvider,
-                            selectedContentColor = selectedContentColor,
-                            contentColor = contentColor,
+                            style = mergedStyle,
                             indicatorShape = indicatorShape,
                             onSelect = onSelectState,
                         )
@@ -1090,17 +1269,12 @@ private fun androidx.compose.foundation.layout.RowScope.GlassSegmentedTabItem(
     position: Int,
     selected: Boolean,
     pressedIndexProvider: () -> Int,
-    selectedContentColor: Color,
-    contentColor: Color,
+    style: MiuixStyle,
     indicatorShape: GlassShape,
     onSelect: (Int) -> Unit,
 ) {
-    val contentColorState = animateColorAsState(
-        targetValue = if (selected) selectedContentColor else contentColor,
-        animationSpec = GlassMotion.navContent(),
-        label = "glassSegmentedTabContent",
-    )
-    val contentColorProducer = remember { ColorProducer { contentColorState.value } }
+    val tint = rememberGlassStyledTint(style, GlassSegmentedTabRowDefaults.TabPart, selected)
+    val contentPadding = remember(tint) { tint.resolver.contentPaddingValues() }
     val isPressed by remember(position) {
         computedStateOf { pressedIndexProvider() == position }
     }
@@ -1118,6 +1292,7 @@ private fun androidx.compose.foundation.layout.RowScope.GlassSegmentedTabItem(
             .weight(1f)
             .fillMaxHeight()
             .clip(indicatorShape)
+            .bindMiuixStyleResolver(tint.resolver)
             .semantics(mergeDescendants = true) {
                 this.role = Role.Tab
                 this.selected = selected
@@ -1139,12 +1314,12 @@ private fun androidx.compose.foundation.layout.RowScope.GlassSegmentedTabItem(
             }
             .focusable()
             .graphicsLayer { this.alpha = pressAlpha.value }
-            .padding(horizontal = GlassSegmentedTabRowDefaults.TabPaddingHorizontal),
+            .padding(contentPadding),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
-            color = contentColorProducer,
+            color = tint,
             style = if (selected) {
                 MiuixTheme.textStyles.subtitle
             } else {
@@ -1156,3 +1331,6 @@ private fun androidx.compose.foundation.layout.RowScope.GlassSegmentedTabItem(
         )
     }
 }
+
+/** The resolver's `background` as a colour, transparent when unset. */
+private fun MiuixStyleResolver.styledFill(): Color = resolve(Color.Transparent) { MiuixStyleProperties.Background.value.asColor() }.takeOrElse { Color.Transparent }

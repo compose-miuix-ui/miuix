@@ -1,6 +1,6 @@
 # 主题系统
 
-Miuix 提供了一套完整的主题系统，使您能够轻松地在整个应用中保持一致的设计风格。整个主题系统由颜色方案和文本样式组成。
+Miuix 提供了一套完整的主题系统，使您能够轻松地在整个应用中保持一致的设计风格。整个主题系统由颜色方案、文本样式与组件样式（`MiuixStyles`）组成。
 
 ## 使用 MiuixTheme
 
@@ -154,16 +154,18 @@ fun App() {
 ```kotlin
 val colors = MiuixTheme.colorScheme
 val textStyles = MiuixTheme.textStyles
+val styles = MiuixTheme.styles
 val mode = MiuixTheme.colorSchemeMode
 val isDynamic = MiuixTheme.isDynamicColor
 ```
 
-| 属性            | 类型             | 说明                                            |
-| --------------- | ---------------- | ----------------------------------------------- |
-| colorScheme     | Colors           | 当前颜色方案                                    |
-| textStyles      | TextStyles       | 当前文本样式                                    |
-| colorSchemeMode | ColorSchemeMode? | 当前配色模式（使用直接 `colors` 重载时为 null） |
-| isDynamicColor  | Boolean          | 当前模式是否为 Monet 动态取色模式               |
+| 属性            | 类型             | 说明                                                               |
+| --------------- | ---------------- | ------------------------------------------------------------------ |
+| colorScheme     | Colors           | 当前颜色方案                                                       |
+| textStyles      | TextStyles       | 当前文本样式                                                       |
+| styles          | MiuixStyles      | 当前组件样式配置（详见[样式系统](/zh_CN/guide/styles)）            |
+| colorSchemeMode | ColorSchemeMode? | 当前配色模式（使用直接 `colors` 重载时为 null）                    |
+| isDynamicColor  | Boolean          | 当前模式是否为 Monet 动态取色模式                                  |
 
 ## 自定义主题
 

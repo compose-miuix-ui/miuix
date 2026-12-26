@@ -6,7 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -34,6 +33,7 @@ import top.yukonga.miuix.kmp.glass.glass
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
@@ -86,7 +86,7 @@ fun GlassCardDemo() {
                 ) {
                     GlassCard(
                         modifier = Modifier.fillMaxWidth(),
-                        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 18.dp),
+                        style = GalleryCardStyle,
                         pressFeedbackType = PressFeedbackType.Sink,
                         onClick = {},
                     ) {
@@ -105,3 +105,5 @@ fun GlassCardDemo() {
         }
     }
 }
+
+private val GalleryCardStyle = MiuixStyle { contentPadding(horizontal = 16.dp, vertical = 18.dp) }

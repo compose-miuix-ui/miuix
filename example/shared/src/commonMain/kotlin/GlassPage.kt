@@ -110,6 +110,7 @@ import top.yukonga.miuix.kmp.preference.SliderPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.shared.generated.resources.Res
 import top.yukonga.miuix.kmp.shared.generated.resources.blur_test
+import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import ui.isInDarkTheme
@@ -315,7 +316,7 @@ fun GlassPage(padding: PaddingValues) {
                             val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
                             layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
                         },
-                        style = style,
+                        glassStyle = style,
                         alpha = alpha,
                         stroke = stroke,
                         material = material ?: GlassNavigationBarDefaults.material(),
@@ -697,14 +698,14 @@ fun GlassPage(padding: PaddingValues) {
                                 valueText = "${cornerRadius.toInt()}",
                                 value = cornerRadius / 64f,
                                 onValueChange = { cornerRadius = it * 64f },
-                                insideMargin = PaddingValues(16.dp, 16.dp, 16.dp, 0.dp),
+                                style = GlassSliderPreferenceStyle,
                             )
                             SliderPreference(
                                 title = "Corner Smoothing",
                                 valueText = "${(smoothing * 100).toInt() / 100f}",
                                 value = smoothing,
                                 onValueChange = { smoothing = it },
-                                insideMargin = PaddingValues(16.dp, 16.dp, 16.dp, 0.dp),
+                                style = GlassSliderPreferenceStyle,
                             )
                             SliderPreference(
                                 title = "Alpha",
@@ -802,7 +803,7 @@ fun GlassPage(padding: PaddingValues) {
                         horizontal = GlassPopupDefaults.DividerPaddingHorizontal,
                         vertical = GlassPopupDefaults.DividerPaddingVertical,
                     ),
-                    thickness = GlassPopupDefaults.DividerThickness,
+                    style = GlassPopupDividerStyle,
                 )
                 SortOrders.forEachIndexed { position, label ->
                     GlassPopupItem(
@@ -819,7 +820,7 @@ fun GlassPage(padding: PaddingValues) {
                         horizontal = GlassPopupDefaults.DividerPaddingHorizontal,
                         vertical = GlassPopupDefaults.DividerPaddingVertical,
                     ),
-                    thickness = GlassPopupDefaults.DividerThickness,
+                    style = GlassPopupDividerStyle,
                 )
                 GlassPopupItem(
                     text = "Reverted",
@@ -908,7 +909,7 @@ private fun GlassPageTabRows(
             selectedIndex = primaryTab,
             onSelect = onPrimaryTabSelect,
             backdrop = backdrop,
-            style = style,
+            glassStyle = style,
             alpha = alpha,
             surfaceAlpha = tabSurfaceAlpha,
             stroke = stroke,
@@ -920,13 +921,13 @@ private fun GlassPageTabRows(
                 selectedIndex = neutralTab,
                 onSelect = onNeutralTabSelect,
                 backdrop = backdrop,
-                style = style,
+                glassStyle = style,
                 alpha = alpha,
                 surfaceAlpha = tabSurfaceAlpha,
                 stroke = stroke,
                 material = material ?: GlassTabRowDefaults.material(),
                 height = GlassTabRowDefaults.NeutralHeight,
-                colors = GlassTabRowDefaults.neutralColors(),
+                style = GlassTabRowDefaults.NeutralStyle,
             )
         }
         if (rowCount >= 3) {
@@ -935,7 +936,7 @@ private fun GlassPageTabRows(
                 selectedIndex = joinedTab,
                 onSelect = onJoinedTabSelect,
                 backdrop = backdrop,
-                style = style,
+                glassStyle = style,
                 alpha = alpha,
                 surfaceAlpha = tabSurfaceAlpha,
                 stroke = stroke,
@@ -948,7 +949,7 @@ private fun GlassPageTabRows(
                 selectedIndex = scrollableTab,
                 onSelect = { scrollableTab = it },
                 backdrop = backdrop,
-                style = style,
+                glassStyle = style,
                 alpha = alpha,
                 surfaceAlpha = tabSurfaceAlpha,
                 stroke = stroke,
@@ -956,4 +957,12 @@ private fun GlassPageTabRows(
             )
         }
     }
+}
+
+private val GlassSliderPreferenceStyle = MiuixStyle {
+    contentPadding(PaddingValues(16.dp, 16.dp, 16.dp, 0.dp))
+}
+
+private val GlassPopupDividerStyle = MiuixStyle {
+    height(GlassPopupDefaults.DividerThickness)
 }

@@ -8,7 +8,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.rememberTransition
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -29,6 +28,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.glassDropdownPopup
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** Default values for [GlassDropdownPopup]. */
 object GlassDropdownDefaults {
@@ -38,6 +40,16 @@ object GlassDropdownDefaults {
 
     /** Initial panel corner radius. */
     val StartCornerRadius: Dp = 4.dp
+
+    /**
+     * Built-in [MiuixStyle] for [GlassDropdownPopup]: the expanded [CornerRadius] and vertical
+     * [GlassPopupDefaults.ContentPaddingVertical] around the rows. The panel's fill comes from
+     * [GlassPopupVisuals], not from `background`.
+     */
+    val DefaultStyle: MiuixStyle = MiuixStyle {
+        cornerRadius(CornerRadius)
+        contentPadding(vertical = GlassPopupDefaults.ContentPaddingVertical)
+    }
 }
 
 /**
@@ -56,8 +68,9 @@ object GlassDropdownDefaults {
  *   to bounds reported by [glassPopupAnchorValue], or [anchorBounds] if unavailable.
  * @param sizing Panel size limits and window margin.
  * @param visuals Panel surface appearance.
- * @param cornerRadius Expanded panel corner radius.
- * @param contentPadding Padding around the rows.
+ * @param style The [MiuixStyle] for the panel: the expanded `cornerRadius` and `contentPadding`
+ *   around the rows, merged over [GlassDropdownDefaults.DefaultStyle] and
+ *   `MiuixTheme.styles.glassDropdownPopup`.
  * @param onDismissFinished Called after the collapse animation finishes following an opening.
  * @param content The rows. [GlassPopupItem] with `selected` shows a tick.
  */
@@ -71,8 +84,7 @@ fun BoxScope.GlassDropdownPopup(
     anchor: GlassPopupAnchor? = null,
     sizing: GlassPopupSizing = GlassPopupSizing(),
     visuals: GlassPopupVisuals = GlassPopupDefaults.visuals(),
-    cornerRadius: Dp = GlassDropdownDefaults.CornerRadius,
-    contentPadding: PaddingValues = PaddingValues(vertical = GlassPopupDefaults.ContentPaddingVertical),
+    style: MiuixStyle = MiuixStyle,
     onDismissFinished: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -85,8 +97,7 @@ fun BoxScope.GlassDropdownPopup(
         anchor = anchor,
         sizing = sizing,
         visuals = visuals,
-        cornerRadius = cornerRadius,
-        contentPadding = contentPadding,
+        style = style,
         onDismissFinished = onDismissFinished,
         content = content,
     )
@@ -112,8 +123,9 @@ fun BoxScope.GlassDropdownPopup(
  *   to bounds reported by [glassPopupAnchorValue], or [anchorBounds] if unavailable.
  * @param sizing Panel size limits and window margin.
  * @param visuals Panel surface appearance.
- * @param cornerRadius Expanded panel corner radius.
- * @param contentPadding Padding around the rows.
+ * @param style The [MiuixStyle] for the panel: the expanded `cornerRadius` and `contentPadding`
+ *   around the rows, merged over [GlassDropdownDefaults.DefaultStyle] and
+ *   `MiuixTheme.styles.glassDropdownPopup`.
  * @param collapseOnSelection Whether a click dismisses the menu.
  * @param onDismissFinished Called after the collapse animation finishes following an opening.
  */
@@ -128,8 +140,7 @@ fun BoxScope.GlassDropdownPopup(
     anchor: GlassPopupAnchor? = null,
     sizing: GlassPopupSizing = GlassPopupSizing(),
     visuals: GlassPopupVisuals = GlassPopupDefaults.visuals(),
-    cornerRadius: Dp = GlassDropdownDefaults.CornerRadius,
-    contentPadding: PaddingValues = PaddingValues(vertical = GlassPopupDefaults.ContentPaddingVertical),
+    style: MiuixStyle = MiuixStyle,
     collapseOnSelection: Boolean = true,
     onDismissFinished: (() -> Unit)? = null,
 ) {
@@ -144,8 +155,7 @@ fun BoxScope.GlassDropdownPopup(
         anchor = anchor,
         sizing = sizing,
         visuals = visuals,
-        cornerRadius = cornerRadius,
-        contentPadding = contentPadding,
+        style = style,
         collapseOnSelection = collapseOnSelection,
         onDismissFinished = onDismissFinished,
     )
@@ -171,8 +181,9 @@ fun BoxScope.GlassDropdownPopup(
  *   to bounds reported by [glassPopupAnchorValue], or [anchorBounds] if unavailable.
  * @param sizing Panel size limits and window margin.
  * @param visuals Panel surface appearance.
- * @param cornerRadius Expanded panel corner radius.
- * @param contentPadding Padding around the rows.
+ * @param style The [MiuixStyle] for the panel: the expanded `cornerRadius` and `contentPadding`
+ *   around the rows, merged over [GlassDropdownDefaults.DefaultStyle] and
+ *   `MiuixTheme.styles.glassDropdownPopup`.
  * @param collapseOnSelection Whether a click dismisses the menu. Defaults to closing when there
  *   is at most one group.
  * @param onDismissFinished Called after the collapse animation finishes following an opening.
@@ -188,8 +199,7 @@ fun BoxScope.GlassDropdownPopup(
     anchor: GlassPopupAnchor? = null,
     sizing: GlassPopupSizing = GlassPopupSizing(),
     visuals: GlassPopupVisuals = GlassPopupDefaults.visuals(),
-    cornerRadius: Dp = GlassDropdownDefaults.CornerRadius,
-    contentPadding: PaddingValues = PaddingValues(vertical = GlassPopupDefaults.ContentPaddingVertical),
+    style: MiuixStyle = MiuixStyle,
     collapseOnSelection: Boolean = entries.size <= 1,
     onDismissFinished: (() -> Unit)? = null,
 ) {
@@ -208,8 +218,7 @@ fun BoxScope.GlassDropdownPopup(
         anchor = anchor,
         sizing = sizing,
         visuals = visuals,
-        cornerRadius = cornerRadius,
-        contentPadding = contentPadding,
+        style = style,
         onDismissFinished = onDismissFinished,
     ) {
         GlassDropdownEntriesContent(
@@ -230,8 +239,7 @@ internal fun BoxScope.GlassDropdownPopupContent(
     anchor: GlassPopupAnchor? = null,
     sizing: GlassPopupSizing = GlassPopupSizing(),
     visuals: GlassPopupVisuals = GlassPopupDefaults.visuals(),
-    cornerRadius: Dp = GlassDropdownDefaults.CornerRadius,
-    contentPadding: PaddingValues = PaddingValues(vertical = GlassPopupDefaults.ContentPaddingVertical),
+    style: MiuixStyle = MiuixStyle,
     onDismissFinished: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -302,12 +310,18 @@ internal fun BoxScope.GlassDropdownPopupContent(
     if (!standingDown) return
 
     val startRadius = GlassDropdownDefaults.StartCornerRadius
+    val popupStyle = rememberGlassPopupStyle(
+        defaultStyle = GlassDropdownDefaults.DefaultStyle,
+        themeStyle = MiuixTheme.styles.glassDropdownPopup,
+        style = style,
+        fallbackRadius = GlassDropdownDefaults.CornerRadius,
+    )
     GlassPopupSurface(
         onDismissRequest = onDismissRequest,
         backdrop = backdrop,
         sizing = sizing,
         visuals = visuals,
-        contentPadding = contentPadding,
+        contentPadding = popupStyle.contentPadding,
         panelLayer = {
             alpha = if (show && geometryProgress() <= GlassMotion.ARC_VISIBLE_FRACTION) 0f else fadeProgress()
             val blur = (1f - sharpnessProgress()) * GlassMotion.ARC_EXIT_BLUR_DP * this.density
@@ -324,7 +338,7 @@ internal fun BoxScope.GlassDropdownPopupContent(
                 geometryProgress(),
                 positionProgress(),
                 startRadius,
-                cornerRadius,
+                popupStyle.cornerRadius(),
                 layoutDirection,
             )
         },
@@ -334,7 +348,7 @@ internal fun BoxScope.GlassDropdownPopupContent(
             scaleX = scale
             scaleY = scale
         },
-        modifier = modifier,
+        modifier = popupStyle.bind(modifier),
         interactive = show,
         scrollable = true,
         content = content,

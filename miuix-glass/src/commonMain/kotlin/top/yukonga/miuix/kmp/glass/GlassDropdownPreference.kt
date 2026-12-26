@@ -6,7 +6,6 @@ package top.yukonga.miuix.kmp.glass
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -27,13 +26,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.BasicComponentColors
-import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.DropdownArrowEndAction
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.glassDropdownPreference
+import top.yukonga.miuix.kmp.style.then
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.PopupLayout
 
@@ -51,14 +51,14 @@ import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.PopupLayout
  * @param enabled Whether the row can open the popup.
  * @param showValue Whether to display the selected option beside the arrow.
  * @param renderInRootScaffold Whether the outermost Scaffold hosts the popup.
- * @param titleColor Enabled and disabled title colors.
  * @param summary Optional supporting text beneath the title.
- * @param summaryColor Enabled and disabled summary colors.
  * @param startAction Optional leading content.
  * @param bottomAction Optional content below the row.
- * @param insideMargin Row padding, shared with standard preferences.
  * @param sizing Popup size limits and window margin.
  * @param visuals Popup material, stroke, shadow and fallback color.
+ * @param style The [MiuixStyle] applied to the row, merged on top of the [BasicComponent] defaults
+ *   and `MiuixTheme.styles.glassDropdownPreference`. Use `BasicComponentDefaults.TitlePart` and
+ *   `SummaryPart` for the text colors.
  * @param onExpandedChange Called when the popup is opened or dismissed.
  */
 @Composable
@@ -72,14 +72,12 @@ fun GlassDropdownPreference(
     enabled: Boolean = true,
     showValue: Boolean = true,
     renderInRootScaffold: Boolean = true,
-    titleColor: BasicComponentColors = BasicComponentDefaults.titleColor(),
     summary: String? = null,
-    summaryColor: BasicComponentColors = BasicComponentDefaults.summaryColor(),
     startAction: @Composable (() -> Unit)? = null,
     bottomAction: (@Composable () -> Unit)? = null,
-    insideMargin: PaddingValues = BasicComponentDefaults.InsideMargin,
     sizing: GlassPopupSizing = GlassPopupSizing(),
     visuals: GlassPopupVisuals = GlassPopupDefaults.visuals(),
+    style: MiuixStyle = MiuixStyle,
     onExpandedChange: ((Boolean) -> Unit)? = null,
 ) {
     val currentOnSelectedIndexChange by rememberUpdatedState(onSelectedIndexChange)
@@ -107,14 +105,12 @@ fun GlassDropdownPreference(
         enabled = enabled,
         showValue = showValue,
         renderInRootScaffold = renderInRootScaffold,
-        titleColor = titleColor,
         summary = summary,
-        summaryColor = summaryColor,
         startAction = startAction,
         bottomAction = bottomAction,
-        insideMargin = insideMargin,
         sizing = sizing,
         visuals = visuals,
+        style = style,
         collapseOnSelection = true,
         onExpandedChange = onExpandedChange,
     )
@@ -133,14 +129,14 @@ fun GlassDropdownPreference(
  * @param enabled Whether the row can open the popup.
  * @param showValue Whether to display the first selected option beside the arrow.
  * @param renderInRootScaffold Whether the outermost Scaffold hosts the popup.
- * @param titleColor Enabled and disabled title colors.
  * @param summary Optional supporting text beneath the title.
- * @param summaryColor Enabled and disabled summary colors.
  * @param startAction Optional leading content.
  * @param bottomAction Optional content below the row.
- * @param insideMargin Row padding, shared with standard preferences.
  * @param sizing Popup size limits and window margin.
  * @param visuals Popup material, stroke, shadow and fallback color.
+ * @param style The [MiuixStyle] applied to the row, merged on top of the [BasicComponent] defaults
+ *   and `MiuixTheme.styles.glassDropdownPreference`. Use `BasicComponentDefaults.TitlePart` and
+ *   `SummaryPart` for the text colors.
  * @param collapseOnSelection Whether a click dismisses the popup.
  * @param onExpandedChange Called when the popup is opened or dismissed.
  */
@@ -153,14 +149,12 @@ fun GlassDropdownPreference(
     enabled: Boolean = true,
     showValue: Boolean = true,
     renderInRootScaffold: Boolean = true,
-    titleColor: BasicComponentColors = BasicComponentDefaults.titleColor(),
     summary: String? = null,
-    summaryColor: BasicComponentColors = BasicComponentDefaults.summaryColor(),
     startAction: @Composable (() -> Unit)? = null,
     bottomAction: (@Composable () -> Unit)? = null,
-    insideMargin: PaddingValues = BasicComponentDefaults.InsideMargin,
     sizing: GlassPopupSizing = GlassPopupSizing(),
     visuals: GlassPopupVisuals = GlassPopupDefaults.visuals(),
+    style: MiuixStyle = MiuixStyle,
     collapseOnSelection: Boolean = true,
     onExpandedChange: ((Boolean) -> Unit)? = null,
 ) {
@@ -177,14 +171,12 @@ fun GlassDropdownPreference(
         enabled = enabled,
         showValue = showValue,
         renderInRootScaffold = renderInRootScaffold,
-        titleColor = titleColor,
         summary = summary,
-        summaryColor = summaryColor,
         startAction = startAction,
         bottomAction = bottomAction,
-        insideMargin = insideMargin,
         sizing = sizing,
         visuals = visuals,
+        style = style,
         collapseOnSelection = collapseOnSelection,
         onExpandedChange = onExpandedChange,
     )
@@ -203,14 +195,14 @@ fun GlassDropdownPreference(
  * @param enabled Whether the row can open the popup.
  * @param showValue Whether to display the selected options beside the arrow.
  * @param renderInRootScaffold Whether the outermost Scaffold hosts the popup.
- * @param titleColor Enabled and disabled title colors.
  * @param summary Optional supporting text beneath the title.
- * @param summaryColor Enabled and disabled summary colors.
  * @param startAction Optional leading content.
  * @param bottomAction Optional content below the row.
- * @param insideMargin Row padding, shared with standard preferences.
  * @param sizing Popup size limits and window margin.
  * @param visuals Popup material, stroke, shadow and fallback color.
+ * @param style The [MiuixStyle] applied to the row, merged on top of the [BasicComponent] defaults
+ *   and `MiuixTheme.styles.glassDropdownPreference`. Use `BasicComponentDefaults.TitlePart` and
+ *   `SummaryPart` for the text colors.
  * @param collapseOnSelection Whether a click dismisses the popup. Defaults to closing when there
  *   is at most one group.
  * @param onExpandedChange Called when the popup is opened or dismissed.
@@ -224,14 +216,12 @@ fun GlassDropdownPreference(
     enabled: Boolean = true,
     showValue: Boolean = true,
     renderInRootScaffold: Boolean = true,
-    titleColor: BasicComponentColors = BasicComponentDefaults.titleColor(),
     summary: String? = null,
-    summaryColor: BasicComponentColors = BasicComponentDefaults.summaryColor(),
     startAction: @Composable (() -> Unit)? = null,
     bottomAction: (@Composable () -> Unit)? = null,
-    insideMargin: PaddingValues = BasicComponentDefaults.InsideMargin,
     sizing: GlassPopupSizing = GlassPopupSizing(),
     visuals: GlassPopupVisuals = GlassPopupDefaults.visuals(),
+    style: MiuixStyle = MiuixStyle,
     collapseOnSelection: Boolean = entries.size <= 1,
     onExpandedChange: ((Boolean) -> Unit)? = null,
 ) {
@@ -255,14 +245,12 @@ fun GlassDropdownPreference(
         enabled = enabled,
         showValue = showValue,
         renderInRootScaffold = renderInRootScaffold,
-        titleColor = titleColor,
         summary = summary,
-        summaryColor = summaryColor,
         startAction = startAction,
         bottomAction = bottomAction,
-        insideMargin = insideMargin,
         sizing = sizing,
         visuals = visuals,
+        style = style,
         collapseOnSelection = collapseOnSelection,
         onExpandedChange = onExpandedChange,
     )
@@ -278,17 +266,17 @@ private fun GlassDropdownPreferenceImpl(
     enabled: Boolean = true,
     showValue: Boolean = true,
     renderInRootScaffold: Boolean = true,
-    titleColor: BasicComponentColors = BasicComponentDefaults.titleColor(),
     summary: String? = null,
-    summaryColor: BasicComponentColors = BasicComponentDefaults.summaryColor(),
     startAction: @Composable (() -> Unit)? = null,
     bottomAction: (@Composable () -> Unit)? = null,
-    insideMargin: PaddingValues = BasicComponentDefaults.InsideMargin,
     sizing: GlassPopupSizing = GlassPopupSizing(),
     visuals: GlassPopupVisuals = GlassPopupDefaults.visuals(),
+    style: MiuixStyle = MiuixStyle,
     collapseOnSelection: Boolean = entries.size <= 1,
     onExpandedChange: ((Boolean) -> Unit)? = null,
 ) {
+    val themeStyle = MiuixTheme.styles.glassDropdownPreference
+    val mergedStyle = remember(themeStyle, style) { themeStyle then style }
     val nonEmptyEntries = remember(entries) { entries.filter { it.items.isNotEmpty() } }
     var expanded by remember { mutableStateOf(false) }
     val mounted = remember { mutableStateOf(false) }
@@ -317,9 +305,7 @@ private fun GlassDropdownPreferenceImpl(
     BasicComponent(
         modifier = modifier,
         title = title,
-        titleColor = titleColor,
         summary = summary,
-        summaryColor = summaryColor,
         startAction = startAction,
         endActions = {
             Row(
@@ -339,7 +325,6 @@ private fun GlassDropdownPreferenceImpl(
             }
         },
         bottomAction = bottomAction,
-        insideMargin = insideMargin,
         onClick = {
             setExpanded(!expanded)
             if (expanded) hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
@@ -347,6 +332,7 @@ private fun GlassDropdownPreferenceImpl(
         role = Role.DropdownList,
         holdDownState = mounted.value,
         enabled = actualEnabled,
+        style = mergedStyle,
     )
 
     if (!mounted.value) return

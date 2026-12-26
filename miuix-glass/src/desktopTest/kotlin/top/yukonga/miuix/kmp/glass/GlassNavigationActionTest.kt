@@ -408,8 +408,7 @@ class GlassNavigationActionTest {
                             onSelect = { selected.intValue = it },
                             backdrop = null,
                             defaultWindowInsetsPadding = false,
-                            indicatorColor = Color.Magenta,
-                            indicatorPressedColor = Color.Magenta,
+                            style = navigationTestStyle(indicator = Color.Magenta, indicatorPressed = Color.Magenta),
                             stroke = null,
                             shadow = null,
                             trailingAction = if (selected.intValue == 2) {
@@ -536,8 +535,7 @@ class GlassNavigationActionTest {
                         onSelect = { selections.add(it) },
                         backdrop = null,
                         defaultWindowInsetsPadding = false,
-                        indicatorColor = Color.Magenta,
-                        indicatorPressedColor = Color.Magenta,
+                        style = navigationTestStyle(indicator = Color.Magenta, indicatorPressed = Color.Magenta),
                         stroke = null,
                         shadow = null,
                     )
@@ -588,8 +586,7 @@ class GlassNavigationActionTest {
                         },
                         backdrop = null,
                         defaultWindowInsetsPadding = false,
-                        indicatorColor = Color.Magenta,
-                        indicatorPressedColor = Color.Magenta,
+                        style = navigationTestStyle(indicator = Color.Magenta, indicatorPressed = Color.Magenta),
                     )
                 }
             }
@@ -630,8 +627,7 @@ class GlassNavigationActionTest {
                         },
                         backdrop = null,
                         defaultWindowInsetsPadding = false,
-                        indicatorColor = Color.Magenta,
-                        indicatorPressedColor = Color.Magenta,
+                        style = navigationTestStyle(indicator = Color.Magenta, indicatorPressed = Color.Magenta),
                         stroke = null,
                         shadow = null,
                     )
@@ -699,8 +695,7 @@ class GlassNavigationActionTest {
                         },
                         backdrop = null,
                         defaultWindowInsetsPadding = false,
-                        indicatorColor = Color.Magenta,
-                        indicatorPressedColor = Color.Magenta,
+                        style = navigationTestStyle(indicator = Color.Magenta, indicatorPressed = Color.Magenta),
                         trailingAction = if (showAction.value) {
                             { Box(Modifier.size(GlassNavigationBarDefaults.Height)) }
                         } else {

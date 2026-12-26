@@ -64,6 +64,7 @@ import top.yukonga.miuix.kmp.basic.SearchClearButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Search
+import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import utils.SearchStatus
@@ -243,6 +244,7 @@ fun SearchBar(
         { onSearchStatusChangeUpdated.value(searchStatusUpdated.value.copy(searchText = "")) }
     }
 
+    val inputFieldStyle = remember(color) { MiuixStyle { background(color) } }
     InputField(
         query = searchStatus.searchText,
         onQueryChange = { onSearchStatusChange(searchStatus.copy(searchText = it)) },
@@ -278,7 +280,7 @@ fun SearchBar(
             .padding(bottom = 6.dp)
             .topInset(searchBarTopPadding)
             .focusRequester(focusRequester),
-        color = color,
+        style = inputFieldStyle,
         onSearch = {},
         expanded = searchStatus.shouldExpand(),
         onExpandedChange = {
@@ -303,6 +305,9 @@ fun SearchBarFake(
     searchBarTopPadding: () -> Dp = { 12.dp },
     capsuleColor: Color? = null,
 ) {
+    val fakeFieldStyle = remember(capsuleColor) {
+        if (capsuleColor != null) MiuixStyle { background(capsuleColor) } else MiuixStyle
+    }
     InputField(
         query = "",
         onQueryChange = { },
@@ -322,7 +327,7 @@ fun SearchBarFake(
             .padding(horizontal = 12.dp)
             .padding(bottom = 6.dp)
             .topInset(searchBarTopPadding),
-        color = capsuleColor ?: MiuixTheme.colorScheme.surfaceContainerHigh,
+        style = fakeFieldStyle,
         onSearch = { },
         enabled = false,
         expanded = false,

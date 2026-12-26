@@ -111,8 +111,7 @@ GlassDropdownPopup(
 | anchor | GlassPopupAnchor? | 可选的值对齐与淡出协调锚点；不提供 anchorBounds、backdrop 或外观 | null | 否 |
 | sizing | GlassPopupSizing | 宽度、高度和安全边距限制 | GlassPopupSizing() | 否 |
 | visuals | GlassPopupVisuals | 面板外观 | GlassPopupDefaults.visuals() | 否 |
-| cornerRadius | Dp | 稳定下拉圆角 | GlassDropdownDefaults.CornerRadius（24.dp） | 否 |
-| contentPadding | PaddingValues | 菜单行周围的内边距 | PaddingValues(vertical = GlassPopupDefaults.ContentPaddingVertical) | 否 |
+| style | MiuixStyle | 面板样式，叠加在 `GlassDropdownDefaults.DefaultStyle` 与 `MiuixTheme.styles.glassDropdownPopup` 之上：`cornerRadius`（稳定状态圆角）与菜单行周围的 `contentPadding` | MiuixStyle | 否 |
 | onDismissFinished | (() -> Unit)? | 打开后的收起动画完成时调用 | null | 否 |
 | content | @Composable ColumnScope.() -> Unit | 选项行，通常为带 selected 的 GlassPopupItem | - | 是 |
 
@@ -124,7 +123,7 @@ GlassDropdownPopup(
 | collapseOnSelection | Boolean | 点击选项后是否关闭菜单 | true | 否 |
 | onDismissFinished | (() -> Unit)? | 打开后的收起动画完成时调用 | null | 否 |
 
-`entry` 重载接受与内容重载相同的 `show`、`onDismissRequest`、`anchorBounds`、`backdrop`、`modifier`、`anchor`、`sizing`、`visuals`、`cornerRadius` 和 `contentPadding` 参数。
+`entry` 重载接受与内容重载相同的 `show`、`onDismissRequest`、`anchorBounds`、`backdrop`、`modifier`、`anchor`、`sizing`、`visuals` 和 `style` 参数。
 
 ### 分组 Entries 重载属性
 

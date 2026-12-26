@@ -21,6 +21,8 @@ import androidx.compose.foundation.lazy.grid.LazyGridItemInfo
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
+import androidx.compose.foundation.style.MutableStyleState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
@@ -30,6 +32,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -62,6 +66,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.MiuixStyleProperties
+import top.yukonga.miuix.kmp.style.MiuixStyleResolver
+import top.yukonga.miuix.kmp.style.bindMiuixStyleResolver
+import top.yukonga.miuix.kmp.style.dpOrNull
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleResolver
+import top.yukonga.miuix.kmp.style.then
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.abs
 
@@ -105,6 +116,10 @@ fun rememberScrollBarAdapter(
  * @param thumbColor The color of the scrollbar thumb. [Color.Unspecified] uses theme default.
  * @param trackColor The color of the scrollbar track. [Color.Unspecified] hides the track.
  */
+@Deprecated(
+    message = "Use MiuixStyle with VerticalScrollBar / HorizontalScrollBar / verticalScrollBar / horizontalScrollBar instead.",
+    level = DeprecationLevel.WARNING,
+)
 @ExperimentalScrollBarApi
 @Immutable
 data class ScrollBarColors(
@@ -118,19 +133,10 @@ data class ScrollBarColors(
  * For containers using `Modifier.verticalScroll`, apply this modifier before `verticalScroll`
  * so the scrollbar does not scroll with the content.
  *
- * @param state The [ScrollableState] of the scrollable container.
- * @param reverseLayout Reverse scrolling direction hint for [ScrollState] or custom states.
- * @param trackPadding Padding applied to the track to skip content padding areas.
- * @param colors The colors of the scrollbar.
- * @param thumbWidth The resting width of the thumb.
- * @param cornerRadius The corner radius. [Dp.Unspecified] defaults to half of the animated thumb width.
- * @param thumbMinLength The minimum length of the thumb.
- * @param endPadding The padding from the end edge.
- * @param isFadeEnabled Whether the scrollbar fades out after scrolling or interaction stops.
- * @param interactive Whether the scrollbar responds to hover, click, and drag gestures.
- *   When `false`, it acts as a non-interactive scroll indicator.
- * @param topAppBarScrollBehavior Optional [ScrollBehavior] to coordinate top app bar collapse/expand
- *   and blur progress while dragging the scrollbar.
+ * Styles are merged from [ScrollBarDefaults.DefaultStyle] -> `MiuixTheme.styles.scrollBar` ->
+ * [style]. `contentColor` styles the thumb (with `hovered` / `dragging` state variants),
+ * `background` styles the optional track, `width` styles resting thumb width, and `cornerRadius`
+ * overrides thumb/track corner radius.
  */
 @ExperimentalScrollBarApi
 @Composable
@@ -138,9 +144,7 @@ fun Modifier.verticalScrollBar(
     state: ScrollableState,
     reverseLayout: Boolean = false,
     trackPadding: PaddingValues = PaddingValues(0.dp),
-    colors: ScrollBarColors = ScrollBarDefaults.scrollBarColors(),
-    thumbWidth: Dp = ScrollBarDefaults.ThumbWidth,
-    cornerRadius: Dp = ScrollBarDefaults.CornerRadius,
+    style: MiuixStyle = MiuixStyle,
     thumbMinLength: Dp = ScrollBarDefaults.ThumbMinLength,
     endPadding: Dp = ScrollBarDefaults.EndPadding,
     isFadeEnabled: Boolean = true,
@@ -149,9 +153,7 @@ fun Modifier.verticalScrollBar(
 ): Modifier = verticalScrollBar(
     adapter = rememberScrollBarAdapter(state, reverseLayout),
     trackPadding = trackPadding,
-    colors = colors,
-    thumbWidth = thumbWidth,
-    cornerRadius = cornerRadius,
+    style = style,
     thumbMinLength = thumbMinLength,
     endPadding = endPadding,
     isFadeEnabled = isFadeEnabled,
@@ -167,9 +169,7 @@ fun Modifier.verticalScrollBar(
 fun Modifier.verticalScrollBar(
     adapter: ScrollBarAdapter,
     trackPadding: PaddingValues = PaddingValues(0.dp),
-    colors: ScrollBarColors = ScrollBarDefaults.scrollBarColors(),
-    thumbWidth: Dp = ScrollBarDefaults.ThumbWidth,
-    cornerRadius: Dp = ScrollBarDefaults.CornerRadius,
+    style: MiuixStyle = MiuixStyle,
     thumbMinLength: Dp = ScrollBarDefaults.ThumbMinLength,
     endPadding: Dp = ScrollBarDefaults.EndPadding,
     isFadeEnabled: Boolean = true,
@@ -179,9 +179,7 @@ fun Modifier.verticalScrollBar(
     adapter = adapter,
     orientation = Orientation.Vertical,
     trackPadding = trackPadding,
-    colors = colors,
-    thumbWidth = thumbWidth,
-    cornerRadius = cornerRadius,
+    style = style,
     thumbMinLength = thumbMinLength,
     endPadding = endPadding,
     isFadeEnabled = isFadeEnabled,
@@ -201,9 +199,7 @@ fun Modifier.horizontalScrollBar(
     state: ScrollableState,
     reverseLayout: Boolean = false,
     trackPadding: PaddingValues = PaddingValues(0.dp),
-    colors: ScrollBarColors = ScrollBarDefaults.scrollBarColors(),
-    thumbWidth: Dp = ScrollBarDefaults.ThumbWidth,
-    cornerRadius: Dp = ScrollBarDefaults.CornerRadius,
+    style: MiuixStyle = MiuixStyle,
     thumbMinLength: Dp = ScrollBarDefaults.ThumbMinLength,
     endPadding: Dp = ScrollBarDefaults.EndPadding,
     isFadeEnabled: Boolean = true,
@@ -211,9 +207,7 @@ fun Modifier.horizontalScrollBar(
 ): Modifier = horizontalScrollBar(
     adapter = rememberScrollBarAdapter(state, reverseLayout),
     trackPadding = trackPadding,
-    colors = colors,
-    thumbWidth = thumbWidth,
-    cornerRadius = cornerRadius,
+    style = style,
     thumbMinLength = thumbMinLength,
     endPadding = endPadding,
     interactive = interactive,
@@ -228,9 +222,7 @@ fun Modifier.horizontalScrollBar(
 fun Modifier.horizontalScrollBar(
     adapter: ScrollBarAdapter,
     trackPadding: PaddingValues = PaddingValues(0.dp),
-    colors: ScrollBarColors = ScrollBarDefaults.scrollBarColors(),
-    thumbWidth: Dp = ScrollBarDefaults.ThumbWidth,
-    cornerRadius: Dp = ScrollBarDefaults.CornerRadius,
+    style: MiuixStyle = MiuixStyle,
     thumbMinLength: Dp = ScrollBarDefaults.ThumbMinLength,
     endPadding: Dp = ScrollBarDefaults.EndPadding,
     isFadeEnabled: Boolean = true,
@@ -239,9 +231,7 @@ fun Modifier.horizontalScrollBar(
     adapter = adapter,
     orientation = Orientation.Horizontal,
     trackPadding = trackPadding,
-    colors = colors,
-    thumbWidth = thumbWidth,
-    cornerRadius = cornerRadius,
+    style = style,
     thumbMinLength = thumbMinLength,
     endPadding = endPadding,
     isFadeEnabled = isFadeEnabled,
@@ -252,21 +242,10 @@ fun Modifier.horizontalScrollBar(
 /**
  * A vertical scrollbar.
  *
- * @param adapter [ScrollBarAdapter] that communicates with the scrollable component.
- * @param modifier The modifier to apply to this layout.
- * @param reverseLayout Deprecated; visual scroll direction is resolved automatically via [ScrollIndicatorState].
- * @param trackPadding Padding applied to the track to skip content padding areas.
- * @param colors The colors of the scrollbar.
- * @param thumbWidth The width of the thumb.
- * @param cornerRadius The corner radius. [Dp.Unspecified] defaults to half of the animated thumb width.
- * @param thumbMinLength The minimum length of the thumb.
- * @param endPadding The padding from the end edge.
- * @param isFadeEnabled Whether the scrollbar fades out after scrolling or interaction stops.
- * @param interactive Whether the scrollbar responds to hover, click, and drag gestures.
- *   When `false`, it acts as a non-interactive scroll indicator.
- * @param topAppBarScrollBehavior Optional [ScrollBehavior] to coordinate top app bar collapse/expand
- *   and blur progress while dragging the scrollbar.
+ * Styles are merged from [ScrollBarDefaults.DefaultStyle] -> `MiuixTheme.styles.scrollBar` ->
+ * [style].
  */
+@OptIn(ExperimentalFoundationStyleApi::class)
 @ExperimentalScrollBarApi
 @Composable
 fun VerticalScrollBar(
@@ -275,27 +254,24 @@ fun VerticalScrollBar(
     @Suppress("UNUSED_PARAMETER")
     reverseLayout: Boolean = false,
     trackPadding: PaddingValues = PaddingValues(0.dp),
-    colors: ScrollBarColors = ScrollBarDefaults.scrollBarColors(),
-    thumbWidth: Dp = ScrollBarDefaults.ThumbWidth,
-    cornerRadius: Dp = ScrollBarDefaults.CornerRadius,
+    style: MiuixStyle = MiuixStyle,
     thumbMinLength: Dp = ScrollBarDefaults.ThumbMinLength,
     endPadding: Dp = ScrollBarDefaults.EndPadding,
     isFadeEnabled: Boolean = true,
     interactive: Boolean = true,
     topAppBarScrollBehavior: ScrollBehavior? = null,
 ) {
-    val measurePolicy = remember(thumbWidth, endPadding) {
-        verticalMeasurePolicy(endPadding = endPadding, thumbWidth = thumbWidth)
+    val resolvers = rememberScrollBarResolvers(style)
+    val measurePolicy = remember(endPadding, resolvers) {
+        verticalMeasurePolicy(endPadding = endPadding, thumbWidthProvider = resolvers.thumbWidthProvider)
     }
     Layout(
         content = {},
-        modifier = modifier.scrollBar(
+        modifier = modifier.scrollBarWithResolvers(
             adapter = adapter,
             orientation = Orientation.Vertical,
             trackPadding = trackPadding,
-            colors = colors,
-            thumbWidth = thumbWidth,
-            cornerRadius = cornerRadius,
+            resolvers = resolvers,
             thumbMinLength = thumbMinLength,
             endPadding = endPadding,
             isFadeEnabled = isFadeEnabled,
@@ -309,19 +285,10 @@ fun VerticalScrollBar(
 /**
  * A horizontal scrollbar.
  *
- * @param adapter [ScrollBarAdapter] that communicates with the scrollable component.
- * @param modifier The modifier to apply to this layout.
- * @param reverseLayout Deprecated; visual scroll direction is resolved automatically via [ScrollIndicatorState].
- * @param trackPadding Padding applied to the track to skip content padding areas.
- * @param colors The colors of the scrollbar.
- * @param thumbWidth The width of the thumb.
- * @param cornerRadius The corner radius. [Dp.Unspecified] defaults to half of the animated thumb width.
- * @param thumbMinLength The minimum length of the thumb.
- * @param endPadding The padding from the end edge.
- * @param isFadeEnabled Whether the scrollbar fades out after scrolling or interaction stops.
- * @param interactive Whether the scrollbar responds to hover, click, and drag gestures.
- *   When `false`, it acts as a non-interactive scroll indicator.
+ * Styles are merged from [ScrollBarDefaults.DefaultStyle] -> `MiuixTheme.styles.scrollBar` ->
+ * [style].
  */
+@OptIn(ExperimentalFoundationStyleApi::class)
 @ExperimentalScrollBarApi
 @Composable
 fun HorizontalScrollBar(
@@ -330,26 +297,23 @@ fun HorizontalScrollBar(
     @Suppress("UNUSED_PARAMETER")
     reverseLayout: Boolean = false,
     trackPadding: PaddingValues = PaddingValues(0.dp),
-    colors: ScrollBarColors = ScrollBarDefaults.scrollBarColors(),
-    thumbWidth: Dp = ScrollBarDefaults.ThumbWidth,
-    cornerRadius: Dp = ScrollBarDefaults.CornerRadius,
+    style: MiuixStyle = MiuixStyle,
     thumbMinLength: Dp = ScrollBarDefaults.ThumbMinLength,
     endPadding: Dp = ScrollBarDefaults.EndPadding,
     isFadeEnabled: Boolean = true,
     interactive: Boolean = true,
 ) {
-    val measurePolicy = remember(thumbWidth, endPadding) {
-        horizontalMeasurePolicy(endPadding = endPadding, thumbWidth = thumbWidth)
+    val resolvers = rememberScrollBarResolvers(style)
+    val measurePolicy = remember(endPadding, resolvers) {
+        horizontalMeasurePolicy(endPadding = endPadding, thumbWidthProvider = resolvers.thumbWidthProvider)
     }
     Layout(
         content = {},
-        modifier = modifier.scrollBar(
+        modifier = modifier.scrollBarWithResolvers(
             adapter = adapter,
             orientation = Orientation.Horizontal,
             trackPadding = trackPadding,
-            colors = colors,
-            thumbWidth = thumbWidth,
-            cornerRadius = cornerRadius,
+            resolvers = resolvers,
             thumbMinLength = thumbMinLength,
             endPadding = endPadding,
             isFadeEnabled = isFadeEnabled,
@@ -374,6 +338,22 @@ object ScrollBarDefaults {
     val DragThumbAlpha = 0.3f
     val DragAnimationDurationMillis = 150
 
+    /** Built-in default [MiuixStyle] for scrollbars (`MiuixTheme.styles.scrollBar`). */
+    val DefaultStyle: MiuixStyle = MiuixStyle {
+        contentColor(colors.onSurface.copy(alpha = ThumbAlpha))
+        hovered {
+            contentColor(colors.onSurface.copy(alpha = DragThumbAlpha))
+        }
+        dragging {
+            contentColor(colors.onSurface.copy(alpha = DragThumbAlpha))
+        }
+    }
+
+    @Deprecated(
+        message = "Use MiuixStyle with scrollbars instead.",
+        level = DeprecationLevel.WARNING,
+    )
+    @Suppress("DEPRECATION")
     fun scrollBarColors(
         thumbColor: Color = Color.Unspecified,
         trackColor: Color = Color.Unspecified,
@@ -383,37 +363,88 @@ object ScrollBarDefaults {
     )
 }
 
+@OptIn(ExperimentalFoundationStyleApi::class, ExperimentalScrollBarApi::class)
+private class ScrollBarResolvers(
+    val restingResolver: MiuixStyleResolver,
+    val highlightResolver: MiuixStyleResolver,
+) {
+    private var lastThumbWidth = ScrollBarDefaults.ThumbWidth
+    val thumbWidthProvider: () -> Dp = {
+        restingResolver.resolve(lastThumbWidth) {
+            MiuixStyleProperties.Width.value.dpOrNull() ?: ScrollBarDefaults.ThumbWidth
+        }.also { lastThumbWidth = it }
+    }
+}
+
+@OptIn(ExperimentalFoundationStyleApi::class, ExperimentalScrollBarApi::class)
+@Composable
+private fun rememberScrollBarResolvers(style: MiuixStyle): ScrollBarResolvers {
+    val themeStyle = MiuixTheme.styles.scrollBar
+    val mergedStyle = remember(themeStyle, style) {
+        ScrollBarDefaults.DefaultStyle then themeStyle then style
+    }
+    val restingState = remember { MutableStyleState(null) }
+    val highlightState = remember {
+        MutableStyleState(null).apply {
+            isHovered = true
+            this[MiuixStyleProperties.DraggingStateKey] = true
+        }
+    }
+    val restingResolver = rememberMiuixStyleResolver(mergedStyle, restingState)
+    val highlightResolver = rememberMiuixStyleResolver(mergedStyle, highlightState)
+    return remember(restingResolver, highlightResolver) {
+        ScrollBarResolvers(restingResolver, highlightResolver)
+    }
+}
+
 @OptIn(ExperimentalScrollBarApi::class)
 @Composable
 private fun Modifier.scrollBar(
     adapter: ScrollBarAdapter,
     orientation: Orientation,
     trackPadding: PaddingValues,
-    colors: ScrollBarColors,
-    thumbWidth: Dp,
-    cornerRadius: Dp,
+    style: MiuixStyle,
     thumbMinLength: Dp,
     endPadding: Dp,
     isFadeEnabled: Boolean,
     interactive: Boolean,
     topAppBarScrollBehavior: ScrollBehavior?,
 ): Modifier {
-    val hasCustomThumbColor = colors.thumbColor != Color.Unspecified
-    val resolvedThumbColor = if (hasCustomThumbColor) colors.thumbColor else MiuixTheme.colorScheme.onSurface
-    val resolvedDefaultAlpha = if (hasCustomThumbColor) colors.thumbColor.alpha else ScrollBarDefaults.ThumbAlpha
-    val resolvedHighlightAlpha = if (hasCustomThumbColor) colors.thumbColor.alpha else ScrollBarDefaults.DragThumbAlpha
+    val resolvers = rememberScrollBarResolvers(style)
+    return scrollBarWithResolvers(
+        adapter = adapter,
+        orientation = orientation,
+        trackPadding = trackPadding,
+        resolvers = resolvers,
+        thumbMinLength = thumbMinLength,
+        endPadding = endPadding,
+        isFadeEnabled = isFadeEnabled,
+        interactive = interactive,
+        topAppBarScrollBehavior = topAppBarScrollBehavior,
+    )
+}
 
-    return this.then(
+@OptIn(ExperimentalScrollBarApi::class)
+private fun Modifier.scrollBarWithResolvers(
+    adapter: ScrollBarAdapter,
+    orientation: Orientation,
+    trackPadding: PaddingValues,
+    resolvers: ScrollBarResolvers,
+    thumbMinLength: Dp,
+    endPadding: Dp,
+    isFadeEnabled: Boolean,
+    interactive: Boolean,
+    topAppBarScrollBehavior: ScrollBehavior?,
+): Modifier = this
+    .bindMiuixStyleResolver(resolvers.restingResolver)
+    .bindMiuixStyleResolver(resolvers.highlightResolver)
+    .then(
         ScrollBarElement(
             adapter = adapter,
             orientation = orientation,
             trackPadding = trackPadding,
-            thumbColor = resolvedThumbColor,
-            defaultThumbAlpha = resolvedDefaultAlpha,
-            highlightThumbAlpha = resolvedHighlightAlpha,
-            trackColor = colors.trackColor,
-            thumbWidth = thumbWidth,
-            cornerRadius = cornerRadius,
+            restingResolver = resolvers.restingResolver,
+            highlightResolver = resolvers.highlightResolver,
             thumbMinLength = thumbMinLength,
             endPadding = endPadding,
             isFadeEnabled = isFadeEnabled,
@@ -421,19 +452,14 @@ private fun Modifier.scrollBar(
             topAppBarScrollBehavior = topAppBarScrollBehavior,
         ),
     )
-}
 
 @OptIn(ExperimentalScrollBarApi::class)
 private class ScrollBarElement(
     private val adapter: ScrollBarAdapter,
     private val orientation: Orientation,
     private val trackPadding: PaddingValues,
-    private val thumbColor: Color,
-    private val defaultThumbAlpha: Float,
-    private val highlightThumbAlpha: Float,
-    private val trackColor: Color,
-    private val thumbWidth: Dp,
-    private val cornerRadius: Dp,
+    private val restingResolver: MiuixStyleResolver,
+    private val highlightResolver: MiuixStyleResolver,
     private val thumbMinLength: Dp,
     private val endPadding: Dp,
     private val isFadeEnabled: Boolean,
@@ -445,12 +471,8 @@ private class ScrollBarElement(
         adapter = adapter,
         orientation = orientation,
         trackPadding = trackPadding,
-        thumbColor = thumbColor,
-        defaultThumbAlpha = defaultThumbAlpha,
-        highlightThumbAlpha = highlightThumbAlpha,
-        trackColor = trackColor,
-        thumbWidth = thumbWidth,
-        cornerRadius = cornerRadius,
+        restingResolver = restingResolver,
+        highlightResolver = highlightResolver,
         thumbMinLength = thumbMinLength,
         endPadding = endPadding,
         isFadeEnabled = isFadeEnabled,
@@ -463,12 +485,8 @@ private class ScrollBarElement(
             adapter = adapter,
             orientation = orientation,
             trackPadding = trackPadding,
-            thumbColor = thumbColor,
-            defaultThumbAlpha = defaultThumbAlpha,
-            highlightThumbAlpha = highlightThumbAlpha,
-            trackColor = trackColor,
-            thumbWidth = thumbWidth,
-            cornerRadius = cornerRadius,
+            restingResolver = restingResolver,
+            highlightResolver = highlightResolver,
             thumbMinLength = thumbMinLength,
             endPadding = endPadding,
             isFadeEnabled = isFadeEnabled,
@@ -483,12 +501,8 @@ private class ScrollBarElement(
         if (adapter != other.adapter) return false
         if (orientation != other.orientation) return false
         if (trackPadding != other.trackPadding) return false
-        if (thumbColor != other.thumbColor) return false
-        if (defaultThumbAlpha != other.defaultThumbAlpha) return false
-        if (highlightThumbAlpha != other.highlightThumbAlpha) return false
-        if (trackColor != other.trackColor) return false
-        if (thumbWidth != other.thumbWidth) return false
-        if (cornerRadius != other.cornerRadius) return false
+        if (restingResolver != other.restingResolver) return false
+        if (highlightResolver != other.highlightResolver) return false
         if (thumbMinLength != other.thumbMinLength) return false
         if (endPadding != other.endPadding) return false
         if (isFadeEnabled != other.isFadeEnabled) return false
@@ -501,12 +515,8 @@ private class ScrollBarElement(
         var result = adapter.hashCode()
         result = 31 * result + orientation.hashCode()
         result = 31 * result + trackPadding.hashCode()
-        result = 31 * result + thumbColor.hashCode()
-        result = 31 * result + defaultThumbAlpha.hashCode()
-        result = 31 * result + highlightThumbAlpha.hashCode()
-        result = 31 * result + trackColor.hashCode()
-        result = 31 * result + thumbWidth.hashCode()
-        result = 31 * result + cornerRadius.hashCode()
+        result = 31 * result + restingResolver.hashCode()
+        result = 31 * result + highlightResolver.hashCode()
         result = 31 * result + thumbMinLength.hashCode()
         result = 31 * result + endPadding.hashCode()
         result = 31 * result + isFadeEnabled.hashCode()
@@ -520,10 +530,6 @@ private class ScrollBarElement(
         properties["adapter"] = adapter
         properties["orientation"] = orientation
         properties["trackPadding"] = trackPadding
-        properties["thumbColor"] = thumbColor
-        properties["trackColor"] = trackColor
-        properties["thumbWidth"] = thumbWidth
-        properties["cornerRadius"] = cornerRadius
         properties["thumbMinLength"] = thumbMinLength
         properties["endPadding"] = endPadding
         properties["isFadeEnabled"] = isFadeEnabled
@@ -532,17 +538,13 @@ private class ScrollBarElement(
     }
 }
 
-@OptIn(ExperimentalScrollBarApi::class)
+@OptIn(ExperimentalScrollBarApi::class, ExperimentalFoundationStyleApi::class)
 private class ScrollBarNode(
     private var adapter: ScrollBarAdapter,
     private var orientation: Orientation,
     private var trackPadding: PaddingValues,
-    private var thumbColor: Color,
-    private var defaultThumbAlpha: Float,
-    private var highlightThumbAlpha: Float,
-    private var trackColor: Color,
-    private var thumbWidth: Dp,
-    private var cornerRadius: Dp,
+    private var restingResolver: MiuixStyleResolver,
+    private var highlightResolver: MiuixStyleResolver,
     private var thumbMinLength: Dp,
     private var endPadding: Dp,
     private var isFadeEnabled: Boolean,
@@ -551,6 +553,12 @@ private class ScrollBarNode(
 ) : DelegatingNode(),
     DrawModifierNode,
     PointerInputModifierNode {
+
+    private var lastRestingThumb = Color.Transparent
+    private var lastHighlightThumb = Color.Transparent
+    private var lastTrackColor = Color.Unspecified
+    private var lastThumbWidth = ScrollBarDefaults.ThumbWidth
+    private var lastCornerRadius = Dp.Unspecified
 
     private val alpha = Animatable(if (isFadeEnabled) 0f else 1f)
     private val highlightProgress = Animatable(0f)
@@ -599,12 +607,8 @@ private class ScrollBarNode(
         adapter: ScrollBarAdapter,
         orientation: Orientation,
         trackPadding: PaddingValues,
-        thumbColor: Color,
-        defaultThumbAlpha: Float,
-        highlightThumbAlpha: Float,
-        trackColor: Color,
-        thumbWidth: Dp,
-        cornerRadius: Dp,
+        restingResolver: MiuixStyleResolver,
+        highlightResolver: MiuixStyleResolver,
         thumbMinLength: Dp,
         endPadding: Dp,
         isFadeEnabled: Boolean,
@@ -617,12 +621,8 @@ private class ScrollBarNode(
         val behaviorChanged = this.topAppBarScrollBehavior != topAppBarScrollBehavior
         this.orientation = orientation
         this.trackPadding = trackPadding
-        this.thumbColor = thumbColor
-        this.defaultThumbAlpha = defaultThumbAlpha
-        this.highlightThumbAlpha = highlightThumbAlpha
-        this.trackColor = trackColor
-        this.thumbWidth = thumbWidth
-        this.cornerRadius = cornerRadius
+        this.restingResolver = restingResolver
+        this.highlightResolver = highlightResolver
         this.thumbMinLength = thumbMinLength
         this.endPadding = endPadding
         this.isFadeEnabled = isFadeEnabled
@@ -786,7 +786,7 @@ private class ScrollBarNode(
     private fun isPointInHoverStrip(position: Offset): Boolean {
         if (!isScrollable || cachedBounds == IntSize.Zero) return false
         val hoverStripWidth = with(requireDensity()) {
-            (maxOf(thumbWidth, ScrollBarDefaults.DragThumbWidth) + endPadding * 2).toPx()
+            (maxOf(lastThumbWidth, ScrollBarDefaults.DragThumbWidth) + endPadding * 2).toPx()
         }
         val mainAxisPos = getTrackAxisPosition(position)
         if (mainAxisPos < 0f || mainAxisPos > cachedTrackLengthPx) return false
@@ -805,7 +805,7 @@ private class ScrollBarNode(
     private fun isPointInTouchStrip(position: Offset): Boolean {
         if (!isScrollable || cachedBounds == IntSize.Zero) return false
         val touchStripWidth = with(requireDensity()) {
-            maxOf(ScrollBarDefaults.TouchTargetWidth, maxOf(thumbWidth, ScrollBarDefaults.DragThumbWidth) + endPadding * 2).toPx()
+            maxOf(ScrollBarDefaults.TouchTargetWidth, maxOf(lastThumbWidth, ScrollBarDefaults.DragThumbWidth) + endPadding * 2).toPx()
         }
         val mainAxisPos = getTrackAxisPosition(position)
         if (mainAxisPos < 0f || mainAxisPos > cachedTrackLengthPx) return false
@@ -1174,18 +1174,31 @@ private class ScrollBarNode(
         if (currentOpacity <= 0f) return
 
         val highlight = highlightProgress.value
-        val restingThumbWidthPx = thumbWidth.toPx()
+        val resolvedThumbWidth = restingResolver.resolve(lastThumbWidth) {
+            MiuixStyleProperties.Width.value.dpOrNull() ?: ScrollBarDefaults.ThumbWidth
+        }.also { lastThumbWidth = it }
+        val restingThumbWidthPx = resolvedThumbWidth.toPx()
         val dragThumbWidthPx = ScrollBarDefaults.DragThumbWidth.toPx()
         val thumbWidthPx = lerp(restingThumbWidthPx, dragThumbWidthPx, highlight)
         val endPaddingPx = endPadding.toPx()
         cachedThumbWidthPx = thumbWidthPx
         cachedEndPaddingPx = endPaddingPx
 
-        val cornerRadiusPx = if (cornerRadius == Dp.Unspecified) thumbWidthPx / 2f else cornerRadius.toPx()
+        val resolvedCornerRadius = restingResolver.resolve(lastCornerRadius) {
+            if (MiuixStyleProperties.CornerTopStart.isSet) MiuixStyleProperties.CornerTopStart.value else Dp.Unspecified
+        }.also { lastCornerRadius = it }
+        val cornerRadiusPx = if (resolvedCornerRadius == Dp.Unspecified) thumbWidthPx / 2f else resolvedCornerRadius.toPx()
         val cr = CornerRadius(cornerRadiusPx)
 
-        if (trackColor != Color.Unspecified) {
-            val resolvedTrackColor = trackColor.copy(alpha = trackColor.alpha * currentOpacity)
+        val resolvedRawTrack = restingResolver.resolve(lastTrackColor) {
+            if (MiuixStyleProperties.Background.isSet) {
+                MiuixStyleProperties.Background.value.asColor()
+            } else {
+                Color.Unspecified
+            }
+        }.also { lastTrackColor = it }
+        if (resolvedRawTrack != Color.Unspecified && resolvedRawTrack != Color.Transparent) {
+            val resolvedTrackColor = resolvedRawTrack.copy(alpha = resolvedRawTrack.alpha * currentOpacity)
             if (isVertical) {
                 val trackX = if (layoutDirection == LayoutDirection.Rtl) {
                     endPaddingPx
@@ -1214,8 +1227,14 @@ private class ScrollBarNode(
             }
         }
 
-        val thumbAlpha = lerp(defaultThumbAlpha, highlightThumbAlpha, highlight) * currentOpacity
-        val resolvedThumbColor = thumbColor.copy(alpha = thumbAlpha)
+        val restingThumbColor = restingResolver.resolve(lastRestingThumb) {
+            MiuixStyleProperties.ContentColor.value
+        }.takeOrElse { Color.Transparent }.also { lastRestingThumb = it }
+        val highlightThumbColor = highlightResolver.resolve(lastHighlightThumb) {
+            MiuixStyleProperties.ContentColor.value
+        }.takeOrElse { restingThumbColor }.also { lastHighlightThumb = it }
+        val blendedThumb = lerp(restingThumbColor, highlightThumbColor, highlight)
+        val resolvedThumbColor = blendedThumb.copy(alpha = blendedThumb.alpha * currentOpacity)
         val maxScroll = (contentSize - viewportSize).coerceAtLeast(0.0)
         val maxThumbOffset = (trackLengthPx - thumbLength).coerceAtLeast(0f)
         val thumbOffset = if (maxScroll > 0.0) {
@@ -1257,11 +1276,11 @@ private class ScrollBarNode(
 @OptIn(ExperimentalScrollBarApi::class)
 private fun verticalMeasurePolicy(
     endPadding: Dp,
-    thumbWidth: Dp,
+    thumbWidthProvider: () -> Dp,
 ): MeasurePolicy = MeasurePolicy { _, constraints ->
     val stripWidth = maxOf(
         ScrollBarDefaults.TouchTargetWidth,
-        maxOf(thumbWidth, ScrollBarDefaults.DragThumbWidth) + endPadding * 2,
+        maxOf(thumbWidthProvider(), ScrollBarDefaults.DragThumbWidth) + endPadding * 2,
     )
     val width = stripWidth.roundToPx().coerceAtMost(constraints.maxWidth)
     layout(width, constraints.maxHeight) {}
@@ -1270,11 +1289,11 @@ private fun verticalMeasurePolicy(
 @OptIn(ExperimentalScrollBarApi::class)
 private fun horizontalMeasurePolicy(
     endPadding: Dp,
-    thumbWidth: Dp,
+    thumbWidthProvider: () -> Dp,
 ): MeasurePolicy = MeasurePolicy { _, constraints ->
     val stripHeight = maxOf(
         ScrollBarDefaults.TouchTargetWidth,
-        maxOf(thumbWidth, ScrollBarDefaults.DragThumbWidth) + endPadding * 2,
+        maxOf(thumbWidthProvider(), ScrollBarDefaults.DragThumbWidth) + endPadding * 2,
     )
     val height = stripHeight.roundToPx().coerceAtMost(constraints.maxHeight)
     layout(constraints.maxWidth, height) {}

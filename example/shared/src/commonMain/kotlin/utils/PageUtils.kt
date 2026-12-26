@@ -48,6 +48,7 @@ import top.yukonga.miuix.kmp.glass.GlassNavigationRailDefaults
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
@@ -308,6 +309,12 @@ fun AdaptiveTopAppBar(
             bottomContent = bottomContent,
         )
     } else {
+        val topAppBarStyle = remember(titleColor) {
+            MiuixStyle {
+                background(Color.Transparent)
+                contentColor(titleColor)
+            }
+        }
         // Match the Glass top bar’s inset in the example.
         val alignedInsets = if (useDefaultBarInsets) {
             contentInsetModifier.windowInsetsPadding(WindowInsets(top = GlassNavigationRailDefaults.MinTopInset))
@@ -322,8 +329,7 @@ fun AdaptiveTopAppBar(
                 .then(alignedInsets),
             expandable = expandable,
             subtitle = subtitle,
-            color = Color.Transparent,
-            titleColor = titleColor,
+            style = topAppBarStyle,
             scrollBehavior = scrollBehavior,
             defaultWindowInsetsPadding = false,
             centerObstructionStart = centerObstructionStart,

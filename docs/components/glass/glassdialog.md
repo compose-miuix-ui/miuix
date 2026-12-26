@@ -97,23 +97,20 @@ Include any page bars that the overlay can cover in `backdrop`, but exclude the 
 | renderInRootScaffold | Boolean | Use the outermost Scaffold; false uses the current Scaffold | true | No |
 | largeScreen | Boolean? | Overrides the large-screen presentation with a centered scale and fade. When null, detected from the window size | null | No |
 | title | String? | Dialog title | null | No |
-| titleColor | Color | Title text color | DialogDefaults.titleColor() | No |
 | summary | String? | Supporting text | null | No |
-| summaryColor | Color | Summary text color | DialogDefaults.summaryColor() | No |
-| cornerRadius | Dp? | Corner radius override; null uses the host's presentation defaults | null | No |
 | maxWidth | Dp | Maximum dialog width | DialogDefaults.MaxWidth | No |
 | outsideMargin | DpSize | External margins | DialogDefaults.outsideMargin | No |
-| insideMargin | DpSize | Content padding | DialogDefaults.insideMargin | No |
 | material | GlassMaterial | Blur and ordered color layers | GlassDialogDefaults.material() | No |
 | stroke | EdgeStroke? | Edge stroke; null removes it | GlassDialogDefaults.stroke() | No |
 | containerColor | Color | Opaque fallback fill | GlassDialogDefaults.containerColor() | No |
 | dimColor | Color | Scrim color before animation progress is applied | GlassDialogDefaults.ScrimColor | No |
+| style | MiuixStyle | Panel style merged over the `OverlayDialog` defaults, `MiuixTheme.styles.dialog` and `MiuixTheme.styles.glassDialog`: `cornerRadius`, `contentPadding` and `DialogDefaults.TitlePart` / `SummaryPart` colors. The fill comes from `material` and `containerColor`, so `background` has no effect | MiuixStyle | No |
 | onDismissFinished | (() -> Unit)? | Called after the hide animation completes, unless hiding is cancelled | null | No |
 | content | @Composable () -> Unit | Dialog content, drawn sharply above the material | - | Yes |
 
 ### GlassDialogButton Properties {#glassdialogbutton}
 
-`GlassDialogButton` draws an action over the dialog material without separate sampling or blur. It provides `LocalContentColor`; use `MiuixTheme.textStyles.button` for labels. The caller controls action-row widths, and the button alone does not require `Scaffold`.
+`GlassDialogButton` draws an action over the dialog material without separate sampling or blur. It is a [Button](../basic/button) whose style merges `ButtonDefaults.DefaultStyle` → `MiuixTheme.styles.button` → `GlassDialogButtonDefaults.DefaultStyle` → the role style → `MiuixTheme.styles.glassDialogButton` → `style`. `Text` and `Icon` inside it take the style's content color; use `MiuixTheme.textStyles.button` for labels. The caller controls action-row widths, and the button alone does not require `Scaffold`.
 
 | Property Name | Type | Description | Default Value | Required |
 | --- | --- | --- | --- | --- |
@@ -121,13 +118,9 @@ Include any page bars that the overlay can cover in `backdrop`, but exclude the 
 | modifier | Modifier | Modifier applied to the button | Modifier | No |
 | enabled | Boolean | Whether the button accepts input | true | No |
 | role | GlassDialogButtonRole | Action color treatment | GlassDialogButtonRole.Normal | No |
-| cornerRadius | Dp | Button corner radius | GlassDialogButtonDefaults.CornerRadius | No |
-| minWidth | Dp | Minimum button width | GlassDialogButtonDefaults.MinWidth | No |
-| minHeight | Dp | Minimum button height | GlassDialogButtonDefaults.MinHeight | No |
-| colors | ButtonColors | Enabled and disabled fill/content colors | GlassDialogButtonDefaults.buttonColors(role) | No |
-| pressedColor | Color | Foreground overlay while pressed | GlassDialogButtonDefaults.pressedColor() | No |
-| insideMargin | PaddingValues | Content padding | GlassDialogButtonDefaults.InsideMargin | No |
+| style | MiuixStyle | Fill and content colors (including `disabled`), `cornerRadius`, minimum size and `contentPadding` | MiuixStyle | No |
 | interactionSource | MutableInteractionSource? | Source for observing or driving interactions | null | No |
+| indication | Indication? | Press feedback drawn over the fill and content | GlassDialogButtonDefaults.indication() | No |
 | content | @Composable RowScope.() -> Unit | Centered button content | - | Yes |
 
 `GlassDialogButtonRole` has three values:
@@ -141,7 +134,7 @@ Include any page bars that the overlay can cover in `backdrop`, but exclude the 
 
 ### glassDialogSurface Properties {#glassdialogsurface}
 
-`glassDialogSurface` returns `@Composable DialogSurfaceScope.() -> Modifier` for the `surface` slot of `OverlayDialog`. It uses the host's corner radius, scrim, and scale; it does not create a host or handle dismissal.
+`glassDialogSurface` returns `@Composable DialogSurfaceScope.() -> Modifier` for the `surface` slot of `OverlayDialog`. It uses the host's scrim, scale and corners — `DialogSurfaceScope.cornerTopStart` … `cornerBottomStart`, which follow a `cornerRadius` set in the dialog's `style`; it does not create a host or handle dismissal.
 
 | Property Name | Type | Description | Default Value | Required |
 | --- | --- | --- | --- | --- |
@@ -176,13 +169,18 @@ Include any page bars that the overlay can cover in `backdrop`, but exclude the 
 | MinWidth | Dp | Default minimum width | 0.dp |
 | MinHeight | Dp | Default minimum height | 50.dp |
 | InsideMargin | PaddingValues | Default content padding | PaddingValues(horizontal = 24.dp) |
+| DefaultStyle | MiuixStyle | Built-in style for the `Normal` role: tonal fill and content, corner, minimum size and padding | `GlassDialogButtonDefaults.DefaultStyle` |
+| PrimaryStyle | MiuixStyle | Overrides for the `Primary` role | `GlassDialogButtonDefaults.PrimaryStyle` |
+| DestructiveStyle | MiuixStyle | Overrides for the `Destructive` role | `GlassDialogButtonDefaults.DestructiveStyle` |
 
 #### Methods
 
 | Method Name | Return Type | Description |
 | --- | --- | --- |
-| buttonColors(role: GlassDialogButtonRole = GlassDialogButtonRole.Normal) | ButtonColors | Theme-aware enabled and disabled colors for the given role |
+| roleStyle(role) | MiuixStyle | The role overrides layered on `DefaultStyle` |
 | pressedColor() | Color | Theme `onBackground` with light-mode alpha `31/255` or dark-mode alpha `36/255` |
+| indication(pressedColor = pressedColor()) | Indication | Press overlay tinted with `pressedColor` |
+| buttonColors(role) | ButtonColors | *(Deprecated)* Use `DefaultStyle` / `roleStyle(role)` with `GlassDialogButton(style = ...)` instead |
 
 ## Advanced Usage
 

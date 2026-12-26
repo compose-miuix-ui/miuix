@@ -7,7 +7,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Indication
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -16,14 +15,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
+import androidx.compose.foundation.style.MutableStyleState
+import androidx.compose.foundation.style.rememberUpdatedStyleState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -55,44 +56,53 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastRoundToInt
-import top.yukonga.miuix.kmp.squircle.squircleBackground
-import top.yukonga.miuix.kmp.squircle.squircleBorder
-import top.yukonga.miuix.kmp.squircle.squircleClip
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.MiuixStylePartKey
+import top.yukonga.miuix.kmp.style.ProvideMiuixStyleContent
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleModifiers
+import top.yukonga.miuix.kmp.style.rememberMiuixStylePartResolver
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleResolver
+import top.yukonga.miuix.kmp.style.then
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollHorizontal
 
+internal val ContourPadding = 5.dp
+
 /**
  * A [TabRow] with Miuix style.
+ *
+ * Styles are merged from [TabRowDefaults.DefaultStyle] -> `MiuixTheme.styles.tabRow` -> [style].
+ * The root scope styles the container, [TabRowDefaults.IndicatorPart] styles the active indicator,
+ * and [TabRowDefaults.TabPart] styles each tab item (supporting `selected`, `hovered`, and `pressed`
+ * states with draw-phase `contentColor` inheritance).
  *
  * @param tabs The text to be displayed in the [TabRow].
  * @param selectedTabIndex The selected tab index of the [TabRow].
  * @param onTabSelected The callback when a tab is selected.
  * @param modifier The modifier to be applied to the [TabRow].
- * @param colors The colors of the [TabRow].
+ * @param style The [MiuixStyle] overrides applied on top of default and theme tab row styles.
  * @param minWidth The minimum width of the tab in [TabRow].
  * @param maxWidth The maximum width of the tab in [TabRow].
- * @param height The height of the [TabRow].
- * @param cornerRadius The round corner radius of the tab in [TabRow].
  * @param itemSpacing The spacing between tabs in [TabRow].
  * @param contentAlignment The content alignment of the tab in [TabRow].
  * @param listState The [LazyListState] to be used for the [TabRow].
  * @param interactionSource The [MutableInteractionSource] to be used for the [TabRow].
  * @param indication The [Indication] to be used for the [TabRow].
  */
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
 fun TabRow(
     tabs: List<String>,
     selectedTabIndex: Int,
     onTabSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    colors: TabRowColors = TabRowDefaults.tabRowColors(),
+    style: MiuixStyle = MiuixStyle,
     minWidth: Dp = TabRowDefaults.TabRowMinWidth,
     maxWidth: Dp = TabRowDefaults.TabRowMaxWidth,
-    height: Dp = TabRowDefaults.TabRowHeight,
-    cornerRadius: Dp = TabRowDefaults.TabRowCornerRadius,
     itemSpacing: Dp = 9.dp,
     contentAlignment: Alignment = Alignment.Center,
     listState: LazyListState? = null,
@@ -104,7 +114,6 @@ fun TabRow(
         tabs = tabs,
         minWidth = minWidth,
         maxWidth = maxWidth,
-        cornerRadius = cornerRadius,
         spacing = itemSpacing,
         listState = listState,
     )
@@ -126,50 +135,68 @@ fun TabRow(
         TabRowNestedScrollConnection(config.listState, reverseDirection)
     }
 
+    val themeStyle = MiuixTheme.styles.tabRow
+    val mergedStyle = remember(themeStyle, style) {
+        TabRowDefaults.DefaultStyle then themeStyle then style
+    }
+    val rootStyleState = remember { MutableStyleState(null) }
+    val rootResolver = rememberMiuixStyleResolver(mergedStyle, rootStyleState)
+    val rootModifiers = rememberMiuixStyleModifiers(rootResolver)
+    val indicatorResolver = rememberMiuixStylePartResolver(mergedStyle, TabRowDefaults.IndicatorPart, rootStyleState)
+    val indicatorModifiers = rememberMiuixStyleModifiers(indicatorResolver)
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .then(modifier)
-            .height(height)
-            .background(color = colors.backgroundColor(false))
-            .then(config.availableWidthModifier)
-            .nestedScroll(nestedScrollConnection)
-            .overScrollHorizontal(
-                isEnabled = { config.listState.canScrollBackward || config.listState.canScrollForward },
-            ),
+            .then(rootModifiers.outer)
+            .then(rootModifiers.overlay),
     ) {
         Box(
-            Modifier
-                .offset { IntOffset((config.tabPosition(selectedTabIndex.toFloat()) - scrollOffset).fastRoundToInt(), 0) }
-                .then(config.tabWidthModifier)
-                .fillMaxHeight()
-                .squircleBackground(color = colors.backgroundColor(true), cornerRadius = config.cornerRadius),
-        )
-        LazyRow(
-            state = config.listState,
             modifier = Modifier
                 .fillMaxSize()
-                // Announce "tab X of Y": this explicit count overrides LazyRow's auto-derived
-                // collectionInfo (the leftmost semantics in the chain wins the property).
-                .semantics { collectionInfo = CollectionInfo(rowCount = 1, columnCount = tabs.size) },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(itemSpacing),
-            overscrollEffect = null,
-            userScrollEnabled = hasScrollRange,
+                .then(rootModifiers.contentPadding)
+                .clipToBounds()
+                .then(config.availableWidthModifier)
+                .nestedScroll(nestedScrollConnection)
+                .overScrollHorizontal(
+                    isEnabled = { config.listState.canScrollBackward || config.listState.canScrollForward },
+                ),
         ) {
-            itemsIndexed(tabs) { index, tabText ->
-                TabItem(
-                    text = tabText,
-                    index = index,
-                    isSelected = selectedTabIndex == index,
-                    onClick = { currentOnTabSelected.invoke(index) },
-                    cornerRadius = config.cornerRadius,
-                    tabWidthModifier = config.tabWidthModifier,
-                    color = colors.contentColor(selectedTabIndex == index),
-                    contentAlignment = contentAlignment,
-                    interactionSource = interactionSource,
-                    indication = indication,
-                )
+            Box(
+                Modifier
+                    .offset { IntOffset((config.tabPosition(selectedTabIndex.toFloat()) - scrollOffset).fastRoundToInt(), 0) }
+                    .then(config.tabWidthModifier)
+                    .fillMaxHeight()
+                    .then(indicatorModifiers.outer)
+                    .then(indicatorModifiers.overlay),
+            )
+            LazyRow(
+                state = config.listState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    // Announce "tab X of Y": this explicit count overrides LazyRow's auto-derived
+                    // collectionInfo (the leftmost semantics in the chain wins the property).
+                    .semantics { collectionInfo = CollectionInfo(rowCount = 1, columnCount = tabs.size) },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(itemSpacing),
+                overscrollEffect = null,
+                userScrollEnabled = hasScrollRange,
+            ) {
+                itemsIndexed(tabs) { index, tabText ->
+                    StyledTabItem(
+                        text = tabText,
+                        index = index,
+                        isSelected = selectedTabIndex == index,
+                        onClick = { currentOnTabSelected.invoke(index) },
+                        mergedStyle = mergedStyle,
+                        fontSize = MiuixTheme.textStyles.body1.fontSize,
+                        tabWidthModifier = config.tabWidthModifier,
+                        contentAlignment = contentAlignment,
+                        interactionSource = interactionSource,
+                        indication = indication,
+                    )
+                }
             }
         }
     }
@@ -178,32 +205,34 @@ fun TabRow(
 /**
  * A [TabRowWithContour] with Miuix style.
  *
- * @param tabs The text to be displayed in the [TabRow].
- * @param selectedTabIndex The selected tab index of the [TabRow].
+ * Styles are merged from [TabRowDefaults.ContourDefaultStyle] ->
+ * `MiuixTheme.styles.tabRowWithContour` -> [style]. The root scope styles the outer contour
+ * container, [TabRowDefaults.IndicatorPart] styles the animated sliding indicator, and
+ * [TabRowDefaults.TabPart] styles each tab item.
+ *
+ * @param tabs The text to be displayed in the [TabRowWithContour].
+ * @param selectedTabIndex The selected tab index of the [TabRowWithContour].
  * @param onTabSelected The callback when a tab is selected.
- * @param modifier The modifier to be applied to the [TabRow].
- * @param colors The colors of the [TabRow].
- * @param minWidth The minimum width of the tab in [TabRow].
- * @param maxWidth The maximum width of the tab in [TabRow].
- * @param height The height of the [TabRow].
- * @param cornerRadius The round corner radius of the tab in [TabRow].
- * @param itemSpacing The spacing between tabs in [TabRow].
- * @param contentAlignment The content alignment of the tab in [TabRow].
- * @param listState The [LazyListState] to be used for the [TabRow].
- * @param interactionSource The [MutableInteractionSource] to be used for the [TabRow].
- * @param indication The [Indication] to be used for the [TabRow].
+ * @param modifier The modifier to be applied to the [TabRowWithContour].
+ * @param style The [MiuixStyle] overrides applied on top of default and theme tab row styles.
+ * @param minWidth The minimum width of the tab in [TabRowWithContour].
+ * @param maxWidth The maximum width of the tab in [TabRowWithContour].
+ * @param itemSpacing The spacing between tabs in [TabRowWithContour].
+ * @param contentAlignment The content alignment of the tab in [TabRowWithContour].
+ * @param listState The [LazyListState] to be used for the [TabRowWithContour].
+ * @param interactionSource The [MutableInteractionSource] to be used for the [TabRowWithContour].
+ * @param indication The [Indication] to be used for the [TabRowWithContour].
  */
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
 fun TabRowWithContour(
     tabs: List<String>,
     selectedTabIndex: Int,
     onTabSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    colors: TabRowColors = TabRowDefaults.tabRowColors(),
+    style: MiuixStyle = MiuixStyle,
     minWidth: Dp = TabRowDefaults.TabRowWithContourMinWidth,
     maxWidth: Dp = TabRowDefaults.TabRowWithContourMaxWidth,
-    height: Dp = TabRowDefaults.TabRowWithContourHeight,
-    cornerRadius: Dp = TabRowDefaults.TabRowWithContourCornerRadius,
     itemSpacing: Dp = 5.dp,
     contentAlignment: Alignment = Alignment.Center,
     listState: LazyListState? = null,
@@ -211,13 +240,10 @@ fun TabRowWithContour(
     indication: Indication? = null,
 ) {
     val currentOnTabSelected by rememberUpdatedState(onTabSelected)
-    val contourPadding = 5.dp
-    val outerCornerRadius = cornerRadius + contourPadding
     val config = rememberTabRowConfig(
         tabs = tabs,
         minWidth = minWidth,
         maxWidth = maxWidth,
-        cornerRadius = cornerRadius,
         spacing = itemSpacing,
         listState = listState,
     )
@@ -249,51 +275,68 @@ fun TabRowWithContour(
         TabRowNestedScrollConnection(config.listState, reverseDirection)
     }
 
+    val themeStyle = MiuixTheme.styles.tabRowWithContour
+    val mergedStyle = remember(themeStyle, style) {
+        TabRowDefaults.ContourDefaultStyle then themeStyle then style
+    }
+    val rootStyleState = remember { MutableStyleState(null) }
+    val rootResolver = rememberMiuixStyleResolver(mergedStyle, rootStyleState)
+    val rootModifiers = rememberMiuixStyleModifiers(rootResolver)
+    val indicatorResolver = rememberMiuixStylePartResolver(mergedStyle, TabRowDefaults.IndicatorPart, rootStyleState)
+    val indicatorModifiers = rememberMiuixStyleModifiers(indicatorResolver)
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .then(modifier)
-            .height(height)
-            .squircleBackground(color = colors.backgroundColor(false), cornerRadius = outerCornerRadius)
-            .padding(contourPadding)
-            .then(config.availableWidthModifier)
-            .nestedScroll(nestedScrollConnection)
-            .overScrollHorizontal(
-                isEnabled = { config.listState.canScrollBackward || config.listState.canScrollForward },
-            ),
+            .then(rootModifiers.outer)
+            .then(rootModifiers.overlay),
     ) {
         Box(
-            Modifier
-                .offset { IntOffset((config.tabPosition(indicatorPosition.value) - scrollOffset).fastRoundToInt(), 0) }
-                .then(config.tabWidthModifier)
-                .fillMaxHeight()
-                .squircleBackground(color = colors.backgroundColor(true), cornerRadius = config.cornerRadius),
-        )
-        LazyRow(
-            state = config.listState,
             modifier = Modifier
                 .fillMaxSize()
-                // Announce "tab X of Y": this explicit count overrides LazyRow's auto-derived
-                // collectionInfo (the leftmost semantics in the chain wins the property).
-                .semantics { collectionInfo = CollectionInfo(rowCount = 1, columnCount = tabs.size) },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(itemSpacing),
-            overscrollEffect = null,
-            userScrollEnabled = hasScrollRange,
+                .then(rootModifiers.contentPadding)
+                .clipToBounds()
+                .then(config.availableWidthModifier)
+                .nestedScroll(nestedScrollConnection)
+                .overScrollHorizontal(
+                    isEnabled = { config.listState.canScrollBackward || config.listState.canScrollForward },
+                ),
         ) {
-            itemsIndexed(tabs) { index, tabText ->
-                TabItemWithContour(
-                    text = tabText,
-                    index = index,
-                    isSelected = selectedTabIndex == index,
-                    onClick = { currentOnTabSelected.invoke(index) },
-                    cornerRadius = config.cornerRadius,
-                    tabWidthModifier = config.tabWidthModifier,
-                    color = colors.contentColor(selectedTabIndex == index),
-                    contentAlignment = contentAlignment,
-                    interactionSource = interactionSource,
-                    indication = indication,
-                )
+            Box(
+                Modifier
+                    .offset { IntOffset((config.tabPosition(indicatorPosition.value) - scrollOffset).fastRoundToInt(), 0) }
+                    .then(config.tabWidthModifier)
+                    .fillMaxHeight()
+                    .then(indicatorModifiers.outer)
+                    .then(indicatorModifiers.overlay),
+            )
+            LazyRow(
+                state = config.listState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    // Announce "tab X of Y": this explicit count overrides LazyRow's auto-derived
+                    // collectionInfo (the leftmost semantics in the chain wins the property).
+                    .semantics { collectionInfo = CollectionInfo(rowCount = 1, columnCount = tabs.size) },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(itemSpacing),
+                overscrollEffect = null,
+                userScrollEnabled = hasScrollRange,
+            ) {
+                itemsIndexed(tabs) { index, tabText ->
+                    StyledTabItem(
+                        text = tabText,
+                        index = index,
+                        isSelected = selectedTabIndex == index,
+                        onClick = { currentOnTabSelected.invoke(index) },
+                        mergedStyle = mergedStyle,
+                        fontSize = MiuixTheme.textStyles.body2.fontSize,
+                        tabWidthModifier = config.tabWidthModifier,
+                        contentAlignment = contentAlignment,
+                        interactionSource = interactionSource,
+                        indication = indication,
+                    )
+                }
             }
         }
     }
@@ -324,117 +367,80 @@ private class TabRowNestedScrollConnection(
     ): Velocity = if (canConsume(available.x)) Velocity(available.x, 0f) else Velocity.Zero
 }
 
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
-private fun TabItem(
+private fun StyledTabItem(
     text: String,
     index: Int,
     isSelected: Boolean,
     onClick: () -> Unit,
-    cornerRadius: Dp,
+    mergedStyle: MiuixStyle,
+    fontSize: TextUnit,
     tabWidthModifier: Modifier = Modifier,
-    color: Color = Color.Unspecified,
     contentAlignment: Alignment = Alignment.Center,
     interactionSource: MutableInteractionSource? = null,
     indication: Indication? = null,
 ) {
-    val outlineColor = MiuixTheme.colorScheme.outline
-    Box(
-        modifier = Modifier
-            .fillMaxHeight()
-            .then(tabWidthModifier)
-            .then(
-                if (!isSelected) {
-                    Modifier.squircleBorder(
-                        width = 1.dp,
-                        color = outlineColor,
-                        cornerRadius = cornerRadius,
+    val effectiveStyle = remember(mergedStyle, indication) {
+        if (indication != null) {
+            mergedStyle then MiuixStyle {
+                part(TabRowDefaults.TabPart) {
+                    clip(true)
+                }
+            }
+        } else {
+            mergedStyle
+        }
+    }
+    val itemStyleState = rememberUpdatedStyleState(interactionSource) { state ->
+        state.isSelected = isSelected
+    }
+    val tabResolver = rememberMiuixStylePartResolver(effectiveStyle, TabRowDefaults.TabPart, itemStyleState)
+    val tabModifiers = rememberMiuixStyleModifiers(tabResolver)
+
+    ProvideMiuixStyleContent(tabResolver) {
+        Box(
+            modifier = Modifier
+                .fillMaxHeight()
+                .then(tabWidthModifier)
+                .then(tabModifiers.outer)
+                .selectable(
+                    selected = isSelected,
+                    onClick = onClick,
+                    role = Role.Tab,
+                    interactionSource = interactionSource,
+                    indication = indication,
+                )
+                .semantics {
+                    collectionItemInfo = CollectionItemInfo(
+                        rowIndex = 0,
+                        rowSpan = 1,
+                        columnIndex = index,
+                        columnSpan = 1,
                     )
-                } else {
-                    Modifier
-                },
-            )
-            // Clip only when an indication is supplied, to skip squircleClip's offscreen layer by default.
-            .then(if (indication != null) Modifier.squircleClip(cornerRadius) else Modifier)
-            .selectable(
-                selected = isSelected,
-                onClick = onClick,
-                role = Role.Tab,
-                interactionSource = interactionSource,
-                indication = indication,
-            )
-            .semantics {
-                collectionItemInfo = CollectionItemInfo(
-                    rowIndex = 0,
-                    rowSpan = 1,
-                    columnIndex = index,
-                    columnSpan = 1,
+                }
+                .then(tabModifiers.overlay),
+            contentAlignment = contentAlignment,
+        ) {
+            Box(
+                modifier = tabModifiers.contentPadding,
+                contentAlignment = contentAlignment,
+            ) {
+                Text(
+                    text = text,
+                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                    fontSize = fontSize,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
-            .padding(horizontal = 12.dp),
-        contentAlignment = contentAlignment,
-    ) {
-        Text(
-            text = text,
-            color = color,
-            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-            fontSize = MiuixTheme.textStyles.body1.fontSize,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-@Composable
-private fun TabItemWithContour(
-    text: String,
-    index: Int,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-    cornerRadius: Dp,
-    tabWidthModifier: Modifier = Modifier,
-    color: Color = Color.Unspecified,
-    contentAlignment: Alignment = Alignment.Center,
-    interactionSource: MutableInteractionSource? = null,
-    indication: Indication? = null,
-) {
-    Box(
-        modifier = Modifier
-            .fillMaxHeight()
-            .then(tabWidthModifier)
-            // Clip only when an indication is supplied, to skip squircleClip's offscreen layer by default.
-            .then(if (indication != null) Modifier.squircleClip(cornerRadius) else Modifier)
-            .selectable(
-                selected = isSelected,
-                onClick = onClick,
-                role = Role.Tab,
-                interactionSource = interactionSource,
-                indication = indication,
-            )
-            .semantics {
-                collectionItemInfo = CollectionItemInfo(
-                    rowIndex = 0,
-                    rowSpan = 1,
-                    columnIndex = index,
-                    columnSpan = 1,
-                )
-            },
-        contentAlignment = contentAlignment,
-    ) {
-        Text(
-            text = text,
-            color = color,
-            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-            fontSize = MiuixTheme.textStyles.body2.fontSize,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        }
     }
 }
 
 /** Shared state of the TabRow implementations; the tab width is resolved during layout. */
 @Stable
 private class TabRowConfig(
-    val cornerRadius: Dp,
     val listState: LazyListState,
     private val tabCount: Int,
     private val minWidthPx: Float,
@@ -510,16 +516,14 @@ private fun rememberTabRowConfig(
     tabs: List<String>,
     minWidth: Dp,
     maxWidth: Dp,
-    cornerRadius: Dp,
     spacing: Dp,
     listState: LazyListState? = null,
 ): TabRowConfig {
     val resolvedListState = listState ?: rememberLazyListState()
     val density = LocalDensity.current
-    return remember(resolvedListState, cornerRadius, tabs.size, minWidth, maxWidth, spacing, density) {
+    return remember(resolvedListState, tabs.size, minWidth, maxWidth, spacing, density) {
         with(density) {
             TabRowConfig(
-                cornerRadius = cornerRadius,
                 listState = resolvedListState,
                 tabCount = tabs.size,
                 minWidthPx = minWidth.toPx(),
@@ -566,6 +570,16 @@ private fun calculateTabWidth(
 object TabRowDefaults {
 
     /**
+     * Sub-part key targeting the sliding selected-tab indicator in [TabRow] and [TabRowWithContour].
+     */
+    val IndicatorPart = MiuixStylePartKey("TabRow.Indicator")
+
+    /**
+     * Sub-part key targeting each tab item in [TabRow] and [TabRowWithContour].
+     */
+    val TabPart = MiuixStylePartKey("TabRow.Tab")
+
+    /**
      * The default height of the [TabRow].
      */
     val TabRowHeight = 42.dp
@@ -601,13 +615,64 @@ object TabRowDefaults {
     val TabRowMaxWidth = 98.dp
 
     /**
-     * The default minimum width of the tab in [TabRowWithContour].
+     * The default maximum width of the tab in [TabRowWithContour].
      */
     val TabRowWithContourMaxWidth = 84.dp
 
     /**
+     * Default [MiuixStyle] for [TabRow].
+     */
+    val DefaultStyle: MiuixStyle = MiuixStyle {
+        height(TabRowHeight)
+        background(colors.surface)
+        cornerRadius(0.dp)
+        clip(true)
+        part(IndicatorPart) {
+            background(colors.surfaceContainer)
+            cornerRadius(TabRowCornerRadius)
+        }
+        part(TabPart) {
+            cornerRadius(TabRowCornerRadius)
+            border(1.dp, colors.outline)
+            contentColor(colors.onSurfaceVariantSummary)
+            contentPadding(horizontal = 12.dp)
+            selected {
+                borderWidth(0.dp)
+                contentColor(colors.onBackground)
+            }
+        }
+    }
+
+    /**
+     * Default [MiuixStyle] for [TabRowWithContour].
+     */
+    val ContourDefaultStyle: MiuixStyle = MiuixStyle {
+        height(TabRowWithContourHeight)
+        background(colors.surface)
+        cornerRadius(TabRowWithContourCornerRadius + ContourPadding)
+        contentPadding(ContourPadding)
+        clip(true)
+        part(IndicatorPart) {
+            background(colors.surfaceContainer)
+            cornerRadius(TabRowWithContourCornerRadius)
+        }
+        part(TabPart) {
+            cornerRadius(TabRowWithContourCornerRadius)
+            contentColor(colors.onSurfaceVariantSummary)
+            selected {
+                contentColor(colors.onBackground)
+            }
+        }
+    }
+
+    /**
      * The default colors for the [TabRow] and [TabRowWithContour].
      */
+    @Suppress("DEPRECATION")
+    @Deprecated(
+        message = "Use TabRowDefaults.DefaultStyle / TabRowDefaults.ContourDefaultStyle with TabRow(style = ...) instead.",
+        level = DeprecationLevel.WARNING,
+    )
     @Composable
     fun tabRowColors(
         backgroundColor: Color = MiuixTheme.colorScheme.surface,
@@ -624,6 +689,10 @@ object TabRowDefaults {
     }
 }
 
+@Deprecated(
+    message = "Use MiuixStyle with TabRow(style = ...) or TabRowWithContour(style = ...) instead.",
+    level = DeprecationLevel.WARNING,
+)
 @Immutable
 data class TabRowColors(
     private val backgroundColor: Color,

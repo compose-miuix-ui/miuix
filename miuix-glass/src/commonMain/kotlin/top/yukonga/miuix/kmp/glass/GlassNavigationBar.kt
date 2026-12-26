@@ -1,7 +1,11 @@
 // Copyright 2026, compose-miuix-ui contributors
 // SPDX-License-Identifier: Apache-2.0
 
-@file:OptIn(InternalGraphicsResourceApi::class)
+@file:OptIn(
+    ExperimentalFoundationStyleApi::class,
+    InternalGraphicsResourceApi::class,
+    InternalMiuixStyleApi::class,
+)
 
 package top.yukonga.miuix.kmp.glass
 
@@ -29,6 +33,7 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
@@ -98,6 +103,13 @@ import top.yukonga.miuix.kmp.material.GlassStyle
 import top.yukonga.miuix.kmp.material.internal.InternalGraphicsResourceApi
 import top.yukonga.miuix.kmp.material.internal.rememberGraphicsResourceGeneration
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.style.InternalMiuixStyleApi
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.MiuixStylePartKey
+import top.yukonga.miuix.kmp.style.bindMiuixStyleResolver
+import top.yukonga.miuix.kmp.style.glassNavigationBar
+import top.yukonga.miuix.kmp.style.then
+import top.yukonga.miuix.kmp.theme.Colors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
@@ -171,27 +183,66 @@ object GlassNavigationBarDefaults {
         ),
     )
 
+    /** Style part for each destination's icon and caption: `contentColor`, with a `selected` state. */
+    val ItemPart = MiuixStylePartKey("GlassNavigationBar.Item")
+
+    /** Style part for the selection capsule: `background`, with a `pressed` state. */
+    val IndicatorPart = MiuixStylePartKey("GlassNavigationBar.Indicator")
+
+    /**
+     * Built-in [MiuixStyle] for [GlassNavigationBar] and [GlassNavigationRail]: destination tints
+     * in [ItemPart] and the capsule fill in [IndicatorPart], with their transition motion.
+     */
+    val DefaultStyle: MiuixStyle = MiuixStyle {
+        part(ItemPart) {
+            contentColor(colors.onBackground)
+            selected {
+                animate(GlassMotion.navContentFloat()) {
+                    contentColor(if (isDynamicColor) colors.primary else colors.onBackground)
+                }
+            }
+        }
+        part(IndicatorPart) {
+            background(navigationIndicatorFill(colors, isDynamicColor, pressed = false))
+            pressed {
+                animate(toSpec = GlassMotion.springOf(1f, 0.2f), fromSpec = GlassMotion.springOf(0.95f, 0.35f)) {
+                    background(navigationIndicatorFill(colors, isDynamicColor, pressed = true))
+                }
+            }
+        }
+    }
+
     /** Resting indicator fill. */
+    @Deprecated(
+        message = "Use GlassNavigationBarDefaults.IndicatorPart in GlassNavigationBar(style = ...) instead.",
+        level = DeprecationLevel.WARNING,
+    )
     @Composable
     @ReadOnlyComposable
-    fun indicatorColor(): Color = indicatorTint().copy(
-        alpha = if (MiuixTheme.colorScheme.background.luminance() < 0.5f) 0.12f else 0.06f,
-    )
+    fun indicatorColor(): Color = navigationIndicatorFill(MiuixTheme.colorScheme, MiuixTheme.isDynamicColor, pressed = false)
 
     /** Pressed indicator fill, using the same theme tint at a higher opacity. */
-    @Composable
-    @ReadOnlyComposable
-    fun indicatorPressedColor(): Color = indicatorTint().copy(
-        alpha = if (MiuixTheme.colorScheme.background.luminance() < 0.5f) 0.26f else 0.16f,
+    @Deprecated(
+        message = "Use GlassNavigationBarDefaults.IndicatorPart with a pressed state in GlassNavigationBar(style = ...) instead.",
+        level = DeprecationLevel.WARNING,
     )
-
     @Composable
     @ReadOnlyComposable
-    private fun indicatorTint(): Color = when {
-        MiuixTheme.isDynamicColor -> MiuixTheme.colorScheme.primary
-        MiuixTheme.colorScheme.background.luminance() < 0.5f -> Color.White
+    fun indicatorPressedColor(): Color = navigationIndicatorFill(MiuixTheme.colorScheme, MiuixTheme.isDynamicColor, pressed = true)
+}
+
+internal fun navigationIndicatorFill(colors: Colors, isDynamicColor: Boolean, pressed: Boolean): Color {
+    val isDark = colors.background.luminance() < 0.5f
+    val tint = when {
+        isDynamicColor -> colors.primary
+        isDark -> Color.White
         else -> Color.Black
     }
+    val alpha = when {
+        pressed -> if (isDark) 0.26f else 0.16f
+        else -> if (isDark) 0.12f else 0.06f
+    }
+    return tint.copy(alpha = alpha)
 }
 
 /**
@@ -209,7 +260,7 @@ object GlassNavigationBarDefaults {
  * @param defaultWindowInsetsPadding Whether to apply the default floating bottom margin and
  *   window insets to the whole group. The margin scales with the screen corner radius (21.dp when
  *   unknown). Disable when the caller handles insets.
- * @param style The glass material.
+ * @param glassStyle The glass optics.
  * @param shape The bar's silhouette. Defaults to a capsule of [height].
  * @param alpha Opacity multiplier for the material.
  * @param visible Whether the bar is on screen. Turning it off does not simply hide it: the bar
@@ -219,10 +270,10 @@ object GlassNavigationBarDefaults {
  * @param height Minimum bar height. Content can grow for two-line or large-font captions.
  * @param material The bar's own body when sampling a backdrop. `null` omits explicit material
  *   layers; it does not disable sampling. Ignored when [backdrop] is `null`.
- * @param indicatorPressedColor Fill of the capsule while a finger is on it.
- * @param indicatorColor Fill of the capsule behind the selected destination.
- * @param selectedColor Tint of the selected icon and label.
- * @param unselectedColor Tint of the unselected icons and labels, without additional dimming.
+ * @param style The [MiuixStyle] for the destinations and capsule, merged over
+ *   [GlassNavigationBarDefaults.DefaultStyle] and `MiuixTheme.styles.glassNavigationBar`:
+ *   [GlassNavigationBarDefaults.ItemPart] tints the icons and captions (with a `selected` state),
+ *   [GlassNavigationBarDefaults.IndicatorPart] fills the capsule (with a `pressed` state).
  * @param trailingAction Optional independent action outside the glass capsule. It owns its size
  *   and material, and shares the bar's show/hide transition. Adding or removing it animates its
  *   size, opacity and reserved space. Use [GlassIconButton] for a round action.
@@ -235,7 +286,7 @@ fun GlassNavigationBar(
     backdrop: Backdrop?,
     modifier: Modifier = Modifier,
     defaultWindowInsetsPadding: Boolean = true,
-    style: GlassStyle = GlassDefaults.Style,
+    glassStyle: GlassStyle = GlassDefaults.Style,
     shape: GlassShape = GlassShape(CornerSize(50), CornerSize(50), CornerSize(50), CornerSize(50)),
     alpha: Float = 1f,
     visible: Boolean = true,
@@ -243,13 +294,12 @@ fun GlassNavigationBar(
     shadow: GlassShadow? = GlassShadows.Float,
     height: Dp = GlassNavigationBarDefaults.Height,
     material: GlassMaterial? = GlassNavigationBarDefaults.material(),
-    indicatorColor: Color = GlassNavigationBarDefaults.indicatorColor(),
-    indicatorPressedColor: Color = GlassNavigationBarDefaults.indicatorPressedColor(),
-    selectedColor: Color = if (MiuixTheme.isDynamicColor) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onBackground,
-    unselectedColor: Color = MiuixTheme.colorScheme.onBackground,
+    style: MiuixStyle = MiuixStyle,
     trailingAction: (@Composable () -> Unit)? = null,
 ) {
     if (items.isEmpty()) return
+    val themeStyle = MiuixTheme.styles.glassNavigationBar
+    val mergedStyle = remember(themeStyle, style) { GlassNavigationBarDefaults.DefaultStyle then themeStyle then style }
     val index = selectedIndex.coerceIn(0, items.lastIndex)
     val iconGeneration = rememberGraphicsResourceGeneration()
     val density = LocalDensity.current
@@ -367,7 +417,7 @@ fun GlassNavigationBar(
                 .glassPanel(
                     backdrop = backdrop,
                     shape = shape,
-                    style = style,
+                    style = glassStyle,
                     alpha = alpha,
                     material = material,
                     stroke = stroke,
@@ -470,8 +520,8 @@ fun GlassNavigationBar(
             GlassNavigationIndicator(
                 pressed = chipPressed,
                 height = height - GlassNavigationBarDefaults.IndicatorPaddingVertical * 2,
-                color = indicatorColor,
-                pressedColor = indicatorPressedColor,
+                style = mergedStyle,
+                partKey = GlassNavigationBarDefaults.IndicatorPart,
                 modifier = Modifier
                     .matchParentSize()
                     .padding(vertical = GlassNavigationBarDefaults.IndicatorPaddingVertical)
@@ -524,8 +574,7 @@ fun GlassNavigationBar(
                             position = position,
                             selected = position == index,
                             pressedIndexProvider = pressedIndexProvider,
-                            selectedColor = selectedColor,
-                            unselectedColor = unselectedColor,
+                            style = mergedStyle,
                             labelSize = labelSize,
                             height = height,
                             interactionEnabled = interactionEnabled,
@@ -545,20 +594,14 @@ private fun androidx.compose.foundation.layout.RowScope.GlassNavigationBarItemCo
     position: Int,
     selected: Boolean,
     pressedIndexProvider: () -> Int,
-    selectedColor: Color,
-    unselectedColor: Color,
+    style: MiuixStyle,
     labelSize: androidx.compose.ui.unit.TextUnit,
     height: Dp,
     interactionEnabled: Boolean,
     onSelect: (Int) -> Unit,
     iconGeneration: Any?,
 ) {
-    val tintState = animateColorAsState(
-        targetValue = if (selected) selectedColor else unselectedColor,
-        animationSpec = GlassMotion.navContent(),
-        label = "glassNavigationTint",
-    )
-    val tintProducer = remember { ColorProducer { tintState.value } }
+    val tintProducer = rememberGlassStyledTint(style, GlassNavigationBarDefaults.ItemPart, selected)
     val isPressed by remember(position) {
         computedStateOf { pressedIndexProvider() == position }
     }
@@ -575,6 +618,7 @@ private fun androidx.compose.foundation.layout.RowScope.GlassNavigationBarItemCo
         modifier = Modifier
             .weight(1f)
             .heightIn(min = height)
+            .bindMiuixStyleResolver(tintProducer.resolver)
             .graphicsLayer { this.alpha = pressAlpha.value }
             .padding(
                 horizontal = GlassNavigationBarDefaults.IndicatorOverhang,

@@ -3,7 +3,6 @@
 
 package top.yukonga.miuix.kmp.preference
 
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
@@ -17,31 +16,34 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.BasicComponentColors
-import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.Checkbox
-import top.yukonga.miuix.kmp.basic.CheckboxColors
-import top.yukonga.miuix.kmp.basic.CheckboxDefaults
 import top.yukonga.miuix.kmp.preference.internal.StartActionSlot
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.checkboxPreference
+import top.yukonga.miuix.kmp.style.then
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * A checkbox with a title and a summary.
+ *
+ * Row styles are merged from `BasicComponentDefaults.DefaultStyle` ->
+ * `MiuixTheme.styles.basicComponent` -> `MiuixTheme.styles.checkboxPreference` -> [style].
+ * The embedded [Checkbox] merges `CheckboxDefaults.DefaultStyle` -> `MiuixTheme.styles.checkbox`
+ * -> [checkboxStyle].
  *
  * @param title The title of the [CheckboxPreference].
  * @param checked The checked state of the [CheckboxPreference].
  * @param onCheckedChange The callback when the checked state of the [CheckboxPreference] is changed.
  * @param modifier The modifier to be applied to the [CheckboxPreference].
- * @param titleColor The color of the title.
  * @param summary The summary of the [CheckboxPreference].
- * @param summaryColor The color of the summary.
- * @param checkboxColors The [CheckboxColors] of the [CheckboxPreference].
  * @param startAction The [Composable] content on the start side of the [CheckboxPreference].
  * @param endActions The [Composable] content on the end side of the [CheckboxPreference].
  * @param checkboxLocation The location of checkbox, [CheckboxLocation.Start] or [CheckboxLocation.End].
  * @param bottomAction The [Composable] content at the bottom of the [CheckboxPreference].
- * @param insideMargin The margin inside the [CheckboxPreference].
  * @param holdDownState Used to determine whether it is in the pressed state.
  * @param enabled Whether the [CheckboxPreference] is clickable.
+ * @param style [MiuixStyle] overrides applied to the underlying [BasicComponent] row.
+ * @param checkboxStyle [MiuixStyle] overrides applied to the embedded [Checkbox].
  */
 @Composable
 fun CheckboxPreference(
@@ -49,17 +51,15 @@ fun CheckboxPreference(
     checked: Boolean,
     onCheckedChange: ((Boolean) -> Unit)?,
     modifier: Modifier = Modifier,
-    titleColor: BasicComponentColors = BasicComponentDefaults.titleColor(),
     summary: String? = null,
-    summaryColor: BasicComponentColors = BasicComponentDefaults.summaryColor(),
-    checkboxColors: CheckboxColors = CheckboxDefaults.checkboxColors(),
     startAction: @Composable (() -> Unit)? = null,
     endActions: @Composable (RowScope.() -> Unit)? = null,
     checkboxLocation: CheckboxLocation = CheckboxLocation.Start,
     bottomAction: (@Composable () -> Unit)? = null,
-    insideMargin: PaddingValues = BasicComponentDefaults.InsideMargin,
     holdDownState: Boolean = false,
     enabled: Boolean = true,
+    style: MiuixStyle = MiuixStyle,
+    checkboxStyle: MiuixStyle = MiuixStyle,
 ) {
     val currentOnCheckedChange by rememberUpdatedState(onCheckedChange)
     val currentChecked by rememberUpdatedState(checked)
@@ -71,14 +71,13 @@ fun CheckboxPreference(
             null
         }
     }
+    val themeStyle = MiuixTheme.styles.checkboxPreference
+    val mergedStyle = remember(themeStyle, style) { themeStyle then style }
 
     BasicComponent(
         modifier = modifier,
-        insideMargin = insideMargin,
         title = title,
-        titleColor = titleColor,
         summary = summary,
-        summaryColor = summaryColor,
         startAction = if (checkboxLocation == CheckboxLocation.Start || startAction != null) {
             {
                 Row {
@@ -87,7 +86,7 @@ fun CheckboxPreference(
                             checked = checked,
                             onCheckedChange = currentOnCheckedChange,
                             enabled = enabled,
-                            checkboxColors = checkboxColors,
+                            checkboxStyle = checkboxStyle,
                         )
                     }
 
@@ -122,7 +121,7 @@ fun CheckboxPreference(
                     checked = checked,
                     onCheckedChange = currentOnCheckedChange,
                     enabled = enabled,
-                    checkboxColors = checkboxColors,
+                    checkboxStyle = checkboxStyle,
                 )
             }
         },
@@ -131,6 +130,7 @@ fun CheckboxPreference(
         role = Role.Checkbox,
         holdDownState = holdDownState,
         enabled = enabled,
+        style = mergedStyle,
     )
 }
 
@@ -139,7 +139,7 @@ private fun CheckboxPreferenceStartAction(
     checked: Boolean,
     onCheckedChange: ((Boolean) -> Unit)?,
     enabled: Boolean,
-    checkboxColors: CheckboxColors,
+    checkboxStyle: MiuixStyle,
 ) {
     val currentOnCheckedChange by rememberUpdatedState(onCheckedChange)
     val currentChecked by rememberUpdatedState(checked)
@@ -156,7 +156,7 @@ private fun CheckboxPreferenceStartAction(
         state = ToggleableState(checked),
         onClick = onClick,
         enabled = enabled,
-        colors = checkboxColors,
+        style = checkboxStyle,
     )
 }
 
@@ -165,7 +165,7 @@ private fun CheckboxPreferenceEndAction(
     checked: Boolean,
     onCheckedChange: ((Boolean) -> Unit)?,
     enabled: Boolean,
-    checkboxColors: CheckboxColors,
+    checkboxStyle: MiuixStyle,
 ) {
     val currentOnCheckedChange by rememberUpdatedState(onCheckedChange)
     val currentChecked by rememberUpdatedState(checked)
@@ -180,7 +180,7 @@ private fun CheckboxPreferenceEndAction(
         state = ToggleableState(checked),
         onClick = onClick,
         enabled = enabled,
-        colors = checkboxColors,
+        style = checkboxStyle,
     )
 }
 

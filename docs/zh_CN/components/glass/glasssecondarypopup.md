@@ -112,8 +112,7 @@ Box(Modifier.fillMaxSize()) {
 | materialAnchor | GlassPopupAnchor? | 共享一级锚点的展开外观与返回进度 | null | 否 |
 | sizing | GlassPopupSizing | 面板限制；minWidth 应设置为一级面板宽度 | GlassPopupSizing() | 否 |
 | visuals | GlassPopupVisuals | 仅在 materialAnchor 未发布展开弹窗外观时使用；已发布外观即使 material = null 也优先 | GlassPopupDefaults.visuals() | 否 |
-| cornerRadius | Dp | 变换期间的面板圆角 | GlassPopupDefaults.CornerRadius（24.dp） | 否 |
-| contentPadding | PaddingValues | 菜单行周围的内边距 | PaddingValues(vertical = GlassPopupDefaults.ContentPaddingVertical) | 否 |
+| style | MiuixStyle | 面板样式，叠加在 `GlassPopupDefaults.DefaultStyle` 与 `MiuixTheme.styles.glassPopup` 之上：`cornerRadius`（变换期间的圆角）与菜单行周围的 `contentPadding` | MiuixStyle | 否 |
 | onDismissFinished | (() -> Unit)? | 打开后收起动画完成时调用；初始关闭状态不调用 | null | 否 |
 | content | @Composable ColumnScope.() -> Unit | 请求收起的标题行及后续选项 | - | 是 |
 

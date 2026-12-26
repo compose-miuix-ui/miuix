@@ -82,9 +82,8 @@ Without `glassPopupAnchorContent`, `anchorContent` represents the whole control 
 | visuals | GlassPopupVisuals | Expanded panel appearance | GlassPopupDefaults.visuals() | No |
 | anchorAlpha | Float | Anchor background opacity when no shared button surface is available | 1f | No |
 | maskColor | Color | Wash over the primary menu while stacked | GlassPopupDefaults.maskColor() | No |
-| cornerRadius | Dp | Settled panel corner radius | GlassPopupDefaults.CornerRadius (24.dp) | No |
 | gap | Dp | Downward offset applied to the anchor before resolving settled panel placement; not a guaranteed edge-to-edge gap | 0.dp | No |
-| contentPadding | PaddingValues | Padding around the rows | PaddingValues(vertical = GlassPopupDefaults.ContentPaddingVertical) | No |
+| style | MiuixStyle | Panel style merged over `GlassPopupDefaults.DefaultStyle` and `MiuixTheme.styles.glassPopup`: `cornerRadius` (settled radius) and `contentPadding` around the rows | MiuixStyle | No |
 | onMeasured | ((Size) -> Unit)? | Called with the settled panel size in pixels | null | No |
 | content | @Composable ColumnScope.() -> Unit | Menu rows | - | Yes |
 

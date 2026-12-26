@@ -14,6 +14,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.style.MiuixStyle
 
 /**
  * Renders [DropdownEntry] groups as glass dropdown rows, separated by dividers between groups.
@@ -72,6 +73,10 @@ internal fun GlassMenuDivider() {
             horizontal = GlassPopupDefaults.DividerPaddingHorizontal,
             vertical = GlassPopupDefaults.DividerPaddingVertical,
         ),
-        thickness = GlassPopupDefaults.DividerThickness,
+        style = GlassMenuDividerStyle,
     )
+}
+
+private val GlassMenuDividerStyle = MiuixStyle {
+    height(GlassPopupDefaults.DividerThickness)
 }

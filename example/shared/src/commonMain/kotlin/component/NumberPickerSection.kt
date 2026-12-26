@@ -28,6 +28,7 @@ import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.preference.SliderPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.roundToInt
 
@@ -174,7 +175,7 @@ fun LazyListScope.numberPickerSection(glassBackdrop: Backdrop?) {
                         onValueChange = { visibleItemCount = it.roundToInt() },
                         valueRange = 3f..7f,
                         steps = 1,
-                        insideMargin = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp),
+                        style = CompactSliderPreferenceStyle,
                     )
                 },
                 CardItem("itemHeight") {
@@ -185,13 +186,21 @@ fun LazyListScope.numberPickerSection(glassBackdrop: Backdrop?) {
                         onValueChange = { itemHeight = it.roundToInt() },
                         valueRange = 36f..56f,
                         steps = 19,
-                        insideMargin = PaddingValues(16.dp),
+                        style = LastSliderPreferenceStyle,
                     )
                 },
             )
         }
         GroupedCardItems(items)
     }
+}
+
+private val CompactSliderPreferenceStyle = MiuixStyle {
+    contentPadding(PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp))
+}
+
+private val LastSliderPreferenceStyle = MiuixStyle {
+    contentPadding(16.dp)
 }
 
 private val NumberPickerDemos = listOf("Time", "Date", "Custom")

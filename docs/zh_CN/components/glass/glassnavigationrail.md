@@ -122,15 +122,12 @@ GlassNavigationRail(
 | defaultWindowInsetsPadding | Boolean | 应用默认窗口安全区间距。调用方自行处理安全区时可关闭 | true | 否 |
 | collapsedTop | Dp | 胶囊相对可用区域的顶部偏移 | GlassNavigationRailDefaults.CollapsedTop | 否 |
 | expandedWidth | Dp | 展开时的面板宽度 | GlassNavigationRailDefaults.ExpandedWidth | 否 |
-| style | GlassStyle | 渲染风格 | GlassDefaults.Style | 否 |
+| glassStyle | GlassStyle | 渲染风格 | GlassDefaults.Style | 否 |
 | alpha | Float | 材质不透明度系数 | 1f | 否 |
 | material | GlassMaterial? | 表面材质；null 省略显式材质层 | GlassNavigationRailDefaults.material() | 否 |
 | stroke | EdgeStroke? | 表面描边；null 移除 | GlassNavigationRailDefaults.stroke() | 否 |
 | shadow | GlassShadow? | 表面阴影；null 移除 | GlassShadows.Float | 否 |
-| selectedColor | Color | 选中图标与文字颜色 | MiuixTheme.colorScheme.onSurface | 否 |
-| unselectedColor | Color | 未选中图标与文字颜色 | MiuixTheme.colorScheme.onSurface | 否 |
-| indicatorColor | Color | 指示器常态填充 | GlassNavigationBarDefaults.indicatorColor() | 否 |
-| indicatorPressedColor | Color | 折叠胶囊中按下时的指示器填充 | GlassNavigationBarDefaults.indicatorPressedColor() | 否 |
+| style | MiuixStyle | 颜色样式，叠加在 `GlassNavigationRailDefaults.DefaultStyle` 与 `MiuixTheme.styles.glassNavigationRail` 之上：`GlassNavigationBarDefaults.ItemPart` 设置图标与标签颜色（`selected` 状态为选中色），`IndicatorPart` 设置指示器填充（`pressed` 状态为按压填充） | MiuixStyle | 否 |
 | labelStyle | TextStyle | 目标文字样式，同时决定折叠槽位宽度 | MiuixTheme.textStyles.body1 | 否 |
 | expandContentDescription | String | 折叠时开关的无障碍描述 | GlassNavigationRailDefaults.ExpandContentDescription | 否 |
 | collapseContentDescription | String | 展开时开关的无障碍描述 | GlassNavigationRailDefaults.CollapseContentDescription | 否 |
@@ -167,6 +164,7 @@ GlassNavigationRail(
 | MinTopInset | Dp | 应用侧栏顶部偏移前的最小顶部安全区间距 | 8.dp |
 | ExpandContentDescription | String | 折叠时开关的默认描述 | "Expand navigation rail" |
 | CollapseContentDescription | String | 展开时开关的默认描述 | "Collapse navigation rail" |
+| DefaultStyle | MiuixStyle | 内置颜色：`onSurface` 内容色、动态取色时选中项使用强调色，以及随主题变化的指示器填充。使用 `GlassNavigationBarDefaults.ItemPart` / `IndicatorPart` 部件 | `GlassNavigationRailDefaults.DefaultStyle` |
 
 #### 方法
 

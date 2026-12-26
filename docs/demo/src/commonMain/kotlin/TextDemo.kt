@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,7 +16,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+private val TextDemoCardStyle = MiuixStyle {
+    contentPadding(16.dp)
+}
 
 @Composable
 fun TextDemo() {
@@ -41,7 +45,7 @@ fun TextDemo() {
             ) {
                 Card(
                     modifier = Modifier.weight(0.5f),
-                    insideMargin = PaddingValues(16.dp),
+                    style = TextDemoCardStyle,
                 ) {
                     Text(
                         text = "Title Text",
@@ -75,7 +79,7 @@ fun TextDemo() {
                 }
                 Card(
                     modifier = Modifier.weight(0.5f),
-                    insideMargin = PaddingValues(16.dp),
+                    style = TextDemoCardStyle,
                 ) {
                     Text(
                         text = "Early in the day it was whispered that we should sail in a boat, only thou and I, and never a soul in the world would know of this our pilgrimage to no country and to no end.",

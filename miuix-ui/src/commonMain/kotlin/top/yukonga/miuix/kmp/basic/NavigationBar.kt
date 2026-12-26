@@ -6,11 +6,8 @@ package top.yukonga.miuix.kmp.basic
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,7 +15,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -30,7 +26,9 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
+import androidx.compose.foundation.style.MutableStyleState
+import androidx.compose.foundation.style.rememberUpdatedStyleState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -41,9 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Alignment.Companion.CenterHorizontally
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -62,37 +58,55 @@ import top.yukonga.miuix.kmp.internal.NavigationBarCompactionStartInset
 import top.yukonga.miuix.kmp.internal.navigationBarBottomPadding
 import top.yukonga.miuix.kmp.internal.navigationBarMinimumBottomPadding
 import top.yukonga.miuix.kmp.internal.rememberNavigationBarBottomInset
-import top.yukonga.miuix.kmp.squircle.squircleBackground
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.ProvideMiuixStyleContent
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleModifiers
+import top.yukonga.miuix.kmp.style.rememberMiuixStyleResolver
+import top.yukonga.miuix.kmp.style.then
+import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.getRoundedCorner
 
 /**
- * A [NavigationBar] that with 2 to 5 items.
+ * A [NavigationBar] that displays 2 to 5 items.
+ *
+ * Styles are merged from [NavigationBarDefaults.DefaultStyle] -> `MiuixTheme.styles.navigationBar`
+ * -> [style].
  *
  * @param modifier The modifier to be applied to the [NavigationBar].
- * @param color The color of the [NavigationBar].
  * @param showDivider Whether to show the divider line between the [NavigationBar] and the content.
- * @param defaultWindowInsetsPadding whether to apply default window insets padding to the [NavigationBar].
+ * @param defaultWindowInsetsPadding Whether to apply default window insets padding to the [NavigationBar].
  *   The bottom gap is the larger of the system bottom inset and a minimum derived from the screen
  *   corner radius (none when the radius is unknown).
- * @param mode The mode for displaying items in the [NavigationBar]. It can show icons, text or both.
+ * @param mode The mode for displaying items in the [NavigationBar]. It can show icons, text, or both.
+ * @param style [MiuixStyle] overrides applied on top of default and theme navigation bar styles.
  * @param content The content of the [NavigationBar], usually [NavigationBarItem]s.
  */
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
 fun NavigationBar(
     modifier: Modifier = Modifier,
-    color: Color = MiuixTheme.colorScheme.surface,
     showDivider: Boolean = true,
     defaultWindowInsetsPadding: Boolean = true,
     mode: NavigationBarDisplayMode = NavigationBarDisplayMode.IconAndText,
+    style: MiuixStyle = MiuixStyle,
     content: @Composable RowScope.() -> Unit,
 ) {
     val bottomInset = if (defaultWindowInsetsPadding) rememberNavigationBarBottomInset() else null
     val minimumBottomPadding = if (defaultWindowInsetsPadding) navigationBarMinimumBottomPadding(getRoundedCorner()) else 0.dp
+    val themeStyle = MiuixTheme.styles.navigationBar
+    val mergedStyle = remember(themeStyle, style) {
+        NavigationBarDefaults.DefaultStyle then themeStyle then style
+    }
+    val styleState = remember { MutableStyleState(null) }
+    val resolver = rememberMiuixStyleResolver(mergedStyle, styleState)
+    val modifiers = rememberMiuixStyleModifiers(resolver)
+
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(color),
+            .then(modifiers.outer)
+            .then(modifiers.overlay),
     ) {
         if (showDivider) {
             HorizontalDivider()
@@ -110,6 +124,7 @@ fun NavigationBar(
                         Modifier
                     },
                 )
+                .then(modifiers.contentPadding)
                 .selectableGroup(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
@@ -150,15 +165,20 @@ fun NavigationBar(
 /**
  * A [NavigationBarItem] that is suitable for [NavigationBar].
  *
+ * Styles are merged from [NavigationBarDefaults.ItemDefaultStyle] ->
+ * `MiuixTheme.styles.navigationBarItem` -> [style]. State-driven icon and label color updates
+ * (`selected`, `pressed`, `disabled`) resolve during the draw phase without recomposing.
+ *
  * @param selected Whether the item is selected.
  * @param onClick The callback when the item is clicked.
  * @param icon The icon of the item.
  * @param label The label of the item.
  * @param modifier The modifier to be applied to the [NavigationBarItem].
  * @param enabled Whether the item is enabled.
- * @param colors The icon and label colors, with state opacity applied to their alpha.
+ * @param style [MiuixStyle] overrides applied on top of default and theme item styles.
  * @param badge The optional badge shown on the item's icon, typically a [Badge].
  */
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
 fun RowScope.NavigationBarItem(
     selected: Boolean,
@@ -167,112 +187,121 @@ fun RowScope.NavigationBarItem(
     label: String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    colors: NavigationBarItemColors = NavigationBarDefaults.navigationBarItemColors(),
+    style: MiuixStyle = MiuixStyle,
     badge: (@Composable () -> Unit)? = null,
 ) {
     val compaction = LocalNavigationBarItemCompaction.current
     val labelBottomPadding = LocalNavigationBarLabelBottomPadding.current
     val itemHeight = NavigationBarDefaults.ItemHeight - compaction
     val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
+    val themeStyle = MiuixTheme.styles.navigationBarItem
+    val mergedStyle = remember(themeStyle, style) {
+        NavigationBarDefaults.ItemDefaultStyle then themeStyle then style
+    }
+    val styleState = rememberUpdatedStyleState(interactionSource) { s ->
+        s.isSelected = selected
+        s.isEnabled = enabled
+    }
+    val resolver = rememberMiuixStyleResolver(mergedStyle, styleState)
+    val modifiers = rememberMiuixStyleModifiers(resolver)
 
-    val tint = colors.contentColor(selected, isPressed)
     val fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
-    val tintFilter = remember(tint) { ColorFilter.tint(tint) }
     val mode = LocalNavigationBarDisplayMode.current
 
-    Column(
-        modifier = modifier
-            .heightIn(min = itemHeight)
-            .weight(1f)
-            .selectable(
-                selected = selected,
-                onClick = onClick,
-                enabled = enabled,
-                role = Role.Tab,
-                interactionSource = interactionSource,
-                indication = null,
-            )
-            .then(if (badge != null) Modifier.badgeBounds() else Modifier),
-        horizontalAlignment = CenterHorizontally,
-        verticalArrangement = if (mode == NavigationBarDisplayMode.IconAndText || mode == NavigationBarDisplayMode.IconWithSelectedLabel) Arrangement.Top else Arrangement.Center,
-    ) {
-        when (mode) {
-            NavigationBarDisplayMode.IconAndText -> {
-                NavigationItemIcon(
-                    badge = badge,
-                    modifier = Modifier.padding(top = NavigationBarDefaults.IconTopPadding),
-                ) { iconModifier ->
-                    Image(
-                        modifier = iconModifier.size(NavigationBarDefaults.IconSize),
-                        imageVector = icon,
-                        // Decorative: the adjacent label already names the item; avoids TalkBack double-read.
-                        contentDescription = null,
-                        colorFilter = tintFilter,
+    CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onSurfaceContainer) {
+        ProvideMiuixStyleContent(resolver) {
+            Column(
+                modifier = modifier
+                    .heightIn(min = itemHeight)
+                    .weight(1f)
+                    .then(modifiers.outer)
+                    .selectable(
+                        selected = selected,
+                        onClick = onClick,
+                        enabled = enabled,
+                        role = Role.Tab,
+                        interactionSource = interactionSource,
+                        indication = null,
                     )
-                }
-                Text(
-                    text = label,
-                    modifier = Modifier.padding(bottom = labelBottomPadding),
-                    color = tint,
-                    textAlign = TextAlign.Center,
-                    fontSize = NavigationBarDefaults.LabelFontSize,
-                    fontWeight = fontWeight,
-                )
-            }
-
-            NavigationBarDisplayMode.IconWithSelectedLabel -> {
-                val defaultPadding = (itemHeight - NavigationBarDefaults.IconSize) / 2
-                val iconTopPadding by animateDpAsState(
-                    targetValue = if (selected) NavigationBarDefaults.IconTopPadding else defaultPadding,
-                    animationSpec = tween(durationMillis = 300),
-                    label = "iconTopPadding",
-                )
-                val textAlpha by animateFloatAsState(
-                    targetValue = if (selected) 1f else 0f,
-                    animationSpec = tween(durationMillis = 300),
-                    label = "textAlpha",
-                )
-
-                NavigationItemIcon(
-                    badge = badge,
-                    modifier = Modifier.layout { measurable, constraints ->
-                        // Reserve the same space whether the icon is centered or the label is visible.
-                        val reservedTopPx = NavigationBarDefaults.IconTopPadding.roundToPx()
-                        val placeable = measurable.measure(constraints.offset(vertical = -reservedTopPx))
-                        layout(placeable.width, placeable.height + reservedTopPx) {
-                            placeable.placeRelative(0, iconTopPadding.roundToPx())
+                    .then(modifiers.overlay)
+                    .then(modifiers.contentPadding)
+                    .then(if (badge != null) Modifier.badgeBounds() else Modifier),
+                horizontalAlignment = CenterHorizontally,
+                verticalArrangement = if (mode == NavigationBarDisplayMode.IconAndText || mode == NavigationBarDisplayMode.IconWithSelectedLabel) Arrangement.Top else Arrangement.Center,
+            ) {
+                when (mode) {
+                    NavigationBarDisplayMode.IconAndText -> {
+                        NavigationItemIcon(
+                            badge = badge,
+                            modifier = Modifier.padding(top = NavigationBarDefaults.IconTopPadding),
+                        ) { iconModifier ->
+                            Icon(
+                                modifier = iconModifier.size(NavigationBarDefaults.IconSize),
+                                imageVector = icon,
+                                // Decorative: the adjacent label already names the item; avoids TalkBack double-read.
+                                contentDescription = null,
+                            )
                         }
-                    },
-                ) { iconModifier ->
-                    Image(
-                        modifier = iconModifier.size(NavigationBarDefaults.IconSize),
-                        imageVector = icon,
-                        // Decorative: the label (always present in the tree) names the item; avoids double-read.
-                        contentDescription = null,
-                        colorFilter = tintFilter,
-                    )
-                }
-                Text(
-                    modifier = Modifier
-                        .padding(bottom = labelBottomPadding)
-                        .graphicsLayer { alpha = textAlpha },
-                    text = label,
-                    color = tint,
-                    textAlign = TextAlign.Center,
-                    fontSize = NavigationBarDefaults.LabelFontSize,
-                    fontWeight = fontWeight,
-                )
-            }
+                        Text(
+                            text = label,
+                            modifier = Modifier.padding(bottom = labelBottomPadding),
+                            textAlign = TextAlign.Center,
+                            fontSize = NavigationBarDefaults.LabelFontSize,
+                            fontWeight = fontWeight,
+                        )
+                    }
 
-            else -> {
-                NavigationItemIcon(badge = badge, modifier = Modifier) { iconModifier ->
-                    Image(
-                        modifier = iconModifier.size(NavigationBarDefaults.IconSize),
-                        imageVector = icon,
-                        contentDescription = label,
-                        colorFilter = tintFilter,
-                    )
+                    NavigationBarDisplayMode.IconWithSelectedLabel -> {
+                        val defaultPadding = (itemHeight - NavigationBarDefaults.IconSize) / 2
+                        val iconTopPadding by animateDpAsState(
+                            targetValue = if (selected) NavigationBarDefaults.IconTopPadding else defaultPadding,
+                            animationSpec = tween(durationMillis = 300),
+                            label = "iconTopPadding",
+                        )
+                        val textAlpha by animateFloatAsState(
+                            targetValue = if (selected) 1f else 0f,
+                            animationSpec = tween(durationMillis = 300),
+                            label = "textAlpha",
+                        )
+
+                        NavigationItemIcon(
+                            badge = badge,
+                            modifier = Modifier.layout { measurable, constraints ->
+                                // Reserve the same space whether the icon is centered or the label is visible.
+                                val reservedTopPx = NavigationBarDefaults.IconTopPadding.roundToPx()
+                                val placeable = measurable.measure(constraints.offset(vertical = -reservedTopPx))
+                                layout(placeable.width, placeable.height + reservedTopPx) {
+                                    placeable.placeRelative(0, iconTopPadding.roundToPx())
+                                }
+                            },
+                        ) { iconModifier ->
+                            Icon(
+                                modifier = iconModifier.size(NavigationBarDefaults.IconSize),
+                                imageVector = icon,
+                                // Decorative: the label (always present in the tree) names the item; avoids double-read.
+                                contentDescription = null,
+                            )
+                        }
+                        Text(
+                            modifier = Modifier
+                                .padding(bottom = labelBottomPadding)
+                                .graphicsLayer { alpha = textAlpha },
+                            text = label,
+                            textAlign = TextAlign.Center,
+                            fontSize = NavigationBarDefaults.LabelFontSize,
+                            fontWeight = fontWeight,
+                        )
+                    }
+
+                    else -> {
+                        NavigationItemIcon(badge = badge, modifier = Modifier) { iconModifier ->
+                            Icon(
+                                modifier = iconModifier.size(NavigationBarDefaults.IconSize),
+                                imageVector = icon,
+                                contentDescription = label,
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -282,32 +311,44 @@ fun RowScope.NavigationBarItem(
 /**
  * A floating navigation bar that supports 2 to 5 items.
  *
+ * Styles are merged from [FloatingNavigationBarDefaults.DefaultStyle] (plus the optional divider
+ * border when [showDivider] is `true`) -> `MiuixTheme.styles.floatingNavigationBar` -> [style].
+ *
  * @param modifier A [Modifier] to be applied to the [FloatingNavigationBar] for additional customization.
- * @param color The background color of the [FloatingNavigationBar].
- * @param cornerRadius The corner radius of the [FloatingNavigationBar], used for rounded corners.
  * @param horizontalAlignment The alignment of the [FloatingNavigationBar] within its parent, typically used to center it horizontally.
  * @param horizontalOutSidePadding The horizontal padding to be applied outside the [FloatingNavigationBar].
- * @param shadowElevation The shadow elevation of the [FloatingNavigationBar].
- * @param showDivider Whether to show the divider line around the [FloatingNavigationBar].
- * @param defaultWindowInsetsPadding whether to apply default window insets padding to the [FloatingNavigationBar].
+ * @param showDivider Whether to show the divider border around the [FloatingNavigationBar].
+ * @param defaultWindowInsetsPadding Whether to apply default window insets padding to the [FloatingNavigationBar].
  *   The bottom gap is the larger of the system bottom inset and a minimum derived from the screen
  *   corner radius (21.dp when the radius is unknown).
+ * @param style [MiuixStyle] overrides applied on top of default and theme floating navigation bar styles.
  * @param content The content of the [FloatingNavigationBar], usually [FloatingNavigationBarItem]s.
  */
-@OptIn(InternalNavigationBarApi::class)
+@OptIn(InternalNavigationBarApi::class, ExperimentalFoundationStyleApi::class)
 @Suppress("ktlint:compose:modifier-not-used-at-root")
 @Composable
 fun FloatingNavigationBar(
     modifier: Modifier = Modifier,
-    color: Color = MiuixTheme.colorScheme.surfaceContainer,
-    cornerRadius: Dp = FloatingToolbarDefaults.CornerRadius,
     horizontalAlignment: Alignment.Horizontal = CenterHorizontally,
     horizontalOutSidePadding: Dp = FloatingNavigationBarDefaults.HorizontalOutSidePadding,
-    shadowElevation: Dp = FloatingNavigationBarDefaults.ShadowElevation,
     showDivider: Boolean = false,
     defaultWindowInsetsPadding: Boolean = true,
+    style: MiuixStyle = MiuixStyle,
     content: @Composable () -> Unit,
 ) {
+    val themeStyle = MiuixTheme.styles.floatingNavigationBar
+    val mergedStyle = remember(showDivider, themeStyle, style) {
+        val base = if (showDivider) {
+            FloatingNavigationBarDefaults.DefaultStyle then FloatingNavigationBarDividerStyle
+        } else {
+            FloatingNavigationBarDefaults.DefaultStyle
+        }
+        base then themeStyle then style
+    }
+    val styleState = remember { MutableStyleState(null) }
+    val resolver = rememberMiuixStyleResolver(mergedStyle, styleState)
+    val modifiers = rememberMiuixStyleModifiers(resolver)
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -330,32 +371,10 @@ fun FloatingNavigationBar(
             modifier = Modifier
                 .selectableGroup()
                 .then(navigationBarBottomPadding(defaultWindowInsetsPadding))
-                .defaultMinSize(minHeight = 52.dp)
-                .then(
-                    if (showDivider) {
-                        Modifier
-                            .squircleBackground(
-                                color = MiuixTheme.colorScheme.dividerLine,
-                                cornerRadius = cornerRadius,
-                            )
-                            .padding(0.75.dp)
-                    } else {
-                        Modifier
-                    },
-                )
-                .then(
-                    if (shadowElevation > 0.dp) {
-                        Modifier.dropShadow(
-                            shape = RoundedCornerShape(cornerRadius),
-                            shadow = FloatingNavigationBarShadow,
-                        )
-                    } else {
-                        Modifier
-                    },
-                )
-                .squircleBackground(color = color, cornerRadius = cornerRadius)
+                .then(modifiers.outer)
                 .then(modifier)
-                .padding(horizontal = FloatingNavigationBarDefaults.HorizontalPadding)
+                .then(modifiers.overlay)
+                .then(modifiers.contentPadding)
                 .align(horizontalAlignment)
                 .pointerInput(Unit) {
                     detectTapGestures { /* Consume click */ }
@@ -371,15 +390,19 @@ fun FloatingNavigationBar(
 /**
  * A [FloatingNavigationBarItem] that is suitable for [FloatingNavigationBar].
  *
+ * Styles are merged from [NavigationBarDefaults.ItemDefaultStyle] ->
+ * `MiuixTheme.styles.navigationBarItem` -> [style].
+ *
  * @param selected Whether the item is selected.
  * @param onClick The callback when the item is clicked.
  * @param icon The icon of the item.
  * @param label The label of the item.
  * @param modifier The modifier to be applied to the [FloatingNavigationBarItem].
  * @param enabled Whether the item is enabled.
- * @param colors The icon and label colors, with state opacity applied to their alpha.
+ * @param style [MiuixStyle] overrides applied on top of default and theme item styles.
  * @param badge The optional badge shown on the item's icon, typically a [Badge].
  */
+@OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
 fun FloatingNavigationBarItem(
     selected: Boolean,
@@ -388,41 +411,53 @@ fun FloatingNavigationBarItem(
     label: String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    colors: NavigationBarItemColors = NavigationBarDefaults.navigationBarItemColors(),
+    style: MiuixStyle = MiuixStyle,
     badge: (@Composable () -> Unit)? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
+    val themeStyle = MiuixTheme.styles.navigationBarItem
+    val mergedStyle = remember(themeStyle, style) {
+        NavigationBarDefaults.ItemDefaultStyle then themeStyle then style
+    }
+    val styleState = rememberUpdatedStyleState(interactionSource) { s ->
+        s.isSelected = selected
+        s.isEnabled = enabled
+    }
+    val resolver = rememberMiuixStyleResolver(mergedStyle, styleState)
+    val modifiers = rememberMiuixStyleModifiers(resolver)
 
-    val tint = colors.contentColor(selected, isPressed)
-    val tintFilter = remember(tint) { ColorFilter.tint(tint) }
-
-    Column(
-        modifier = modifier
-            .selectable(
-                selected = selected,
-                onClick = onClick,
-                enabled = enabled,
-                role = Role.Tab,
-                interactionSource = interactionSource,
-                indication = null,
-            )
-            .then(if (badge != null) Modifier.badgeBounds() else Modifier),
-        horizontalAlignment = CenterHorizontally,
-    ) {
-        NavigationItemIcon(
-            badge = badge,
-            modifier = Modifier.padding(
-                vertical = FloatingNavigationBarDefaults.IconPadding,
-                horizontal = FloatingNavigationBarDefaults.IconPadding,
-            ),
-        ) { iconModifier ->
-            Image(
-                modifier = iconModifier.size(FloatingNavigationBarDefaults.IconSize),
-                imageVector = icon,
-                contentDescription = label,
-                colorFilter = tintFilter,
-            )
+    CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onSurfaceContainer) {
+        ProvideMiuixStyleContent(resolver) {
+            Column(
+                modifier = modifier
+                    .then(modifiers.outer)
+                    .selectable(
+                        selected = selected,
+                        onClick = onClick,
+                        enabled = enabled,
+                        role = Role.Tab,
+                        interactionSource = interactionSource,
+                        indication = null,
+                    )
+                    .then(modifiers.overlay)
+                    .then(modifiers.contentPadding)
+                    .then(if (badge != null) Modifier.badgeBounds() else Modifier),
+                horizontalAlignment = CenterHorizontally,
+            ) {
+                NavigationItemIcon(
+                    badge = badge,
+                    modifier = Modifier.padding(
+                        vertical = FloatingNavigationBarDefaults.IconPadding,
+                        horizontal = FloatingNavigationBarDefaults.IconPadding,
+                    ),
+                ) { iconModifier ->
+                    Icon(
+                        modifier = iconModifier.size(FloatingNavigationBarDefaults.IconSize),
+                        imageVector = icon,
+                        contentDescription = label,
+                    )
+                }
+            }
         }
     }
 }
@@ -470,6 +505,25 @@ object NavigationBarDefaults {
     /** The alpha value for an unselected item. */
     val UnselectedAlpha = 0.4f
 
+    /** Built-in default [MiuixStyle] for [NavigationBar]. */
+    val DefaultStyle: MiuixStyle = MiuixStyle {
+        background(colors.surface)
+    }
+
+    /** Built-in default [MiuixStyle] for [NavigationBarItem] and [FloatingNavigationBarItem]. */
+    val ItemDefaultStyle: MiuixStyle = MiuixStyle {
+        contentColor(colors.onSurfaceContainer.copy(alpha = UnselectedAlpha))
+        pressed {
+            contentColor(colors.onSurfaceContainer.copy(alpha = UnselectedPressedAlpha))
+        }
+        selected {
+            contentColor(colors.onSurfaceContainer)
+            pressed {
+                contentColor(colors.onSurfaceContainer.copy(alpha = SelectedPressedAlpha))
+            }
+        }
+    }
+
     /**
      * The default colors for [NavigationBarItem] and [FloatingNavigationBarItem].
      * State opacity multiplies each color's alpha, preserving transparent colors.
@@ -477,6 +531,11 @@ object NavigationBarDefaults {
      * @param unselectedContentColor The base color for unselected content.
      * @param selectedContentColor The base color for selected content.
      */
+    @Deprecated(
+        message = "Use MiuixStyle with NavigationBarItem(style = ...) / FloatingNavigationBarItem(style = ...) instead.",
+        level = DeprecationLevel.WARNING,
+    )
+    @Suppress("DEPRECATION")
     @Composable
     fun navigationBarItemColors(
         unselectedContentColor: Color = MiuixTheme.colorScheme.onSurfaceContainer,
@@ -495,6 +554,10 @@ object NavigationBarDefaults {
  * @param unselectedContentColor The unselected icon and label color before state opacity.
  * @param selectedContentColor The selected icon and label color before state opacity.
  */
+@Deprecated(
+    message = "Use MiuixStyle with NavigationBarItem / FloatingNavigationBarItem instead.",
+    level = DeprecationLevel.WARNING,
+)
 @Immutable
 data class NavigationBarItemColors(
     private val unselectedContentColor: Color,
@@ -536,6 +599,23 @@ object FloatingNavigationBarDefaults {
 
     /** The alpha value for an unselected item. */
     val UnselectedAlpha = 0.4f
+
+    /** The default minimum height of the floating bar. */
+    val MinHeight = 52.dp
+
+    /** Built-in default [MiuixStyle] for [FloatingNavigationBar]. */
+    val DefaultStyle: MiuixStyle = MiuixStyle {
+        background(colors.surfaceContainer)
+        cornerRadius(FloatingToolbarDefaults.CornerRadius)
+        clip(true)
+        minHeight(MinHeight)
+        contentPadding(horizontal = HorizontalPadding)
+        dropShadow(FloatingNavigationBarShadow)
+    }
+}
+
+private val FloatingNavigationBarDividerStyle: MiuixStyle = MiuixStyle {
+    border(0.75.dp, colors.dividerLine)
 }
 
 /**

@@ -122,15 +122,12 @@ Once the panel has settled, the destination column scrolls under the toggle head
 | defaultWindowInsetsPadding | Boolean | Apply default window insets padding. Disable when the caller handles insets | true | No |
 | collapsedTop | Dp | Capsule top offset within the available area | GlassNavigationRailDefaults.CollapsedTop | No |
 | expandedWidth | Dp | Panel width while expanded | GlassNavigationRailDefaults.ExpandedWidth | No |
-| style | GlassStyle | Rendering style | GlassDefaults.Style | No |
+| glassStyle | GlassStyle | Rendering style | GlassDefaults.Style | No |
 | alpha | Float | Material opacity multiplier | 1f | No |
 | material | GlassMaterial? | Surface body; null omits explicit material layers | GlassNavigationRailDefaults.material() | No |
 | stroke | EdgeStroke? | Surface stroke; null removes it | GlassNavigationRailDefaults.stroke() | No |
 | shadow | GlassShadow? | Surface shadow; null removes it | GlassShadows.Float | No |
-| selectedColor | Color | Selected icon and label tint | MiuixTheme.colorScheme.onSurface | No |
-| unselectedColor | Color | Unselected icon and label tint | MiuixTheme.colorScheme.onSurface | No |
-| indicatorColor | Color | Resting indicator fill | GlassNavigationBarDefaults.indicatorColor() | No |
-| indicatorPressedColor | Color | Pressed indicator fill in the collapsed capsule | GlassNavigationBarDefaults.indicatorPressedColor() | No |
+| style | MiuixStyle | Color style merged over `GlassNavigationRailDefaults.DefaultStyle` and `MiuixTheme.styles.glassNavigationRail`: `GlassNavigationBarDefaults.ItemPart` sets the icon and label tint (`selected` for the selected tint), `IndicatorPart` the indicator fill (`pressed` for the pressed fill) | MiuixStyle | No |
 | labelStyle | TextStyle | Destination label style; it also decides the width of a collapsed slot | MiuixTheme.textStyles.body1 | No |
 | expandContentDescription | String | Toggle description while collapsed | GlassNavigationRailDefaults.ExpandContentDescription | No |
 | collapseContentDescription | String | Toggle description while expanded | GlassNavigationRailDefaults.CollapseContentDescription | No |
@@ -167,6 +164,7 @@ Create it with `rememberGlassNavigationRailState(initialExpanded = true)`; it su
 | MinTopInset | Dp | Minimum top inset before the rail offset | 8.dp |
 | ExpandContentDescription | String | Default toggle description while collapsed | "Expand navigation rail" |
 | CollapseContentDescription | String | Default toggle description while expanded | "Collapse navigation rail" |
+| DefaultStyle | MiuixStyle | Built-in colors: `onSurface` content, the dynamic accent when selected under dynamic colors, and the theme indicator fills. Uses the `GlassNavigationBarDefaults.ItemPart` / `IndicatorPart` parts | `GlassNavigationRailDefaults.DefaultStyle` |
 
 #### Methods
 

@@ -12,7 +12,9 @@ For a demo, see the DropDowns page of the <a href="https://compose-miuix-ui.gith
 
 ```kotlin
 import top.yukonga.miuix.kmp.basic.PullToRefresh
+import top.yukonga.miuix.kmp.basic.PullToRefreshDefaults
 import top.yukonga.miuix.kmp.basic.rememberPullToRefreshState
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## Basic Usage
@@ -71,20 +73,23 @@ PullToRefresh has the following states:
 
 ### PullToRefresh Properties
 
-| Property Name           | Type                   | Description                    | Default Value                          | Required |
-| ----------------------- | ---------------------- | ------------------------------ | -------------------------------------- | -------- |
-| isRefreshing            | Boolean                | Refresh state                  | None                                   | Yes      |
-| onRefresh               | () -> Unit             | Refresh callback function      | None                                   | Yes      |
-| modifier                | Modifier               | Container modifier             | Modifier                               | No       |
-| pullToRefreshState      | PullToRefreshState     | PullToRefresh state            | rememberPullToRefreshState()           | No       |
-| contentPadding          | PaddingValues          | Content padding                | PaddingValues(0.dp)                    | No       |
-| topAppBarScrollBehavior | ScrollBehavior         | Top app bar scroll behavior    | null                                   | No       |
-| color                   | Color                  | Indicator color                | PullToRefreshDefaults.color            | No       |
-| circleSize              | Dp                     | Indicator circle size          | PullToRefreshDefaults.circleSize       | No       |
-| refreshTexts            | List\<String>          | Text list for different states | PullToRefreshDefaults.refreshTexts     | No       |
-| refreshTextStyle        | TextStyle              | Refresh text style             | PullToRefreshDefaults.refreshTextStyle | No       |
-| onPullProgress          | ((Float) -> Unit)?     | Real-time full-range drag progress (0-1) callback | null                    | No       |
-| content                 | @Composable () -> Unit | Scrollable content composable  | None                                   | Yes      |
+| Property Name           | Type                   | Description                                                                                                 | Default Value                          | Required |
+| ----------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------- | -------------------------------------- | -------- |
+| isRefreshing            | Boolean                | Refresh state                                                                                               | -                                      | Yes      |
+| onRefresh               | () -> Unit             | Refresh callback function                                                                                   | -                                      | Yes      |
+| modifier                | Modifier               | Container modifier                                                                                          | Modifier                               | No       |
+| pullToRefreshState      | PullToRefreshState     | PullToRefresh state                                                                                         | rememberPullToRefreshState()           | No       |
+| contentPadding          | PaddingValues          | Content padding                                                                                             | PaddingValues(0.dp)                    | No       |
+| topAppBarScrollBehavior | ScrollBehavior?        | Top app bar scroll behavior                                                                                 | null                                   | No       |
+| style                   | MiuixStyle             | Style overrides merged on top of `PullToRefreshDefaults.DefaultStyle` and `MiuixTheme.styles.pullToRefresh` | MiuixStyle                             | No       |
+| refreshTexts            | List\<String>          | Text list for different states                                                                              | PullToRefreshDefaults.refreshTexts     | No       |
+| refreshTextStyle        | TextStyle              | Refresh text style                                                                                          | PullToRefreshDefaults.refreshTextStyle | No       |
+| onPullProgress          | ((Float) -> Unit)?     | Real-time full-range drag progress (0-1) callback                                                           | null                                   | No       |
+| content                 | @Composable () -> Unit | Scrollable content composable                                                                               | -                                      | Yes      |
+
+::: tip Styles System
+`PullToRefresh` uses the unified [Styles System](/guide/styles) (`MiuixTheme.styles.pullToRefresh`). Use `contentColor(...)` to customize the indicator (and default refresh text) color, and `size(...)` or `width(...)` to customize the indicator circle diameter. Legacy `color` and `circleSize` overloads remain `@Deprecated` for one release.
+:::
 
 ### PullToRefreshState Class
 
@@ -105,14 +110,15 @@ PullToRefreshState manages the UI state of the refresh indicator and can be crea
 
 ### PullToRefreshDefaults Object
 
-PullToRefreshDefaults provides default values for the component.
+`PullToRefreshDefaults` provides default values and built-in style for the component.
 
-| Property Name    | Type          | Description             | Default Value                                                                             |
-| ---------------- | ------------- | ----------------------- | ----------------------------------------------------------------------------------------- |
-| color            | Color         | Default indicator color | Color.Gray                                                                                |
-| circleSize       | Dp            | Default indicator size  | 20.dp                                                                                     |
-| refreshTexts     | List\<String> | Default text list       | ["Pull down to refresh", "Release to refresh", "Refreshing...", "Refreshed successfully"] |
-| refreshTextStyle | TextStyle     | Default text style      | TextStyle(fontSize = 14.sp, fontWeight = Bold, color = color)                             |
+| Property Name    | Type          | Description                                               | Default Value                                                                             |
+| ---------------- | ------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| color            | Color         | Default indicator color                                   | Color.Gray                                                                                |
+| circleSize       | Dp            | Default indicator circle diameter                         | 20.dp                                                                                     |
+| refreshTexts     | List\<String> | Default text list                                         | ["Pull down to refresh", "Release to refresh", "Refreshing...", "Refreshed successfully"] |
+| refreshTextStyle | TextStyle     | Default text style                                        | TextStyle(fontSize = 14.sp, fontWeight = Bold, color = color)                             |
+| DefaultStyle     | MiuixStyle    | Built-in default style (`contentColor(color)`, `size(circleSize)`) | `PullToRefreshDefaults.DefaultStyle`                                             |
 
 ## Advanced Usage
 
@@ -132,8 +138,12 @@ Note that while the indicator is shown, nested scrolling of the content is consu
 
 ```kotlin
 PullToRefresh(
-    color = Color.Blue,
-    // Other properties
+    isRefreshing = isRefreshing,
+    onRefresh = { isRefreshing = true },
+    pullToRefreshState = pullToRefreshState,
+    style = MiuixStyle {
+        contentColor(Color.Blue)
+    },
 ) {
     // Content
 }

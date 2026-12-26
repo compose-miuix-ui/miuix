@@ -18,6 +18,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.style.MiuixStyle
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -86,7 +87,7 @@ class GlassPopupMotionTest {
                             anchorContent = {},
                             sizing = sizing,
                             visuals = visuals,
-                            contentPadding = PaddingValues(0.dp),
+                            style = ZeroPaddingPopupStyle,
                         ) {
                             Box(Modifier.fillMaxWidth().height(120.dp).testTag("content"))
                         }
@@ -98,7 +99,7 @@ class GlassPopupMotionTest {
                             backdrop = null,
                             sizing = sizing,
                             visuals = visuals,
-                            contentPadding = PaddingValues(0.dp),
+                            style = ZeroPaddingPopupStyle,
                         ) {
                             Box(Modifier.fillMaxWidth().height(120.dp).testTag("content"))
                         }
@@ -116,3 +117,5 @@ class GlassPopupMotionTest {
         assertEquals(with(density) { 200.dp.toPx() }, settled.width, 0.01f)
     }
 }
+
+private val ZeroPaddingPopupStyle = MiuixStyle { contentPadding(0.dp) }

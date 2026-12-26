@@ -20,6 +20,10 @@ miuixPublication {
 kotlin {
     withSourcesJar(true)
 
+    compilerOptions {
+        optIn.add("top.yukonga.miuix.kmp.style.InternalMiuixStyleApi")
+    }
+
     android {
         buildToolsVersion = BuildConfig.BUILD_TOOLS_VERSION
         compileSdk {

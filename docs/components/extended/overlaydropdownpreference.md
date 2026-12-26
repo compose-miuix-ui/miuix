@@ -180,6 +180,42 @@ Scaffold {
 }
 ```
 
+## Custom Style
+
+Customize the preference row via `style` and the popup option rows via `dropdownStyle`:
+
+```kotlin
+var selectedIndex by remember { mutableStateOf(0) }
+val options = listOf("Option 1", "Option 2", "Option 3")
+
+Scaffold {
+    OverlayDropdownPreference(
+        title = "Custom Style",
+        summary = "Custom row and dropdown item styles",
+        items = options,
+        selectedIndex = selectedIndex,
+        style = MiuixStyle {
+            contentPadding(horizontal = 20.dp, vertical = 14.dp)
+            part(BasicComponentDefaults.TitlePart) {
+                contentColor(colors.primary)
+            }
+        },
+        dropdownStyle = MiuixStyle {
+            selected {
+                background(colors.tertiaryContainer)
+                contentColor(colors.onTertiaryContainer)
+            }
+            part(DropdownDefaults.IndicatorPart) {
+                selected {
+                    contentColor(colors.onTertiaryContainer)
+                }
+            }
+        },
+        onSelectedIndexChange = { selectedIndex = it }
+    )
+}
+```
+
 ## Component States
 
 ### Disabled State
@@ -197,27 +233,29 @@ OverlayDropdownPreference(
 
 ## Properties
 
+::: tip Styling & Theme Slots
+Row styles merge `BasicComponentDefaults.DefaultStyle` → `MiuixTheme.styles.basicComponent` → `MiuixTheme.styles.dropdownPreference` → `style`, while dropdown option rows merge `DropdownDefaults.DefaultStyle` → `MiuixTheme.styles.dropdownItem` → `dropdownStyle`. See the [Styles System](/guide/styles) guide for DSL details; legacy color and margin overloads remain `@Deprecated` for one release.
+:::
+
 ### OverlayDropdownPreference Properties
 
-| Property Name         | Type                      | Description                          | Default Value                         | Required |
-| --------------------- | ------------------------- | ------------------------------------ | ------------------------------------- | -------- |
-| items                 | List\<String>             | List of dropdown options             | -                                     | Yes      |
-| selectedIndex         | Int                       | Index of currently selected item     | -                                     | Yes      |
-| title                 | String                    | Title of the dropdown menu           | -                                     | Yes      |
-| modifier              | Modifier                  | Modifier applied to the component    | Modifier                              | No       |
-| titleColor            | BasicComponentColors      | Title text color configuration       | BasicComponentDefaults.titleColor()   | No       |
-| summary               | String?                   | Summary description of dropdown      | null                                  | No       |
-| summaryColor          | BasicComponentColors      | Summary text color configuration     | BasicComponentDefaults.summaryColor() | No       |
-| dropdownColors        | DropdownColors            | Color configuration for dropdown     | DropdownDefaults.dropdownColors()     | No       |
-| startAction           | @Composable (() -> Unit)? | Custom start side content            | null                                  | No       |
-| bottomAction          | @Composable (() -> Unit)? | Custom bottom side content           | null                                  | No       |
-| insideMargin          | PaddingValues             | Internal content padding             | BasicComponentDefaults.InsideMargin   | No       |
-| maxHeight             | Dp?                       | Maximum height of dropdown menu      | null                                  | No       |
-| enabled               | Boolean                   | Whether component is interactive     | true                                  | No       |
-| showValue             | Boolean                   | Whether to show selected value       | true                                  | No       |
+| Property Name         | Type                      | Description                                                                                                                                                                  | Default Value | Required |
+| --------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | -------- |
+| items                 | List\<String>             | List of dropdown options                                                                                                                                                     | -             | Yes      |
+| selectedIndex         | Int                       | Index of currently selected item                                                                                                                                             | -             | Yes      |
+| title                 | String                    | Title of the dropdown menu                                                                                                                                                   | -             | Yes      |
+| modifier              | Modifier                  | Modifier applied to the component                                                                                                                                            | Modifier      | No       |
+| summary               | String?                   | Summary description of dropdown                                                                                                                                              | null          | No       |
+| startAction           | @Composable (() -> Unit)? | Custom start side content                                                                                                                                                    | null          | No       |
+| bottomAction          | @Composable (() -> Unit)? | Custom bottom side content                                                                                                                                                   | null          | No       |
+| maxHeight             | Dp?                       | Maximum height of dropdown menu                                                                                                                                              | null          | No       |
+| enabled               | Boolean                   | Whether component is interactive                                                                                                                                             | true          | No       |
+| showValue             | Boolean                   | Whether to show selected value                                                                                                                                               | true          | No       |
 | renderInRootScaffold  | Boolean                   | Whether to render the popup in the root (outermost) Scaffold. When true, the popup covers the full screen. When false, it renders within the current Scaffold's bounds with position compensation | true | No |
-| onExpandedChange      | ((Boolean) -> Unit)?      | Callback when expanded state changes | null                                  | No       |
-| onSelectedIndexChange | ((Int) -> Unit)?          | Callback when selection changes      | -                                     | No       |
+| onExpandedChange      | ((Boolean) -> Unit)?      | Callback when expanded state changes                                                                                                                                         | null          | No       |
+| style                 | MiuixStyle                | Style overrides applied to the underlying `BasicComponent` row                                                                                                               | MiuixStyle    | No       |
+| dropdownStyle         | MiuixStyle                | Style overrides applied to each dropdown option row (`DropdownImpl`)                                                                                                         | MiuixStyle    | No       |
+| onSelectedIndexChange | ((Int) -> Unit)?          | Callback when selection changes                                                                                                                                              | null          | No       |
 
 ### Entry Overload Properties
 
@@ -254,15 +292,3 @@ Group titles are reserved for future use. The original MIUI dropdown style curre
 | icon          | @Composable ((Modifier) -> Unit)? | Icon shown before the item text                          | null          | No       |
 | summary       | String?                           | Summary text shown below the item text                   | null          | No       |
 | children      | List\<DropdownItem>?              | Optional submenu items; cascading variants only          | null          | No       |
-
-### DropdownColors Properties
-
-| Property Name          | Type  | Description                             |
-| ---------------------- | ----- | --------------------------------------- |
-| contentColor           | Color | Color of the option title               |
-| summaryColor           | Color | Color of the option summary             |
-| containerColor         | Color | Background color of the option          |
-| selectedContentColor   | Color | Title color of the selected option      |
-| selectedSummaryColor   | Color | Summary color of the selected option    |
-| selectedContainerColor | Color | Background color of the selected option |
-| selectedIndicatorColor | Color | Color of the selected indicator icon    |

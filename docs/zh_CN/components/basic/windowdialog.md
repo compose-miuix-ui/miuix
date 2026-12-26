@@ -23,8 +23,10 @@ popupHost: None
 ## 引入
 
 ```kotlin
-import top.yukonga.miuix.kmp.window.WindowDialog
+import top.yukonga.miuix.kmp.layout.DialogDefaults
+import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.theme.LocalDismissState
+import top.yukonga.miuix.kmp.window.WindowDialog
 ```
 
 ## 基本用法
@@ -54,47 +56,50 @@ WindowDialog(
 
 ## 属性
 
+::: tip 样式系统
+`WindowDialog` 统一通过[样式系统](/zh_CN/guide/styles)解析视觉外观（`DialogDefaults.DefaultStyle` → `MiuixTheme.styles.dialog` → `style`）。根作用域中的 `background`、`cornerRadius`、`border` 与 `contentPadding` 控制对话框面板，`DialogDefaults.TitlePart` 与 `DialogDefaults.SummaryPart` 分别控制标题与摘要文字。`DialogDefaults.DefaultStyle` 保留圆角未指定，以维持按形态自适应的默认圆角（大屏居中为 `DialogDefaults.CornerRadius`，底部贴边由屏幕圆角推导并限制在 `32.dp..48.dp`），如需固定圆角可在主题或 `style` 中覆盖。原有的 `titleColor`、`summaryColor`、`backgroundColor`、`insideMargin` 与 `cornerRadius` 重载已标为 `@Deprecated`，保留一个过渡版本。
+:::
+
 ### WindowDialog 属性
 
-| 属性名                     | 类型                   | 说明                                           | 默认值                                 | 是否必须 |
-| -------------------------- | ---------------------- | ---------------------------------------------- | -------------------------------------- | -------- |
-| show                       | Boolean                | 是否显示对话框                                 | -                                      | 是       |
-| modifier                   | Modifier               | 根内容修饰符                                   | Modifier                               | 否       |
-| title                      | String?                | 对话框标题                                     | null                                   | 否       |
-| titleColor                 | Color                  | 标题颜色                                       | DialogDefaults.titleColor()      | 否       |
-| summary                    | String?                | 对话框摘要                                     | null                                   | 否       |
-| summaryColor               | Color                  | 摘要颜色                                       | DialogDefaults.summaryColor()    | 否       |
-| backgroundColor            | Color                  | 对话框背景色                                   | DialogDefaults.backgroundColor() | 否       |
-| enableWindowDim            | Boolean                | 是否启用遮罩层                                 | true                                   | 否       |
-| onDismissRequest           | (() -> Unit)?          | 当用户请求关闭（点击遮罩层或返回手势）时触发   | null                                   | 否       |
-| onDismissFinished          | (() -> Unit)?          | 关闭动画完成后调用；若关闭过程被中途取消（例如 `show` 被设回 true），则不会触发 | null      | 否       |
-| outsideMargin              | DpSize                 | 相对窗口边缘的外部边距                         | DialogDefaults.outsideMargin     | 否       |
-| insideMargin               | DpSize                 | 对话框内容内部边距                             | DialogDefaults.insideMargin      | 否       |
-| defaultWindowInsetsPadding | Boolean                | 是否应用默认窗口插入内边距（输入法/导航/标题） | true                                   | 否       |
-| maxWidth                   | Dp                     | 对话框最大宽度                                 | DialogDefaults.MaxWidth          | 否       |
-| largeScreen                | Boolean?               | 覆盖大屏呈现样式（居中缩放淡入而非底部滑入）。为 null 时根据窗口尺寸自动检测 | null | 否 |
-| cornerRadius               | Dp?                    | 覆盖对话框圆角。为 null 时，居中样式使用 DialogDefaults.CornerRadius，底部贴边样式由屏幕圆角推导（限制在 32dp..48dp） | null | 否 |
-| motion                     | DialogMotion           | 进入和退出动效，见 DialogMotion                | DialogMotion.Default             | 否       |
-| content                    | @Composable () -> Unit | 对话框内容                                     | -                                      | 是       |
+| 属性名                     | 类型                   | 说明                                                                                              | 默认值                       | 是否必须 |
+| -------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------- | -------- |
+| show                       | Boolean                | 是否显示对话框                                                                                    | -                            | 是       |
+| modifier                   | Modifier               | 根内容修饰符                                                                                      | Modifier                     | 否       |
+| title                      | String?                | 对话框标题                                                                                        | null                         | 否       |
+| summary                    | String?                | 对话框摘要                                                                                        | null                         | 否       |
+| enableWindowDim            | Boolean                | 是否启用遮罩层                                                                                    | true                         | 否       |
+| onDismissRequest           | (() -> Unit)?          | 当用户请求关闭（点击遮罩层或返回手势）时触发                                                      | null                         | 否       |
+| onDismissFinished          | (() -> Unit)?          | 关闭动画完成后调用；若关闭过程被中途取消（例如 `show` 被设回 true），则不会触发                   | null                         | 否       |
+| outsideMargin              | DpSize                 | 相对窗口边缘的外部边距                                                                            | DialogDefaults.outsideMargin | 否       |
+| defaultWindowInsetsPadding | Boolean                | 是否应用默认窗口插入内边距（输入法/导航/标题）                                                    | true                         | 否       |
+| maxWidth                   | Dp                     | 对话框最大宽度                                                                                    | DialogDefaults.MaxWidth      | 否       |
+| largeScreen                | Boolean?               | 覆盖大屏呈现样式（居中缩放淡入而非底部滑入）。为 null 时根据窗口尺寸自动检测                      | null                         | 否       |
+| motion                     | DialogMotion           | 进入和退出动效，见 DialogMotion                                                                   | DialogMotion.Default         | 否       |
+| style                      | MiuixStyle             | 覆盖在 `DialogDefaults.DefaultStyle` 与 `MiuixTheme.styles.dialog` 之上的样式定义                 | MiuixStyle                   | 否       |
+| content                    | @Composable () -> Unit | 对话框内容                                                                                        | -                            | 是       |
 
 ### DialogDefaults
 
 #### 属性
 
-| 属性名        | 类型   | 说明               |
-| ------------- | ------ | ------------------ |
-| MaxWidth      | Dp     | 对话框默认最大宽度 |
-| CornerRadius  | Dp     | 居中（大屏）样式的默认圆角 |
-| outsideMargin | DpSize | 对话框外部默认边距 |
-| insideMargin  | DpSize | 对话框内部默认边距 |
+| 属性名        | 类型              | 说明                                                                    |
+| ------------- | ----------------- | ----------------------------------------------------------------------- |
+| DefaultStyle  | MiuixStyle        | 对话框内置默认样式，包含 `TitlePart` 与 `SummaryPart`（保持圆角自适应） |
+| TitlePart     | MiuixStylePartKey | 标题文字的子部位键（`MiuixStylePartKey("Dialog.Title")`）               |
+| SummaryPart   | MiuixStylePartKey | 摘要文字的子部位键（`MiuixStylePartKey("Dialog.Summary")`）             |
+| MaxWidth      | Dp                | 对话框默认最大宽度（`420.dp`）                                          |
+| CornerRadius  | Dp                | 居中（大屏）样式的默认圆角（`32.dp`）                                   |
+| outsideMargin | DpSize            | 对话框外部默认边距（`DpSize(12.dp, 12.dp)`）                            |
+| insideMargin  | DpSize            | 对话框内部默认边距（`DpSize(24.dp, 24.dp)`）                            |
 
-#### 函数
+#### 函数（已弃用）
 
-| 函数名            | 返回类型 | 说明                   |
-| ----------------- | -------- | ---------------------- |
-| titleColor()      | Color    | 获取默认标题颜色       |
-| summaryColor()    | Color    | 获取默认摘要颜色       |
-| backgroundColor() | Color    | 获取默认对话框背景颜色 |
+| 函数名            | 返回类型 | 说明                                                                              |
+| ----------------- | -------- | --------------------------------------------------------------------------------- |
+| titleColor()      | Color    | **已弃用。** 请改用 `DialogDefaults.DefaultStyle` 与 `DialogDefaults.TitlePart`   |
+| summaryColor()    | Color    | **已弃用。** 请改用 `DialogDefaults.DefaultStyle` 与 `DialogDefaults.SummaryPart` |
+| backgroundColor() | Color    | **已弃用。** 请改用 `DialogDefaults.DefaultStyle` 搭配 `style = ...`              |
 
 ### DialogMotion
 

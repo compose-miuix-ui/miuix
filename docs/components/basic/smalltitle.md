@@ -10,6 +10,7 @@
 
 ```kotlin
 import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## Basic Usage
@@ -29,7 +30,9 @@ SmallTitle(
 ```kotlin
 SmallTitle(
     text = "Small Title with Custom Color",
-    textColor = Color.Red
+    style = MiuixStyle {
+        contentColor(Color.Red)
+    }
 )
 ```
 
@@ -38,30 +41,36 @@ SmallTitle(
 ```kotlin
 SmallTitle(
     text = "Small Title with Custom Padding",
-    insideMargin = PaddingValues(16.dp, 4.dp)
+    style = MiuixStyle {
+        contentPadding(horizontal = 16.dp, vertical = 4.dp)
+    }
 )
 ```
 
 ## Properties
 
+::: tip Styles System
+`SmallTitle` resolves visual styling through the unified [Styles System](/guide/styles) (`SmallTitleDefaults.DefaultStyle` → `MiuixTheme.styles.smallTitle` → `style`). Legacy `textColor` and `insideMargin` overloads remain `@Deprecated` for one release.
+:::
+
 ### SmallTitle Properties
 
-| Property Name | Type          | Description                   | Default Value                              | Required |
-| ------------- | ------------- | ----------------------------- | ------------------------------------------ | -------- |
-| text          | String        | Text content to display       | -                                          | Yes      |
-| modifier      | Modifier      | Modifier applied to component | Modifier                                   | No       |
-| textColor     | Color         | Title text color              | MiuixTheme.colorScheme.onBackgroundVariant | No       |
-| insideMargin  | PaddingValues | Component internal padding    | SmallTitleDefaults.InsideMargin             | No       |
+| Property Name | Type       | Description                                                                                          | Default Value | Required |
+| ------------- | ---------- | ---------------------------------------------------------------------------------------------------- | ------------- | -------- |
+| text          | String     | Text content to display                                                                              | -             | Yes      |
+| modifier      | Modifier   | Modifier applied to component                                                                        | Modifier      | No       |
+| style         | MiuixStyle | Style overrides merged on top of `SmallTitleDefaults.DefaultStyle` and `MiuixTheme.styles.smallTitle` | MiuixStyle    | No       |
 
 ### SmallTitleDefaults Object
 
-The SmallTitleDefaults object provides default values for SmallTitle components.
+The SmallTitleDefaults object provides default values and styles for SmallTitle components.
 
 #### Constants
 
-| Constant Name | Type          | Description                | Default Value            |
-| ------------- | ------------- | -------------------------- | ------------------------ |
-| InsideMargin  | PaddingValues | Component internal padding | PaddingValues(28.dp, 8.dp)|
+| Constant Name | Type          | Description                                              | Default Value              |
+| ------------- | ------------- | -------------------------------------------------------- | -------------------------- |
+| DefaultStyle  | MiuixStyle    | Default style with `onBackgroundVariant` text and padding | `MiuixStyle { ... }`       |
+| InsideMargin  | PaddingValues | Component internal padding                               | PaddingValues(28.dp, 8.dp) |
 
 ## Advanced Usage
 
@@ -94,10 +103,11 @@ Column {
 ```kotlin
 SmallTitle(
     text = "Fully Customized Style",
-    modifier = Modifier
-        .fillMaxWidth()
-        .background(Color.LightGray),
-    textColor = Color.Blue,
-    insideMargin = PaddingValues(32.dp, 12.dp)
+    modifier = Modifier.fillMaxWidth(),
+    style = MiuixStyle {
+        background(Color.LightGray)
+        contentColor(Color.Blue)
+        contentPadding(horizontal = 32.dp, vertical = 12.dp)
+    }
 )
 ```

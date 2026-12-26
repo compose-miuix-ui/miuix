@@ -11,14 +11,21 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.style.MiuixStyle
+
+private val DemoSurfaceStyle = MiuixStyle {
+    background(colors.background)
+    cornerRadius(16.dp)
+    dropShadow(Shadow(radius = 4.dp, color = Color.Black.copy(alpha = 0.14f)))
+}
 
 @Composable
 fun SurfaceDemo() {
@@ -40,16 +47,14 @@ fun SurfaceDemo() {
                 modifier = Modifier
                     .size(height = 200.dp, width = 400.dp)
                     .padding(16.dp),
-                color = MiuixTheme.colorScheme.background,
-                shape = RoundedCornerShape(16.dp),
-                shadowElevation = 4.dp,
+                style = DemoSurfaceStyle,
             ) {
                 Text(
                     text = "Surface Example\n\n" +
                         "Size: height = 200.dp, width = 400.dp\n" +
-                        "color: MiuixTheme.colorScheme.background\n" +
-                        "shape: RoundedCornerShape(16.dp)\n" +
-                        "shadowElevation: 4.dp\n" +
+                        "background: colors.background\n" +
+                        "cornerRadius: 16.dp\n" +
+                        "dropShadow: 4.dp\n" +
                         "isSystemInDarkTheme: ${isSystemInDarkTheme()}",
                     modifier = Modifier.padding(16.dp).fillMaxSize(),
                 )

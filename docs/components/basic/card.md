@@ -10,6 +10,8 @@
 
 ```kotlin
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.utils.PressFeedbackType // If using interactive card
 ```
 
@@ -27,47 +29,47 @@ Card {
 
 ### Card Properties
 
-| Property Name     | Type                               | Description                               | Default Value                | Required | Applies To  |
-| ----------------- | ---------------------------------- | ----------------------------------------- | ---------------------------- | -------- | ----------- |
-| modifier          | Modifier                           | Modifier applied to the card              | Modifier                     | No       | All         |
-| cornerRadius      | Dp                                 | Card corner radius                        | CardDefaults.CornerRadius    | No       | All         |
-| insideMargin      | PaddingValues                      | Card inner padding                        | CardDefaults.InsideMargin    | No       | All         |
-| colors            | CardColors                         | Card color configuration                  | CardDefaults.defaultColors() | No       | All         |
-| pressFeedbackType | PressFeedbackType                  | Feedback type when pressed                | PressFeedbackType.None       | No       | Interactive |
-| showIndication    | Boolean                            | Show indication on interaction            | false                        | No       | Interactive |
-| holdDownState     | Boolean                            | Whether the card is in the pressed state  | false                        | No       | Interactive |
-| onClick           | (() -> Unit)?                      | Callback when clicked                     | null                         | No       | Interactive |
-| onLongPress       | (() -> Unit)?                      | Callback when long pressed                | null                         | No       | Interactive |
-| content           | @Composable ColumnScope.() -> Unit | Composable function for card content area | -                            | Yes      | All         |
+| Property Name     | Type                               | Description                                                                        | Default Value          | Required | Applies To  |
+| ----------------- | ---------------------------------- | ---------------------------------------------------------------------------------- | ---------------------- | -------- | ----------- |
+| modifier          | Modifier                           | Modifier applied to the card                                                       | Modifier               | No       | All         |
+| style             | MiuixStyle                         | Style overrides merged on top of `CardDefaults.DefaultStyle` and `MiuixTheme.styles.card` | MiuixStyle             | No       | All         |
+| pressFeedbackType | PressFeedbackType                  | Feedback type when pressed                                                         | PressFeedbackType.None | No       | Interactive |
+| showIndication    | Boolean                            | Show indication on interaction                                                     | false                  | No       | Interactive |
+| holdDownState     | Boolean                            | Whether the card is in the hold-down state                                         | false                  | No       | Interactive |
+| onClick           | (() -> Unit)?                      | Callback when clicked                                                              | null                   | No       | Interactive |
+| onLongPress       | (() -> Unit)?                      | Callback when long pressed                                                         | null                   | No       | Interactive |
+| content           | @Composable ColumnScope.() -> Unit | Composable function for card content area                                          | -                      | Yes      | All         |
 
-::: warning
-Some properties are only available when creating an interactive card!
+::: tip Styles System
+`Card` uses the unified [Styles System](/guide/styles) (`MiuixTheme.styles.card`), supporting `background`, `contentColor`, `cornerRadius`, `contentPadding`, `border`, and interactive states (`pressed`, `hovered`, `focused`, `holdDown`). Legacy `cornerRadius`, `insideMargin`, and `colors` overloads remain `@Deprecated` for one release.
 :::
 
 ### CardDefaults Object
 
-The CardDefaults object provides default values and color configurations for the card component.
+The `CardDefaults` object provides default dimensions and built-in style for the card component.
 
 #### Constants
 
-| Constant Name | Type          | Description        | Default Value       |
-| ------------- | ------------- | ------------------ | ------------------- |
-| CornerRadius  | Dp            | Card corner radius | 16.dp               |
-| InsideMargin  | PaddingValues | Card inner padding | PaddingValues(0.dp) |
+| Constant Name | Type          | Description                                                        | Default Value               |
+| ------------- | ------------- | ------------------------------------------------------------------ | --------------------------- |
+| CornerRadius  | Dp            | Default corner radius of the card                                  | 16.dp                       |
+| InsideMargin  | PaddingValues | Default inner padding of the card                                  | PaddingValues(0.dp)         |
+| DefaultStyle  | MiuixStyle    | Built-in default style (`background`, `contentColor`, `cornerRadius`, `clip`, `contentPadding`) | `CardDefaults.DefaultStyle` |
 
-#### Methods
+#### Methods *(Deprecated)*
 
-| Method Name     | Type       | Description                |
-| --------------- | ---------- | -------------------------- |
-| defaultColors() | CardColors | The default color for card |
+| Method Name     | Type       | Description                                                                    |
+| --------------- | ---------- | ------------------------------------------------------------------------------ |
+| defaultColors() | CardColors | *(Deprecated)* Use `CardDefaults.DefaultStyle` with `Card(style = ...)` instead |
 
-### CardColors Class
+### CardColors Class *(Deprecated)*
+
+*(Deprecated)* Use `MiuixStyle` with `Card(style = ...)` instead.
 
 | Property Name | Type  | Description                      |
 | ------------- | ----- | -------------------------------- |
 | color         | Color | Default background color of card |
 | contentColor  | Color | Default content color of card    |
-
 
 ## Advanced Usage
 
@@ -75,11 +77,11 @@ The CardDefaults object provides default values and color configurations for the
 
 ```kotlin
 Card(
-    cornerRadius = 8.dp,
-    insideMargin = PaddingValues(16.dp),
-    colors = CardDefaults.defaultColors(
-        color = MiuixTheme.colorScheme.primaryVariant
-    ),
+    style = MiuixStyle {
+        cornerRadius(8.dp)
+        contentPadding(16.dp)
+        background(colors.primaryVariant)
+    },
 ) {
     Text("Custom Style Card")
 }
@@ -90,30 +92,32 @@ Card(
 ```kotlin
 Card(
     modifier = Modifier.padding(16.dp),
-    insideMargin = PaddingValues(16.dp)
+    style = MiuixStyle {
+        contentPadding(16.dp)
+    },
 ) {
     Text(
         text = "Card Title",
-        style = MiuixTheme.textStyles.title2
+        style = MiuixTheme.textStyles.title2,
     )
     Spacer(modifier = Modifier.height(8.dp))
     Text(
-        text = "This is a detailed description of the card, which can contain multiple lines of text."
+        text = "This is a detailed description of the card, which can contain multiple lines of text.",
     )
     Spacer(modifier = Modifier.height(16.dp))
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.End
+        horizontalArrangement = Arrangement.End,
     ) {
         TextButton(
             text = "Cancel",
-            onClick = { /* Handle cancel event */ }
+            onClick = { /* Handle cancel event */ },
         )
         Spacer(modifier = Modifier.width(8.dp))
         TextButton(
             text = "Confirm",
-            colors = ButtonDefaults.textButtonColorsPrimary(), // Use theme colors
-            onClick = { /* Handle confirm event */ }
+            style = ButtonDefaults.PrimaryStyle,
+            onClick = { /* Handle confirm event */ },
         )
     }
 }
@@ -122,13 +126,17 @@ Card(
 ### Cards in a List
 
 ```kotlin
+val listCardStyle = MiuixStyle {
+    contentPadding(16.dp)
+}
+
 LazyColumn {
     items(5) { index ->
         Card(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 8.dp),
-            insideMargin = PaddingValues(16.dp)
+            style = listCardStyle,
         ) {
             Text("List Item ${index + 1}")
         }

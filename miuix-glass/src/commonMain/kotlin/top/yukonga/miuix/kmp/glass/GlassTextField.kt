@@ -14,7 +14,6 @@ import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -28,25 +27,51 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TextFieldColors
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.glassTextField
+import top.yukonga.miuix.kmp.style.then
+import top.yukonga.miuix.kmp.theme.Colors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * A [TextField] styled for translucent glass surfaces such as [GlassDialog] and
  * [GlassBottomSheet].
  *
- * Uses a translucent tonal fill and higher-contrast label color from
- * [GlassTextFieldDefaults.textFieldColors] so the input field remains legible over frosted glass.
+ * Uses a translucent tonal fill and a higher-contrast label from
+ * [GlassTextFieldDefaults.DefaultStyle] so the input field stays legible over frosted glass.
+ * Styles are merged from [GlassTextFieldDefaults.DefaultStyle] -> `MiuixTheme.styles.glassTextField`
+ * -> [style], on top of the [TextField] defaults and `MiuixTheme.styles.textField`.
+ *
+ * @param state The [TextFieldState] holding the text.
+ * @param modifier The modifier to be applied to the [GlassTextField].
+ * @param style The [MiuixStyle] overrides applied on top of the default and theme glass text field
+ *   styles. Use `part(TextFieldDefaults.LabelPart)` for the label.
+ * @param label The label shown inside the field.
+ * @param useLabelAsPlaceholder Whether the label acts as a placeholder instead of floating.
+ * @param enabled Whether the field is enabled.
+ * @param readOnly Whether the field is read-only.
+ * @param inputTransformation Optional [InputTransformation] applied to user input.
+ * @param textStyle The style of the input text.
+ * @param keyboardOptions Software keyboard options.
+ * @param onKeyboardAction Called when the keyboard action is performed.
+ * @param lineLimits The single-line or multi-line limits.
+ * @param leadingIcon Optional leading icon.
+ * @param trailingIcon Optional trailing icon.
+ * @param onTextLayout Called with the latest text layout.
+ * @param interactionSource Optional [MutableInteractionSource] for the field.
+ * @param cursorBrush The cursor brush; defaults to the primary theme color.
+ * @param outputTransformation Optional [OutputTransformation] applied to the displayed text.
+ * @param scrollState The scroll state of the input text.
  */
 @Composable
 fun GlassTextField(
     state: TextFieldState,
     modifier: Modifier = Modifier,
-    insideMargin: DpSize = GlassTextFieldDefaults.InsideMargin,
-    colors: TextFieldColors = GlassTextFieldDefaults.textFieldColors(),
-    cornerRadius: Dp = GlassTextFieldDefaults.CornerRadius,
+    style: MiuixStyle = MiuixStyle,
     label: String = "",
     useLabelAsPlaceholder: Boolean = false,
     enabled: Boolean = true,
@@ -60,16 +85,18 @@ fun GlassTextField(
     trailingIcon: @Composable (() -> Unit)? = null,
     onTextLayout: (Density.(getResult: () -> TextLayoutResult?) -> Unit)? = null,
     interactionSource: MutableInteractionSource? = null,
-    cursorBrush: Brush = SolidColor(colors.borderColor),
+    cursorBrush: Brush? = null,
     outputTransformation: OutputTransformation? = null,
     scrollState: ScrollState = rememberScrollState(),
 ) {
+    val themeStyle = MiuixTheme.styles.glassTextField
+    val mergedStyle = remember(themeStyle, style) {
+        GlassTextFieldDefaults.DefaultStyle then themeStyle then style
+    }
     TextField(
         state = state,
         modifier = modifier,
-        insideMargin = insideMargin,
-        colors = colors,
-        cornerRadius = cornerRadius,
+        style = mergedStyle,
         label = label,
         useLabelAsPlaceholder = useLabelAsPlaceholder,
         enabled = enabled,
@@ -234,16 +261,37 @@ object GlassTextFieldDefaults {
     val InsideMargin = TextFieldDefaults.InsideMargin
 
     /**
+     * Built-in default [MiuixStyle] for [GlassTextField]: a translucent tonal fill and a
+     * higher-contrast label for frosted glass. Corner radius, padding and the focused border come
+     * from the [TextField] defaults.
+     */
+    val DefaultStyle: MiuixStyle = MiuixStyle {
+        val background = glassTextFieldBackground(colors)
+        background(background)
+        animate {
+            border(0.dp, background)
+        }
+        part(TextFieldDefaults.LabelPart) {
+            contentColor(glassTextFieldLabel(colors))
+        }
+    }
+
+    /**
      * Default colors used by [GlassTextField] over translucent glass surfaces.
      *
      * @param backgroundColor The background color of the [GlassTextField].
      * @param labelColor The color of the floating / inline label.
      * @param borderColor The color of the border when the [GlassTextField] is focused.
      */
+    @Deprecated(
+        message = "Use GlassTextFieldDefaults.DefaultStyle with GlassTextField(style = ...) instead.",
+        level = DeprecationLevel.WARNING,
+    )
+    @Suppress("DEPRECATION")
     @Composable
     fun textFieldColors(
-        backgroundColor: Color = defaultBackgroundColor(),
-        labelColor: Color = defaultLabelColor(),
+        backgroundColor: Color = glassTextFieldBackground(MiuixTheme.colorScheme),
+        labelColor: Color = glassTextFieldLabel(MiuixTheme.colorScheme),
         borderColor: Color = MiuixTheme.colorScheme.primary,
     ): TextFieldColors = remember(backgroundColor, labelColor, borderColor) {
         TextFieldColors(
@@ -253,19 +301,13 @@ object GlassTextFieldDefaults {
         )
     }
 
-    @Composable
-    @ReadOnlyComposable
-    private fun defaultBackgroundColor(): Color {
-        val scheme = MiuixTheme.colorScheme
+    private fun glassTextFieldBackground(scheme: Colors): Color {
         val isDark = scheme.background.luminance() < 0.5f
         val alpha = if (isDark) 26f / 255f else 24f / 255f
         return scheme.onBackground.copy(alpha = alpha)
     }
 
-    @Composable
-    @ReadOnlyComposable
-    private fun defaultLabelColor(): Color {
-        val scheme = MiuixTheme.colorScheme
+    private fun glassTextFieldLabel(scheme: Colors): Color {
         val isDark = scheme.background.luminance() < 0.5f
         return scheme.onBackground.copy(alpha = if (isDark) 0.5f else 0.45f)
     }

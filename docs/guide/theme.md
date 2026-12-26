@@ -1,7 +1,7 @@
 # Theme System
 
 Miuix provides a complete theme system that allows you to easily maintain a consistent design style
-throughout your application. The theme system consists of color schemes and text styles.
+throughout your application. The theme system consists of color schemes, text styles, and component styles (`MiuixStyles`).
 
 ## Using MiuixTheme
 
@@ -155,6 +155,7 @@ Access the current theme values through the `MiuixTheme` object:
 ```kotlin
 val colors = MiuixTheme.colorScheme
 val textStyles = MiuixTheme.textStyles
+val styles = MiuixTheme.styles
 val mode = MiuixTheme.colorSchemeMode
 val isDynamic = MiuixTheme.isDynamicColor
 ```
@@ -163,6 +164,7 @@ val isDynamic = MiuixTheme.isDynamicColor
 | --------------- | ---------------- | ------------------------------------------------------------------ |
 | colorScheme     | Colors           | Current color scheme                                               |
 | textStyles      | TextStyles       | Current text styles                                                |
+| styles          | MiuixStyles      | Current component style overrides (see [Styles System](/guide/styles)) |
 | colorSchemeMode | ColorSchemeMode? | Current color scheme mode (null if using direct `colors` overload) |
 | isDynamicColor  | Boolean          | Whether the current mode is a Monet dynamic color mode             |
 

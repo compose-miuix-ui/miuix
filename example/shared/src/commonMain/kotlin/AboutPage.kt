@@ -42,7 +42,6 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
@@ -78,6 +77,7 @@ import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.shared.generated.resources.Res
 import top.yukonga.miuix.kmp.shared.generated.resources.ic_launcher
 import top.yukonga.miuix.kmp.squircle.squircleSurface
+import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import ui.isInDarkTheme
 import utils.AdaptiveTopAppBar
@@ -443,7 +443,7 @@ private fun AboutContent(
         onDismissRequest = {
             showTextureSet = false
         },
-        insideMargin = DpSize(0.dp, 0.dp),
+        style = EdgeToEdgeSheetStyle,
     ) { innerPadding ->
         LazyColumn(contentPadding = innerPadding) {
             item {
@@ -481,3 +481,5 @@ private fun AboutContent(
         }
     }
 }
+
+private val EdgeToEdgeSheetStyle = MiuixStyle { contentPadding(0.dp) }

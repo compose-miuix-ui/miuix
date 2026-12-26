@@ -12,9 +12,11 @@
 
 ```kotlin
 import top.yukonga.miuix.kmp.basic.TopAppBar
+import top.yukonga.miuix.kmp.basic.TopAppBarDefaults
 import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.rememberTopAppBarState
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## 基本用法
@@ -100,9 +102,16 @@ Scaffold(
 ```kotlin
 TopAppBar(
     title = "标题",
-    color = MiuixTheme.colorScheme.primary,
-    titleColor = MiuixTheme.colorScheme.onPrimary,
-    largeTitleColor = MiuixTheme.colorScheme.onPrimary
+    style = MiuixStyle {
+        background(colors.primary)
+        contentColor(colors.onPrimary)
+        part(TopAppBarDefaults.LargeTitlePart) {
+            contentColor(colors.onPrimary)
+        }
+        part(TopAppBarDefaults.SubtitlePart) {
+            contentColor(colors.onPrimary.copy(alpha = 0.8f))
+        }
+    }
 )
 ```
 
@@ -127,62 +136,67 @@ TopAppBar(
 
 ## 属性
 
+::: tip 样式系统
+`TopAppBar` 与 `SmallTopAppBar` 统一通过[样式系统](/zh_CN/guide/styles)解析视觉外观（`TopAppBarDefaults.DefaultStyle` → `MiuixTheme.styles.topAppBar` → `style`）。根作用域控制顶栏背景、边框与折叠标题颜色（`contentColor`），`TopAppBarDefaults.LargeTitlePart` 覆盖展开大标题颜色（未设置时继承根 `contentColor`），`TopAppBarDefaults.SubtitlePart` 控制副标题样式。原有的 `color`、`titleColor`、`largeTitleColor` 与 `subtitleColor` 重载已标为 `@Deprecated`，保留一个过渡版本。
+:::
+
 ### TopAppBar 属性
 
-| 属性名                     | 类型                            | 说明                           | 默认值                            | 是否必须 |
-| -------------------------- | ------------------------------- | ------------------------------ | --------------------------------- | -------- |
-| title                      | String                          | 顶部栏标题                     | -                                 | 是       |
-| modifier                   | Modifier                        | 应用于顶部栏的修饰符           | Modifier                          | 否       |
-| expandable                 | Boolean                         | 是否允许大标题展开，false 时固定折叠 | true                              | 否       |
-| color                      | Color                           | 顶部栏背景颜色                 | MiuixTheme.colorScheme.surface    | 否       |
-| titleColor                 | Color                           | 折叠时小标题文字颜色           | MiuixTheme.colorScheme.onSurface  | 否       |
-| largeTitle                 | String                          | 大标题文本                     | title                             | 否       |
-| largeTitleColor            | Color                           | 展开时大标题文字颜色           | MiuixTheme.colorScheme.onSurface  | 否       |
-| subtitle                   | String                          | 显示在标题栏下方的副标题文本   | ""                                | 否       |
-| subtitleColor              | Color                           | 副标题文字颜色                 | MiuixTheme.colorScheme.onSurfaceVariantSummary  | 否       |
-| navigationIcon             | @Composable () -> Unit          | 导航图标区域的可组合函数       | {}                                | 否       |
-| actions                    | @Composable RowScope.() -> Unit | 操作按钮区域的可组合函数       | {}                                | 否       |
-| scrollBehavior             | ScrollBehavior?                 | 控制顶部栏滚动行为             | null                              | 否       |
-| defaultWindowInsetsPadding | Boolean                         | 是否应用默认窗口边距           | true                              | 否       |
-| titlePadding          | Dp                              | 水平内容边距                   | TopAppBarDefaults.TitlePadding | 否       |
-| navigationIconPadding      | Dp                              | 导航图标的起始边距             | TopAppBarDefaults.NavigationIconPadding | 否       |
-| actionIconPadding          | Dp                              | 操作图标的末尾边距             | TopAppBarDefaults.ActionIconPadding | 否       |
-| bottomContent              | @Composable () -> Unit          | 显示在标题栏下方的可组合内容 | {}                                | 否       |
+| 属性名                     | 类型                            | 说明                                                                                     | 默认值                                  | 是否必须 |
+| -------------------------- | ------------------------------- | ---------------------------------------------------------------------------------------- | --------------------------------------- | -------- |
+| title                      | String                          | 顶部栏标题                                                                               | -                                       | 是       |
+| modifier                   | Modifier                        | 应用于顶部栏的修饰符                                                                     | Modifier                                | 否       |
+| expandable                 | Boolean                         | 是否允许大标题展开，false 时固定折叠                                                     | true                                    | 否       |
+| largeTitle                 | String                          | 大标题文本                                                                               | title                                   | 否       |
+| subtitle                   | String                          | 显示在标题栏下方的副标题文本                                                             | ""                                      | 否       |
+| navigationIcon             | @Composable () -> Unit          | 导航图标区域的可组合函数                                                                 | {}                                      | 否       |
+| actions                    | @Composable RowScope.() -> Unit | 操作按钮区域的可组合函数                                                                 | {}                                      | 否       |
+| scrollBehavior             | ScrollBehavior?                 | 控制顶部栏滚动行为                                                                       | null                                    | 否       |
+| defaultWindowInsetsPadding | Boolean                         | 是否应用默认窗口边距                                                                     | true                                    | 否       |
+| style                      | MiuixStyle                      | 覆盖在 `TopAppBarDefaults.DefaultStyle` 与 `MiuixTheme.styles.topAppBar` 之上的样式定义   | MiuixStyle                              | 否       |
+| titlePadding               | Dp                              | 标题与大标题的水平内边距                                                                 | TopAppBarDefaults.TitlePadding          | 否       |
+| navigationIconPadding      | Dp                              | 导航图标的起始边距                                                                       | TopAppBarDefaults.NavigationIconPadding | 否       |
+| actionIconPadding          | Dp                              | 操作图标的末尾边距                                                                       | TopAppBarDefaults.ActionIconPadding     | 否       |
+| centerObstructionStart     | Dp                              | 中间遮挡区域起始 x 坐标（可选）                                                          | Dp.Unspecified                          | 否       |
+| bottomContent              | @Composable () -> Unit          | 显示在标题栏下方的可组合内容                                                             | {}                                      | 否       |
 
 ### SmallTopAppBar 属性
 
-| 属性名                     | 类型                            | 说明                     | 默认值                            | 是否必须 |
-| -------------------------- | ------------------------------- | ------------------------ | --------------------------------- | -------- |
-| title                      | String                          | 顶部栏标题               | -                                 | 是       |
-| modifier                   | Modifier                        | 应用于顶部栏的修饰符     | Modifier                          | 否       |
-| color                      | Color                           | 顶部栏背景颜色           | MiuixTheme.colorScheme.surface    | 否       |
-| titleColor                 | Color                           | 标题文字颜色             | MiuixTheme.colorScheme.onSurface  | 否       |
-| subtitle                   | String                          | 显示在标题栏下方的副标题文本 | ""                                | 否       |
-| subtitleColor              | Color                           | 副标题文字颜色           | MiuixTheme.colorScheme.onSurfaceVariantSummary  | 否       |
-| navigationIcon             | @Composable () -> Unit          | 导航图标区域的可组合函数 | {}                                | 否       |
-| actions                    | @Composable RowScope.() -> Unit | 操作按钮区域的可组合函数 | {}                                | 否       |
-| scrollBehavior             | ScrollBehavior?                 | 控制顶部栏滚动行为       | null                              | 否       |
-| defaultWindowInsetsPadding | Boolean                         | 是否应用默认窗口边距     | true                              | 否       |
-| titlePadding          | Dp                              | 水平内容边距             | TopAppBarDefaults.TitlePadding | 否       |
-| navigationIconPadding      | Dp                              | 导航图标的起始边距       | TopAppBarDefaults.NavigationIconPadding | 否       |
-| actionIconPadding          | Dp                              | 操作图标的末尾边距       | TopAppBarDefaults.ActionIconPadding | 否       |
-| bottomContent              | @Composable () -> Unit          | 显示在标题栏下方的可组合内容 | {}                                | 否       |
+| 属性名                     | 类型                            | 说明                                                                                     | 默认值                                  | 是否必须 |
+| -------------------------- | ------------------------------- | ---------------------------------------------------------------------------------------- | --------------------------------------- | -------- |
+| title                      | String                          | 顶部栏标题                                                                               | -                                       | 是       |
+| modifier                   | Modifier                        | 应用于顶部栏的修饰符                                                                     | Modifier                                | 否       |
+| subtitle                   | String                          | 显示在标题栏下方的副标题文本                                                             | ""                                      | 否       |
+| navigationIcon             | @Composable () -> Unit          | 导航图标区域的可组合函数                                                                 | {}                                      | 否       |
+| actions                    | @Composable RowScope.() -> Unit | 操作按钮区域的可组合函数                                                                 | {}                                      | 否       |
+| scrollBehavior             | ScrollBehavior?                 | 控制顶部栏滚动行为                                                                       | null                                    | 否       |
+| defaultWindowInsetsPadding | Boolean                         | 是否应用默认窗口边距                                                                     | true                                    | 否       |
+| style                      | MiuixStyle                      | 覆盖在 `TopAppBarDefaults.DefaultStyle` 与 `MiuixTheme.styles.topAppBar` 之上的样式定义   | MiuixStyle                              | 否       |
+| titlePadding               | Dp                              | 标题的水平内边距                                                                         | TopAppBarDefaults.TitlePadding          | 否       |
+| navigationIconPadding      | Dp                              | 导航图标的起始边距                                                                       | TopAppBarDefaults.NavigationIconPadding | 否       |
+| actionIconPadding          | Dp                              | 操作图标的末尾边距                                                                       | TopAppBarDefaults.ActionIconPadding     | 否       |
+| centerObstructionStart     | Dp                              | 中间遮挡区域起始 x 坐标（可选）                                                          | Dp.Unspecified                          | 否       |
+| bottomContent              | @Composable () -> Unit          | 显示在标题栏下方的可组合内容                                                             | {}                                      | 否       |
+
 ### TopAppBarDefaults 对象
 
-TopAppBarDefaults 对象提供了 TopAppBar 和 SmallTopAppBar 组件的默认值。
+TopAppBarDefaults 对象提供了 TopAppBar 和 SmallTopAppBar 组件的默认样式、子部位键与尺寸常量。
 
 #### 常量
 
-| 常量名                    | 类型 | 说明                              | 默认值 |
-| ------------------------- | ---- | --------------------------------- | ------ |
-| TitlePadding    | Dp   | 标题和大标题的水平内边距          | 26.dp  |
-| TitleControlSpacing | Dp   | 标题与侧边控件之间的间距          | 12.dp  |
-| NavigationIconPadding      | Dp   | 导航图标的起始边距               | 16.dp  |
-| ActionIconPadding          | Dp   | 操作图标的末尾边距               | 16.dp  |
-| CollapsedHeight            | Dp   | TopAppBar 折叠时的高度           | 52.dp  |
-| SmallTopAppBarCenterHeight | Dp   | SmallTopAppBar 布局的垂直中心高度 | 50.dp  |
-| LargeTitleBottomPadding    | Dp   | 无副标题时大标题下方的底部边距   | 4.dp   |
-| SubtitleBottomPadding      | Dp   | 副标题下方的底部边距（大小标题均适用） | 8.dp   |
+| 常量名                     | 类型              | 说明                                              | 默认值                                     |
+| -------------------------- | ----------------- | ------------------------------------------------- | ------------------------------------------ |
+| DefaultStyle               | MiuixStyle        | `TopAppBar` 与 `SmallTopAppBar` 的内置默认样式    | `MiuixStyle { ... }`                       |
+| LargeTitlePart             | MiuixStylePartKey | `TopAppBar` 展开大标题的子部位键                  | `MiuixStylePartKey("TopAppBar.LargeTitle")` |
+| SubtitlePart               | MiuixStylePartKey | `TopAppBar` 与 `SmallTopAppBar` 副标题的子部位键  | `MiuixStylePartKey("TopAppBar.Subtitle")`   |
+| TitlePadding               | Dp                | 标题和大标题的水平内边距                          | 26.dp                                      |
+| TitleControlSpacing        | Dp                | 标题与侧边控件之间的间距                          | 12.dp                                      |
+| NavigationIconPadding      | Dp                | 导航图标的起始边距                                | 16.dp                                      |
+| ActionIconPadding          | Dp                | 操作图标的末尾边距                                | 16.dp                                      |
+| CollapsedHeight            | Dp                | TopAppBar 折叠时的高度                            | 52.dp                                      |
+| SmallTopAppBarCenterHeight | Dp                | SmallTopAppBar 布局的垂直中心高度                 | 50.dp                                      |
+| LargeTitleBottomPadding    | Dp                | 无副标题时大标题下方的底部边距                    | 4.dp                                       |
+| SubtitleBottomPadding      | Dp                | 副标题下方的底部边距（大小标题均适用）            | 8.dp                                       |
 
 ### ScrollBehavior
 

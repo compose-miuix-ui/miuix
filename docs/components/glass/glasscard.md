@@ -19,6 +19,7 @@ title: GlassCard
 ```kotlin
 import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.glass.GlassCardDefaults
+import top.yukonga.miuix.kmp.style.MiuixStyle
 ```
 
 ## Basic Usage
@@ -38,7 +39,7 @@ GlassBottomSheet(
     ) {
         GlassCard(
             modifier = Modifier.fillMaxWidth(),
-            insideMargin = PaddingValues(horizontal = 16.dp, vertical = 18.dp),
+            style = MiuixStyle { contentPadding(horizontal = 16.dp, vertical = 18.dp) },
             onClick = { /* Handle click */ },
         ) {
             Text("Choose from gallery")
@@ -57,15 +58,17 @@ GlassBottomSheet(
 | Property Name | Type | Description | Default Value | Required |
 | --- | --- | --- | --- | --- |
 | modifier | Modifier | Modifier applied to the card | Modifier | No |
-| cornerRadius | Dp | Card corner radius | GlassCardDefaults.CornerRadius | No |
-| insideMargin | PaddingValues | Card inner padding | GlassCardDefaults.InsideMargin | No |
-| colors | CardColors | Fill and content colors | GlassCardDefaults.colors() | No |
-| pressFeedbackType | PressFeedbackType | Press feedback type (interactive overload) | PressFeedbackType.None | No |
-| showIndication | Boolean | Show indication on interaction (interactive overload) | false | No |
-| holdDownState | Boolean | Whether the card is held down (interactive overload) | false | No |
-| onClick | (() -> Unit)? | Click callback (interactive overload) | null | No |
-| onLongPress | (() -> Unit)? | Long press callback (interactive overload) | null | No |
+| style | MiuixStyle | Style overrides merged on top of `GlassCardDefaults.DefaultStyle` and `MiuixTheme.styles.glassCard` | MiuixStyle | No |
+| pressFeedbackType | PressFeedbackType | Press feedback type | PressFeedbackType.None | No |
+| showIndication | Boolean | Show indication on interaction | false | No |
+| holdDownState | Boolean | Whether the card is held down | false | No |
+| onClick | (() -> Unit)? | Click callback; `null` makes the card non-interactive | null | No |
+| onLongPress | (() -> Unit)? | Long press callback | null | No |
 | content | @Composable ColumnScope.() -> Unit | Card content | - | Yes |
+
+::: tip Styles System
+`GlassCard` uses the unified [Styles System](/guide/styles). Styles merge as `CardDefaults.DefaultStyle` → `MiuixTheme.styles.card` → `GlassCardDefaults.DefaultStyle` → `MiuixTheme.styles.glassCard` → `style`, so `background`, `contentColor`, `cornerRadius`, `contentPadding`, `border` and the interactive states all apply. Legacy `cornerRadius`, `insideMargin` and `colors` overloads remain `@Deprecated` for one release.
+:::
 
 ### GlassCardDefaults Object
 
@@ -75,13 +78,14 @@ GlassBottomSheet(
 | --- | --- | --- | --- |
 | CornerRadius | Dp | Default corner radius | 20.dp |
 | InsideMargin | PaddingValues | Default inner padding | CardDefaults.InsideMargin |
+| DefaultStyle | MiuixStyle | Built-in style: the translucent glass fill, `onSurfaceContainer` content, `CornerRadius` and `InsideMargin` | `GlassCardDefaults.DefaultStyle` |
 
-#### Methods
+#### Methods *(Deprecated)*
 
 | Method Name | Return Type | Description |
 | --- | --- | --- |
-| color() | Color | Translucent fill derived from the current theme color scheme |
-| colors(color, contentColor) | CardColors | Card colors; defaults to `color()` and `onSurfaceContainer` |
+| color() | Color | *(Deprecated)* Use `GlassCardDefaults.DefaultStyle` with `GlassCard(style = ...)` instead |
+| colors(color, contentColor) | CardColors | *(Deprecated)* Use `GlassCard(style = MiuixStyle { background(...); contentColor(...) })` instead |
 
 ## Advanced Usage
 
@@ -89,7 +93,7 @@ GlassBottomSheet(
 
 ```kotlin
 GlassCard(
-    colors = GlassCardDefaults.colors(color = Color(0x33FFFFFF)),
+    style = MiuixStyle { background(Color(0x33FFFFFF)) },
 ) {
     Text("Stronger fill")
 }

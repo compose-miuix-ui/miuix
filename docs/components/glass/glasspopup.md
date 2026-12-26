@@ -85,7 +85,7 @@ GlassPopupItem(
 )
 ```
 
-The `item` overload also accepts `modifier`, `enabled` (defaults to `item.enabled`), `showArrow`, `arrowRotation`, `contentColor`, `summaryColor`, `selectedContentColor` and `pressedColor`.
+The `item` overload also accepts `modifier`, `enabled` (defaults to `item.enabled`), `showArrow`, `arrowRotation`, `style` and `indication`.
 
 ## Properties
 
@@ -100,10 +100,9 @@ The `item` overload also accepts `modifier`, `enabled` (defaults to `item.enable
 | modifier | Modifier | Modifier applied to the panel | Modifier | No |
 | sizing | GlassPopupSizing | Width, height, and safe-margin limits | GlassPopupSizing() | No |
 | visuals | GlassPopupVisuals | Panel appearance | GlassPopupDefaults.visuals() | No |
-| cornerRadius | Dp | Settled panel corner radius | GlassPopupDefaults.CornerRadius (24.dp) | No |
 | secondary | Boolean | Uses secondary geometry; use GlassSecondaryPopup to inherit a primary popup's material | false | No |
 | horizontalAlignment | Alignment.Horizontal | Horizontal alignment of the panel relative to anchorBounds | Alignment.End | No |
-| contentPadding | PaddingValues | Padding around the rows | PaddingValues(vertical = GlassPopupDefaults.ContentPaddingVertical) | No |
+| style | MiuixStyle | Panel style merged over `GlassPopupDefaults.DefaultStyle` and `MiuixTheme.styles.glassPopup`: `cornerRadius` (settled radius) and `contentPadding` around the rows | MiuixStyle | No |
 | content | @Composable ColumnScope.() -> Unit | Menu rows | - | Yes |
 
 ### GlassPopupItem Properties {#glasspopupitem}
@@ -119,10 +118,18 @@ The `item` overload also accepts `modifier`, `enabled` (defaults to `item.enable
 | selected | Boolean | Shows a trailing tick; uses selected label and leading-icon color when enabled | false | No |
 | showArrow | Boolean | Shows a trailing submenu chevron | false | No |
 | arrowRotation | () -> Float | Chevron rotation in degrees | { 0f } | No |
-| contentColor | Color | Label and icon color | MiuixTheme.colorScheme.onSurfaceContainer | No |
-| summaryColor | Color | Summary and arrow color | MiuixTheme.colorScheme.onSurfaceContainerVariant | No |
-| selectedContentColor | Color | Enabled selected label and leading-icon color; selection tick color even when disabled | MiuixTheme.colorScheme.primary | No |
-| pressedColor | Color | Fill behind a pressed row | GlassPopupDefaults.itemPressedColor() | No |
+| style | MiuixStyle | Row style merged over `GlassPopupDefaults.ItemStyle` and `MiuixTheme.styles.glassPopupItem`: label/icon `contentColor` with `selected` and `disabled` states, `GlassPopupDefaults.ItemSummaryPart` (summary and arrow) and `ItemIndicatorPart` (selection tick) colors, press-highlight `cornerRadius` and row `contentPadding` | MiuixStyle | No |
+| indication | Indication? | Press feedback behind the row | GlassPopupDefaults.itemIndication() | No |
+
+When both apply, `disabled` wins over `selected` for the label, while the tick keeps its `selected` color. Legacy `contentColor`, `summaryColor`, `selectedContentColor` and `pressedColor` overloads remain `@Deprecated` for one release.
+
+```kotlin
+GlassPopupItem(
+    text = "Delete",
+    onClick = { /* ... */ },
+    style = MiuixStyle { contentColor(colors.error) },
+)
+```
 
 ### GlassPopupSizing Properties
 
@@ -176,6 +183,10 @@ With a non-null backdrop, the popup uses material or style blur. `material = nul
 | `DividerPaddingHorizontal` | `Dp` | Divider horizontal inset | `20.dp` |
 | `DividerPaddingVertical` | `Dp` | Divider vertical space | `7.75.dp` |
 | `DividerThickness` | `Dp` | Divider thickness | `0.5.dp` |
+| `DefaultStyle` | `MiuixStyle` | Anchored panel style: `CornerRadius` and vertical `ContentPaddingVertical` | `GlassPopupDefaults.DefaultStyle` |
+| `ItemStyle` | `MiuixStyle` | Menu row style (see [GlassPopupItem](#glasspopupitem)) | `GlassPopupDefaults.ItemStyle` |
+| `ItemSummaryPart` | `MiuixStylePartKey` | Part for the row summary and submenu arrow | — |
+| `ItemIndicatorPart` | `MiuixStylePartKey` | Part for the selection tick | — |
 
 #### Methods
 
@@ -187,6 +198,7 @@ With a non-null backdrop, the popup uses material or style blur. `material = nul
 | `stroke` | — | `EdgeStroke` | Returns the theme-aware edge stroke |
 | `containerColor` | — | `Color` | White in light themes; `Color(0xFF2C2C2C)` in dark themes |
 | `itemPressedColor` | — | `Color` | Black at `0.1f` alpha in light themes; white at `0.1f` in dark themes |
+| `itemIndication` | `pressedColor: Color = itemPressedColor()` | `Indication` | Row press highlight tinted with `pressedColor` |
 | `maskColor` | — | `Color` | White at `0.4f` alpha in light themes; black at `0.4f` in dark themes |
 
 All these functions are `@Composable` and use the current theme.
@@ -199,6 +211,7 @@ All these functions are `@Composable` and use the current theme.
 | --- | --- | --- | --- |
 | `CornerRadius` | `Dp` | Settled dropdown radius | `24.dp` |
 | `StartCornerRadius` | `Dp` | Radius at the start of dropdown opening | `4.dp` |
+| `DefaultStyle` | `MiuixStyle` | Dropdown panel style (`CornerRadius`, vertical `ContentPaddingVertical`); themed through `MiuixTheme.styles.glassDropdownPopup` | `GlassDropdownDefaults.DefaultStyle` |
 
 ## Advanced Usage
 

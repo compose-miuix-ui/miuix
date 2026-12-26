@@ -4,7 +4,6 @@
 package component
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -19,15 +18,24 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.style.MiuixStyle
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
+
+private val PrimaryVariantCardStyle = MiuixStyle {
+    background(colors.primaryVariant)
+    contentPadding(16.dp)
+}
+
+private val PaddedCardStyle = MiuixStyle {
+    contentPadding(16.dp)
+}
 
 fun LazyListScope.cardSection(backdrop: Backdrop? = null) {
     item(key = "card") {
@@ -37,10 +45,7 @@ fun LazyListScope.cardSection(backdrop: Backdrop? = null) {
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp)
                 .padding(bottom = 12.dp),
-            colors = CardDefaults.defaultColors(
-                color = MiuixTheme.colorScheme.primaryVariant,
-            ),
-            insideMargin = PaddingValues(16.dp),
+            style = PrimaryVariantCardStyle,
             pressFeedbackType = PressFeedbackType.None,
             showIndication = true,
         ) {
@@ -66,7 +71,7 @@ fun LazyListScope.cardSection(backdrop: Backdrop? = null) {
         ) {
             Card(
                 modifier = Modifier.weight(1f),
-                insideMargin = PaddingValues(16.dp),
+                style = PaddedCardStyle,
                 pressFeedbackType = PressFeedbackType.Sink,
                 onClick = { println("Card click") },
                 content = {
@@ -85,7 +90,7 @@ fun LazyListScope.cardSection(backdrop: Backdrop? = null) {
             )
             Card(
                 modifier = Modifier.weight(1f),
-                insideMargin = PaddingValues(16.dp),
+                style = PaddedCardStyle,
                 pressFeedbackType = PressFeedbackType.Tilt,
                 onLongPress = { println("Card long press") },
                 content = {
@@ -117,7 +122,7 @@ private fun LongPressHoldDownCardDemo(backdrop: Backdrop?) {
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
             .padding(bottom = 12.dp),
-        insideMargin = PaddingValues(16.dp),
+        style = PaddedCardStyle,
         pressFeedbackType = PressFeedbackType.Sink,
         showIndication = true,
         holdDownState = holdDown,

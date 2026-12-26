@@ -16,9 +16,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.basic.DropdownColors
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.ListPopupColumn
 import top.yukonga.miuix.kmp.basic.PopupPositionProvider
@@ -27,6 +25,16 @@ import top.yukonga.miuix.kmp.basic.verticalScrollBar
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.overlay.OverlayListPopup
+import top.yukonga.miuix.kmp.style.MiuixStyle
+import top.yukonga.miuix.kmp.style.then
+
+private val OverlayDropdownDialogStyle: MiuixStyle = MiuixStyle {
+    contentPadding(horizontal = 0.dp, vertical = 24.dp)
+}
+
+private val OverlayDropdownDialogButtonStyle: MiuixStyle = MiuixStyle {
+    minHeight(50.dp)
+}
 
 /**
  * Overlay dropdown popup for a single [DropdownEntry].
@@ -40,21 +48,23 @@ fun OverlayDropdownPopup(
     show: Boolean,
     onDismiss: () -> Unit,
     maxHeight: Dp?,
-    dropdownColors: DropdownColors,
     renderInRootScaffold: Boolean,
     collapseOnSelection: Boolean = true,
     onDismissFinished: (() -> Unit)? = null,
+    style: MiuixStyle = MiuixStyle,
+    dropdownStyle: MiuixStyle = MiuixStyle,
 ) {
     val entries = remember(entry) { listOf(entry) }
     OverlayDropdownPopup(
         entries = entries,
         show = show,
         onDismiss = onDismiss,
-        onDismissFinished = onDismissFinished,
         maxHeight = maxHeight,
-        dropdownColors = dropdownColors,
         renderInRootScaffold = renderInRootScaffold,
         collapseOnSelection = collapseOnSelection,
+        onDismissFinished = onDismissFinished,
+        style = style,
+        dropdownStyle = dropdownStyle,
     )
 }
 
@@ -69,10 +79,11 @@ fun OverlayDropdownPopup(
     show: Boolean,
     onDismiss: () -> Unit,
     maxHeight: Dp?,
-    dropdownColors: DropdownColors,
     renderInRootScaffold: Boolean,
     collapseOnSelection: Boolean = entries.size <= 1,
     onDismissFinished: (() -> Unit)? = null,
+    style: MiuixStyle = MiuixStyle,
+    dropdownStyle: MiuixStyle = MiuixStyle,
 ) {
     val hapticFeedback = LocalHapticFeedback.current
     val currentEntries by rememberUpdatedState(entries)
@@ -97,11 +108,12 @@ fun OverlayDropdownPopup(
         onDismissFinished = onDismissFinished,
         maxHeight = maxHeight,
         renderInRootScaffold = renderInRootScaffold,
+        style = style,
     ) {
         ListPopupColumn {
             DropdownEntriesPopupContent(
                 entries = entries,
-                dropdownColors = dropdownColors,
+                dropdownStyle = dropdownStyle,
                 onItemClick = onItemClicked,
             )
         }
@@ -121,11 +133,12 @@ fun OverlayDropdownDialog(
     dialogButtonString: String,
     show: Boolean,
     onDismiss: () -> Unit,
-    dropdownColors: DropdownColors,
     popupModifier: Modifier = Modifier,
     renderInRootScaffold: Boolean = true,
     collapseOnSelection: Boolean = true,
     onDismissFinished: (() -> Unit)? = null,
+    style: MiuixStyle = MiuixStyle,
+    dropdownStyle: MiuixStyle = MiuixStyle,
 ) {
     val entries = remember(entry) { listOf(entry) }
     OverlayDropdownDialog(
@@ -134,11 +147,12 @@ fun OverlayDropdownDialog(
         dialogButtonString = dialogButtonString,
         show = show,
         onDismiss = onDismiss,
-        onDismissFinished = onDismissFinished,
-        dropdownColors = dropdownColors,
         popupModifier = popupModifier,
         renderInRootScaffold = renderInRootScaffold,
         collapseOnSelection = collapseOnSelection,
+        onDismissFinished = onDismissFinished,
+        style = style,
+        dropdownStyle = dropdownStyle,
     )
 }
 
@@ -156,17 +170,19 @@ fun OverlayDropdownDialog(
     dialogButtonString: String,
     show: Boolean,
     onDismiss: () -> Unit,
-    dropdownColors: DropdownColors,
     popupModifier: Modifier = Modifier,
     renderInRootScaffold: Boolean = true,
     collapseOnSelection: Boolean = entries.size <= 1,
     onDismissFinished: (() -> Unit)? = null,
+    style: MiuixStyle = MiuixStyle,
+    dropdownStyle: MiuixStyle = MiuixStyle,
 ) {
     val hapticFeedback = LocalHapticFeedback.current
     val currentEntries by rememberUpdatedState(entries)
     val currentCollapseOnSelection by rememberUpdatedState(collapseOnSelection)
     val currentOnDismiss by rememberUpdatedState(onDismiss)
     val currentHapticFeedback by rememberUpdatedState(hapticFeedback)
+    val dialogStyle = remember(style) { OverlayDropdownDialogStyle then style }
     val onItemClicked: (Int, Int) -> Unit = remember {
         { entryIdx, itemIdx ->
             currentHapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
@@ -184,8 +200,8 @@ fun OverlayDropdownDialog(
         title = title,
         onDismissRequest = onDismiss,
         onDismissFinished = onDismissFinished,
-        insideMargin = DpSize(0.dp, 24.dp),
         renderInRootScaffold = renderInRootScaffold,
+        style = dialogStyle,
         content = {
             Layout(
                 content = {
@@ -200,7 +216,7 @@ fun OverlayDropdownDialog(
                     ) {
                         dropdownEntriesDialogItems(
                             entries = entries,
-                            dropdownColors = dropdownColors,
+                            dropdownStyle = dropdownStyle,
                             onItemClick = onItemClicked,
                         )
                     }
@@ -209,7 +225,7 @@ fun OverlayDropdownDialog(
                             .padding(start = 24.dp, top = 12.dp, end = 24.dp)
                             .fillMaxWidth(),
                         text = dialogButtonString,
-                        minHeight = 50.dp,
+                        style = OverlayDropdownDialogButtonStyle,
                         onClick = onDismiss,
                     )
                 },
