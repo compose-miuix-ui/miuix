@@ -10,6 +10,7 @@
 | [GlassFloatingActionButton](./glassfloatingactionbutton) | Round glass floating action button | Primary floating actions |
 | [GlassFloatingToolbar](./glassfloatingtoolbar) | Floating glass toolbar container | Floating action groups |
 | [GlassTopAppBar](./glasstopappbar) | Collapsing glass top bar | Page titles and actions |
+| [GlassActionBar](./glassnavigationbar#glassactionbar) | Floating glass action bar | Contextual actions |
 | [GlassNavigationBar](./glassnavigationbar) | Floating glass navigation bar | Top-level destinations |
 | [GlassNavigationRail](./glassnavigationrail) | Floating glass sidebar collapsing into the navigation bar | Wide-layout destination switching |
 | [GlassSearchOverlay](./glasssearchoverlay) | Full-screen glass search overlay with progressive blur header | In-page search mode |
