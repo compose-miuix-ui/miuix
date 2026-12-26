@@ -14,8 +14,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -25,6 +27,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.blur.Backdrop
 
 /** Default values for [GlassDropdownPopup]. */
@@ -55,6 +58,7 @@ object GlassDropdownDefaults {
  * @param visuals Panel surface appearance.
  * @param cornerRadius Expanded panel corner radius.
  * @param contentPadding Padding around the rows.
+ * @param onDismissFinished Called after the collapse animation finishes following an opening.
  * @param content The rows. [GlassPopupItem] with `selected` shows a tick.
  */
 @Composable
@@ -69,6 +73,7 @@ fun BoxScope.GlassDropdownPopup(
     visuals: GlassPopupVisuals = GlassPopupDefaults.visuals(),
     cornerRadius: Dp = GlassDropdownDefaults.CornerRadius,
     contentPadding: PaddingValues = PaddingValues(vertical = GlassPopupDefaults.ContentPaddingVertical),
+    onDismissFinished: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     GlassDropdownPopupContent(
@@ -82,8 +87,136 @@ fun BoxScope.GlassDropdownPopup(
         visuals = visuals,
         cornerRadius = cornerRadius,
         contentPadding = contentPadding,
+        onDismissFinished = onDismissFinished,
         content = content,
     )
+}
+
+/**
+ * A glass dropdown menu showing one [DropdownEntry].
+ *
+ * Item clicks invoke [top.yukonga.miuix.kmp.basic.DropdownItem.onClick] and dismiss the menu
+ * when [collapseOnSelection] is true. The displayed selection and item state come from the
+ * entry.
+ *
+ * @param entry Entry supplying the menu items.
+ * @param show Whether the panel is open. Row input and accessibility actions stop immediately
+ *   when this becomes false, while the exit animation finishes.
+ * @param onDismissRequest Called when an outside tap, Back, or a collapsing selection requests
+ *   dismissal.
+ * @param anchorBounds Row bounds in window coordinates (`boundsInWindow()`).
+ * @param backdrop Background sampled by the panel. Exclude the popup itself. `null` uses an
+ *   opaque fill while retaining the configured bloom stroke and shadow.
+ * @param modifier The modifier applied to the panel.
+ * @param anchor Optional row anchor. Hides the displayed value while open and aligns the panel
+ *   to bounds reported by [glassPopupAnchorValue], or [anchorBounds] if unavailable.
+ * @param sizing Panel size limits and window margin.
+ * @param visuals Panel surface appearance.
+ * @param cornerRadius Expanded panel corner radius.
+ * @param contentPadding Padding around the rows.
+ * @param collapseOnSelection Whether a click dismisses the menu.
+ * @param onDismissFinished Called after the collapse animation finishes following an opening.
+ */
+@Composable
+fun BoxScope.GlassDropdownPopup(
+    entry: DropdownEntry,
+    show: Boolean,
+    onDismissRequest: () -> Unit,
+    anchorBounds: Rect,
+    backdrop: Backdrop?,
+    modifier: Modifier = Modifier,
+    anchor: GlassPopupAnchor? = null,
+    sizing: GlassPopupSizing = GlassPopupSizing(),
+    visuals: GlassPopupVisuals = GlassPopupDefaults.visuals(),
+    cornerRadius: Dp = GlassDropdownDefaults.CornerRadius,
+    contentPadding: PaddingValues = PaddingValues(vertical = GlassPopupDefaults.ContentPaddingVertical),
+    collapseOnSelection: Boolean = true,
+    onDismissFinished: (() -> Unit)? = null,
+) {
+    val entries = remember(entry) { listOf(entry) }
+    GlassDropdownPopup(
+        entries = entries,
+        show = show,
+        onDismissRequest = onDismissRequest,
+        anchorBounds = anchorBounds,
+        backdrop = backdrop,
+        modifier = modifier,
+        anchor = anchor,
+        sizing = sizing,
+        visuals = visuals,
+        cornerRadius = cornerRadius,
+        contentPadding = contentPadding,
+        collapseOnSelection = collapseOnSelection,
+        onDismissFinished = onDismissFinished,
+    )
+}
+
+/**
+ * A glass dropdown menu showing [DropdownEntry] groups separated by dividers.
+ *
+ * Item clicks invoke [top.yukonga.miuix.kmp.basic.DropdownItem.onClick] and dismiss the menu
+ * when [collapseOnSelection] is true. The displayed selection and item state come from the
+ * entries. Disabled entries and items ignore clicks.
+ *
+ * @param entries Entry groups shown in the menu. Empty groups are skipped.
+ * @param show Whether the panel is open. Row input and accessibility actions stop immediately
+ *   when this becomes false, while the exit animation finishes.
+ * @param onDismissRequest Called when an outside tap, Back, or a collapsing selection requests
+ *   dismissal.
+ * @param anchorBounds Row bounds in window coordinates (`boundsInWindow()`).
+ * @param backdrop Background sampled by the panel. Exclude the popup itself. `null` uses an
+ *   opaque fill while retaining the configured bloom stroke and shadow.
+ * @param modifier The modifier applied to the panel.
+ * @param anchor Optional row anchor. Hides the displayed value while open and aligns the panel
+ *   to bounds reported by [glassPopupAnchorValue], or [anchorBounds] if unavailable.
+ * @param sizing Panel size limits and window margin.
+ * @param visuals Panel surface appearance.
+ * @param cornerRadius Expanded panel corner radius.
+ * @param contentPadding Padding around the rows.
+ * @param collapseOnSelection Whether a click dismisses the menu. Defaults to closing when there
+ *   is at most one group.
+ * @param onDismissFinished Called after the collapse animation finishes following an opening.
+ */
+@Composable
+fun BoxScope.GlassDropdownPopup(
+    entries: List<DropdownEntry>,
+    show: Boolean,
+    onDismissRequest: () -> Unit,
+    anchorBounds: Rect,
+    backdrop: Backdrop?,
+    modifier: Modifier = Modifier,
+    anchor: GlassPopupAnchor? = null,
+    sizing: GlassPopupSizing = GlassPopupSizing(),
+    visuals: GlassPopupVisuals = GlassPopupDefaults.visuals(),
+    cornerRadius: Dp = GlassDropdownDefaults.CornerRadius,
+    contentPadding: PaddingValues = PaddingValues(vertical = GlassPopupDefaults.ContentPaddingVertical),
+    collapseOnSelection: Boolean = entries.size <= 1,
+    onDismissFinished: (() -> Unit)? = null,
+) {
+    val nonEmptyEntries = remember(entries) { entries.filter { it.items.isNotEmpty() } }
+    val onItemClick = rememberGlassDropdownItemClickHandler(
+        entries = nonEmptyEntries,
+        collapseOnSelection = collapseOnSelection,
+        onDismissRequest = onDismissRequest,
+    )
+    GlassDropdownPopupContent(
+        show = show,
+        onDismissRequest = onDismissRequest,
+        anchorBounds = anchorBounds,
+        backdrop = backdrop,
+        modifier = modifier,
+        anchor = anchor,
+        sizing = sizing,
+        visuals = visuals,
+        cornerRadius = cornerRadius,
+        contentPadding = contentPadding,
+        onDismissFinished = onDismissFinished,
+    ) {
+        GlassDropdownEntriesContent(
+            entries = nonEmptyEntries,
+            onItemClick = onItemClick,
+        )
+    }
 }
 
 /** Shared dropdown renderer; the surface maps window bounds into the host. */
@@ -128,8 +261,14 @@ internal fun BoxScope.GlassDropdownPopupContent(
         computedStateOf { show || size.value > 0.0001f }
     }
     val currentOnDismissFinished by rememberUpdatedState(onDismissFinished)
+    var hasOpened by remember { mutableStateOf(false) }
     LaunchedEffect(show, active) {
-        if (!show && !active) currentOnDismissFinished?.invoke()
+        if (show) {
+            hasOpened = true
+        } else if (hasOpened && !active) {
+            hasOpened = false
+            currentOnDismissFinished?.invoke()
+        }
     }
     val layoutDirection = LocalLayoutDirection.current
     val backProgress = rememberGlassPopupBackProgress(

@@ -3,52 +3,64 @@
 
 package component
 
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.text.input.InputTransformation
-import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.maxLengthReject
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.ColorPalette
 import top.yukonga.miuix.kmp.basic.ColorPicker
 import top.yukonga.miuix.kmp.basic.ColorSpace
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.color.api.toHsv
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
+import top.yukonga.miuix.kmp.preference.SliderPreference
+import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import kotlin.math.round
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
-fun LazyListScope.colorPickerSection(colorSpace: ColorSpace) {
-    item(key = "colorPicker-$colorSpace") {
-        SmallTitle(text = "ColorPicker ($colorSpace)")
-        ColorPickerCard(colorSpace = colorSpace)
+fun LazyListScope.colorPickerSection(glassBackdrop: Backdrop?) {
+    item(key = "colorPicker") {
+        ColorPickerDemo(glassBackdrop)
     }
 }
 
 fun LazyListScope.colorPaletteSection() {
     item(key = "colorPalette") {
-        SmallTitle(text = "ColorPalette")
         val miuixColor = MiuixTheme.colorScheme.primary
         var selectedColor by remember { mutableStateOf(miuixColor) }
+        var rows by remember { mutableIntStateOf(7) }
+        var hueColumns by remember { mutableIntStateOf(12) }
+        var includeGrayColumn by remember { mutableStateOf(true) }
+        var showPreview by remember { mutableStateOf(false) }
+        var cornerRadius by remember { mutableIntStateOf(16) }
 
         Card(
             modifier = Modifier
@@ -57,34 +69,78 @@ fun LazyListScope.colorPaletteSection() {
                 .padding(bottom = 12.dp),
             insideMargin = PaddingValues(16.dp),
         ) {
-            Row(
-                modifier = Modifier.padding(bottom = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "RGBA: ${(selectedColor.red * 255).toInt()}, " +
-                        "${(selectedColor.green * 255).toInt()}, " +
-                        "${(selectedColor.blue * 255).toInt()}, " +
-                        "${(round(selectedColor.alpha * 100) / 100.0)}",
-                    modifier = Modifier.weight(1f),
-                )
-            }
             ColorPalette(
                 color = selectedColor,
                 onColorChanged = { selectedColor = it },
-                showPreview = false,
+                rows = rows,
+                hueColumns = hueColumns,
+                includeGrayColumn = includeGrayColumn,
+                showPreview = showPreview,
+                cornerRadius = cornerRadius.dp,
             )
-            ColorHexTextField(selectedColor) { newColor ->
-                selectedColor = newColor
-            }
+        }
+        ColorCodeSection(selectedColor)
+        SmallTitle(text = "Settings")
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp)
+                .padding(bottom = 12.dp),
+        ) {
+            SwitchPreference(
+                title = "Grayscale Column",
+                checked = includeGrayColumn,
+                onCheckedChange = { includeGrayColumn = it },
+            )
+            SwitchPreference(
+                title = "Color Preview",
+                checked = showPreview,
+                onCheckedChange = { showPreview = it },
+            )
+
+            HorizontalDivider(Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+
+            PaletteSettingSlider("Rows", rows, 3..12, onValueChange = { rows = it })
+            PaletteSettingSlider("Hue Columns", hueColumns, 6..18, onValueChange = { hueColumns = it })
+            PaletteSettingSlider(
+                title = "Corner Radius",
+                value = cornerRadius,
+                range = 0..32,
+                unit = " dp",
+                bottomPadding = 16.dp,
+                onValueChange = { cornerRadius = it },
+            )
         }
     }
 }
 
 @Composable
-private fun ColorPickerCard(colorSpace: ColorSpace) {
+private fun PaletteSettingSlider(
+    title: String,
+    value: Int,
+    range: IntRange,
+    unit: String = "",
+    bottomPadding: Dp = 0.dp,
+    onValueChange: (Int) -> Unit,
+) {
+    SliderPreference(
+        title = title,
+        value = value.toFloat(),
+        valueText = "$value$unit",
+        valueRange = range.first.toFloat()..range.last.toFloat(),
+        steps = range.last - range.first - 1,
+        onValueChange = { onValueChange(it.roundToInt()) },
+        insideMargin = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = bottomPadding),
+    )
+}
+
+@Composable
+private fun ColorPickerDemo(glassBackdrop: Backdrop?) = Column {
     val miuixColor = MiuixTheme.colorScheme.primary
     var selectedColor by remember { mutableStateOf(miuixColor) }
+    var colorSpaceIndex by remember { mutableIntStateOf(0) }
+    var showPreview by remember { mutableStateOf(false) }
+    val colorSpaceNames = remember { ColorSpace.entries.map { it.name } }
 
     Card(
         modifier = Modifier
@@ -93,74 +149,95 @@ private fun ColorPickerCard(colorSpace: ColorSpace) {
             .padding(bottom = 12.dp),
         insideMargin = PaddingValues(16.dp),
     ) {
-        Row(
-            modifier = Modifier.padding(bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = "RGBA: ${(selectedColor.red * 255).toInt()}, " +
-                    "${(selectedColor.green * 255).toInt()}, " +
-                    "${(selectedColor.blue * 255).toInt()}, " +
-                    "${(round(selectedColor.alpha * 100) / 100.0)}",
-                modifier = Modifier.weight(1f),
-            )
-        }
         ColorPicker(
             color = selectedColor,
             onColorChanged = { selectedColor = it },
-            colorSpace = colorSpace,
-            showPreview = false,
+            colorSpace = ColorSpace.entries[colorSpaceIndex],
+            showPreview = showPreview,
         )
-        ColorHexTextField(selectedColor) { newColor ->
-            selectedColor = newColor
-        }
+    }
+    ColorCodeSection(selectedColor)
+    SmallTitle(text = "Settings")
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp)
+            .padding(bottom = 12.dp),
+    ) {
+        GlassDropdownPreference(
+            title = "Color Space",
+            items = colorSpaceNames,
+            selectedIndex = colorSpaceIndex,
+            onSelectedIndexChange = { colorSpaceIndex = it },
+            backdrop = glassBackdrop,
+        )
+        SwitchPreference(
+            title = "Color Preview",
+            checked = showPreview,
+            onCheckedChange = { showPreview = it },
+        )
     }
 }
 
 @Composable
-private fun ColorHexTextField(
-    selectedColor: Color,
-    onColorSelected: (Color) -> Unit,
-) {
-    val currentOnColorSelected by rememberUpdatedState(onColorSelected)
-    val expectedHex = selectedColor.toArgb().toHexString(HexFormat.UpperCase)
-    val currentExpectedHex by rememberUpdatedState(expectedHex)
-    val hexState = rememberTextFieldState(initialText = expectedHex)
-    LaunchedEffect(expectedHex) {
-        if (hexState.text.toString() != expectedHex) {
-            hexState.setTextAndPlaceCursorAtEnd(expectedHex)
-        }
+private fun ColorCodeSection(selectedColor: Color) = Column {
+    val argb = selectedColor.toArgb()
+    val alpha = argb ushr 24
+    val rgb = argb and 0xFFFFFF
+    val hex = if (alpha == 255) rgb.toHexString(HexFormat.UpperCase).takeLast(6) else argb.toHexString(HexFormat.UpperCase)
+    val red = (rgb ushr 16) and 0xFF
+    val green = (rgb ushr 8) and 0xFF
+    val blue = rgb and 0xFF
+    val hsv = Color(argb).toHsv()
+    val value = hsv.v / 100f
+    val chroma = value * hsv.s / 100f
+    val lightness = value - chroma / 2f
+    val saturation = if (chroma == 0f) 0f else chroma / (1f - abs(2f * lightness - 1f))
+    val opacity = (alpha * 1000f / 255).roundToInt() / 1000.0
+    val hueDegrees = hsv.h.roundToInt() % 360
+    val saturationPercent = (saturation * 100).roundToInt()
+    val lightnessPercent = (lightness * 100).roundToInt()
+
+    SmallTitle(text = "Color Code")
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp)
+            .padding(bottom = 12.dp),
+    ) {
+        ColorCodeRow(label = "HEX", value = "#$hex")
+        ColorCodeRow(label = "RGBA", value = "$red, $green, $blue, $opacity")
+        ColorCodeRow(label = "HSL", value = "$hueDegrees°, $saturationPercent%, $lightnessPercent%")
     }
-    LaunchedEffect(hexState) {
-        snapshotFlow { hexState.text.toString() }.collect { currentHex ->
-            if (currentHex.length == 8 && currentHex != currentExpectedHex) {
-                runCatching { Color(currentHex.toUInt(16).toInt()) }
-                    .getOrNull()
-                    ?.let(currentOnColorSelected)
-            }
-        }
-    }
-    TextField(
-        state = hexState,
-        lineLimits = TextFieldLineLimits.SingleLine,
-        inputTransformation = HexInputTransformation,
-        leadingIcon = {
-            Text(
-                "HEX: #",
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(start = 16.dp),
-            )
-        },
-        modifier = Modifier.padding(top = 12.dp),
-    )
 }
 
-private val HexInputTransformation = InputTransformation {
-    val filtered = asCharSequence()
-        .filter { it.isDigit() || it in 'a'..'f' || it in 'A'..'F' }
-        .toString()
-        .uppercase()
-    if (asCharSequence().toString() != filtered) {
-        replace(0, length, filtered)
+@Composable
+private fun ColorCodeRow(label: String, value: String) {
+    @Suppress("DEPRECATION")
+    val clipboardManager = LocalClipboardManager.current
+    val hapticFeedback = LocalHapticFeedback.current
+    val copyValue by rememberUpdatedState {
+        clipboardManager.setText(AnnotatedString(value))
+        hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
     }
-}.maxLengthReject(8)
+
+    BasicComponent(
+        title = label,
+        endActions = {
+            Text(
+                text = value,
+                textAlign = TextAlign.End,
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                modifier = Modifier
+                    .pointerInput(Unit) { detectTapGestures(onLongPress = { copyValue() }) }
+                    .semantics {
+                        onLongClick(label = "Copy $label") {
+                            copyValue()
+                            true
+                        }
+                    },
+            )
+        },
+    )
+}

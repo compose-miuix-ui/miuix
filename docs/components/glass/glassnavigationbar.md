@@ -51,7 +51,7 @@ Items share the width and labels can wrap to two lines. Dragging previews a dest
 | onSelect | (Int) -> Unit | Callback for pointer, keyboard and accessibility selection | - | Yes |
 | backdrop | Backdrop? | Background sampling source or null for the theme fill | - | Yes |
 | modifier | Modifier | Modifier applied to the capsule and action group | Modifier | No |
-| defaultWindowInsetsPadding | Boolean | Apply default window insets padding | true | No |
+| defaultWindowInsetsPadding | Boolean | Apply window insets and a corner-based bottom gap, see [Window Insets](#window-insets) | true | No |
 | style | GlassStyle | Rendering style | GlassDefaults.Style | No |
 | shape | GlassShape | Bar silhouette with corners resolved against the current squircle setting | GlassNavigationBarDefaults.shape() | No |
 | alpha | Float | Capsule material opacity multiplier | 1f | No |
@@ -106,6 +106,12 @@ Items share the width and labels can wrap to two lines. Dragging previews a dest
 The indicator tint is `primary` in dynamic themes, black in light mode, or white in dark mode.
 
 ## Advanced Usage
+
+### Window Insets
+
+With `defaultWindowInsetsPadding = true` (the default), the bar group keeps a bottom gap equal to the larger of the system bottom inset and a minimum gap of `(R × 0.38).coerceIn(12.dp, 28.dp)`, where `R` is the screen corner radius, the same rule as `FloatingNavigationBar`. When `R` is unknown or 0 (all platforms except Android), the minimum gap is 21.dp. On iOS the bar instead extends 13.dp into the home-indicator inset, keeping at least 21.dp from the bottom edge to match native tab bars.
+
+Set `defaultWindowInsetsPadding = false` to handle insets yourself.
 
 ### Independent Trailing Action
 

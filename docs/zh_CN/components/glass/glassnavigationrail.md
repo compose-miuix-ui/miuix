@@ -21,7 +21,7 @@ import top.yukonga.miuix.kmp.glass.rememberGlassNavigationRailState
 
 ## 基本用法
 
-侧栏是覆盖页面的浮层。下例由父容器统一处理页面前景和侧栏的安全区，并关闭侧栏内部 padding；不透明背景单独铺满录制，不包含侧栏。下文偏移量均相对安全区内的可用区域。
+侧栏覆盖在页面上，并计入父容器通过 `windowInsetsPadding` 已应用的安全区间距。不透明背景单独铺满录制，录制范围不包含侧栏。
 
 ```kotlin
 var selectedIndex by remember { mutableIntStateOf(0) }
@@ -54,7 +54,6 @@ Box(
         backdrop = backdrop,
         state = railState,
         expandedWidth = expandedWidth,
-        defaultWindowInsetsPadding = false,
     )
 }
 ```
@@ -120,7 +119,7 @@ GlassNavigationRail(
 | state | GlassNavigationRailState | 展开状态与形变进度 | rememberGlassNavigationRailState() | 否 |
 | secondaryItems | List&lt;GlassNavigationItem&gt; | 展开态下显示在分割线下方的次级目标列表（折叠态隐藏） | emptyList() | 否 |
 | showToggle | Boolean | 是否显示内置展开/折叠开关 | true | 否 |
-| defaultWindowInsetsPadding | Boolean | 应用系统安全区间距；父容器已处理时关闭 | true | 否 |
+| defaultWindowInsetsPadding | Boolean | 应用默认窗口安全区间距。调用方自行处理安全区时可关闭 | true | 否 |
 | collapsedTop | Dp | 胶囊相对可用区域的顶部偏移 | GlassNavigationRailDefaults.CollapsedTop | 否 |
 | expandedWidth | Dp | 展开时的面板宽度 | GlassNavigationRailDefaults.ExpandedWidth | 否 |
 | style | GlassStyle | 渲染风格 | GlassDefaults.Style | 否 |
@@ -162,9 +161,10 @@ GlassNavigationRail(
 | 常量名 | 类型 | 说明 | 默认值 |
 | --- | --- | --- | --- |
 | ExpandedWidth | Dp | 展开时的面板宽度 | 250.dp |
-| Margin | Dp | 展开面板的起始边与底部间距 | 12.dp |
+| Margin | Dp | 展开面板的起始边距和最小底部间距 | 12.dp |
 | CollapsedHeight | Dp | 折叠胶囊高度 | 44.dp |
 | CollapsedTop | Dp | 胶囊默认顶部偏移，也是展开面板的顶部间距 | 4.dp |
+| MinTopInset | Dp | 应用侧栏顶部偏移前的最小顶部安全区间距 | 8.dp |
 | ExpandContentDescription | String | 折叠时开关的默认描述 | "Expand navigation rail" |
 | CollapseContentDescription | String | 展开时开关的默认描述 | "Collapse navigation rail" |
 

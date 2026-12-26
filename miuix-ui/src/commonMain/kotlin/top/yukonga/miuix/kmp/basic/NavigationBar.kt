@@ -56,12 +56,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import top.yukonga.miuix.kmp.internal.InternalNavigationBarApi
-import top.yukonga.miuix.kmp.internal.NavigationBarMinimumBottomPadding
+import top.yukonga.miuix.kmp.internal.NavigationBarCompactionStartInset
 import top.yukonga.miuix.kmp.internal.navigationBarBottomPadding
+import top.yukonga.miuix.kmp.internal.navigationBarMinimumBottomPadding
 import top.yukonga.miuix.kmp.internal.rememberNavigationBarBottomInset
 import top.yukonga.miuix.kmp.internal.squircleDropShadow
 import top.yukonga.miuix.kmp.squircle.squircleBackground
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.getRoundedCorner
 
 /**
  * A [NavigationBar] that with 2 to 5 items.
@@ -70,6 +72,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * @param color The color of the [NavigationBar].
  * @param showDivider Whether to show the divider line between the [NavigationBar] and the content.
  * @param defaultWindowInsetsPadding whether to apply default window insets padding to the [NavigationBar].
+ *   The bottom gap is the larger of the system bottom inset and a minimum derived from the screen
+ *   corner radius (none when the radius is unknown).
  * @param mode The mode for displaying items in the [NavigationBar]. It can show icons, text or both.
  * @param content The content of the [NavigationBar], usually [NavigationBarItem]s.
  */
@@ -83,6 +87,7 @@ fun NavigationBar(
     content: @Composable RowScope.() -> Unit,
 ) {
     val bottomInset = if (defaultWindowInsetsPadding) rememberNavigationBarBottomInset() else null
+    val minimumBottomPadding = if (defaultWindowInsetsPadding) navigationBarMinimumBottomPadding(getRoundedCorner()) else 0.dp
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -108,19 +113,24 @@ fun NavigationBar(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val compaction = if (bottomInset == null) {
-                0.dp
-            } else {
+            var compaction = 0.dp
+            var labelBottomPadding = 0.dp
+            if (bottomInset != null) {
                 with(LocalDensity.current) {
-                    (bottomInset(this) - NavigationBarMinimumBottomPadding.roundToPx())
+                    val inset = bottomInset(this)
+                    compaction = (inset - NavigationBarCompactionStartInset.roundToPx())
                         .coerceAtLeast(0)
                         .toDp()
                         .coerceAtMost(NavigationBarDefaults.BottomPadding)
+                    // Keep the space below the label at least as large as the space above the icon.
+                    val bottomGap = maxOf(inset, minimumBottomPadding.roundToPx()).toDp()
+                    labelBottomPadding = (NavigationBarDefaults.IconTopPadding - bottomGap).coerceAtLeast(0.dp)
                 }
             }
             CompositionLocalProvider(
                 LocalNavigationBarDisplayMode provides mode,
                 LocalNavigationBarItemCompaction provides compaction,
+                LocalNavigationBarLabelBottomPadding provides labelBottomPadding,
             ) {
                 content()
             }
@@ -130,7 +140,7 @@ fun NavigationBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .pointerInput(Unit) { detectTapGestures { /* Do nothing to consume the click */ } }
-                    .then(navigationBarBottomPadding(bottomInset)),
+                    .then(navigationBarBottomPadding(bottomInset, minimumBottomPadding)),
             )
         }
     }
@@ -160,6 +170,7 @@ fun RowScope.NavigationBarItem(
     badge: (@Composable () -> Unit)? = null,
 ) {
     val compaction = LocalNavigationBarItemCompaction.current
+    val labelBottomPadding = LocalNavigationBarLabelBottomPadding.current
     val itemHeight = NavigationBarDefaults.ItemHeight - compaction
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -201,6 +212,7 @@ fun RowScope.NavigationBarItem(
                 }
                 Text(
                     text = label,
+                    modifier = Modifier.padding(bottom = labelBottomPadding),
                     color = tint,
                     textAlign = TextAlign.Center,
                     fontSize = NavigationBarDefaults.LabelFontSize,
@@ -241,7 +253,9 @@ fun RowScope.NavigationBarItem(
                     )
                 }
                 Text(
-                    modifier = Modifier.graphicsLayer { alpha = textAlpha },
+                    modifier = Modifier
+                        .padding(bottom = labelBottomPadding)
+                        .graphicsLayer { alpha = textAlpha },
                     text = label,
                     color = tint,
                     textAlign = TextAlign.Center,
@@ -275,6 +289,8 @@ fun RowScope.NavigationBarItem(
  * @param shadowElevation The shadow elevation of the [FloatingNavigationBar].
  * @param showDivider Whether to show the divider line around the [FloatingNavigationBar].
  * @param defaultWindowInsetsPadding whether to apply default window insets padding to the [FloatingNavigationBar].
+ *   The bottom gap is the larger of the system bottom inset and a minimum derived from the screen
+ *   corner radius (21.dp when the radius is unknown).
  * @param content The content of the [FloatingNavigationBar], usually [FloatingNavigationBarItem]s.
  */
 @OptIn(InternalNavigationBarApi::class)
@@ -543,6 +559,8 @@ enum class NavigationBarDisplayMode {
 val LocalNavigationBarDisplayMode = compositionLocalOf { NavigationBarDisplayMode.IconAndText }
 
 private val LocalNavigationBarItemCompaction = compositionLocalOf { 0.dp }
+
+private val LocalNavigationBarLabelBottomPadding = compositionLocalOf { 0.dp }
 
 /**
  * The data class for [NavigationBar].

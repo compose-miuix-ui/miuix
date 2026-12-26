@@ -16,6 +16,14 @@ plugins {
 
 val generatedSrcDir: Provider<Directory> = layout.buildDirectory.dir("generated/miuix-example")
 
+val generateSymbolIcons =
+    tasks.register<GenerateSymbolIconsTask>("generateSymbolIcons") {
+        description = "Generates the example app's icon catalog from the variable symbol sources."
+        val symbols = rootProject.layout.projectDirectory.dir("miuix-icons-symbol/src/commonMain/kotlin/top/yukonga/miuix/kmp/icon/symbol")
+        symbolFiles.from(symbols.asFileTree.matching { include("*.kt") })
+        outputDir.set(generatedSrcDir.map { it.dir("symbols") })
+    }
+
 group = BuildConfig.LIBRARY_ID
 
 kotlin {
@@ -58,6 +66,7 @@ kotlin {
 
     sourceSets {
         commonMain {
+            kotlin.srcDir(generateSymbolIcons)
             kotlin.srcDir(generatedSrcDir.map { it.dir("kotlin") })
             dependencies {
                 api(projects.miuixUi)

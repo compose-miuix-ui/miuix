@@ -152,6 +152,9 @@ object GlassSearchOverlayDefaults {
 /**
  * A full-screen glass search overlay with a progressive blur header band and
  * glassmorphic search bar + cancel button.
+ *
+ * @param queryState The search input's text state. Hoist it to read or set the query, for example to
+ *   fill in a recent search. The overlay clears it whenever [expanded] changes.
  */
 @Composable
 @NonRestartableComposable
@@ -171,6 +174,7 @@ fun GlassSearchOverlay(
     shadow: GlassShadow? = GlassSearchOverlayDefaults.shadow(),
     searchIcon: ImageVector = DefaultGlassSearchIcon,
     closeIcon: ImageVector = DefaultGlassCloseIcon,
+    queryState: TextFieldState = rememberTextFieldState(),
     content: @Composable ColumnScope.(String) -> Unit = {},
 ) = GlassSearchOverlay(
     expanded = expanded,
@@ -189,6 +193,7 @@ fun GlassSearchOverlay(
     shadow = shadow,
     searchIcon = searchIcon,
     closeIcon = closeIcon,
+    queryState = queryState,
     content = content,
 )
 
@@ -199,6 +204,8 @@ fun GlassSearchOverlay(
  * @param scrollMaterialThreshold The result-list scroll distance before the input and cancel button gain glass.
  *   [Dp.Unspecified] keeps both glass at all scroll positions.
  * @param scrollOffset The result-list scroll offset in pixels, or zero when there are no results.
+ * @param queryState The search input's text state. Hoist it to read or set the query, for example to
+ *   fill in a recent search. The overlay clears it whenever [expanded] changes.
  */
 @Composable
 fun GlassSearchOverlay(
@@ -218,6 +225,7 @@ fun GlassSearchOverlay(
     shadow: GlassShadow? = GlassSearchOverlayDefaults.shadow(),
     searchIcon: ImageVector = DefaultGlassSearchIcon,
     closeIcon: ImageVector = DefaultGlassCloseIcon,
+    queryState: TextFieldState = rememberTextFieldState(),
     content: @Composable ColumnScope.(String) -> Unit = {},
 ) {
     val transition = updateTransition(expanded, label = "glassSearch")
@@ -229,7 +237,6 @@ fun GlassSearchOverlay(
         transitionSpec = { tween(150, delayMillis = if (targetState) 100 else 0, easing = LinearEasing) },
         label = "glassSearchCancelMaterial",
     ) { if (it) 1f else 0f }
-    val queryState = rememberTextFieldState()
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current

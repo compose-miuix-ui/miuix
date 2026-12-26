@@ -54,6 +54,53 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class)
 class GlassIconDropdownMenuTest {
     @Test
+    fun singleEntryOverloadRendersIconAndSelection() = runDesktopComposeUiTest(width = 640, height = 400) {
+        val show = mutableStateOf(false)
+        var clicks = 0
+        setContent {
+            DialogTestHost {
+                Box(Modifier.fillMaxSize()) {
+                    val anchor = rememberGlassPopupAnchor()
+                    GlassIconButton(
+                        onClick = { show.value = true },
+                        modifier = Modifier.offset(480.dp, 140.dp)
+                            .glassPopupAnchor(anchor, 20.dp)
+                            .testTag("trigger"),
+                    ) {
+                        Icon(MiuixIcons.Symbol.Search.toImageVector(), contentDescription = "Options")
+                    }
+                    GlassIconDropdownMenu(
+                        show = show.value,
+                        onDismissRequest = { show.value = false },
+                        anchor = anchor,
+                        anchorContent = { Icon(MiuixIcons.Symbol.Search.toImageVector(), contentDescription = null) },
+                        entry = DropdownEntry(
+                            items = listOf(
+                                DropdownItem(
+                                    text = "Toggle",
+                                    selected = true,
+                                    summary = "Summary",
+                                    icon = { Box(Modifier.size(12.dp).testTag("entry-icon")) },
+                                    onClick = { clicks++ },
+                                ),
+                            ),
+                        ),
+                        backdrop = null,
+                    )
+                }
+            }
+        }
+        onNodeWithTag("trigger").performClick()
+        onNodeWithText("Toggle").assertIsSelected()
+        onNodeWithTag("entry-icon", useUnmergedTree = true).assertExists()
+        onNodeWithText("Summary").assertIsDisplayed()
+        onNodeWithText("Toggle").performClick()
+        waitForIdle()
+        assertEquals(1, clicks)
+        assertEquals(false, show.value)
+    }
+
+    @Test
     fun longMenuScrollsWithinTheWindowAndOffsetHost() = runDesktopComposeUiTest(width = 640, height = 400) {
         val show = mutableStateOf(false)
         val safeBottom = 280

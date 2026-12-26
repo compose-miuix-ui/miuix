@@ -70,7 +70,7 @@ NumberPicker(
 | wrapAround       | Boolean            | 是否启用循环滚动（无限滚动）                         | false                            | 否       |
 | colors           | NumberPickerColors | 选择器的颜色配置                                     | NumberPickerDefaults.colors()    | 否       |
 | textStyle        | TextStyle          | 选择器项目的文本样式                                 | MiuixTheme.textStyles.title1     | 否       |
-| itemHeight       | Dp                 | 每个项目的高度                                       | NumberPickerDefaults.ItemHeight   | 否       |
+| itemHeight       | Dp                 | 相邻项中心的垂直间距                   | NumberPickerDefaults.ItemHeight   | 否       |
 
 ### NumberPickerDefaults 对象
 
@@ -80,7 +80,7 @@ NumberPickerDefaults 对象提供了 NumberPicker 组件的默认配置。
 
 | 属性名     | 类型 | 说明                 | 默认值  |
 | ---------- | ---- | -------------------- | ------- |
-| ItemHeight | Dp   | 每个项目的默认高度   | 45.dp   |
+| ItemHeight | Dp   | 每个项目的默认高度   | 42.dp   |
 
 #### 方法
 

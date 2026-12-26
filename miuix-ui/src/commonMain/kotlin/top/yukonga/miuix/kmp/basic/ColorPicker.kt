@@ -3,9 +3,13 @@
 
 package top.yukonga.miuix.kmp.basic
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +39,7 @@ import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
@@ -59,6 +64,7 @@ import top.yukonga.miuix.kmp.color.space.OkHsv
 import top.yukonga.miuix.kmp.color.space.OkLab
 import top.yukonga.miuix.kmp.color.space.OkLch
 import top.yukonga.miuix.kmp.internal.clipCapsule
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.min
 
@@ -440,7 +446,7 @@ fun HsvAlphaSlider(
 }
 
 @Composable
-internal fun HsvAlphaSliderImpl(
+private fun HsvAlphaSliderImpl(
     currentHue: Float,
     currentSaturation: Float,
     currentValue: Float,
@@ -448,11 +454,22 @@ internal fun HsvAlphaSliderImpl(
     onAlphaChanged: (Float) -> Unit,
     hapticEffect: SliderDefaults.SliderHapticEffect,
 ) {
-    val alphaColors = remember(currentHue, currentSaturation, currentValue) {
-        val baseColor = Hsv(currentHue, currentSaturation * 100f, currentValue * 100f).toColor()
+    val baseColor = remember(currentHue, currentSaturation, currentValue) {
+        Hsv(currentHue, currentSaturation * 100f, currentValue * 100f).toColor()
+    }
+    ColorAlphaSlider(baseColor, alphaProvider, onAlphaChanged, hapticEffect)
+}
+
+@Composable
+internal fun ColorAlphaSlider(
+    baseColor: Color,
+    alphaProvider: () -> Float,
+    onAlphaChanged: (Float) -> Unit,
+    hapticEffect: SliderDefaults.SliderHapticEffect,
+) {
+    val alphaColors = remember(baseColor) {
         listOf(baseColor.copy(alpha = 0f), baseColor.copy(alpha = 1f))
     }
-
     ColorSlider(
         valueProvider = alphaProvider,
         onValueChanged = onAlphaChanged,
@@ -1562,6 +1579,13 @@ private fun ColorSlider(
 ) {
     val onValueChangedState = rememberUpdatedState(onValueChanged)
     val currentValueProvider by rememberUpdatedState(valueProvider)
+    var isDragging by remember { mutableStateOf(false) }
+    val animatedValue = animateFloatAsState(
+        targetValue = valueProvider().fastCoerceIn(0f, 1f),
+        animationSpec = if (isDragging) DraggingProgressAnimationSpec else SettlingProgressAnimationSpec,
+        visibilityThreshold = 0.0001f,
+    )
+    val animatedValueProvider = remember { { animatedValue.value } }
     val density = LocalDensity.current
     val indicatorSizeDp = 20.dp
     val sliderHeightDp = 26.dp
@@ -1600,6 +1624,27 @@ private fun ColorSlider(
                 }
             }
             .onSizeChanged { sliderWidthPxState = it.width.toFloat() }
+            .pointerInput(isRtl, sliderHeightPx, hapticEffect, hapticFeedback) {
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    down.consume()
+                    val width = sliderWidthPxState
+                    val x = if (isRtl) width - down.position.x else down.position.x
+                    val thumbX = colorSliderThumbCenter(animatedValue.value, width, sliderHeightPx)
+                    val isOnThumb = abs(x - thumbX) <= indicatorSizeDp.toPx() / 2f
+                    val up = waitForUpOrCancellation() ?: return@awaitEachGesture
+                    up.consume()
+                    if (isOnThumb) return@awaitEachGesture
+
+                    val newValue = handleSliderInteraction(x, width, sliderHeightPx)
+                    val previousValue = currentValueProvider()
+                    if (newValue != previousValue) {
+                        onValueChangedState.value(newValue)
+                        hapticState.reset(newValue, UnitRange, previousValue)
+                        hapticState.handleHapticFeedback(newValue, UnitRange, hapticEffect, hapticFeedback)
+                    }
+                }
+            }
             .draggable(
                 orientation = Orientation.Horizontal,
                 state = rememberDraggableState { delta ->
@@ -1614,17 +1659,19 @@ private fun ColorSlider(
                     hapticState.handleHapticFeedback(newValue, UnitRange, hapticEffect, hapticFeedback)
                 },
                 onDragStarted = { offset ->
+                    isDragging = true
                     val x = if (isRtl) sliderWidthPxState - offset.x else offset.x
                     dragOffset = x
                     val newValue = handleSliderInteraction(x, sliderWidthPxState, sliderHeightPx)
                     onValueChangedState.value(newValue)
                     hapticState.reset(newValue, UnitRange, currentValueProvider())
                 },
+                onDragStopped = { isDragging = false },
             ),
     ) {
         SliderIndicator(
             modifier = Modifier.align(Alignment.CenterStart),
-            valueProvider = valueProvider,
+            valueProvider = animatedValueProvider,
             sliderWidthPxProvider = sliderWidthPxProvider,
             sliderSizePx = sliderHeightPx,
             indicatorSize = indicatorSizeDp,
@@ -1646,9 +1693,7 @@ private fun SliderIndicator(
                 alpha = if (sliderWidthPxProvider() > 0f) 1f else 0f
             }
             .offset {
-                val sliderWidthPx = sliderWidthPxProvider()
-                val effectiveWidthPx = (sliderWidthPx - sliderSizePx).fastCoerceAtLeast(0f)
-                val indicatorPositionPx = (valueProvider().fastCoerceIn(0f, 1f) * effectiveWidthPx) + (sliderSizePx / 2)
+                val indicatorPositionPx = colorSliderThumbCenter(valueProvider(), sliderWidthPxProvider(), sliderSizePx)
                 IntOffset((indicatorPositionPx - indicatorSize.toPx() / 2f).fastRoundToInt(), 0)
             }
             .size(indicatorSize)
@@ -1686,6 +1731,11 @@ private fun SliderIndicator(
                 }
             },
     )
+}
+
+private fun colorSliderThumbCenter(value: Float, width: Float, height: Float): Float {
+    val travel = (width - height).fastCoerceAtLeast(0f)
+    return height / 2f + value.fastCoerceIn(0f, 1f) * travel
 }
 
 /**

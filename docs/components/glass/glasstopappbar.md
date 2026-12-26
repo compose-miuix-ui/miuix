@@ -6,6 +6,8 @@ When `expandable` is enabled and `scrollBehavior` is provided, the background ba
 
 The default band follows the measured title, subtitle and `bottomContent` height. A smooth fade starts 12.dp inside the bottom edge and ends at `bandOverhang` below it. This keeps the lower subtitle area covered while providing a long fading tail without an opaque extension below the bar. The full fade fits inside the background layer even at partial opacity, so it does not suddenly appear when scrolling reaches full opacity. This does not increase foreground layout height. Custom brushes retain their existing stretched-band behavior.
 
+With the default button size, the controls sit at least 12.dp from the window top and align with [GlassNavigationRail](./glassnavigationrail). A custom `buttonSize` changes the space above the button within the bar.
+
 <div style="position: relative; height: 440px; border-radius: 10px; overflow: hidden; border: 1px solid #777;">
     <iframe id="demoIframe" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none;" src="../../compose/index.html?id=glassTopAppBar" title="Demo" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin"></iframe>
 </div>
@@ -96,7 +98,7 @@ These parameters are shared by both overloads:
 | fill | Color | Button fallback fill | GlassTopAppBarDefaults.buttonFill() | No |
 | stroke | EdgeStroke? | Button stroke; null removes it | GlassTopAppBarDefaults.buttonStroke() | No |
 | buttonShadow | GlassShadow? | Button shadow; null removes it | GlassShadows.Regular | No |
-| defaultWindowInsetsPadding | Boolean | Whether to apply horizontal display-cutout and navigation-bar insets; top system-bar insets are always applied | true | No |
+| defaultWindowInsetsPadding | Boolean | Apply horizontal cutout and navigation bar insets and use the rail’s top insets. Top system-bar insets always apply | true | No |
 | titleAlpha | () -> Float | Draw-phase opacity multiplier for compact and large titles and subtitles | { 1f } | No |
 | navigationIcon | @Composable () -> Unit | Leading control slot | {} | No |
 | actions | @Composable RowScope.() -> Unit | Trailing action slot | {} | No |

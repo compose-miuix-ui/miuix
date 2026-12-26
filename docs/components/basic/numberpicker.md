@@ -70,7 +70,7 @@ NumberPicker(
 | wrapAround       | Boolean            | Whether the picker wraps around (infinite scrolling)                     | false                      | No       |
 | colors           | NumberPickerColors | Color configuration of the picker                                        | NumberPickerDefaults.colors() | No       |
 | textStyle        | TextStyle          | Text style for picker items                                              | MiuixTheme.textStyles.title1 | No       |
-| itemHeight       | Dp                 | The height of each item in the picker                                    | NumberPickerDefaults.ItemHeight | No       |
+| itemHeight       | Dp                 | Vertical spacing between item centers   | NumberPickerDefaults.ItemHeight | No       |
 
 ### NumberPickerDefaults Object
 
@@ -80,7 +80,7 @@ The NumberPickerDefaults object provides default configurations for the NumberPi
 
 | Property Name | Type | Description                     | Default Value |
 | ------------- | ---- | ------------------------------- | ------------- |
-| ItemHeight    | Dp   | Default height of each item     | 45.dp         |
+| ItemHeight    | Dp   | Default height of each item     | 42.dp         |
 
 #### Methods
 

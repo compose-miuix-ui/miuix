@@ -3,18 +3,26 @@
 
 package top.yukonga.miuix.kmp.glass
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalPlatformWindowInsets
+import androidx.compose.ui.platform.PlatformInsets
+import androidx.compose.ui.platform.PlatformWindowInsets
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
@@ -53,6 +61,123 @@ class GlassNavigationRailTest {
         GlassNavigationItem(MiuixIcons.Symbol.Search.toImageVector(), "Library"),
         GlassNavigationItem(MiuixIcons.Symbol.Search.toImageVector(), "Settings"),
     )
+
+    @OptIn(InternalComposeUiApi::class)
+    @Test
+    fun railAndTopBarUseTheSameTopInset() = runComposeUiTest {
+        var parentTop by mutableIntStateOf(0)
+        var applyInsets by mutableStateOf(true)
+        var captionTop by mutableIntStateOf(0)
+        var cutoutTop by mutableIntStateOf(0)
+        val insets = object : PlatformWindowInsets {
+            override val captionBar = PlatformInsets(getTop = { captionTop })
+            override val displayCutout = PlatformInsets(getTop = { cutoutTop })
+        }
+        val density = density
+        setContent {
+            CompositionLocalProvider(LocalPlatformWindowInsets provides insets) {
+                DialogTestHost {
+                    Box(Modifier.size(800.dp, 600.dp).windowInsetsPadding(WindowInsets(top = parentTop.dp))) {
+                        GlassTopAppBar(
+                            title = "",
+                            expandable = false,
+                            defaultWindowInsetsPadding = applyInsets,
+                            navigationIcon = { Box(Modifier.size(44.dp).testTag("button")) },
+                        )
+                        GlassNavigationRail(
+                            items = items,
+                            selectedIndex = 0,
+                            onSelect = {},
+                            backdrop = null,
+                            state = rememberGlassNavigationRailState(initialExpanded = true),
+                            defaultWindowInsetsPadding = applyInsets,
+                        )
+                    }
+                }
+            }
+        }
+        fun buttonTop() = onNodeWithTag("button").getUnclippedBoundsInRoot().top
+        fun labelTop() = onNodeWithText("Home").getUnclippedBoundsInRoot().top
+        val initialLabelTop = labelTop()
+        assertEquals(12.dp, buttonTop())
+        runOnIdle { parentTop = 4 }
+        assertEquals(12.dp, buttonTop())
+        assertEquals(initialLabelTop, labelTop())
+        runOnIdle { parentTop = 24 }
+        assertEquals(28.dp, buttonTop())
+        assertEquals(initialLabelTop + 16.dp, labelTop())
+        runOnIdle {
+            parentTop = 0
+            captionTop = with(density) { 24.dp.roundToPx() }
+        }
+        assertEquals(28.dp, buttonTop())
+        assertEquals(initialLabelTop + 16.dp, labelTop())
+        runOnIdle { cutoutTop = with(density) { 32.dp.roundToPx() } }
+        assertEquals(36.dp, buttonTop())
+        assertEquals(initialLabelTop + 24.dp, labelTop())
+        runOnIdle {
+            captionTop = 0
+            cutoutTop = 0
+            applyInsets = false
+        }
+        assertEquals(4.dp, buttonTop())
+        assertEquals(initialLabelTop - 8.dp, labelTop())
+    }
+
+    @OptIn(InternalComposeUiApi::class)
+    @Test
+    fun expandedPanelUsesTheGreaterOfBottomInsetAndMargin() = runComposeUiTest {
+        val scrollState = ScrollState(0)
+        val many = List(14) { GlassNavigationItem(MiuixIcons.Symbol.Search.toImageVector(), "Item $it") }
+        var parentBottom by mutableIntStateOf(0)
+        var cutoutBottom by mutableIntStateOf(0)
+        var applyInsets by mutableStateOf(true)
+        val insets = object : PlatformWindowInsets {
+            override val displayCutout = PlatformInsets(getBottom = { with(density) { cutoutBottom.dp.roundToPx() } })
+        }
+        setContent {
+            CompositionLocalProvider(LocalPlatformWindowInsets provides insets) {
+                DialogTestHost {
+                    Box(
+                        Modifier.size(800.dp, 360.dp)
+                            .windowInsetsPadding(WindowInsets(top = 8.dp, bottom = parentBottom.dp)),
+                    ) {
+                        GlassNavigationRail(
+                            items = many,
+                            selectedIndex = 0,
+                            onSelect = {},
+                            backdrop = null,
+                            state = rememberGlassNavigationRailState(initialExpanded = true),
+                            defaultWindowInsetsPadding = applyInsets,
+                            scrollState = scrollState,
+                        )
+                    }
+                }
+            }
+        }
+
+        runOnIdle { applyInsets = false }
+        val initialScrollRange = runOnIdle { scrollState.maxValue }
+        assertTrue(initialScrollRange > 0)
+
+        runOnIdle { applyInsets = true }
+        for ((parent, cutout, expectedExtra) in listOf(
+            Triple(0, 0, 0),
+            Triple(0, 4, 0),
+            Triple(0, 12, 0),
+            Triple(0, 28, 16),
+            Triple(4, 0, 0),
+            Triple(8, 28, 16),
+            Triple(24, 0, 12),
+        )) {
+            runOnIdle {
+                parentBottom = parent
+                cutoutBottom = cutout
+            }
+            val expected = initialScrollRange + with(density) { expectedExtra.dp.roundToPx() }
+            assertEquals(expected, runOnIdle { scrollState.maxValue }, "parent=$parent, cutout=$cutout")
+        }
+    }
 
     @Test
     fun collapsedCapsuleShowsLabelsInOneCentredRow() = runComposeUiTest {

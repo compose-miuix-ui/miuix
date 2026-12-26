@@ -6,6 +6,8 @@
 
 默认背景带跟随实测的标题、副标题与 `bottomContent` 高度。渐隐从底边内侧 12.dp 开始，平滑过渡到顶栏下方的 `bandOverhang` 处，保留副标题下方的遮挡，同时提供更长的渐隐尾部，不向外延伸实色段。半透明时完整渐变也位于背景层范围内，不会在滚动至完全不透明时突然多出一块。不增加前景布局高度；自定义画刷保留原有拉伸背景带行为。
 
+采用默认尺寸时，顶栏按钮距窗口顶部至少 12.dp，与 [GlassNavigationRail](./glassnavigationrail) 对齐。自定义 `buttonSize` 会改变按钮在顶栏内的垂直留白。
+
 <div style="position: relative; height: 440px; border-radius: 10px; overflow: hidden; border: 1px solid #777;">
     <iframe id="demoIframe" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none;" src="../../../compose/index.html?id=glassTopAppBar" title="Demo" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin"></iframe>
 </div>
@@ -96,7 +98,7 @@ Scaffold(
 | fill | Color | 按钮回退填充色 | GlassTopAppBarDefaults.buttonFill() | 否 |
 | stroke | EdgeStroke? | 按钮描边，null 表示不绘制 | GlassTopAppBarDefaults.buttonStroke() | 否 |
 | buttonShadow | GlassShadow? | 按钮阴影，null 表示不绘制 | GlassShadows.Regular | 否 |
-| defaultWindowInsetsPadding | Boolean | 是否添加横向刘海和导航栏内边距；顶部系统栏内边距始终添加 | true | 否 |
+| defaultWindowInsetsPadding | Boolean | 应用横向屏幕缺口和导航栏间距，并沿用侧栏的顶部安全区和最小间距。顶栏始终避让顶部系统栏 | true | 否 |
 | titleAlpha | () -> Float | 大小标题及副标题在绘制阶段使用的透明度乘数 | { 1f } | 否 |
 | navigationIcon | @Composable () -> Unit | 前导控件插槽 | {} | 否 |
 | actions | @Composable RowScope.() -> Unit | 尾部操作插槽 | {} | 否 |

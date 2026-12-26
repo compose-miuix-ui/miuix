@@ -36,6 +36,7 @@ import component.effect.BgEffectBackground
 import org.jetbrains.compose.resources.painterResource
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
 import top.yukonga.miuix.kmp.blur.BlurBlendMode
@@ -166,7 +167,10 @@ private fun ProgressiveBlurDemo() {
                     )
                 }
             }
+        }
 
+        SmallTitle(text = "Settings", insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp))
+        Card(modifier = Modifier.padding(bottom = 12.dp)) {
             GlassDropdownPreference(
                 backdrop = preferenceBackdrop,
                 title = "Direction",
@@ -332,7 +336,10 @@ private fun BlurDemo() {
                     }
                 }
             }
+        }
 
+        SmallTitle(text = "Settings", insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp))
+        Card(modifier = Modifier.padding(bottom = 12.dp)) {
             GlassDropdownPreference(
                 backdrop = preferenceBackdrop,
                 title = "Blend Mode",
@@ -483,7 +490,10 @@ private fun ForegroundBlurDemo() {
                         ),
                 )
             }
+        }
 
+        SmallTitle(text = "Settings", insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp))
+        Card(modifier = Modifier.padding(bottom = 12.dp)) {
             val effectVariantOptions = listOf("OS2", "OS3")
             GlassDropdownPreference(
                 backdrop = preferenceBackdrop,

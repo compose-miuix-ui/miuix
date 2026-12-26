@@ -99,7 +99,6 @@ fun GlassNavigationRailDemo() {
                         backdrop = backdrop,
                         modifier = Modifier.align(Alignment.TopStart),
                         state = railState,
-                        defaultWindowInsetsPadding = false,
                     )
                 }
             }

@@ -26,12 +26,14 @@ import component.arrowSection
 import component.basicSliderSection
 import component.bottomSheetSection
 import component.checkboxPreferenceSection
+import component.colorPaletteSection
 import component.colorPickerSection
 import component.dialogSection
 import component.dropdownPopupSection
 import component.dropdownSection
 import component.foregroundBlurSection
-import component.menuSection
+import component.iconMenuSection
+import component.numberPickerSection
 import component.progressiveBlurSection
 import component.radioButtonSection
 import component.rangeSliderSection
@@ -39,18 +41,21 @@ import component.sliderSection
 import component.snackbarSection
 import component.spinnerSection
 import component.switchPreferenceSection
+import component.textMenuSection
 import component.textureBlurSection
 import component.verticalSliderSection
 import navigation.ComponentDemo
-import top.yukonga.miuix.kmp.basic.ColorSpace
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.VerticalScrollBar
 import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
+import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import utils.AdaptiveTopAppBar
 import utils.BlurredBar
@@ -71,6 +76,7 @@ fun ComponentPage(
             title = demo.title,
             padding = padding,
             onBack = { navigator.pop() },
+            extraTop = 0.dp,
             snackbarHost = { SnackbarHost(state = snackbarHostState) },
         ) {
             snackbarSection(snackbarHostState)
@@ -80,27 +86,30 @@ fun ComponentPage(
             title = demo.title,
             padding = padding,
             onBack = { navigator.pop() },
+            glassEnabled = isRuntimeShaderSupported() && when (demo) {
+                ComponentDemo.Dialog, ComponentDemo.BottomSheet, ComponentDemo.ColorPicker, ComponentDemo.NumberPicker -> true
+                else -> false
+            },
             extraTop = when (demo) {
-                ComponentDemo.Slider, ComponentDemo.ColorPicker, ComponentDemo.Preferences -> 0.dp
+                ComponentDemo.Dialog, ComponentDemo.BottomSheet, ComponentDemo.Slider, ComponentDemo.Preferences -> 0.dp
                 else -> 12.dp
             },
-        ) {
+        ) { glassBackdrop ->
             when (demo) {
-                ComponentDemo.Dialog -> dialogSection()
+                ComponentDemo.Dialog -> dialogSection(glassBackdrop)
 
-                ComponentDemo.BottomSheet -> bottomSheetSection()
+                ComponentDemo.BottomSheet -> bottomSheetSection(glassBackdrop)
 
                 ComponentDemo.Slider -> {
                     basicSliderSection()
                     verticalSliderSection()
                 }
 
-                ComponentDemo.ColorPicker -> {
-                    colorPickerSection(ColorSpace.HSV)
-                    colorPickerSection(ColorSpace.OKHSV)
-                    colorPickerSection(ColorSpace.OKLAB)
-                    colorPickerSection(ColorSpace.OKLCH)
-                }
+                ComponentDemo.ColorPicker -> colorPickerSection(glassBackdrop)
+
+                ComponentDemo.ColorPalette -> colorPaletteSection()
+
+                ComponentDemo.NumberPicker -> numberPickerSection(glassBackdrop)
 
                 ComponentDemo.Preferences -> {
                     switchPreferenceSection()
@@ -111,8 +120,9 @@ fun ComponentPage(
                     arrowSection()
                     dropdownSection()
                     spinnerSection()
-                    menuSection()
+                    textMenuSection()
                     dropdownPopupSection()
+                    iconMenuSection()
                 }
 
                 ComponentDemo.TextureBlur -> textureBlurSection()
@@ -134,11 +144,13 @@ private fun ComponentPageContent(
     onBack: () -> Unit,
     extraTop: Dp = 12.dp,
     snackbarHost: @Composable () -> Unit = {},
-    content: LazyListScope.() -> Unit,
+    glassEnabled: Boolean = false,
+    content: LazyListScope.(LayerBackdrop?) -> Unit,
 ) {
     val appState = LocalAppState.current
     val isWideScreen = LocalIsWideScreen.current
     val backdrop = rememberBlurBackdrop()
+    val glassBackdrop = if (glassEnabled) rememberLayerBackdrop() else null
     val topAppBarScrollBehavior = MiuixScrollBehavior()
     val lazyListState = rememberLazyListState()
     val contentUnderTopBar by remember(lazyListState) {
@@ -146,7 +158,7 @@ private fun ComponentPageContent(
     }
 
     Scaffold(
-        modifier = Modifier.imePadding(),
+        modifier = Modifier.imePadding().then(if (glassBackdrop != null) Modifier.layerBackdrop(glassBackdrop) else Modifier),
         topBar = {
             BlurredBar(backdrop, backdrop != null) {
                 AdaptiveTopAppBar(
@@ -179,7 +191,7 @@ private fun ComponentPageContent(
                 overscrollEffect = null,
                 contentPadding = contentPadding,
             ) {
-                content()
+                content(glassBackdrop)
                 item { Spacer(modifier = Modifier.height(12.dp)) }
             }
             VerticalScrollBar(

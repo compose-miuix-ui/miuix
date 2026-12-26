@@ -11,7 +11,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
@@ -227,7 +230,8 @@ private class TopAppBarFixedFadeBrush(
  * @param buttonShadow Shadow beneath button pills; `null` disables it.
  * @param fill Fallback button fill when glass rendering support is unavailable.
  * @param stroke Optional bloom stroke on button pills.
- * @param defaultWindowInsetsPadding Whether to apply horizontal display-cutout and navigation-bar insets.
+ * @param defaultWindowInsetsPadding Whether to apply horizontal cutout and navigation-bar insets and
+ *   share the rail’s top safe area and minimum inset. Top system-bar insets always apply.
  * @param contentModifier Modifier for the foreground bar; the background band remains stationary.
  * @param progressiveBlur Draw a progressive background and let buttons sample that rendered scene.
  *   Requires a supported, non-null [backdrop]. The background excludes buttons and other bar content.
@@ -313,6 +317,8 @@ fun GlassTopAppBar(
  * @param title Compact title.
  * @param isContentScrolled Button floating state; use `listState.canScrollBackward`.
  *   Elastic overscroll can also raise material progress.
+ * @param defaultWindowInsetsPadding Whether to apply horizontal cutout and navigation-bar insets and
+ *   share the rail’s top safe area and minimum inset. Top system-bar insets always apply.
  */
 @Composable
 fun GlassTopAppBar(
@@ -480,7 +486,11 @@ fun GlassTopAppBar(
         ) {
             BlurTopAppBar(
                 title = title,
-                modifier = contentModifier,
+                modifier = if (defaultWindowInsetsPadding) {
+                    contentModifier.windowInsetsPadding(glassBarWindowInsets().only(WindowInsetsSides.Top))
+                } else {
+                    contentModifier
+                },
                 titleAlpha = titleAlpha,
                 expandable = expandable,
                 largeTitle = largeTitle,

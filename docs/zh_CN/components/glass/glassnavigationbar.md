@@ -51,7 +51,7 @@ GlassNavigationBar(
 | onSelect | (Int) -> Unit | 指针、键盘和无障碍选择的回调 | - | 是 |
 | backdrop | Backdrop? | 背景采样源；null 时使用主题纯色填充 | - | 是 |
 | modifier | Modifier | 应用于胶囊和尾部操作组合的修饰符 | Modifier | 否 |
-| defaultWindowInsetsPadding | Boolean | 是否应用默认窗口嵌入边距 | true | 否 |
+| defaultWindowInsetsPadding | Boolean | 是否应用窗口嵌入边距及基于屏幕圆角的底部间距，见[窗口边距](#窗口边距) | true | 否 |
 | style | GlassStyle | 渲染样式 | GlassDefaults.Style | 否 |
 | shape | GlassShape | 导航栏轮廓，圆角遵循当前平滑圆角设置 | GlassNavigationBarDefaults.shape() | 否 |
 | alpha | Float | 胶囊材质透明度乘数 | 1f | 否 |
@@ -106,6 +106,12 @@ GlassNavigationBar(
 指示器在动态主题中取 `primary`，其他情况下浅色模式取黑色，深色模式取白色。
 
 ## 进阶用法
+
+### 窗口边距
+
+`defaultWindowInsetsPadding = true`（默认）时，整组底栏的底部间距取系统底部嵌入边距与最小间距 `(R × 0.38).coerceIn(12.dp, 28.dp)` 中的较大值，其中 `R` 为屏幕圆角半径，规则与 `FloatingNavigationBar` 相同。`R` 未知或为 0 时（除 Android 外的所有平台）最小间距为 21.dp。iOS 上底栏会向主屏幕指示条区域下沉 13.dp，并与底边保持至少 21.dp，以对齐原生标签栏。
+
+设置 `defaultWindowInsetsPadding = false` 可自行处理窗口边距。
 
 ### 独立尾部操作
 

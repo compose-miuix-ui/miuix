@@ -8,15 +8,12 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,42 +23,47 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.withSaveLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.fastRoundToInt
 import androidx.compose.ui.util.lerp
 import top.yukonga.miuix.kmp.color.api.toHsv
 import top.yukonga.miuix.kmp.color.space.Hsv
 import top.yukonga.miuix.kmp.internal.clipCapsule
-import top.yukonga.miuix.kmp.squircle.squircleClip
-import kotlin.math.abs
-import kotlin.math.min
+import top.yukonga.miuix.kmp.squircle.addSquircleRect
+import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
+import kotlin.math.roundToInt
 
 /**
- * A color palette component that allows users to select colors from a grid of HSV values.
+ * A palette of color swatches with an optional grayscale column and an alpha slider.
+ * The grid grows up to 180.dp tall, and the selection ring scales down to fit smaller swatches.
  *
- * @param color The color to display in the palette.
+ * @param color The current color.
  * @param onColorChanged Callback invoked when the selected color changes.
  * @param modifier Modifier for styling the palette.
  * @param rows Number of rows in the color grid.
  * @param hueColumns Number of columns for hue variations.
- * @param includeGrayColumn Whether to include a gray column in the palette.
- * @param showPreview Whether to show a preview of the selected color.
- * @param cornerRadius Corner radius for the palette's shape.
- * @param indicatorRadius Radius of the selection indicator circle.
+ * @param includeGrayColumn Whether to include a grayscale column.
+ * @param showPreview Whether to show the preview of the selected color.
+ * @param cornerRadius Radius of the four outer corners of the grid.
  */
 @Composable
 fun ColorPalette(
@@ -73,105 +75,49 @@ fun ColorPalette(
     includeGrayColumn: Boolean = true,
     showPreview: Boolean = true,
     cornerRadius: Dp = 16.dp,
-    indicatorRadius: Dp = 10.dp,
 ) {
-    val totalColumns = hueColumns + if (includeGrayColumn) 1 else 0
-
-    val rowSV = remember(rows) { buildRowSV(rows) }
-    val grayV = remember(rows) { buildGrayV(rows) }
-
-    val currentExternalColor by rememberUpdatedState(color)
-    var selectedRow by remember { mutableIntStateOf(0) }
-    var selectedCol by remember { mutableIntStateOf(0) }
-    var alpha by remember { mutableStateOf(color.alpha.coerceIn(0f, 1f)) }
-    var lastEmittedColor by remember { mutableStateOf(Color.Unspecified) }
-    var lastAcceptedHSV by remember { mutableStateOf<Triple<Float, Float, Float>?>(null) }
-    var lastSyncedColor by remember { mutableStateOf(Color.Unspecified) }
-    var lastSyncedRows by remember { mutableIntStateOf(-1) }
-    var lastSyncedHueCols by remember { mutableIntStateOf(-1) }
-    var lastSyncedIncludeGray by remember { mutableStateOf(includeGrayColumn) }
+    require(rows > 0)
+    require(hueColumns > 0)
+    val columns = hueColumns + if (includeGrayColumn) 1 else 0
+    val swatches = remember(rows, hueColumns, includeGrayColumn) {
+        buildPalette(rows, hueColumns, includeGrayColumn)
+    }
+    val selection = remember(swatches) {
+        mutableIntStateOf(nearestSwatch(color, swatches, columns, includeGrayColumn))
+    }
+    var alpha by remember { mutableFloatStateOf(color.alpha) }
+    var lastSyncedColor by remember { mutableStateOf(color) }
+    var lastEmittedColor by remember { mutableStateOf(color) }
 
     SideEffect {
-        if (
-            lastSyncedColor == color &&
-            lastSyncedRows == rows &&
-            lastSyncedHueCols == hueColumns &&
-            lastSyncedIncludeGray == includeGrayColumn
-        ) {
-            return@SideEffect
-        }
-        lastSyncedColor = color
-        lastSyncedRows = rows
-        lastSyncedHueCols = hueColumns
-        lastSyncedIncludeGray = includeGrayColumn
-
-        val hsvInit = color.toHsv()
-        val h = hsvInit.h
-        val s = hsvInit.s / 100f
-        val v = hsvInit.v / 100f
-        val currentHSV = Triple(h, s, v)
-        if (lastAcceptedHSV?.let { hsvEqualApprox(it, currentHSV) } == true) {
+        if (lastSyncedColor != color) {
+            val argb = color.toArgb()
+            if (argb != lastEmittedColor.toArgb() && argb != swatches[selection.intValue].copy(alpha = color.alpha).toArgb()) {
+                selection.intValue = nearestSwatch(color, swatches, columns, includeGrayColumn)
+            }
             alpha = color.alpha
-            lastAcceptedHSV = currentHSV
-            return@SideEffect
-        }
-
-        val isGray = includeGrayColumn && s < 0.05f
-        val col = if (isGray) {
-            totalColumns - 1
-        } else {
-            val k = (h % 360f) / 360f * hueColumns
-            k.fastRoundToInt().coerceIn(0, hueColumns - 1)
-        }
-        val row = if (isGray) {
-            indexOfNearestGrayV(v, grayV)
-        } else {
-            indexOfNearestRowSV(s, v, rowSV)
-        }
-        selectedCol = col
-        selectedRow = row
-        alpha = color.alpha
-        lastAcceptedHSV = currentHSV
-    }
-
-    val onColorChangedState = rememberUpdatedState(onColorChanged)
-    val currentHueColumns by rememberUpdatedState(hueColumns)
-    val currentIncludeGray by rememberUpdatedState(includeGrayColumn)
-    val currentRowSV by rememberUpdatedState(rowSV)
-    val currentGrayV by rememberUpdatedState(grayV)
-
-    val baseColor = remember(selectedRow, selectedCol, rows, hueColumns, includeGrayColumn) {
-        cellColor(selectedCol, selectedRow, rowSV, grayV, hueColumns, includeGrayColumn)
-    }
-    val currentBaseColor by rememberUpdatedState(baseColor)
-    val selectedRowProvider = remember { { selectedRow } }
-    val selectedColProvider = remember { { selectedCol } }
-    val onCellSelect = remember {
-        { r: Int, c: Int ->
-            selectedRow = r
-            selectedCol = c
-            val newColor = cellColor(
-                c,
-                r,
-                currentRowSV,
-                currentGrayV,
-                currentHueColumns,
-                currentIncludeGray,
-            ).copy(alpha = alpha)
-            lastAcceptedHSV = newColor.toHsv().let { Triple(it.h, it.s / 100f, it.v / 100f) }
-            lastEmittedColor = newColor
-            onColorChangedState.value(newColor)
+            lastSyncedColor = color
+            lastEmittedColor = color
         }
     }
+
+    val onColorChangedState by rememberUpdatedState(onColorChanged)
+    val selectedIndexProvider = remember(selection) { { selection.intValue } }
     val alphaProvider = remember { { alpha } }
-    val onAlphaChanged = remember {
+    val onAlphaChanged = remember(selection) {
         { newAlpha: Float ->
             alpha = newAlpha
-            val base = currentBaseColor
-            val newColor = base.copy(alpha = newAlpha)
-            lastAcceptedHSV = base.toHsv().let { Triple(it.h, it.s / 100f, it.v / 100f) }
+            val newColor = swatches[selection.intValue].copy(alpha = newAlpha)
             lastEmittedColor = newColor
-            onColorChangedState.value(newColor)
+            onColorChangedState(newColor)
+        }
+    }
+    val onSelect = remember(selection) {
+        { index: Int ->
+            selection.intValue = index
+            val newColor = swatches[index].copy(alpha = alpha)
+            lastEmittedColor = newColor
+            onColorChangedState(newColor)
         }
     }
 
@@ -179,324 +125,245 @@ fun ColorPalette(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // Color preview
         if (showPreview) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(26.dp)
                     .clipCapsule()
-                    .drawBehind {
-                        val previewColor = if (lastEmittedColor.isSpecified) lastEmittedColor else currentExternalColor
-                        drawRect(previewColor)
-                    },
+                    .drawBehind { drawRect(lastEmittedColor) },
             )
         }
 
-        PaletteCanvas(
+        PaletteGrid(
             rows = rows,
-            hueColumns = hueColumns,
-            includeGrayColumn = includeGrayColumn,
+            columns = columns,
             cornerRadius = cornerRadius,
-            indicatorRadius = indicatorRadius,
-            selectedRowProvider = selectedRowProvider,
-            selectedColProvider = selectedColProvider,
-            rowSV = rowSV,
-            grayV = grayV,
-            onSelect = onCellSelect,
+            swatches = swatches,
+            selectedIndexProvider = selectedIndexProvider,
+            onSelect = onSelect,
         )
 
-        val hsvBase = remember(baseColor) { baseColor.toHsv() }
-        val h = hsvBase.h
-        val s = hsvBase.s / 100f
-        val v = hsvBase.v / 100f
-
-        HsvAlphaSliderImpl(
-            currentHue = h,
-            currentSaturation = s,
-            currentValue = v,
+        PaletteAlphaSlider(
+            swatches = swatches,
+            selectedIndexProvider = selectedIndexProvider,
             alphaProvider = alphaProvider,
             onAlphaChanged = onAlphaChanged,
-            hapticEffect = SliderDefaults.DefaultHapticEffect,
         )
     }
 }
 
 @Composable
-private fun PaletteCanvas(
-    rows: Int,
-    hueColumns: Int,
-    includeGrayColumn: Boolean,
-    cornerRadius: Dp,
-    indicatorRadius: Dp,
-    selectedRowProvider: () -> Int,
-    selectedColProvider: () -> Int,
-    rowSV: List<Pair<Float, Float>>,
-    grayV: List<Float>,
-    onSelect: (row: Int, col: Int) -> Unit,
+private fun PaletteAlphaSlider(
+    swatches: List<Color>,
+    selectedIndexProvider: () -> Int,
+    alphaProvider: () -> Float,
+    onAlphaChanged: (Float) -> Unit,
 ) {
-    val onSelectState = rememberUpdatedState(onSelect)
-    val totalColumns = hueColumns + if (includeGrayColumn) 1 else 0
-    val layoutDirection = LocalLayoutDirection.current
-    val isRtl = layoutDirection == LayoutDirection.Rtl
-
-    var sizePx by remember { mutableStateOf(IntSize.Zero) }
-
-    Box(
-        modifier = Modifier
-            .squircleClip(cornerRadius)
-            .onSizeChanged { sizePx = it }
-            .pointerInput(rows, hueColumns, includeGrayColumn, isRtl) {
-                awaitEachGesture {
-                    val down = awaitFirstDown()
-                    if (sizePx.width == 0 || sizePx.height == 0) return@awaitEachGesture
-                    var lastRow = pointToRow(down.position.y, sizePx.height, rows)
-                    var lastCol = pointToCol(down.position.x, sizePx.width, totalColumns, isRtl)
-                    onSelectState.value(lastRow, lastCol)
-
-                    val pointerId = down.id
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        val change = event.changes.find { it.id == pointerId } ?: event.changes.firstOrNull() ?: break
-                        if (!change.pressed) break
-                        val r = pointToRow(change.position.y, sizePx.height, rows)
-                        val c = pointToCol(change.position.x, sizePx.width, totalColumns, isRtl)
-                        if (r != lastRow || c != lastCol) {
-                            lastRow = r
-                            lastCol = c
-                            onSelectState.value(r, c)
-                        }
-                        change.consume()
-                    }
-                }
-            }
-            .fillMaxWidth()
-            .height(180.dp),
-    ) {
-        PaletteGrid(
-            rows = rows,
-            hueColumns = hueColumns,
-            includeGrayColumn = includeGrayColumn,
-            rowSV = rowSV,
-            grayV = grayV,
-            isRtl = isRtl,
-        )
-
-        val indicatorSize = indicatorRadius * 2
-        val density = LocalDensity.current
-        val halfIndicatorPx = with(density) { (indicatorSize / 2).roundToPx() }
-        Box(
-            modifier = Modifier
-                .graphicsLayer {
-                    alpha = if (sizePx.width > 0 && sizePx.height > 0) 1f else 0f
-                }
-                .offset {
-                    val w = sizePx.width
-                    val h = sizePx.height
-                    if (w <= 0 || h <= 0) {
-                        IntOffset.Zero
-                    } else {
-                        val col = selectedColProvider()
-                        val row = selectedRowProvider()
-                        val start = (col * w) / totalColumns
-                        val end = ((col + 1) * w) / totalColumns
-                        val top = (row * h) / rows
-                        val bottom = ((row + 1) * h) / rows
-                        val cxPx = (start + end) / 2f
-                        val cyPx = (top + bottom) / 2f
-                        IntOffset(
-                            x = (cxPx - halfIndicatorPx).toInt(),
-                            y = (cyPx - halfIndicatorPx).toInt(),
-                        )
-                    }
-                }
-                .size(indicatorSize)
-                .drawWithCache {
-                    val strokeWidth = 6.dp.toPx()
-                    val halfStroke = strokeWidth / 2f
-                    val glowSpread = 2.dp.toPx()
-                    val glowColor = Color.Black.copy(alpha = 0.25f)
-
-                    val ringCenterRadius = (size.minDimension / 2f) - halfStroke
-                    val gradientRadius = ringCenterRadius + halfStroke + glowSpread
-
-                    val indicatorStroke = Stroke(width = strokeWidth)
-                    val glowBrush = Brush.radialGradient(
-                        colorStops = arrayOf(
-                            ((ringCenterRadius - halfStroke - glowSpread).coerceAtLeast(0f) / gradientRadius) to Color.Transparent,
-                            ((ringCenterRadius - halfStroke) / gradientRadius) to glowColor,
-                            ((ringCenterRadius + halfStroke) / gradientRadius) to glowColor,
-                            ((ringCenterRadius + halfStroke + glowSpread) / gradientRadius) to Color.Transparent,
-                        ),
-                        radius = gradientRadius,
-                    )
-
-                    onDrawBehind {
-                        drawCircle(brush = glowBrush, radius = gradientRadius)
-                        drawCircle(
-                            color = Color.White,
-                            radius = ringCenterRadius,
-                            style = indicatorStroke,
-                        )
-                    }
-                },
-        )
-    }
+    ColorAlphaSlider(
+        baseColor = swatches[selectedIndexProvider()],
+        alphaProvider = alphaProvider,
+        onAlphaChanged = onAlphaChanged,
+        hapticEffect = SliderDefaults.DefaultHapticEffect,
+    )
 }
 
 @Composable
 private fun PaletteGrid(
     rows: Int,
-    hueColumns: Int,
-    includeGrayColumn: Boolean,
-    rowSV: List<Pair<Float, Float>>,
-    grayV: List<Float>,
-    isRtl: Boolean,
+    columns: Int,
+    cornerRadius: Dp,
+    swatches: List<Color>,
+    selectedIndexProvider: () -> Int,
+    onSelect: (Int) -> Unit,
 ) {
-    val totalColumns = hueColumns + if (includeGrayColumn) 1 else 0
-    val precomputedColors = remember(rows, hueColumns, includeGrayColumn) {
-        Array(rows) { r ->
-            Array(totalColumns) { c ->
-                cellColor(c, r, rowSV, grayV, hueColumns, includeGrayColumn)
-            }
-        }
-    }
-    Spacer(
+    val onSelectState by rememberUpdatedState(onSelect)
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val squircleEnabled = isSquircleEnabled()
+    Box(
         modifier = Modifier
-            .fillMaxSize()
-            .drawWithCache {
-                val w = size.width.toInt()
-                val h = size.height.toInt()
-                val colEdges = IntArray(totalColumns + 1) { i -> (i * w) / totalColumns }
-                val rowEdges = IntArray(rows + 1) { i -> (i * h) / rows }
-
-                onDrawBehind {
-                    for (r in 0 until rows) {
-                        val top = rowEdges[r].toFloat()
-                        val bottom = rowEdges[r + 1].toFloat()
-                        val cellH = bottom - top
-                        for (c in 0 until totalColumns) {
-                            val start = colEdges[c].toFloat()
-                            val end = colEdges[c + 1].toFloat()
-                            val cellW = end - start
-                            val color = precomputedColors[r][c]
-                            val left = if (isRtl) size.width - end else start
-                            drawRect(
-                                color = color,
-                                topLeft = Offset(left, top),
-                                size = Size(cellW, cellH),
-                            )
+            .layout { measurable, constraints ->
+                val heightLimit = constraints.constrainHeight(180.dp.roundToPx())
+                val aspectRatio = columns.toFloat() / rows
+                val width = if (constraints.hasBoundedWidth) {
+                    constraints.maxWidth
+                } else {
+                    constraints.constrainWidth((heightLimit * aspectRatio).roundToInt())
+                }
+                val height = constraints.constrainHeight((width / aspectRatio).roundToInt().coerceAtMost(heightLimit))
+                val grid = measurable.measure(Constraints.fixed(width, height))
+                layout(width, height) { grid.place(0, 0) }
+            }
+            .pointerInput(rows, columns, isRtl) {
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    val initialSize = size
+                    if (initialSize.width <= 0 || initialSize.height <= 0) return@awaitEachGesture
+                    var lastIndex = paletteIndex(down.position, initialSize.width, initialSize.height, rows, columns, isRtl)
+                    onSelectState(lastIndex)
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        if (!change.pressed) break
+                        val currentSize = size
+                        if (currentSize.width <= 0 || currentSize.height <= 0) break
+                        val index = paletteIndex(change.position, currentSize.width, currentSize.height, rows, columns, isRtl)
+                        if (index != lastIndex) {
+                            lastIndex = index
+                            onSelectState(index)
                         }
+                        change.consume()
+                    }
+                }
+            }
+            .drawWithCache {
+                if (size.width <= 0f || size.height <= 0f) return@drawWithCache onDrawBehind {}
+                val width = size.width.toInt()
+                val height = size.height.toInt()
+                val columnEdges = IntArray(columns + 1) { index -> index * width / columns }
+                val rowEdges = IntArray(rows + 1) { index -> index * height / rows }
+                val bounds = Rect(Offset.Zero, size)
+                val outline = Path().apply {
+                    addSquircleRect(size.width, size.height, cornerRadius.toPx(), squircleEnabled = squircleEnabled)
+                }
+                val layerPaint = Paint()
+                val gridLayer = obtainGraphicsLayer()
+                gridLayer.record {
+                    clipPath(outline) {
+                        // Composite the swatches before applying the antialiased edge.
+                        drawContext.canvas.withSaveLayer(bounds, layerPaint) {
+                            for (row in 0 until rows) {
+                                val rowTop = rowEdges[row]
+                                val rowHeight = (rowEdges[row + 1] - rowTop).toFloat()
+                                for (visualColumn in 0 until columns) {
+                                    val column = if (isRtl) columns - 1 - visualColumn else visualColumn
+                                    val columnLeft = columnEdges[visualColumn]
+                                    val columnWidth = (columnEdges[visualColumn + 1] - columnLeft).toFloat()
+                                    drawRect(
+                                        color = swatches[row * columns + column],
+                                        topLeft = Offset(columnLeft.toFloat(), rowTop.toFloat()),
+                                        size = Size(columnWidth, rowHeight),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Cache a normalized ring. A 25.dp reference swatch gives a 10.dp outer radius.
+                val maxIndicatorScale = 25.dp.toPx()
+                val radius = 0.4f
+                val strokeWidth = 0.24f
+                val glowSpread = 0.08f
+                val gradientRadius = radius + glowSpread
+                val innerRadius = radius - strokeWidth
+                val glowColor = Color.Black.copy(alpha = 0.25f)
+                val indicatorStroke = Stroke(strokeWidth)
+                val glowBrush = Brush.radialGradient(
+                    (innerRadius - glowSpread) / gradientRadius to Color.Transparent,
+                    innerRadius / gradientRadius to glowColor,
+                    radius / gradientRadius to glowColor,
+                    1f to Color.Transparent,
+                    center = Offset.Zero,
+                    radius = gradientRadius,
+                )
+                onDrawBehind {
+                    drawLayer(gridLayer)
+                    val index = selectedIndexProvider()
+                    val row = index / columns
+                    val logicalColumn = index % columns
+                    val column = if (isRtl) columns - 1 - logicalColumn else logicalColumn
+                    val left = columnEdges[column]
+                    val right = columnEdges[column + 1]
+                    val top = rowEdges[row]
+                    val bottom = rowEdges[row + 1]
+                    val swatchSize = minOf(right - left, bottom - top).toFloat()
+                    if (swatchSize <= 0f) return@onDrawBehind
+                    val indicatorScale = swatchSize.coerceAtMost(maxIndicatorScale)
+
+                    withTransform({
+                        translate((left + right) / 2f, (top + bottom) / 2f)
+                        scale(indicatorScale, indicatorScale, pivot = Offset.Zero)
+                    }) {
+                        drawCircle(glowBrush, radius = gradientRadius, center = Offset.Zero)
+                        drawCircle(Color.White, radius = radius - strokeWidth / 2f, center = Offset.Zero, style = indicatorStroke)
                     }
                 }
             },
     )
 }
 
-private fun buildRowSV(rows: Int): List<Pair<Float, Float>> {
-    if (rows <= 1) return listOf(1f to 1f)
+private fun paletteIndex(position: Offset, width: Int, height: Int, rows: Int, columns: Int, isRtl: Boolean): Int {
+    val row = paletteCellAt(position.y, height, rows)
+    val visualColumn = paletteCellAt(position.x, width, columns)
+    val column = if (isRtl) columns - 1 - visualColumn else visualColumn
+    return row * columns + column
+}
 
-    if (rows == 7) {
-        val sArr = floatArrayOf(0.10f, 0.35f, 0.70f, 1.00f, 1.00f, 1.00f, 1.00f)
-        val vArr = floatArrayOf(1.00f, 1.00f, 1.00f, 0.85f, 0.65f, 0.45f, 0.20f)
-        return List(7) { i -> sArr[i] to vArr[i] }
-    }
+private fun paletteCellAt(position: Float, size: Int, count: Int): Int {
+    val pixel = position.toInt().coerceIn(0, size - 1)
+    // Invert the integer division used to place the cell edges.
+    return ((pixel + 1) * count - 1) / size
+}
 
-    val topBrightCut = minOf(0.34f, 2f / (rows - 1f))
-    return List(rows) { i ->
-        val t = i / (rows - 1f)
-        val sRamp = (t / 0.35f).coerceIn(0f, 1f)
-        val s = (0.10f + 0.90f * sRamp).coerceIn(0f, 1f)
-        val v = if (t <= topBrightCut) {
-            1f
-        } else {
-            val k = ((t - topBrightCut) / (1f - topBrightCut)).coerceIn(0f, 1f)
-            lerp(1f, 0.20f, k)
+private fun nearestSwatch(color: Color, swatches: List<Color>, columns: Int, includeGrayColumn: Boolean): Int {
+    val target = Color(color.toArgb())
+    val isGray = includeGrayColumn && target.toHsv().s < 5f
+    val targetRed = target.red
+    val targetGreen = target.green
+    val targetBlue = target.blue
+    var nearest = 0
+    var bestDistance = Float.POSITIVE_INFINITY
+    for (index in swatches.indices) {
+        if (includeGrayColumn && (index % columns == columns - 1) != isGray) continue
+        val swatch = swatches[index]
+        val red = swatch.red - targetRed
+        val green = swatch.green - targetGreen
+        val blue = swatch.blue - targetBlue
+        val distance = red * red + green * green + blue * blue
+        if (distance < bestDistance) {
+            bestDistance = distance
+            nearest = index
         }
-        s to v
     }
+    return nearest
 }
 
-private fun buildGrayV(rows: Int): List<Float> {
-    if (rows <= 1) return listOf(1f)
-    return List(rows) { i -> 1f - (i / (rows - 1f)) }
-}
-
-private fun cellColor(
-    col: Int,
-    row: Int,
-    rowSV: List<Pair<Float, Float>>,
-    grayV: List<Float>,
-    hueColumns: Int,
-    includeGrayColumn: Boolean,
-): Color {
-    val totalColumns = hueColumns + if (includeGrayColumn) 1 else 0
-    val (s, v) = rowSV[row]
-    return if (includeGrayColumn && col == totalColumns - 1) {
-        Hsv(0f, 0f, grayV[row] * 100f).toColor()
-    } else {
-        val step = 360f / hueColumns
-        val h = (col * step) % 360f
-        Hsv(h, s * 100f, v * 100f).toColor()
+private fun buildPalette(rows: Int, hueColumns: Int, includeGrayColumn: Boolean): List<Color> {
+    val columns = hueColumns + if (includeGrayColumn) 1 else 0
+    val hueStep = 360f / hueColumns
+    // Keep the HSV value of the previous nine-row palette's middle row.
+    val baseValue = if (rows == 1) 100f else 220f / 3f
+    val baseColors = List(hueColumns) { column ->
+        Hsv(column * hueStep % 360f, 100f, baseValue).toColor()
     }
-}
-
-private fun pointToCol(posX: Float, width: Int, totalColumns: Int, isRtl: Boolean): Int {
-    val x = posX.coerceIn(0f, width.toFloat() - 1f)
-    var col = ((x / width) * totalColumns).toInt().coerceIn(0, totalColumns - 1)
-    if (isRtl) col = totalColumns - 1 - col
-    return col
-}
-
-private fun pointToRow(posY: Float, height: Int, rows: Int): Int {
-    val y = posY.coerceIn(0f, height.toFloat() - 1f)
-    return ((y / height) * rows).toInt().coerceIn(0, rows - 1)
-}
-
-private fun hsvEqualApprox(
-    a: Triple<Float, Float, Float>,
-    b: Triple<Float, Float, Float>,
-    epsH: Float = 1.5f,
-    eps: Float = 0.02f,
-): Boolean {
-    val dhRaw = abs(a.first - b.first)
-    val dh = min(dhRaw, 360f - dhRaw)
-    return dh <= epsH && abs(a.second - b.second) <= eps && abs(a.third - b.third) <= eps
-}
-
-private fun indexOfNearestGrayV(targetV: Float, grayV: List<Float>): Int {
-    var idx = 0
-    var minVal = Float.POSITIVE_INFINITY
-    var i = 0
-    val n = grayV.size
-    while (i < n) {
-        val diff = targetV - grayV[i]
-        val v = diff * diff
-        if (v < minVal) {
-            minVal = v
-            idx = i
+    val middleRow = rows / 2
+    return buildList(rows * columns) {
+        for (row in 0 until rows) {
+            if (row == middleRow) {
+                addAll(baseColors)
+            } else {
+                val towardWhite = row < middleRow
+                val endpoint = if (towardWhite) 1f else 0f
+                val fraction = if (towardWhite) {
+                    0.75f * (middleRow - row) / middleRow
+                } else {
+                    0.60f * (row - middleRow) / (rows - 1 - middleRow)
+                }
+                for (base in baseColors) {
+                    add(
+                        Color(
+                            red = lerp(base.red, endpoint, fraction),
+                            green = lerp(base.green, endpoint, fraction),
+                            blue = lerp(base.blue, endpoint, fraction),
+                        ),
+                    )
+                }
+            }
+            if (includeGrayColumn) {
+                val gray = if (rows == 1) 1f else 1f - row / (rows - 1f)
+                add(Hsv(0f, 0f, gray * 100f).toColor())
+            }
         }
-        i++
     }
-    return idx
-}
-
-private fun indexOfNearestRowSV(targetS: Float, targetV: Float, rowSV: List<Pair<Float, Float>>): Int {
-    var idx = 0
-    var minVal = Float.POSITIVE_INFINITY
-    var i = 0
-    val n = rowSV.size
-    while (i < n) {
-        val s = rowSV[i].first
-        val v = rowSV[i].second
-        val ds = targetS - s
-        val dv = targetV - v
-        val d = ds * ds + dv * dv
-        if (d < minVal) {
-            minVal = d
-            idx = i
-        }
-        i++
-    }
-    return idx
 }

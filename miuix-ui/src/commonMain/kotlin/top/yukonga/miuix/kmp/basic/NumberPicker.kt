@@ -66,7 +66,7 @@ import kotlin.math.abs
  * @param wrapAround Whether the picker wraps around from the last item to the first (infinite scrolling).
  * @param colors The [NumberPickerColors] for this [NumberPicker].
  * @param textStyle The [TextStyle] for the picker items.
- * @param itemHeight The height of each item in the picker.
+ * @param itemHeight The vertical spacing between item centers.
  */
 @Composable
 fun NumberPicker(
@@ -96,7 +96,11 @@ fun NumberPicker(
     val halfVisibleCount = visibleItemCount / 2
     val hapticFeedback = LocalHapticFeedback.current
     val density = LocalDensity.current
-    val initialItemHeightPx = with(density) { itemHeight.roundToPx() }
+    val totalHeight = itemHeight * (visibleItemCount - 1) + NumberPickerDefaults.ItemHeight
+    val totalHeightPx = with(density) { totalHeight.roundToPx() }
+    var measuredHeightPx by remember { mutableIntStateOf(-1) }
+    val itemHeightPx = with(density) { itemHeight.toPx() } *
+        if (measuredHeightPx >= 0 && totalHeightPx > 0) measuredHeightPx.toFloat() / totalHeightPx else 1f
 
     // Drag offset (updated synchronously, no coroutine needed)
     var dragOffset by remember { mutableFloatStateOf(0f) }
@@ -104,7 +108,6 @@ fun NumberPicker(
     val flingAnimatable = remember { Animatable(0f) }
     var isDragging by remember { mutableStateOf(false) }
     var isUserScrolling by remember { mutableStateOf(false) }
-    var itemHeightPx by remember(itemHeight, density) { mutableIntStateOf(initialItemHeightPx) }
     // Total offset combines drag + fling
     val totalOffset by remember {
         computedStateOf { dragOffset + flingAnimatable.value }
@@ -143,8 +146,6 @@ fun NumberPicker(
             }
     }
 
-    val totalHeight = itemHeight * visibleItemCount
-
     val draggableState = rememberDraggableState { delta ->
         if (itemHeightPx > 0) {
             val newOffset = dragOffset - delta / itemHeightPx
@@ -168,12 +169,7 @@ fun NumberPicker(
             .semantics {
                 contentDescription = "$displayValue, ${range.first} - ${range.last}"
             }
-            .onSizeChanged { size ->
-                val measured = size.height / visibleItemCount
-                if (measured != itemHeightPx) {
-                    itemHeightPx = measured
-                }
-            }
+            .onSizeChanged { measuredHeightPx = it.height }
             .then(
                 if (enabled) {
                     Modifier.draggable(
@@ -269,7 +265,7 @@ fun NumberPicker(
                             }
                         }
 
-                        val itemGraphicsModifier = remember(i, halfSpan) {
+                        val itemGraphicsModifier = remember(i, halfSpan, itemHeightPx) {
                             Modifier.graphicsLayer {
                                 val distanceFromCenter = i.toFloat() - (totalOffset - roundedOffsetState.value)
                                 val normalizedDistance = (abs(distanceFromCenter) / halfSpan).coerceIn(0f, 1f)
@@ -302,7 +298,7 @@ fun NumberPicker(
  */
 object NumberPickerDefaults {
 
-    val ItemHeight = 45.dp
+    val ItemHeight = 42.dp
 
     /**
      * Creates the default [NumberPickerColors] for a [NumberPicker].
@@ -316,8 +312,8 @@ object NumberPickerDefaults {
     fun colors(
         selectedTextColor: Color = MiuixTheme.colorScheme.onSurface,
         unselectedTextColor: Color = MiuixTheme.colorScheme.onSurfaceSecondary,
-        disabledSelectedTextColor: Color = MiuixTheme.colorScheme.disabledOnSecondary,
-        disabledUnselectedTextColor: Color = MiuixTheme.colorScheme.disabledOnSecondary,
+        disabledSelectedTextColor: Color = MiuixTheme.colorScheme.disabledOnSecondaryVariant,
+        disabledUnselectedTextColor: Color = MiuixTheme.colorScheme.disabledOnSecondaryVariant,
     ): NumberPickerColors = remember(
         selectedTextColor,
         unselectedTextColor,
