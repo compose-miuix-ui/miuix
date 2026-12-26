@@ -93,6 +93,11 @@ internal class NavTransitionAnchor(
         retain()
     }
 
+    internal fun disconnectSource() {
+        release()
+        this.source = null
+    }
+
     internal fun updateOrigin() {
         openingBounds = source?.currentBounds ?: openingBounds
         openingShape = source?.sourceShape(corners) ?: openingShape

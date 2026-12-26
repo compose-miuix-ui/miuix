@@ -74,7 +74,8 @@ A built-in preset library is available as `NavTransitions`:
 | :-- | :-- |
 | `MiuixDefault` (default) | Full-width slide + quarter-width parallax + light covered alpha falloff |
 | `Modal` | Bottom-up slide; lower layer stays visible |
-| `Expansion` | Expands the component bound to the destination route into a page |
+| `Expansion` | Expands the component or control bound to the destination route into a page |
+| `Fade` | In-place linear cross-dissolve, leaving the lower layer stationary |
 | `None` | Instant, no animation |
 
 Sliding presets use the orthogonal `NavDisplayEffects` corner clip. `Expansion` owns its animated clip. The fullscreen dim scrim still comes from `NavDisplayEffects.dimAmount`; each transition shapes its curve via `scrimFraction`.
@@ -119,10 +120,76 @@ NavDisplay(
 }
 ```
 
-- Attach `navTransitionSource` after padding and before the background/clip. Match the source's `containerColor` and outline (`cornerRadius`, `corners`, or `shape`); custom shapes must have one contour without holes.
+- Attach `navTransitionSource` after padding and before the background/clip. Match the source's `containerColor` and outline (`cornerRadius`, `corners`, or `shape`); custom shapes must have one contour without holes. Compact icon controls (such as top-bar `+` buttons or circular FABs) automatically center their icon during handoff; wrap their inner icon with `Modifier.navTransitionSourceContent()` when the button itself has a glass pill, stroke, or shadow so only the inner icon is captured during handoff. For custom translucent/glass expanding shells, pass `translucentSurface = true` and a `surfaceOverlay: @Composable (NavExpandSurfaceState) -> Unit` to `NavTransitions.expansion(...)`.
 - Use an opaque destination background matching the container color. `Expansion` uses the first opaque color from `expansion(containerColor = ...)`, `NavDisplayEffects.backdropColor`, or the source's `containerColor`. `cornerClipRadius` supplies the final moving-frame radius; settled pages are not clipped.
 - Source and destination must share a window. Opening a page without a capturable source or an opaque container color uses `MiuixDefault`. If multiple components bind the same route, the pressed source wins.
-- When an Expansion entry returns, the original source must have a visible area within the navigation container. If an entry can be recomposed after being covered, pass a stable `sourceKey` to reconnect the source. Use a distinct key for each source within the same origin and destination. A source that is still detached or fully clipped uses the centered shrink and fade.
+- When an Expansion entry returns, the original source must have a visible area within the navigation container. If an entry can be recomposed after being covered, pass a stable `sourceKey` to reconnect the source. If a detail page switches items before returning, call `RedirectNavExpansionReturn(sourceKey)` to shrink back into the newly active source card. A source that is still detached or fully clipped uses the centered shrink and fade.
+
+## Shared element transitions
+
+Use `Expansion` when a card, row, or button opens into a whole page. Use **shared elements** (`Modifier.navSharedElement` / `Modifier.navSharedBounds`) when specific content inside a page—such as a cover, avatar, title, or reflowing sub-container—continues seamlessly across routes.
+
+<div style="position: relative; height: 420px; border-radius: 10px; overflow: hidden; border: 1px solid #777;">
+    <iframe id="demoIframe" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none;" src="../compose/index.html?id=navShared" title="Demo" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+</div>
+
+Every `NavDisplay` automatically coordinates shared elements on the same continuous `animatedTop` depth as Miuix's page transitions, so programmatic push/pop, swipe-to-dismiss, and predictive back stay 1:1 synchronized with zero extra animation clocks. Pair `Modifier.navSharedElement` / `Modifier.navSharedBounds` directly with `NavTransitions.Expansion` (shared elements automatically cut themselves out of the expanding card's source recording to prevent double images, and follow `RedirectNavExpansionReturn` when switching items in detail) or with `NavTransitions.MiuixDefault`:
+
+```kotlin
+import top.yukonga.miuix.kmp.nav.core.NavDisplay
+import top.yukonga.miuix.kmp.nav.shared.NavSharedDefaults
+import top.yukonga.miuix.kmp.nav.shared.navSharedElement
+import top.yukonga.miuix.kmp.nav.transition.NavTransitions
+import top.yukonga.miuix.kmp.nav.transition.RedirectNavExpansionReturn
+import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
+
+NavDisplay(
+    backStack = backStack,
+    transition = NavTransitions.expansion(containerColor = MiuixTheme.colorScheme.surface),
+) {
+    entry<Route.Home> {
+        val destination = Route.Detail(1)
+        Card(
+            modifier = Modifier.navTransitionSource(
+                route = destination,
+                containerColor = MiuixTheme.colorScheme.surfaceContainer,
+                sourceKey = "card-1",
+            ),
+            onClick = { if (backStack.lastOrNull() == Route.Home) backStack.add(destination) },
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(72.dp)
+                    .clip(CircleShape)
+                    .navSharedElement(
+                        key = "hero-1",
+                        zIndexInOverlay = 1f,
+                        clipInOverlayDuringTransition = NavSharedDefaults.overlayClip(CircleShape),
+                    ),
+            )
+        }
+    }
+    entry<Route.Detail> { route ->
+        RedirectNavExpansionReturn(sourceKey = "card-${route.id}")
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(16f / 9f)
+                .clip(RoundedCornerShape(20.dp))
+                .navSharedElement(
+                    key = "hero-${route.id}",
+                    zIndexInOverlay = 1f,
+                    clipInOverlayDuringTransition = NavSharedDefaults.overlayClip(RoundedCornerShape(20.dp)),
+                ),
+        )
+    }
+}
+```
+
+- **`Modifier.navSharedElement`** transitions matched hero content (media, badges, single-line titles) as a single continuous layer at full opacity without forced cross-fading, supporting configurable `contentScale` / `alignment` (defaults to `ContentScale.Crop` / `Alignment.Center`; use `ContentScale.Fit` for crisp text or icons), smooth shape morphing (`NavSharedDefaults.overlayClip`), curved trajectories (`NavBoundsTransform.arc(arcMode, arcBias)`), and automatic cut-out coordination inside `navTransitionSource`.
+- **`Modifier.navSharedBounds`** transitions container or text bounds with configurable `enter` / `exit` cross-fade, `resizeMode` (`ScaleToBounds` or `RemeasureToBounds`), `placeholderSize` (`ContentSize` or `AnimatedSize`), and `Modifier.navSkipToLookaheadSize()`.
+- **`Modifier.navSharedOverlay`** elevates floating chrome (such as badges or action pills) above flying shared elements via `zIndexInOverlay`. For inspecting live transition state (`isTransitionActive`) or creating explicit `SharedContentState` handles, read `LocalNavSharedTransitionScope.current`.
+- **On-demand layers & deep-stack retention**: `GraphicsLayer` instances are allocated only while a key has a matched partner on the back stack and released when unmatched at rest. If an origin entry is depth-culled (`d > opaqueDepth`) after pushing deeper pages, its bounds and snapshot are retained until it remounts or is popped from the stack.
 
 ## Swipe-to-dismiss direction
 
@@ -408,7 +475,7 @@ Port that approach (or a `SavedStateHandle`-style holder) into your own app laye
 | Capability | v1 status |
 | :-- | :-- |
 | Dialog / bottom-sheet scene strategy (overlay destinations) | Not supported |
-| Shared-element content matching across destinations | Not supported; `Expansion` supports page-container expansion only |
+| Shared-element content matching across destinations | Supported via `LocalNavSharedTransitionScope` (`sharedElement`, `sharedBounds`, `renderInSharedTransitionScopeOverlay`, `skipToLookaheadSize`) |
 | KSP / annotation-based route registration | Not supported (register entries via the `entry<T> { }` DSL) |
 | Built-in result channel on `NavController` | Not supported (see the section above) |
 

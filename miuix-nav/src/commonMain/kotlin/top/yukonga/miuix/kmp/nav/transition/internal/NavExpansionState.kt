@@ -20,7 +20,7 @@ internal class NavExpansionState(private val backStack: NavBackStack, private va
     private var previousKeys: List<NavKey> = backStack.toList()
     private val anchors = mutableMapOf<NavKey, MutableState<NavTransitionAnchor?>>()
     private val bindings = mutableSetOf<NavExpansionBinding>()
-    private var activated: NavExpansionBinding? = null
+    private val activatedBindings = mutableListOf<NavExpansionBinding>()
 
     fun usesExpansion(key: NavKey): Boolean = sourcePolicy(key)
 
@@ -30,30 +30,55 @@ internal class NavExpansionState(private val backStack: NavBackStack, private va
 
     fun unbind(binding: NavExpansionBinding) {
         bindings.remove(binding)
-        if (activated === binding) activated = null
+        activatedBindings.remove(binding)
     }
 
     fun reconnectPlacedSource(binding: NavExpansionBinding) {
         val sourceKey = binding.sourceKey ?: return
-        val anchor = anchors[binding.destination]?.value ?: return
-        if (anchor.sourceOrigin != binding.origin || anchor.sourceKey != sourceKey) return
-        val previous = anchor.source ?: return
-        if (previous === binding.source || previous.hasLivePlacement || !binding.source.hasLivePlacement) return
-        if (bindings.any { it !== binding && it.origin == binding.origin && it.destination == binding.destination && it.sourceKey == sourceKey }) return
-        anchor.reconnectSource(binding.source)
+        if (!binding.source.hasLivePlacement) return
+        for ((destination, slot) in anchors) {
+            val anchor = slot.value ?: continue
+            if (anchor.sourceOrigin != binding.origin || anchor.sourceKey != sourceKey) continue
+            val previous = anchor.source
+            if (previous === binding.source || previous?.hasLivePlacement == true) continue
+            if (destination == binding.destination &&
+                bindings.any { it !== binding && it.origin == binding.origin && it.destination == binding.destination && it.sourceKey == sourceKey }
+            ) {
+                continue
+            }
+            anchor.reconnectSource(binding.source)
+            anchor.updateOrigin()
+        }
+    }
+
+    fun redirectAnchorSource(destination: NavKey, targetSourceKey: String) {
+        val anchor = anchors[destination]?.value ?: return
+        if (anchor.sourceKey == targetSourceKey && anchor.source?.hasLivePlacement == true) return
+        val origin = anchor.sourceOrigin ?: return
+        val target = bindings.firstOrNull {
+            it.origin == origin && it.sourceKey == targetSourceKey && it.source.hasLivePlacement
+        }
+        anchor.sourceKey = targetSourceKey
+        if (target != null) {
+            anchor.reconnectSource(target.source)
+            anchor.updateOrigin()
+        } else {
+            anchor.disconnectSource()
+        }
     }
 
     fun activate(binding: NavExpansionBinding) {
-        activated = binding
+        activatedBindings.remove(binding)
+        activatedBindings.add(binding)
     }
 
     fun deactivate(binding: NavExpansionBinding) {
-        if (activated !== binding) return
+        if (binding !in activatedBindings) return
         // The click may have changed the stack before NavDisplay recomposes. Capture that
         // navigation first, then discard the press so canceled gestures cannot select a source.
         val keys = backStack.toList()
         if (keys != previousKeys) prepare(keys)
-        activated = null
+        activatedBindings.remove(binding)
     }
 
     /** Capture before reconciliation can cull the page holding the clicked component. */
@@ -65,11 +90,23 @@ internal class NavExpansionState(private val backStack: NavBackStack, private va
             if (!usesExpansion(destination)) return@forEach
             val exiting = anchors[destination]?.value
             if (exiting != null) {
+                if (exiting.source?.hasLivePlacement != true) {
+                    val liveBinding = activatedBindings.lastOrNull {
+                        it.origin in previousKeys && it.destination == destination && it.source.hasLivePlacement
+                    } ?: bindings.singleOrNull { it.origin == origin && it.destination == destination && it.source.hasLivePlacement }
+                        ?: bindings.singleOrNull { it.origin in previousKeys && it.destination == destination && it.source.hasLivePlacement }
+                    if (liveBinding != null) {
+                        exiting.sourceOrigin = liveBinding.origin
+                        exiting.sourceKey = liveBinding.sourceKey
+                        exiting.reconnectSource(liveBinding.source)
+                    }
+                }
                 exiting.updateOrigin()
             } else {
-                val binding = activated?.takeIf {
+                val binding = activatedBindings.lastOrNull {
                     it.origin in previousKeys && it.destination == destination && it.source.hasLivePlacement
                 } ?: bindings.singleOrNull { it.origin == origin && it.destination == destination && it.source.hasLivePlacement }
+                    ?: bindings.singleOrNull { it.origin in previousKeys && it.destination == destination && it.source.hasLivePlacement }
                 if (binding != null) {
                     binding.captureAnchor()?.let {
                         anchorState(destination).value = it
@@ -78,7 +115,7 @@ internal class NavExpansionState(private val backStack: NavBackStack, private va
             }
         }
         previousKeys = keys
-        activated = null
+        activatedBindings.removeAll { it.destination in keys }
     }
 
     fun anchorState(key: NavKey): MutableState<NavTransitionAnchor?> = anchors.getOrPut(key) { mutableStateOf(null) }
@@ -120,7 +157,7 @@ internal class NavExpansionState(private val backStack: NavBackStack, private va
         anchors.values.forEach { it.value?.release() }
         anchors.clear()
         bindings.clear()
-        activated = null
+        activatedBindings.clear()
     }
 }
 

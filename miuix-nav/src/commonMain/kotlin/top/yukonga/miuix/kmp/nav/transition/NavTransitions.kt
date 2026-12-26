@@ -3,13 +3,56 @@
 
 package top.yukonga.miuix.kmp.nav.transition
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastRoundToInt
+import top.yukonga.miuix.kmp.nav.core.NavKey
+import top.yukonga.miuix.kmp.nav.transition.internal.NavExpandFrame
 import top.yukonga.miuix.kmp.nav.transition.internal.NavExpandTransition
 import top.yukonga.miuix.kmp.nav.transition.internal.NavExpansionPreset
+
+/**
+ * Live host-space geometry of an expanding [NavTransitions.expansion] container.
+ *
+ * Read [bounds], [cornerRadius], and [progress] inside deferred layout, `graphicsLayer`, or draw
+ * callbacks so custom expansion surfaces (such as real-time glass shells) animate at full frame
+ * rate without per-frame recomposition. [isActive] is a coarse boundary flag safe to read in
+ * composition.
+ */
+@Stable
+class NavExpandSurfaceState internal constructor(
+    private val readEntryKey: () -> NavKey?,
+    private val readActive: () -> Boolean,
+    private val readFrame: () -> NavExpandFrame?,
+) {
+    /** Destination key owning this expanding surface. */
+    val entryKey: NavKey? get() = readEntryKey()
+
+    /** Coarse active flag; `true` only while the expansion is visibly in flight (`0 < progress < 1`). */
+    val isActive: Boolean get() = readActive()
+
+    /** Normalized expansion progress (`0f` at source, `1f` at full page). */
+    val progress: Float get() = readFrame()?.progress ?: 0f
+
+    /** Current silhouette bounds in host-local pixels. */
+    val bounds: Rect get() = readFrame()?.bounds ?: Rect.Zero
+
+    /** Current silhouette corner radius in pixels. */
+    val cornerRadius: Float get() = readFrame()?.cornerRadius ?: 0f
+
+    /** Whether this expansion is anchored to a live source control. */
+    val hasSource: Boolean get() = readFrame()?.hasSource == true
+
+    /** Whether the anchored source is a compact control (such as a top-bar icon or FAB). */
+    val isCompactControl: Boolean get() = readFrame()?.isCompactControl == true
+}
 
 /**
  * Preset library of [NavTransition]s, driven by the single float
@@ -41,16 +84,28 @@ object NavTransitions {
      * or an opaque color, pages use [MiuixDefault]. The host's corner-clip radius supplies the final
      * moving-frame radius. Settled pages have no transition clip.
      * On return, an unavailable or fully clipped source uses a centered shrink and fade.
+     *
+     * Pass [translucentSurface] = `true` together with [surfaceOverlay] to render a custom live
+     * background shell (such as a translucent glass surface) driven by [NavExpandSurfaceState]
+     * without drawing an opaque solid container fill underneath.
      */
     fun expansion(
         containerColor: Color = Color.Unspecified,
         cornerRadius: Dp = 28.dp,
         motion: NavMotion = NavMotion.Default,
+        translucentSurface: Boolean = false,
+        surfaceOverlay: (@Composable (NavExpandSurfaceState) -> Unit)? = null,
     ): NavTransition {
         require(cornerRadius.value.isFinite() && cornerRadius >= 0.dp) {
             "cornerRadius must be finite and non-negative"
         }
-        return NavExpansionPreset(containerColor, cornerRadius, motion)
+        return NavExpansionPreset(
+            containerColor = containerColor,
+            cornerRadius = cornerRadius,
+            motion = motion,
+            translucentSurface = translucentSurface,
+            surfaceOverlay = surfaceOverlay,
+        )
     }
 
     /**
@@ -109,6 +164,19 @@ object NavTransitions {
     }
 
     /**
+     * In-place linear cross-dissolve without horizontal translation (`d: -1 -> 0`, `alpha: 0 -> 1`).
+     */
+    val Fade: NavTransition = object : NavTransition {
+        override val opaqueDepth: Float = 1f
+
+        override fun scrimFraction(scope: NavTransitionScope): Float = 0f
+
+        override fun handlesCornerClip(scope: NavTransitionScope): Boolean = true
+
+        override fun Modifier.transformEntry(scope: NavTransitionScope): Modifier = navFadeModifier(scope)
+    }
+
+    /**
      * Bottom-up modal: the entering page slides up from the bottom edge (d: -1 -> 0,
      * translationY: +height -> 0). The layer below is kept fully visible and untouched, so
      * [opaqueDepth] is raised to 2f to stop the host from culling it. Like every preset, swipe-to-
@@ -152,6 +220,15 @@ private fun expandTransition(
         "targetCornerRadius must be finite and non-negative"
     }
     return NavExpandTransition(anchor, initialScale, cornerRadius, { targetCornerRadius }, { containerColor }, motion)
+}
+
+private fun Modifier.navFadeModifier(
+    scope: NavTransitionScope,
+): Modifier = this.graphicsLayer {
+    val d = scope.relativeDepth
+    if (d <= 0f) {
+        alpha = (1f + d).coerceIn(0f, 1f)
+    }
 }
 
 /**

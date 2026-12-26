@@ -16,6 +16,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.nav.core.NavKey
+import top.yukonga.miuix.kmp.nav.transition.NavExpandSurfaceState
 import top.yukonga.miuix.kmp.nav.transition.NavMotion
 import top.yukonga.miuix.kmp.nav.transition.NavTransition
 import top.yukonga.miuix.kmp.nav.transition.NavTransitionAnchor
@@ -26,6 +27,8 @@ internal data class NavExpansionPreset(
     private val containerColor: Color,
     private val cornerRadius: Dp,
     override val motion: NavMotion,
+    private val translucentSurface: Boolean = false,
+    private val surfaceOverlay: (@Composable (NavExpandSurfaceState) -> Unit)? = null,
 ) : NavTransition,
     NavTransitionHostBinding {
     override val needsSource: Boolean = true
@@ -45,6 +48,8 @@ internal data class NavExpansionPreset(
                 targetCornerRadius = { if (context.effects.enableCornerClip) context.effects.cornerClipRadius else 0.dp },
                 initialScale = 0.85f,
                 motion = motion,
+                translucentSurface = translucentSurface,
+                surfaceOverlay = surfaceOverlay,
                 anchor = { anchor?.value },
             ),
         )

@@ -35,6 +35,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -46,6 +47,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -56,12 +58,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Alignment.Companion.CenterHorizontally
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainHeight
@@ -112,6 +117,8 @@ import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.glass.GlassNavigationRail
 import top.yukonga.miuix.kmp.glass.GlassNavigationRailDefaults
 import top.yukonga.miuix.kmp.glass.GlassNavigationRailState
+import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
+import top.yukonga.miuix.kmp.glass.glass
 import top.yukonga.miuix.kmp.glass.rememberGlassNavigationRailState
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.AppSettings
@@ -127,14 +134,17 @@ import top.yukonga.miuix.kmp.icon.symbol.Photos
 import top.yukonga.miuix.kmp.icon.symbol.Wallpaper
 import top.yukonga.miuix.kmp.material.EdgeStroke
 import top.yukonga.miuix.kmp.material.EdgeStrokes
+import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.edgeStroke
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.nav.core.NavBackStack
 import top.yukonga.miuix.kmp.nav.core.NavCornerClipMode
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
+import top.yukonga.miuix.kmp.nav.core.NavKey
 import top.yukonga.miuix.kmp.nav.core.rememberNavBackStack
 import top.yukonga.miuix.kmp.nav.core.rememberNavSystemCornerRadius
+import top.yukonga.miuix.kmp.nav.transition.NavExpandSurfaceState
 import top.yukonga.miuix.kmp.nav.transition.NavMotion
 import top.yukonga.miuix.kmp.nav.transition.NavSettleSpec
 import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
@@ -163,6 +173,7 @@ import utils.rememberBlurBackdrop
 import utils.shouldExpandNavigationRail
 import utils.shouldShowSplitPane
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
 private object UIConstants {
@@ -190,8 +201,45 @@ enum class FloatingNavigationBarAlignment(val value: Int) {
 val LocalNavigator = staticCompositionLocalOf<Navigator> { error("No navigator found!") }
 val LocalIsWideScreen = compositionLocalOf { false }
 val LocalMainPagerState = staticCompositionLocalOf<MainPagerState> { error("LocalMainPagerState not provided") }
+val LocalNavGlassExpansion = staticCompositionLocalOf<NavGlassExpansionState?> { null }
 private val DefaultTopAppBarTitleAlpha: () -> Float = { 1f }
 private val DefaultTopAppBarCenterObstructionStart: () -> Dp = { Dp.Unspecified }
+
+@Stable
+class NavGlassExpansionState(
+    private val backStack: NavBackStack,
+) {
+    var enabled by mutableStateOf(true)
+    private val backdrops = mutableStateMapOf<NavKey, LayerBackdrop>()
+    private val floatingTopBar = mutableStateMapOf<NavKey, () -> Boolean>()
+
+    fun registerBackdrop(route: NavKey, backdrop: LayerBackdrop, isTopBarFloating: () -> Boolean = { false }) {
+        backdrops[route] = backdrop
+        floatingTopBar[route] = isTopBarFloating
+    }
+
+    fun unregisterBackdrop(route: NavKey, backdrop: LayerBackdrop) {
+        if (backdrops[route] === backdrop) {
+            backdrops.remove(route)
+            floatingTopBar.remove(route)
+        }
+    }
+
+    private fun originKeyBelow(route: NavKey?): NavKey? {
+        if (route != null) {
+            val idx = backStack.indexOf(route)
+            if (idx > 0) {
+                val below = backStack[idx - 1]
+                if (below in backdrops) return below
+            }
+        }
+        return backStack.lastOrNull()?.takeIf { it in backdrops }
+    }
+
+    fun backdropBelow(route: NavKey?): LayerBackdrop? = originKeyBelow(route)?.let { backdrops[it] }
+
+    fun isOriginTopBarFloating(route: NavKey?): Boolean = originKeyBelow(route)?.let { floatingTopBar[it]?.invoke() } == true
+}
 
 @Composable
 fun AppContent(
@@ -209,6 +257,7 @@ fun AppContent(
     // Explicit Route type preserves the sealed hierarchy for save/restore.
     val backStack = rememberNavBackStack<Route>(Route.Main)
     val navigator = remember { Navigator(backStack) }
+    val glassExpansion = remember(backStack) { NavGlassExpansionState(backStack) }
 
     val navigationItems = remember {
         listOf(
@@ -281,6 +330,7 @@ fun AppContent(
         LocalNavigator provides navigator,
         LocalMainPagerState provides mainPagerState,
         LocalIsWideScreen provides isWideScreen,
+        LocalNavGlassExpansion provides glassExpansion,
         LocalTopAppBarTitleAlpha provides DefaultTopAppBarTitleAlpha,
         LocalTopAppBarCenterObstructionStart provides topAppBarCenterObstructionStart,
         LocalAppPageInsets provides pageInsets,
@@ -430,6 +480,52 @@ fun AppContent(
 }
 
 @Composable
+private fun GlassExpansionSurfaceOverlay(
+    state: NavExpandSurfaceState,
+    glassExpansion: NavGlassExpansionState,
+) {
+    val backdrop = glassExpansion.backdropBelow(state.entryKey) ?: return
+    val dynamicShape = remember(state) {
+        val corner = object : CornerSize {
+            override fun toPx(shapeSize: Size, density: Density): Float = state.cornerRadius
+        }
+        GlassShape(corner, corner, corner, corner)
+    }
+    val material = GlassPopupDefaults.material()
+    val stroke = GlassPopupDefaults.stroke()
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .layout { measurable, constraints ->
+                val rect = state.bounds
+                val w = rect.width.roundToInt().coerceAtLeast(1)
+                val h = rect.height.roundToInt().coerceAtLeast(1)
+                val placeable = measurable.measure(Constraints.fixed(w, h))
+                layout(constraints.maxWidth, constraints.maxHeight) {
+                    placeable.place(rect.left.roundToInt(), rect.top.roundToInt())
+                }
+            }
+            .graphicsLayer {
+                val p = state.progress
+                val inAlpha = if (glassExpansion.isOriginTopBarFloating(state.entryKey)) {
+                    1f
+                } else {
+                    (p / 0.16f).coerceIn(0f, 1f)
+                }
+                val outAlpha = 1f - ((p - 0.68f) / 0.28f).coerceIn(0f, 1f)
+                alpha = minOf(inAlpha, outAlpha)
+            }
+            .glass(
+                backdrop = backdrop,
+                shape = dynamicShape,
+                material = material,
+                stroke = stroke,
+                shading = false,
+            ),
+    )
+}
+
+@Composable
 private fun AppNavHost(
     backStack: NavBackStack,
     navigator: Navigator,
@@ -442,6 +538,24 @@ private fun AppNavHost(
     primaryTitleAlpha: () -> Float,
     modifier: Modifier = Modifier,
 ) {
+    val appState = LocalAppState.current
+    val glassExpansion = LocalNavGlassExpansion.current
+    val useGlassControlExpansion = glassExpansion != null &&
+        glassExpansion.enabled &&
+        appState.enableBlur &&
+        isRuntimeShaderSupported()
+    val controlExpansionTransition = remember(useGlassControlExpansion, glassExpansion) {
+        if (useGlassControlExpansion) {
+            NavTransitions.expansion(
+                translucentSurface = true,
+                surfaceOverlay = { state ->
+                    GlassExpansionSurfaceOverlay(state = state, glassExpansion = glassExpansion)
+                },
+            )
+        } else {
+            NavTransitions.Expansion
+        }
+    }
     NavDisplay(
         backStack = backStack,
         modifier = modifier,
@@ -496,6 +610,18 @@ private fun AppNavHost(
                 backStack.filter { it is Route.Navigation || it is Route.ExpansionDetail }.indexOf(route) + 1
             }
             NavTestPage(index = index, padding = padding, route = route)
+        }
+        entry<Route.ControlExpansion>(transition = controlExpansionTransition, swipeDismiss = swipeBackDirection) { route ->
+            ControlExpansionPage(route = route, padding = padding)
+        }
+        entry<Route.FabExpansion>(transition = NavTransitions.Expansion, swipeDismiss = swipeBackDirection) { route ->
+            FabExpansionPage(route = route, padding = padding)
+        }
+        entry<Route.SharedElementDetail>(transition = NavTransitions.Expansion, swipeDismiss = swipeBackDirection) { route ->
+            SharedElementDetailPage(route = route, padding = padding)
+        }
+        entry<Route.SharedBoundsDetail>(transition = NavTransitions.MiuixDefault, swipeDismiss = swipeBackDirection) { route ->
+            SharedBoundsDetailPage(route = route, padding = padding)
         }
         entry<Route.OverscrollLoadMore>(swipeDismiss = swipeBackDirection) {
             OverscrollLoadMorePage(padding = padding)

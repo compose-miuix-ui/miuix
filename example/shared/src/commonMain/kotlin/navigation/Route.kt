@@ -43,6 +43,18 @@ sealed interface Route : NavKey {
     data class ExpansionDetail(val origin: String, val id: Int) : Route
 
     @Serializable
+    data class ControlExpansion(val origin: String, val depth: Int = 1) : Route
+
+    @Serializable
+    data class FabExpansion(val origin: String) : Route
+
+    @Serializable
+    data class SharedElementDetail(val origin: String, val id: Int) : Route
+
+    @Serializable
+    data class SharedBoundsDetail(val origin: String, val id: Int) : Route
+
+    @Serializable
     data object OverscrollLoadMore : Route
 
     @Serializable

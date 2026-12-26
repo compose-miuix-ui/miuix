@@ -59,6 +59,9 @@ internal interface NavEntryRenderer {
     /** Keep resources alive until the endpoint's draw traversal has completed. */
     val retainEntry: Boolean
 
+    @Composable
+    fun UnderlayContent() {}
+
     fun GraphicsLayerScope.transformPage() {}
 
     fun drawContent(scope: ContentDrawScope)
