@@ -14,7 +14,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.BasicComponentColors
@@ -141,20 +140,11 @@ private fun CheckboxPreferenceStartAction(
     enabled: Boolean,
     checkboxColors: CheckboxColors,
 ) {
-    val currentOnCheckedChange by rememberUpdatedState(onCheckedChange)
-    val currentChecked by rememberUpdatedState(checked)
-    val onClick = remember(onCheckedChange != null) {
-        if (onCheckedChange != null) {
-            { currentOnCheckedChange?.invoke(!currentChecked) ?: Unit }
-        } else {
-            null
-        }
-    }
     Checkbox(
         modifier = Modifier
             .padding(end = 5.dp),
-        state = ToggleableState(checked),
-        onClick = onClick,
+        checked = checked,
+        onCheckedChange = onCheckedChange,
         enabled = enabled,
         colors = checkboxColors,
     )
@@ -167,18 +157,9 @@ private fun CheckboxPreferenceEndAction(
     enabled: Boolean,
     checkboxColors: CheckboxColors,
 ) {
-    val currentOnCheckedChange by rememberUpdatedState(onCheckedChange)
-    val currentChecked by rememberUpdatedState(checked)
-    val onClick = remember(onCheckedChange != null) {
-        if (onCheckedChange != null) {
-            { currentOnCheckedChange?.invoke(!currentChecked) ?: Unit }
-        } else {
-            null
-        }
-    }
     Checkbox(
-        state = ToggleableState(checked),
-        onClick = onClick,
+        checked = checked,
+        onCheckedChange = onCheckedChange,
         enabled = enabled,
         colors = checkboxColors,
     )

@@ -70,12 +70,12 @@ private fun CheckboxRow() {
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Checkbox(
-            state = ToggleableState(checkbox),
-            onClick = { checkbox = !checkbox },
+            checked = checkbox,
+            onCheckedChange = { checkbox = it },
         )
         Checkbox(
-            state = ToggleableState(checkboxTrue),
-            onClick = { checkboxTrue = !checkboxTrue },
+            checked = checkboxTrue,
+            onCheckedChange = { checkboxTrue = it },
             modifier = Modifier.padding(start = 8.dp),
         )
         Checkbox(
@@ -90,14 +90,14 @@ private fun CheckboxRow() {
             modifier = Modifier.padding(start = 8.dp),
         )
         Checkbox(
-            state = ToggleableState.Off,
-            onClick = null,
+            checked = false,
+            onCheckedChange = null,
             modifier = Modifier.padding(start = 8.dp),
             enabled = false,
         )
         Checkbox(
-            state = ToggleableState.On,
-            onClick = null,
+            checked = true,
+            onCheckedChange = null,
             modifier = Modifier.padding(start = 8.dp),
             enabled = false,
         )

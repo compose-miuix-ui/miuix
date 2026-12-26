@@ -46,6 +46,42 @@ import top.yukonga.miuix.kmp.utils.SinkFeedback
 import top.yukonga.miuix.kmp.utils.pressable
 
 /**
+ * A [Checkbox] component with Miuix style.
+ *
+ * @param checked The checked state of the [Checkbox].
+ * @param onCheckedChange The callback to be called when the state of the [Checkbox] changes.
+ *   If `null`, the [Checkbox] is not interactive.
+ * @param modifier The modifier to be applied to the [Checkbox].
+ * @param colors The [CheckboxColors] of the [Checkbox].
+ * @param enabled Whether the [Checkbox] is enabled.
+ */
+@Composable
+fun Checkbox(
+    checked: Boolean,
+    onCheckedChange: ((Boolean) -> Unit)?,
+    modifier: Modifier = Modifier,
+    colors: CheckboxColors = CheckboxDefaults.checkboxColors(),
+    enabled: Boolean = true,
+) {
+    val currentChecked by rememberUpdatedState(checked)
+    val currentOnCheckedChange by rememberUpdatedState(onCheckedChange)
+    val onClick: (() -> Unit)? = remember(onCheckedChange != null) {
+        if (onCheckedChange != null) {
+            { currentOnCheckedChange?.invoke(!currentChecked) }
+        } else {
+            null
+        }
+    }
+    Checkbox(
+        state = ToggleableState(checked),
+        onClick = onClick,
+        modifier = modifier,
+        colors = colors,
+        enabled = enabled,
+    )
+}
+
+/**
  * A [Checkbox] component with Miuix style, supporting three states: On, Off, and Indeterminate.
  *
  * @param state The current [ToggleableState] of the [Checkbox].
