@@ -19,6 +19,8 @@ When using background sampling, `backdrop` must record opaque content behind the
 ```kotlin
 import top.yukonga.miuix.kmp.glass.GlassDropdownPopup
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
+import top.yukonga.miuix.kmp.basic.DropdownEntry
+import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.glass.glassPopupAnchorRow
 import top.yukonga.miuix.kmp.glass.glassPopupAnchorValue
@@ -70,6 +72,31 @@ Box(Modifier.fillMaxSize()) {
 }
 ```
 
+## Entries
+
+Pass a `DropdownEntry` or a list of `DropdownEntry` groups instead of a content lambda. Item clicks invoke `DropdownItem.onClick`, confirm with haptics, and dismiss the menu when `collapseOnSelection` is true. The `entry` overload defaults to closing; the grouped overload defaults to closing when there is at most one group. Empty groups are skipped and groups are separated by dividers.
+
+```kotlin
+val entry = DropdownEntry(
+    items = listOf("Name", "Date", "Size").mapIndexed { index, text ->
+        DropdownItem(
+            text = text,
+            selected = selected == index,
+            onClick = { selected = index },
+        )
+    },
+)
+
+GlassDropdownPopup(
+    entry = entry,
+    show = show,
+    onDismissRequest = { show = false },
+    anchorBounds = rowBounds,
+    backdrop = backdrop,
+    anchor = anchor,
+)
+```
+
 ## Properties
 
 ### GlassDropdownPopup Properties
@@ -85,7 +112,26 @@ Box(Modifier.fillMaxSize()) {
 | sizing | GlassPopupSizing | Width, height, and safe-margin limits | GlassPopupSizing() | No |
 | visuals | GlassPopupVisuals | Panel appearance | GlassPopupDefaults.visuals() | No |
 | style | MiuixStyle | Panel style merged over `GlassDropdownDefaults.DefaultStyle` and `MiuixTheme.styles.glassDropdownPopup`: `cornerRadius` (settled radius) and `contentPadding` around the rows | MiuixStyle | No |
+| onDismissFinished | (() -> Unit)? | Called after the collapse animation finishes following an opening | null | No |
 | content | @Composable ColumnScope.() -> Unit | Choice rows, usually GlassPopupItems with selected | - | Yes |
+
+### Entry Overload Properties
+
+| Property Name | Type | Description | Default Value | Required |
+| --- | --- | --- | --- | --- |
+| entry | DropdownEntry | Single entry group supplying items and selection state | - | Yes |
+| collapseOnSelection | Boolean | Whether a click dismisses the menu | true | No |
+| onDismissFinished | (() -> Unit)? | Called after the collapse animation finishes following an opening | null | No |
+
+The `entry` overload accepts the same `show`, `onDismissRequest`, `anchorBounds`, `backdrop`, `modifier`, `anchor`, `sizing`, `visuals` and `style` parameters as the content overload.
+
+### Grouped Entries Overload Properties
+
+| Property Name | Type | Description | Default Value | Required |
+| --- | --- | --- | --- | --- |
+| entries | List&lt;DropdownEntry&gt; | Entry groups separated by dividers; empty groups are skipped | - | Yes |
+| collapseOnSelection | Boolean | Whether a click dismisses the menu | entries.size &lt;= 1 | No |
+| onDismissFinished | (() -> Unit)? | Called after the collapse animation finishes following an opening | null | No |
 
 ### Defaults
 
@@ -115,4 +161,3 @@ GlassDropdownPopup(
 ```
 
 See the [`GlassTransformPopup` anchor API](./glasstransformpopup#anchor-api) for row/value modifiers.
-

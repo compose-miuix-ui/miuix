@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -43,6 +44,7 @@ import top.yukonga.miuix.kmp.blur.BlurDefaults
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
+import top.yukonga.miuix.kmp.glass.GlassNavigationRailDefaults
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
@@ -70,6 +72,7 @@ class AppPageInsets(
     val safeInsets: WindowInsets,
     private val overlayStart: () -> Dp,
     val searchTop: () -> Dp,
+    val useDefaultBarInsets: Boolean = false,
 ) {
     val contentInsets: WindowInsets = object : WindowInsets {
         override fun getLeft(density: Density, layoutDirection: LayoutDirection): Int = safeInsets.getLeft(density, layoutDirection) +
@@ -87,6 +90,7 @@ class AppPageInsets(
     fun whenHidden(hidden: () -> Boolean): AppPageInsets = AppPageInsets(
         windowInsets = windowInsets,
         safeInsets = safeInsets,
+        useDefaultBarInsets = useDefaultBarInsets,
         overlayStart = overlayStart.frozenWhile(hidden),
         searchTop = searchTop.frozenWhile(hidden),
     )
@@ -111,11 +115,13 @@ val LocalAppPageInsets = staticCompositionLocalOf {
 fun rememberAppPageInsets(
     hostPadding: PaddingValues,
     startAlreadyReserved: Boolean,
+    useDefaultBarInsets: Boolean,
     overlayStart: () -> Dp,
-    searchTop: () -> Dp,
+    searchTop: (safeTop: Dp) -> Dp,
 ): AppPageInsets {
     val systemInsets = WindowInsets.systemBars.union(WindowInsets.captionBar).union(WindowInsets.displayCutout)
-    return remember(systemInsets, hostPadding, startAlreadyReserved, overlayStart, searchTop) {
+    val density = LocalDensity.current
+    return remember(systemInsets, hostPadding, startAlreadyReserved, useDefaultBarInsets, overlayStart, searchTop, density) {
         val hostInsets = object : WindowInsets {
             override fun getLeft(density: Density, layoutDirection: LayoutDirection): Int = with(density) {
                 hostPadding.calculateLeftPadding(layoutDirection).roundToPx()
@@ -135,7 +141,13 @@ fun rememberAppPageInsets(
         } else {
             windowInsets
         }
-        AppPageInsets(windowInsets, safeInsets, overlayStart, searchTop)
+        AppPageInsets(
+            windowInsets = windowInsets,
+            safeInsets = safeInsets,
+            overlayStart = overlayStart,
+            searchTop = { searchTop(with(density) { safeInsets.getTop(this).toDp() }) },
+            useDefaultBarInsets = useDefaultBarInsets,
+        )
     }
 }
 
@@ -262,8 +274,9 @@ fun AdaptiveTopAppBar(
     actions: @Composable RowScope.() -> Unit = {},
     bottomContent: @Composable () -> Unit = {},
 ) {
-    val contentInsetModifier = Modifier.appPageTopBarInsets()
     if (!showTopAppBar) return
+    val contentInsetModifier = Modifier.appPageTopBarInsets()
+    val useDefaultBarInsets = LocalAppPageInsets.current.useDefaultBarInsets
     val appState = LocalAppState.current
     val chromeTitleAlpha = LocalTopAppBarTitleAlpha.current
     val centerObstructionStart = LocalTopAppBarCenterObstructionStart.current()
@@ -288,7 +301,7 @@ fun AdaptiveTopAppBar(
             titleAlpha = { titleAlpha() * chromeTitleAlpha() },
             backgroundAlpha = backgroundAlpha,
             centerObstructionStart = centerObstructionStart,
-            defaultWindowInsetsPadding = false,
+            defaultWindowInsetsPadding = useDefaultBarInsets,
             bandBrush = bandBrush,
             bandOverhang = GlassTopAppBarDefaults.BandOverhang,
             navigationIcon = navigationIcon,
@@ -302,12 +315,18 @@ fun AdaptiveTopAppBar(
                 contentColor(titleColor)
             }
         }
+        // Match the Glass top bar’s inset in the example.
+        val alignedInsets = if (useDefaultBarInsets) {
+            contentInsetModifier.windowInsetsPadding(WindowInsets(top = GlassNavigationRailDefaults.MinTopInset))
+        } else {
+            contentInsetModifier
+        }
         TopAppBar(
             title = title,
             modifier = Modifier
                 .background(color)
                 .then(contentModifier)
-                .then(contentInsetModifier),
+                .then(alignedInsets),
             expandable = expandable,
             subtitle = subtitle,
             style = topAppBarStyle,

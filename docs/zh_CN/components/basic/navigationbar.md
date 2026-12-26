@@ -122,7 +122,7 @@ NavigationBar {
 | -------------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------ | -------- |
 | modifier                   | Modifier                        | 应用于导航栏的修饰符                                                                               | Modifier                             | 否       |
 | showDivider                | Boolean                         | 是否显示顶部分割线                                                                                 | true                                 | 否       |
-| defaultWindowInsetsPadding | Boolean                         | 是否应用默认窗口嵌入边距                                                                           | true                                 | 否       |
+| defaultWindowInsetsPadding | Boolean                         | 是否应用窗口嵌入边距及基于屏幕圆角的底部间距，见[处理窗口边距](#处理窗口边距) | true                                 | 否       |
 | mode                       | NavigationBarDisplayMode        | 导航项的显示模式                                                                                   | NavigationBarDisplayMode.IconAndText | 否       |
 | style                      | MiuixStyle                      | 样式覆盖，合并在 `NavigationBarDefaults.DefaultStyle` 与 `MiuixTheme.styles.navigationBar` 之上    | MiuixStyle                           | 否       |
 | content                    | @Composable RowScope.() -> Unit | 导航栏的内容                                                                                       | -                                    | 是       |
@@ -148,7 +148,7 @@ NavigationBar {
 | horizontalAlignment        | Alignment.Horizontal   | 导航栏在其父容器中的水平对齐方式                                                                                      | CenterHorizontally                                     | 否       |
 | horizontalOutSidePadding   | Dp                     | 导航栏外部的水平内边距                                                                                                | FloatingNavigationBarDefaults.HorizontalOutSidePadding | 否       |
 | showDivider                | Boolean                | 是否显示导航栏周围的分割线边框                                                                                        | false                                                  | 否       |
-| defaultWindowInsetsPadding | Boolean                | 是否应用默认窗口嵌入边距                                                                                              | true                                                   | 否       |
+| defaultWindowInsetsPadding | Boolean                | 是否应用窗口嵌入边距及基于屏幕圆角的底部间距，见[处理窗口边距](#处理窗口边距) | true                                                   | 否       |
 | style                      | MiuixStyle             | 样式覆盖，合并在 `FloatingNavigationBarDefaults.DefaultStyle` 与 `MiuixTheme.styles.floatingNavigationBar` 之上       | MiuixStyle                                             | 否       |
 | content                    | @Composable () -> Unit | 导航栏的内容                                                                                                          | -                                                      | 是       |
 
@@ -250,6 +250,17 @@ NavigationBar(
 ```
 
 #### 处理窗口边距
+
+`defaultWindowInsetsPadding = true`（默认）时，底栏底部间距取系统底部嵌入边距（导航栏、显示挖孔或标题栏）与基于屏幕圆角半径 `R` 的最小间距中的较大值：
+
+| 组件                  | 最小底部间距                         | `R` 未知或为 0     |
+| --------------------- | ------------------------------------ | ------------------ |
+| NavigationBar         | `min(R × 0.25, 21.dp)`               | 无，贴底显示       |
+| FloatingNavigationBar | `(R × 0.38).coerceIn(12.dp, 28.dp)`  | 21.dp              |
+
+Android 会读取屏幕圆角半径。圆角半径未知或为 0 时，`NavigationBar` 不增加最小间距，`FloatingNavigationBar` 使用 21.dp。`NavigationBar` 会在标签下保留至少 `IconTopPadding` 的空间，并在底部嵌入边距超过 21.dp 时将导航项最多缩减 `BottomPadding`。
+
+设置 `defaultWindowInsetsPadding = false` 可自行处理窗口边距，此时以上规则均不生效：
 
 ```kotlin
 NavigationBar(

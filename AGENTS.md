@@ -215,10 +215,7 @@ data class ButtonColors(
 
 ### Adding a New Component
 
-1. Create the `@Composable` function in `miuix-ui/src/commonMain/kotlin/top/yukonga/miuix/kmp/basic/` (or `preference/` in `miuix-preference` for preference components)
-2. Follow the API conventions above (parameter ordering, Defaults object, Colors data class)
-3. Add a demo section in `example/shared/src/commonMain/kotlin/component/` and register it in the example app
-4. Verify on at least Android and Desktop
+Use the [create-component skill](.agents/skills/create-component/SKILL.md) to choose the owning module and wire up the example app, interactive demo, and bilingual docs. Follow the API conventions above and verify on Android and Desktop.
 
 ### Modifying a Component
 

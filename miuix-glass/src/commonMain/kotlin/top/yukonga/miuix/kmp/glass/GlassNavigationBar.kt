@@ -5,7 +5,6 @@
     ExperimentalFoundationStyleApi::class,
     InternalGraphicsResourceApi::class,
     InternalMiuixStyleApi::class,
-    InternalNavigationBarApi::class,
 )
 
 package top.yukonga.miuix.kmp.glass
@@ -92,8 +91,6 @@ import top.yukonga.miuix.kmp.basic.BadgedBox
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.internal.InternalNavigationBarApi
-import top.yukonga.miuix.kmp.internal.navigationBarBottomPadding
 import top.yukonga.miuix.kmp.material.EdgeStroke
 import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
@@ -261,7 +258,8 @@ internal fun navigationIndicatorFill(colors: Colors, isDynamicColor: Boolean, pr
  *   and fills the capsule with the theme's surfaceContainer color.
  * @param modifier The modifier applied to the bar.
  * @param defaultWindowInsetsPadding Whether to apply the default floating bottom margin and
- *   navigation/caption-bar insets to the whole group. Disable when the caller handles them.
+ *   window insets to the whole group. The margin scales with the screen corner radius (21.dp when
+ *   unknown). Disable when the caller handles insets.
  * @param glassStyle The glass optics.
  * @param shape The bar's silhouette. Defaults to a capsule of [height].
  * @param alpha Opacity multiplier for the material.
@@ -399,7 +397,7 @@ fun GlassNavigationBar(
             .then(horizontalInsetsModifier)
             .then(modifier)
             .fillMaxWidth()
-            .then(navigationBarBottomPadding(defaultWindowInsetsPadding))
+            .then(glassNavigationBarBottomPadding(defaultWindowInsetsPadding))
             .graphicsLayer {
                 val show = showScale.value
                 val visibility = ((show - GlassMotion.NAV_HIDE_SCALE) / (1f - GlassMotion.NAV_HIDE_SCALE))
@@ -690,3 +688,6 @@ private fun androidx.compose.foundation.layout.RowScope.GlassNavigationBarItemCo
         }
     }
 }
+
+@Composable
+internal expect fun glassNavigationBarBottomPadding(enabled: Boolean): Modifier

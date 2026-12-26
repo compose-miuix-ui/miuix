@@ -122,7 +122,7 @@ Pass the same `style = itemStyle` to `FloatingNavigationBarItem` inside a `Float
 | -------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------ | -------- |
 | modifier                   | Modifier                        | Modifier applied to the nav bar                                                                         | Modifier                             | No       |
 | showDivider                | Boolean                         | Show top divider line or not                                                                            | true                                 | No       |
-| defaultWindowInsetsPadding | Boolean                         | Apply default window insets padding                                                                     | true                                 | No       |
+| defaultWindowInsetsPadding | Boolean                         | Apply window insets and a corner-based bottom gap, see [Handling Window Insets](#handling-window-insets) | true                                 | No       |
 | mode                       | NavigationBarDisplayMode        | Display mode for items                                                                                  | NavigationBarDisplayMode.IconAndText | No       |
 | style                      | MiuixStyle                      | Style overrides merged on top of `NavigationBarDefaults.DefaultStyle` and `MiuixTheme.styles.navigationBar` | MiuixStyle                           | No       |
 | content                    | @Composable RowScope.() -> Unit | The content of the nav bar                                                                              | -                                    | Yes      |
@@ -148,7 +148,7 @@ Pass the same `style = itemStyle` to `FloatingNavigationBarItem` inside a `Float
 | horizontalAlignment        | Alignment.Horizontal   | Horizontal alignment within its parent                                                                                          | CenterHorizontally                                     | No       |
 | horizontalOutSidePadding   | Dp                     | Horizontal padding outside the nav bar                                                                                          | FloatingNavigationBarDefaults.HorizontalOutSidePadding | No       |
 | showDivider                | Boolean                | Show divider border around the nav bar                                                                                          | false                                                  | No       |
-| defaultWindowInsetsPadding | Boolean                | Apply default window insets padding                                                                                             | true                                                   | No       |
+| defaultWindowInsetsPadding | Boolean                | Apply window insets and a corner-based bottom gap, see [Handling Window Insets](#handling-window-insets) | true                                                   | No       |
 | style                      | MiuixStyle             | Style overrides merged on top of `FloatingNavigationBarDefaults.DefaultStyle` and `MiuixTheme.styles.floatingNavigationBar`     | MiuixStyle                                             | No       |
 | content                    | @Composable () -> Unit | The content of the nav bar                                                                                                      | -                                                      | Yes      |
 
@@ -250,6 +250,17 @@ NavigationBar(
 ```
 
 #### Handling Window Insets
+
+With `defaultWindowInsetsPadding = true` (the default), the bar keeps a bottom gap equal to the larger of the system bottom inset (navigation bar, display cutout or caption bar) and a minimum gap derived from the screen corner radius `R`:
+
+| Component             | Minimum bottom gap                   | `R` unknown or 0                  |
+| --------------------- | ------------------------------------ | --------------------------------- |
+| NavigationBar         | `min(R × 0.25, 21.dp)`               | None, flush with the bottom edge  |
+| FloatingNavigationBar | `(R × 0.38).coerceIn(12.dp, 28.dp)`  | 21.dp                             |
+
+Android reads the screen corner radius. If it is unknown or 0, `NavigationBar` adds no minimum gap and `FloatingNavigationBar` uses 21.dp. `NavigationBar` keeps at least `IconTopPadding` below labels and shrinks items by up to `BottomPadding` when the bottom inset exceeds 21.dp.
+
+Set `defaultWindowInsetsPadding = false` to handle insets yourself; none of the above is applied then:
 
 ```kotlin
 NavigationBar(

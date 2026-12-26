@@ -24,9 +24,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.computedStateOf
@@ -119,6 +122,7 @@ private val SearchResultVerticalPadding = 4.dp
 private val IconControlsCardStyle = MiuixStyle {
     contentPadding(16.dp)
 }
+private val SearchSuggestions = listOf("Alarm", "Search", "Settings")
 
 private data class IconSection(
     val title: String,
@@ -612,6 +616,7 @@ fun IconsPage(
         }
         if (glassTopBar) {
             val searchListState = rememberLazyListState()
+            val queryState = rememberTextFieldState()
             val pageInsets = LocalAppPageInsets.current
             val searchBarSpace = GlassSearchOverlayDefaults.BarHeight + GlassSearchOverlayDefaults.VerticalPadding * 2
             GlassSearchOverlay(
@@ -632,6 +637,7 @@ fun IconsPage(
                 horizontalInsetsModifier = Modifier.appPageHorizontalInsets(),
                 searchIcon = MiuixIcons.Symbol.Search.toImageVector(),
                 closeIcon = MiuixIcons.Symbol.Close1.toImageVector(),
+                queryState = queryState,
             ) { query ->
                 LaunchedEffect(query) {
                     if (searchListState.firstVisibleItemIndex != 0 || searchListState.firstVisibleItemScrollOffset != 0) {
@@ -656,6 +662,17 @@ fun IconsPage(
                     modifier = Modifier.fillMaxSize().appPageHorizontalInsets(),
                     contentPadding = searchContentPadding,
                 ) {
+                    if (query.isBlank()) {
+                        // The hoisted state lets a suggestion fill the input.
+                        items(SearchSuggestions) { suggestion ->
+                            Card(modifier = searchResultCardModifier) {
+                                BasicComponent(
+                                    title = suggestion,
+                                    onClick = { queryState.setTextAndPlaceCursorAtEnd(suggestion) },
+                                )
+                            }
+                        }
+                    }
                     searchResultItems(filteredIndices)
                 }
             }

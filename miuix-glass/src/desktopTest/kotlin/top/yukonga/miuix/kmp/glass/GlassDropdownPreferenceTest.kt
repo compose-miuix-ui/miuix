@@ -13,10 +13,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
@@ -26,6 +31,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.DropdownEntry
+import top.yukonga.miuix.kmp.basic.DropdownItem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -238,5 +245,143 @@ class GlassDropdownPreferenceTest {
         onNodeWithText("Two").assertDoesNotExist()
         onNodeWithText("Options").assertHasNoClickAction()
         assertEquals(listOf(true, false), expansions)
+    }
+
+    @Test
+    fun entryOverloadRendersItemContentAndUsesItemCallbacks() = runComposeUiTest {
+        val selected = mutableStateOf("Debug")
+        val calls = mutableListOf<String>()
+        setContent {
+            DialogTestHost {
+                GlassDropdownPreference(
+                    entry = DropdownEntry(
+                        items = listOf(
+                            DropdownItem(
+                                text = "Debug",
+                                selected = selected.value == "Debug",
+                                summary = "Detailed output",
+                                icon = { Box(Modifier.size(12.dp).testTag("entry-icon")) },
+                                onClick = {
+                                    calls += "Debug"
+                                    selected.value = "Debug"
+                                },
+                            ),
+                            DropdownItem(
+                                text = "Warn",
+                                selected = selected.value == "Warn",
+                                onClick = {
+                                    calls += "Warn"
+                                    selected.value = "Warn"
+                                },
+                            ),
+                            DropdownItem(
+                                text = "Disabled",
+                                enabled = false,
+                                onClick = { calls += "Disabled" },
+                            ),
+                        ),
+                    ),
+                    title = "Log level",
+                    backdrop = null,
+                )
+            }
+        }
+        onNodeWithText("Log level").performClick()
+        onNodeWithTag("entry-icon", useUnmergedTree = true).assertExists()
+        onNodeWithText("Detailed output").assertIsDisplayed()
+        onNodeWithText("Disabled").assertIsNotEnabled()
+        onNodeWithText("Warn").performClick()
+        waitForIdle()
+        assertEquals(listOf("Warn"), calls)
+        onNodeWithText("Warn").assertIsDisplayed()
+        onNodeWithText("Detailed output").assertDoesNotExist()
+    }
+
+    @Test
+    fun groupedEntriesKeepOpenForMultipleGroupsAndJoinSelectedValues() = runComposeUiTest {
+        val size = mutableIntStateOf(0)
+        val color = mutableIntStateOf(0)
+        setContent {
+            DialogTestHost {
+                GlassDropdownPreference(
+                    entries = listOf(
+                        DropdownEntry(
+                            items = listOf("Small", "Medium").mapIndexed { index, text ->
+                                DropdownItem(
+                                    text = text,
+                                    selected = size.intValue == index,
+                                    onClick = { size.intValue = index },
+                                )
+                            },
+                        ),
+                        DropdownEntry(
+                            items = listOf("Red", "Blue").mapIndexed { index, text ->
+                                DropdownItem(
+                                    text = text,
+                                    selected = color.intValue == index,
+                                    onClick = { color.intValue = index },
+                                )
+                            },
+                        ),
+                    ),
+                    title = "Grouped",
+                    backdrop = null,
+                )
+            }
+        }
+        onNodeWithText("Small\nRed").assertIsDisplayed()
+        onNodeWithText("Grouped").performClick()
+        onNodeWithText("Blue").performClick()
+        waitForIdle()
+        assertEquals(0, size.intValue)
+        assertEquals(1, color.intValue)
+        onNodeWithText("Small").assertIsDisplayed()
+        onNodeWithText("Small\nBlue").assertIsDisplayed()
+        onNodeWithText("Medium").performClick()
+        waitForIdle()
+        assertEquals(1, size.intValue)
+        onNodeWithText("Medium\nBlue").assertIsDisplayed()
+    }
+
+    @Test
+    fun groupedEntriesCollapseWhenRequestedAndIgnoreEmptyGroups() = runComposeUiTest {
+        val selected = mutableIntStateOf(0)
+        val includeItems = mutableStateOf(true)
+        setContent {
+            DialogTestHost {
+                GlassDropdownPreference(
+                    entries = listOf(
+                        DropdownEntry(emptyList()),
+                        DropdownEntry(
+                            items = if (includeItems.value) {
+                                listOf("One", "Two").mapIndexed { index, text ->
+                                    DropdownItem(
+                                        text = text,
+                                        selected = selected.intValue == index,
+                                        onClick = { selected.intValue = index },
+                                    )
+                                }
+                            } else {
+                                emptyList()
+                            },
+                        ),
+                    ),
+                    title = "Collapsing",
+                    backdrop = null,
+                    collapseOnSelection = true,
+                )
+            }
+        }
+        onNodeWithText("Collapsing").performClick()
+        onAllNodesWithText("One").assertCountEquals(2)
+        onNodeWithText("Two").performClick()
+        waitForIdle()
+        assertEquals(1, selected.intValue)
+        onNodeWithText("Two").assertIsDisplayed()
+        onNodeWithText("One").assertDoesNotExist()
+
+        runOnIdle { includeItems.value = false }
+        waitForIdle()
+        onNodeWithText("Collapsing").assertHasNoClickAction()
     }
 }

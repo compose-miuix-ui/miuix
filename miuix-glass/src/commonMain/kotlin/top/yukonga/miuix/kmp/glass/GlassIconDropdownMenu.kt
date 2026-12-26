@@ -6,7 +6,6 @@ package top.yukonga.miuix.kmp.glass
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,12 +28,51 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Density
 import top.yukonga.miuix.kmp.basic.DropdownEntry
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.layout.CascadingPopupDefaults
-import top.yukonga.miuix.kmp.style.MiuixStyle
+
+/**
+ * A glass menu opened from an existing [GlassIconButton] anchor for one [DropdownEntry].
+ *
+ * Place this component in the same root [BoxScope] as the anchor. Items with children open a
+ * submenu with a back header and divider. Selection is caller-controlled; entry updates also
+ * apply to an open submenu.
+ * The secondary backdrop combines [secondaryBackdrop] with a recording of the primary popup,
+ * excluding the secondary itself. Keep the supplied scene backdrop outside both popup layers.
+ */
+@Composable
+fun BoxScope.GlassIconDropdownMenu(
+    show: Boolean,
+    onDismissRequest: () -> Unit,
+    anchor: GlassPopupAnchor,
+    anchorContent: @Composable () -> Unit,
+    entry: DropdownEntry,
+    backdrop: Backdrop?,
+    modifier: Modifier = Modifier,
+    secondaryBackdrop: Backdrop? = backdrop,
+    sizing: GlassPopupSizing = GlassPopupSizing(),
+    horizontalAlignment: Alignment.Horizontal = Alignment.End,
+    visuals: GlassPopupVisuals = GlassPopupDefaults.visuals(),
+    collapseOnSelection: Boolean = true,
+) {
+    val entries = remember(entry) { listOf(entry) }
+    GlassIconDropdownMenu(
+        show = show,
+        onDismissRequest = onDismissRequest,
+        anchor = anchor,
+        anchorContent = anchorContent,
+        entries = entries,
+        backdrop = backdrop,
+        modifier = modifier,
+        secondaryBackdrop = secondaryBackdrop,
+        sizing = sizing,
+        horizontalAlignment = horizontalAlignment,
+        visuals = visuals,
+        collapseOnSelection = collapseOnSelection,
+    )
+}
 
 /**
  * A glass menu opened from an existing [GlassIconButton] anchor.
@@ -160,10 +198,7 @@ fun BoxScope.GlassIconDropdownMenu(
                         }
                     }
                     GlassPopupItem(
-                        text = item.text,
-                        summary = item.summary,
-                        enabled = entry.enabled && item.enabled,
-                        selected = item.selected,
+                        item = item,
                         showArrow = hasChildren,
                         arrowRotation = arrowRotationProvider,
                         modifier = if (rowBoundsState != null) {
@@ -173,6 +208,7 @@ fun BoxScope.GlassIconDropdownMenu(
                         } else {
                             Modifier
                         },
+                        enabled = entry.enabled && item.enabled,
                         onClick = {
                             if (hasChildren) {
                                 if (show && !submenuPresent) {
@@ -238,20 +274,17 @@ fun BoxScope.GlassIconDropdownMenu(
                         { submenuArrow.value * (1f - anchor.secondaryBackProgress) }
                     }
                     GlassPopupItem(
-                        text = parent.text,
-                        summary = parent.summary,
-                        selected = parent.selected,
+                        item = parent,
                         showArrow = true,
                         arrowRotation = secondaryArrowRotation,
+                        enabled = true,
                         onClick = { submenu = false },
                     )
                     GlassMenuDivider()
                     parent.children.orEmpty().forEach { item ->
                         GlassPopupItem(
-                            text = item.text,
-                            summary = item.summary,
+                            item = item,
                             enabled = submenuEntry?.enabled == true && parent.enabled && item.enabled,
-                            selected = item.selected,
                             onClick = {
                                 item.onClick?.invoke()
                                 if (collapseOnSelection) {
@@ -265,19 +298,4 @@ fun BoxScope.GlassIconDropdownMenu(
             }
         }
     }
-}
-
-@Composable
-private fun GlassMenuDivider() {
-    HorizontalDivider(
-        modifier = Modifier.padding(
-            horizontal = GlassPopupDefaults.DividerPaddingHorizontal,
-            vertical = GlassPopupDefaults.DividerPaddingVertical,
-        ),
-        style = GlassMenuDividerStyle,
-    )
-}
-
-private val GlassMenuDividerStyle = MiuixStyle {
-    height(GlassPopupDefaults.DividerThickness)
 }

@@ -147,13 +147,17 @@ class MainActivity : ComponentActivity() {
 
         @SuppressLint("PrivateApi")
         fun setEnableOnBackInvokedCallback(appInfo: ApplicationInfo, enable: Boolean) {
-            runCatching {
+            try {
                 val method = ApplicationInfo::class.java.getDeclaredMethod(
                     "setEnableOnBackInvokedCallback",
                     Boolean::class.javaPrimitiveType,
                 )
                 method.isAccessible = true
                 method.invoke(appInfo, enable)
+            } catch (_: ReflectiveOperationException) {
+                // Keep the platform default if the hidden method is unavailable or fails.
+            } catch (_: SecurityException) {
+                // The platform restricts access to this hidden API.
             }
         }
     }

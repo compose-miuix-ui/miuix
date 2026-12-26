@@ -43,6 +43,8 @@ import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBar
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.NavigationBar
+import top.yukonga.miuix.kmp.basic.NavigationBarDisplayMode
+import top.yukonga.miuix.kmp.basic.NavigationBarItem
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -181,7 +183,7 @@ class GlassNavigationActionTest {
 
     @OptIn(InternalComposeUiApi::class)
     @Test
-    fun allNavigationBarStylesUseTheLargerOfTheMinimumGapAndSystemInset() = runComposeUiTest {
+    fun navigationBarStylesApplySystemInsetAndFloatingMinimumGap() = runComposeUiTest {
         val navigationBottom = mutableIntStateOf(0)
         val cutoutBottom = mutableIntStateOf(0)
         val captionBottom = mutableIntStateOf(0)
@@ -196,8 +198,17 @@ class GlassNavigationActionTest {
                 DialogTestHost {
                     Column {
                         Box(Modifier.size(300.dp, 120.dp).testTag("docked-scene"), contentAlignment = Alignment.BottomCenter) {
-                            NavigationBar(defaultWindowInsetsPadding = applyInsets.value) {
-                                Box(Modifier.size(48.dp).testTag("docked-bar-content"))
+                            NavigationBar(
+                                defaultWindowInsetsPadding = applyInsets.value,
+                                mode = NavigationBarDisplayMode.IconOnly,
+                            ) {
+                                NavigationBarItem(
+                                    selected = true,
+                                    onClick = {},
+                                    icon = MiuixIcons.Symbol.Search.toImageVector(),
+                                    label = "Home",
+                                    modifier = Modifier.testTag("docked-bar-content"),
+                                )
                             }
                         }
                         Box(Modifier.size(300.dp, 120.dp).testTag("original-scene"), contentAlignment = Alignment.BottomCenter) {
@@ -219,10 +230,11 @@ class GlassNavigationActionTest {
             }
         }
 
-        fun assertGaps(expected: Int) {
-            val dockedBottom = onNodeWithTag("docked-bar-content").fetchSemanticsNode().boundsInRoot.bottom
+        fun assertGaps(expected: Int, itemHeight: Int, dockedExpected: Int = expected) {
+            val dockedBounds = onNodeWithTag("docked-bar-content").fetchSemanticsNode().boundsInRoot
+            assertEquals(itemHeight.toFloat(), dockedBounds.height, 0.5f, "Docked navigation item height")
             val dockedSceneBottom = onNodeWithTag("docked-scene").fetchSemanticsNode().boundsInRoot.bottom
-            assertEquals(expected.toFloat(), dockedSceneBottom - dockedBottom, 0.5f, "Docked navigation bar gap")
+            assertEquals(dockedExpected.toFloat(), dockedSceneBottom - dockedBounds.bottom, 0.5f, "Docked navigation bar gap")
 
             val originalBottom = onNodeWithTag("original-bar").fetchSemanticsNode().boundsInRoot.bottom
             val originalSceneBottom = onNodeWithTag("original-scene").fetchSemanticsNode().boundsInRoot.bottom
@@ -236,21 +248,28 @@ class GlassNavigationActionTest {
             assertEquals(expected.toFloat(), glassSceneBottom - glassBottom, 0.5f, "Glass navigation bar gap")
         }
 
-        for ((systemBottom, expected) in listOf(20.dp to 24.dp, 24.dp to 24.dp, 28.dp to 28.dp)) {
+        for ((systemBottom, expectedGap, itemHeight) in listOf(
+            Triple(0.dp, 21.dp, 56.dp),
+            Triple(20.dp, 21.dp, 56.dp),
+            Triple(21.dp, 21.dp, 56.dp),
+            Triple(24.dp, 24.dp, 53.dp),
+            Triple(29.dp, 29.dp, 48.dp),
+        )) {
             runOnIdle { navigationBottom.intValue = with(density) { systemBottom.roundToPx() } }
-            assertGaps(with(density) { expected.roundToPx() })
+            // Docked bars have no minimum gap; floating bars fall back to 21 dp without a screen corner radius.
+            with(density) { assertGaps(expectedGap.roundToPx(), itemHeight.roundToPx(), systemBottom.roundToPx()) }
         }
 
         val cutout = with(density) { 34.dp.roundToPx() }
         runOnIdle { cutoutBottom.intValue = cutout }
-        assertGaps(cutout)
+        assertGaps(cutout, with(density) { 48.dp.roundToPx() })
 
         val caption = with(density) { 40.dp.roundToPx() }
         runOnIdle { captionBottom.intValue = caption }
-        assertGaps(caption)
+        assertGaps(caption, with(density) { 48.dp.roundToPx() })
 
         runOnIdle { applyInsets.value = false }
-        assertGaps(0)
+        assertGaps(0, with(density) { 56.dp.roundToPx() })
     }
 
     @Test

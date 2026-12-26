@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -29,6 +30,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.RemovePlatformDialogDefaultEffects
 import top.yukonga.miuix.kmp.utils.WindowNavigationEventScope
 import top.yukonga.miuix.kmp.utils.platformDialogProperties
@@ -100,6 +102,10 @@ internal fun intersectIntRect(a: IntRect, b: IntRect): IntRect {
     )
 }
 
+/** Syncs platform dialog status and navigation bar icon appearance with [isLight] surfaces. */
+@Composable
+internal expect fun PlatformDialogSystemBarsAppearance(isLight: Boolean)
+
 @Composable
 internal fun WindowComponentHost(
     onDismissRequest: () -> Unit,
@@ -107,8 +113,11 @@ internal fun WindowComponentHost(
 ) {
     val frame = LocalWindowComponentFrame.current
     val currentOnDismiss = rememberUpdatedState(onDismissRequest)
+    val background = MiuixTheme.colorScheme.background
+    val isLight = remember(background) { background.luminance() >= 0.5f }
     Dialog(onDismissRequest = onDismissRequest, properties = platformDialogProperties()) {
         RemovePlatformDialogDefaultEffects()
+        PlatformDialogSystemBarsAppearance(isLight = isLight)
         WindowNavigationEventScope {
             val modifier = if (frame == null) {
                 Modifier

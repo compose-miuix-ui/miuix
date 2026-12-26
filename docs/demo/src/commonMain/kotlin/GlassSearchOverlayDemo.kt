@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,6 +55,8 @@ fun GlassSearchOverlayDemo() {
     val pageListState = rememberLazyListState()
     val searchListState = rememberLazyListState()
     var expanded by remember { mutableStateOf(false) }
+    val queryState = rememberTextFieldState()
+    val suggestions = remember { listOf("Camera", "Settings", "Alarm") }
     val searchBarAlpha = rememberGlassSearchBarAlpha(expanded)
     val topInset = 36.dp
     val topInsets = remember(topInset) { WindowInsets(top = topInset) }
@@ -176,6 +180,7 @@ fun GlassSearchOverlayDemo() {
                                 else -> searchListState.firstVisibleItemScrollOffset.toFloat()
                             }
                         },
+                        queryState = queryState,
                     ) { query ->
                         val filtered = remember(query) {
                             if (query.isBlank()) emptyList() else sampleItems.filter { it.contains(query, ignoreCase = true) }
@@ -192,6 +197,21 @@ fun GlassSearchOverlayDemo() {
                             ),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
+                            if (query.isBlank()) {
+                                // The hoisted state lets a suggestion fill the input.
+                                items(suggestions) { suggestion ->
+                                    Card(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        onClick = { queryState.setTextAndPlaceCursorAtEnd(suggestion) },
+                                    ) {
+                                        Text(
+                                            text = suggestion,
+                                            modifier = Modifier.padding(16.dp),
+                                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                        )
+                                    }
+                                }
+                            }
                             items(filtered) { item ->
                                 Card(modifier = Modifier.fillMaxWidth()) {
                                     Text(

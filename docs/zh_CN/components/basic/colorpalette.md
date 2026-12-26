@@ -1,6 +1,6 @@
 # ColorPalette
 
-`ColorPalette` 默认按 HSV 生成 7 行色块，包括 12 个色相列和可选的灰度列。白色选中圆环会随色块大小缩放。组件内置透明度滑条和颜色预览。
+`ColorPalette` 默认按 HSV 生成 7 行色块，包括 12 个色相列和可选的灰度列。色板填满可用宽度，高度最多为 180.dp。白色选中圆环的外半径最大为 10.dp，色块较小时会按比例缩小。组件内置透明度滑条和颜色预览。
 
 <div style="position: relative; height: 400px; border-radius: 10px; overflow: hidden; border: 1px solid #777;">
     <iframe id="demoIframe" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none;" src="../../../compose/index.html?id=colorPalette" title="Demo" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin"></iframe>

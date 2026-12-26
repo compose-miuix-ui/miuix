@@ -27,6 +27,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.DropdownArrowEndAction
+import top.yukonga.miuix.kmp.basic.DropdownEntry
+import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.style.MiuixStyle
@@ -36,7 +38,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.PopupLayout
 
 /**
- * A preference row with a Scaffold-hosted [GlassDropdownPopup].
+ * A preference row with a Scaffold-hosted [GlassDropdownPopup] and a simple string list.
  *
  * Selection is caller-controlled. The [backdrop] must exclude the popup host to avoid self-sampling.
  *
@@ -78,12 +80,208 @@ fun GlassDropdownPreference(
     style: MiuixStyle = MiuixStyle,
     onExpandedChange: ((Boolean) -> Unit)? = null,
 ) {
+    val currentOnSelectedIndexChange by rememberUpdatedState(onSelectedIndexChange)
+    val entry = remember(items, selectedIndex) {
+        DropdownEntry(
+            items.mapIndexed { index, item ->
+                DropdownItem(
+                    text = item,
+                    selected = index == selectedIndex,
+                    onClick = { currentOnSelectedIndexChange(index) },
+                )
+            },
+        )
+    }
+    val selectedValueText = remember(entry) {
+        entry.items.firstOrNull { it.selected }?.text?.takeIf { it.isNotEmpty() }
+    }
+    val entries = remember(entry) { listOf(entry) }
+    GlassDropdownPreferenceImpl(
+        entries = entries,
+        selectedValueText = selectedValueText,
+        title = title,
+        backdrop = backdrop,
+        modifier = modifier,
+        enabled = enabled,
+        showValue = showValue,
+        renderInRootScaffold = renderInRootScaffold,
+        summary = summary,
+        startAction = startAction,
+        bottomAction = bottomAction,
+        sizing = sizing,
+        visuals = visuals,
+        style = style,
+        collapseOnSelection = true,
+        onExpandedChange = onExpandedChange,
+    )
+}
+
+/**
+ * A preference row with a Scaffold-hosted [GlassDropdownPopup] for one [DropdownEntry].
+ *
+ * Selection is caller-controlled through item state and callbacks. The [backdrop] must exclude
+ * the popup host to avoid self-sampling.
+ *
+ * @param entry Entry supplying the options, selected state and click callbacks.
+ * @param title Preference title, using the standard [BasicComponent] typography.
+ * @param backdrop Page backdrop; `null` uses an opaque popup fill.
+ * @param modifier Modifier applied to the preference row.
+ * @param enabled Whether the row can open the popup.
+ * @param showValue Whether to display the first selected option beside the arrow.
+ * @param renderInRootScaffold Whether the outermost Scaffold hosts the popup.
+ * @param summary Optional supporting text beneath the title.
+ * @param startAction Optional leading content.
+ * @param bottomAction Optional content below the row.
+ * @param sizing Popup size limits and window margin.
+ * @param visuals Popup material, stroke, shadow and fallback color.
+ * @param style The [MiuixStyle] applied to the row, merged on top of the [BasicComponent] defaults
+ *   and `MiuixTheme.styles.glassDropdownPreference`. Use `BasicComponentDefaults.TitlePart` and
+ *   `SummaryPart` for the text colors.
+ * @param collapseOnSelection Whether a click dismisses the popup.
+ * @param onExpandedChange Called when the popup is opened or dismissed.
+ */
+@Composable
+fun GlassDropdownPreference(
+    entry: DropdownEntry,
+    title: String,
+    backdrop: Backdrop?,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    showValue: Boolean = true,
+    renderInRootScaffold: Boolean = true,
+    summary: String? = null,
+    startAction: @Composable (() -> Unit)? = null,
+    bottomAction: (@Composable () -> Unit)? = null,
+    sizing: GlassPopupSizing = GlassPopupSizing(),
+    visuals: GlassPopupVisuals = GlassPopupDefaults.visuals(),
+    style: MiuixStyle = MiuixStyle,
+    collapseOnSelection: Boolean = true,
+    onExpandedChange: ((Boolean) -> Unit)? = null,
+) {
+    val selectedValueText = remember(entry) {
+        entry.items.firstOrNull { it.selected }?.text?.takeIf { it.isNotEmpty() }
+    }
+    val entries = remember(entry) { listOf(entry) }
+    GlassDropdownPreferenceImpl(
+        entries = entries,
+        selectedValueText = selectedValueText,
+        title = title,
+        backdrop = backdrop,
+        modifier = modifier,
+        enabled = enabled,
+        showValue = showValue,
+        renderInRootScaffold = renderInRootScaffold,
+        summary = summary,
+        startAction = startAction,
+        bottomAction = bottomAction,
+        sizing = sizing,
+        visuals = visuals,
+        style = style,
+        collapseOnSelection = collapseOnSelection,
+        onExpandedChange = onExpandedChange,
+    )
+}
+
+/**
+ * A preference row with a Scaffold-hosted [GlassDropdownPopup] for grouped [DropdownEntry]s.
+ *
+ * Groups are separated by dividers. Selection is caller-controlled through item state and
+ * callbacks. The [backdrop] must exclude the popup host to avoid self-sampling.
+ *
+ * @param entries Entry groups shown in the popup. Empty groups are skipped.
+ * @param title Preference title, using the standard [BasicComponent] typography.
+ * @param backdrop Page backdrop; `null` uses an opaque popup fill.
+ * @param modifier Modifier applied to the preference row.
+ * @param enabled Whether the row can open the popup.
+ * @param showValue Whether to display the selected options beside the arrow.
+ * @param renderInRootScaffold Whether the outermost Scaffold hosts the popup.
+ * @param summary Optional supporting text beneath the title.
+ * @param startAction Optional leading content.
+ * @param bottomAction Optional content below the row.
+ * @param sizing Popup size limits and window margin.
+ * @param visuals Popup material, stroke, shadow and fallback color.
+ * @param style The [MiuixStyle] applied to the row, merged on top of the [BasicComponent] defaults
+ *   and `MiuixTheme.styles.glassDropdownPreference`. Use `BasicComponentDefaults.TitlePart` and
+ *   `SummaryPart` for the text colors.
+ * @param collapseOnSelection Whether a click dismisses the popup. Defaults to closing when there
+ *   is at most one group.
+ * @param onExpandedChange Called when the popup is opened or dismissed.
+ */
+@Composable
+fun GlassDropdownPreference(
+    entries: List<DropdownEntry>,
+    title: String,
+    backdrop: Backdrop?,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    showValue: Boolean = true,
+    renderInRootScaffold: Boolean = true,
+    summary: String? = null,
+    startAction: @Composable (() -> Unit)? = null,
+    bottomAction: (@Composable () -> Unit)? = null,
+    sizing: GlassPopupSizing = GlassPopupSizing(),
+    visuals: GlassPopupVisuals = GlassPopupDefaults.visuals(),
+    style: MiuixStyle = MiuixStyle,
+    collapseOnSelection: Boolean = entries.size <= 1,
+    onExpandedChange: ((Boolean) -> Unit)? = null,
+) {
+    val nonEmptyEntries = remember(entries) { entries.filter { it.items.isNotEmpty() } }
+    val selectedValueText = remember(nonEmptyEntries) {
+        nonEmptyEntries
+            .asSequence()
+            .flatMap { group -> group.items }
+            .filter { it.selected }
+            .map { it.text }
+            .filter { it.isNotBlank() }
+            .joinToString("\n")
+            .ifBlank { null }
+    }
+    GlassDropdownPreferenceImpl(
+        entries = nonEmptyEntries,
+        selectedValueText = selectedValueText,
+        title = title,
+        backdrop = backdrop,
+        modifier = modifier,
+        enabled = enabled,
+        showValue = showValue,
+        renderInRootScaffold = renderInRootScaffold,
+        summary = summary,
+        startAction = startAction,
+        bottomAction = bottomAction,
+        sizing = sizing,
+        visuals = visuals,
+        style = style,
+        collapseOnSelection = collapseOnSelection,
+        onExpandedChange = onExpandedChange,
+    )
+}
+
+@Composable
+private fun GlassDropdownPreferenceImpl(
+    entries: List<DropdownEntry>,
+    selectedValueText: String?,
+    title: String,
+    backdrop: Backdrop?,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    showValue: Boolean = true,
+    renderInRootScaffold: Boolean = true,
+    summary: String? = null,
+    startAction: @Composable (() -> Unit)? = null,
+    bottomAction: (@Composable () -> Unit)? = null,
+    sizing: GlassPopupSizing = GlassPopupSizing(),
+    visuals: GlassPopupVisuals = GlassPopupDefaults.visuals(),
+    style: MiuixStyle = MiuixStyle,
+    collapseOnSelection: Boolean = entries.size <= 1,
+    onExpandedChange: ((Boolean) -> Unit)? = null,
+) {
     val themeStyle = MiuixTheme.styles.glassDropdownPreference
     val mergedStyle = remember(themeStyle, style) { themeStyle then style }
+    val nonEmptyEntries = remember(entries) { entries.filter { it.items.isNotEmpty() } }
     var expanded by remember { mutableStateOf(false) }
     val mounted = remember { mutableStateOf(false) }
     val anchor = rememberGlassPopupAnchor()
-    val actualEnabled = enabled && items.isNotEmpty()
+    val actualEnabled = enabled && nonEmptyEntries.isNotEmpty()
     val currentOnExpandedChange by rememberUpdatedState(onExpandedChange)
     val setExpanded: (Boolean) -> Unit = remember {
         { next ->
@@ -114,10 +312,9 @@ fun GlassDropdownPreference(
                 modifier = Modifier.glassPopupAnchorValue(anchor, trackBounds = mounted.value),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val value = items.getOrNull(selectedIndex)
-                if (showValue && !value.isNullOrEmpty()) {
+                if (showValue && !selectedValueText.isNullOrEmpty()) {
                     Text(
-                        text = value,
+                        text = selectedValueText,
                         modifier = Modifier.padding(end = 8.dp).weight(1f, fill = false),
                         fontSize = MiuixTheme.textStyles.body2.fontSize,
                         color = actionColor,
@@ -157,7 +354,8 @@ fun GlassDropdownPreference(
         if (show && bounds == null) return@PopupLayout
         // Full-page dismiss area.
         Box(modifier = Modifier.fillMaxSize()) {
-            GlassDropdownPopupContent(
+            GlassDropdownPopup(
+                entries = nonEmptyEntries,
                 show = show,
                 onDismissRequest = { setExpanded(false) },
                 anchorBounds = bounds ?: Rect.Zero,
@@ -165,20 +363,9 @@ fun GlassDropdownPreference(
                 anchor = anchor,
                 sizing = sizing,
                 visuals = visuals,
+                collapseOnSelection = collapseOnSelection,
                 onDismissFinished = { mounted.value = false },
-            ) {
-                items.forEachIndexed { index, item ->
-                    GlassPopupItem(
-                        text = item,
-                        selected = selectedIndex == index,
-                        onClick = {
-                            hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                            setExpanded(false)
-                            onSelectedIndexChange(index)
-                        },
-                    )
-                }
-            }
+            )
         }
     }
 }

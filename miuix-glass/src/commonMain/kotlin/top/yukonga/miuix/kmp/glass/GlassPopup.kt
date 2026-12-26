@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
 import androidx.compose.foundation.style.rememberUpdatedStyleState
@@ -42,6 +43,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.basic.DropdownEntry
+import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
@@ -437,6 +440,83 @@ fun GlassPopupItem(
     style: MiuixStyle = MiuixStyle,
     indication: Indication? = GlassPopupDefaults.itemIndication(),
 ) {
+    GlassPopupItemLayout(
+        text = text,
+        onClick = onClick,
+        modifier = modifier,
+        icon = icon,
+        iconContent = null,
+        summary = summary,
+        enabled = enabled,
+        selected = selected,
+        showArrow = showArrow,
+        arrowRotation = arrowRotation,
+        style = style,
+        indication = indication,
+    )
+}
+
+/**
+ * A menu row built from a [DropdownItem].
+ *
+ * The row renders [DropdownItem.text], [DropdownItem.summary], [DropdownItem.icon] and the
+ * item's enabled and selected state. [DropdownItem.onClick] is not invoked automatically; pass
+ * the row action through [onClick].
+ *
+ * @param item Item supplying the row content and state.
+ * @param onClick Called when the row is tapped.
+ * @param modifier The modifier applied to the row.
+ * @param enabled Whether the row responds to a tap. Defaults to [DropdownItem.enabled]; pass
+ *   `entryEnabled && item.enabled` when the row belongs to a [DropdownEntry].
+ * @param showArrow Whether to show a submenu chevron.
+ * @param arrowRotation Chevron rotation in degrees. An open submenu uses
+ *   [CascadingPopupDefaults.arrowRotation].
+ * @param style The [MiuixStyle] for the row: content colours, the pressed-highlight
+ *   `cornerRadius` and `contentPadding`.
+ * @param indication Press feedback drawn behind the row content.
+ */
+@Composable
+fun GlassPopupItem(
+    item: DropdownItem,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = item.enabled,
+    showArrow: Boolean = false,
+    arrowRotation: () -> Float = { 0f },
+    style: MiuixStyle = MiuixStyle,
+    indication: Indication? = GlassPopupDefaults.itemIndication(),
+) {
+    GlassPopupItemLayout(
+        text = item.text,
+        onClick = onClick,
+        modifier = modifier,
+        icon = null,
+        iconContent = item.icon,
+        summary = item.summary,
+        enabled = enabled,
+        selected = item.selected,
+        showArrow = showArrow,
+        arrowRotation = arrowRotation,
+        style = style,
+        indication = indication,
+    )
+}
+
+@Composable
+private fun GlassPopupItemLayout(
+    text: String,
+    onClick: () -> Unit,
+    icon: ImageVector?,
+    iconContent: (@Composable (Modifier) -> Unit)?,
+    summary: String?,
+    enabled: Boolean,
+    selected: Boolean,
+    showArrow: Boolean,
+    arrowRotation: () -> Float,
+    style: MiuixStyle,
+    indication: Indication?,
+    modifier: Modifier = Modifier,
+) {
     val interactionSource = remember { MutableInteractionSource() }
     val themeStyle = MiuixTheme.styles.glassPopupItem
     val mergedStyle = remember(themeStyle, style) { GlassPopupDefaults.ItemStyle then themeStyle then style }
@@ -469,6 +549,14 @@ fun GlassPopupItem(
     ) {
         CompositionLocalProvider(LocalContentColor provides colors.onSurfaceContainer) {
             ProvideMiuixStyleContent(rootResolver) {
+                iconContent?.invoke(
+                    Modifier
+                        .sizeIn(
+                            minWidth = GlassPopupDefaults.ItemIconSize,
+                            minHeight = GlassPopupDefaults.ItemIconSize,
+                        )
+                        .padding(end = GlassPopupDefaults.ItemIconGap),
+                )
                 if (icon != null) {
                     Icon(
                         imageVector = icon,
