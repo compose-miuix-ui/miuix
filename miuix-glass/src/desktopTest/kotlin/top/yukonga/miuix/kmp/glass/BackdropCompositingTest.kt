@@ -53,6 +53,28 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class)
 class BackdropCompositingTest {
     @Test
+    fun equalGlassInputsKeepModifiersEqual() = runComposeUiTest {
+        setContent {
+            val backdrop = rememberLayerBackdrop()
+            val provider = remember { { GlassEdgeStrokes.SmallLight } }
+            fun glass(alpha: Float = 1f) = Modifier.glass(backdrop, GlassShape(16.dp), alpha = alpha, stroke = GlassEdgeStrokes.SmallLight)
+            fun panel(alpha: Float = 1f) = Modifier.glassPanel(backdrop, GlassShape(16.dp), alpha = alpha, stroke = GlassEdgeStrokes.SmallLight)
+            assertEquals(glass(), glass())
+            assertNotEquals(glass(), glass(alpha = 0.5f))
+            assertEquals(panel(), panel())
+            assertNotEquals(panel(), panel(alpha = 0.5f))
+            assertEquals(
+                Modifier.glass(backdrop, GlassShape(16.dp), stroke = provider),
+                Modifier.glass(backdrop, GlassShape(16.dp), stroke = provider),
+            )
+            assertEquals(
+                Modifier.glassPanel(backdrop, GlassShape(16.dp), stroke = provider),
+                Modifier.glassPanel(backdrop, GlassShape(16.dp), stroke = provider),
+            )
+        }
+    }
+
+    @Test
     fun rememberedGlassModifiersFollowSquircleSettingAndPreserveCircles() = runComposeUiTest {
         val smooth = mutableStateOf(true)
         setContent {

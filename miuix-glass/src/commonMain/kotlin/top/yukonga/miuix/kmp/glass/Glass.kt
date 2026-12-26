@@ -120,7 +120,20 @@ fun Modifier.glass(
     contentBlendMode: BlendMode = BlendMode.SrcOver,
     enabled: Boolean = true,
     shading: Boolean = true,
-): Modifier = withGlassCorners(shape) { resolvedShape ->
+): Modifier = withGlassCorners(
+    shape,
+    "top.yukonga.miuix.kmp.glass.glass",
+    backdrop,
+    style,
+    alpha,
+    tint,
+    material,
+    noiseCoefficient,
+    stroke,
+    contentBlendMode,
+    enabled,
+    shading,
+) { resolvedShape ->
     glassImpl(
         backdrop = backdrop,
         shape = resolvedShape,
@@ -153,7 +166,20 @@ fun Modifier.glass(
     contentBlendMode: BlendMode = BlendMode.SrcOver,
     enabled: Boolean = true,
     shading: Boolean = true,
-): Modifier = withGlassCorners(shape) { resolvedShape ->
+): Modifier = withGlassCorners(
+    shape,
+    "top.yukonga.miuix.kmp.glass.glassDeferredStroke",
+    backdrop,
+    style,
+    alpha,
+    tint,
+    material,
+    noiseCoefficient,
+    stroke,
+    contentBlendMode,
+    enabled,
+    shading,
+) { resolvedShape ->
     glassImpl(
         backdrop = backdrop,
         shape = resolvedShape,
@@ -181,7 +207,17 @@ internal fun Modifier.glassOnActionBar(
     underlayMaterial: GlassMaterial,
     stroke: EdgeStroke?,
     enabled: Boolean = true,
-): Modifier = withGlassCorners(shape) { resolvedShape ->
+): Modifier = withGlassCorners(
+    shape,
+    "top.yukonga.miuix.kmp.glass.glassOnActionBar",
+    backdrop,
+    style,
+    alpha,
+    material,
+    underlayMaterial,
+    stroke,
+    enabled,
+) { resolvedShape ->
     glassImpl(
         backdrop = backdrop,
         shape = resolvedShape,
@@ -199,14 +235,17 @@ internal fun Modifier.glassOnActionBar(
 }
 
 // Resolve the CompositionLocal at the target layout without making modifier factories composable.
+// [keys] must list every value [build] captures, so equal inputs keep the modifier equal.
 @Suppress("ktlint:compose:modifier-composed-check")
 internal fun Modifier.withGlassCorners(
     shape: GlassShape,
+    name: String,
+    vararg keys: Any?,
     build: Modifier.(GlassShape) -> Modifier,
 ): Modifier = if (shape.extension == 1f) {
     then(Modifier.build(shape))
 } else {
-    composed { build(rememberSquircleShape(shape)) }
+    composed(name, shape, *keys) { build(rememberSquircleShape(shape)) }
 }
 
 internal fun Modifier.glassImpl(

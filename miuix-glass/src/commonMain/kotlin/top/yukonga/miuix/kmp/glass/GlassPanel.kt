@@ -43,7 +43,18 @@ fun Modifier.glassPanel(
     shadow: GlassShadow? = GlassShadows.Regular,
     shading: Boolean = true,
     fallback: Modifier? = null,
-): Modifier = withGlassCorners(shape) { resolvedShape ->
+): Modifier = withGlassCorners(
+    shape,
+    "top.yukonga.miuix.kmp.glass.glassPanel",
+    backdrop,
+    style,
+    alpha,
+    material,
+    stroke,
+    shadow,
+    shading,
+    fallback,
+) { resolvedShape ->
     if (backdrop == null || !isRuntimeShaderSupported()) {
         val panel = graphicsLayer { this.alpha = alpha }
             .glassShadow(resolvedShape, shadow, 1f)
@@ -85,7 +96,18 @@ fun Modifier.glassPanel(
     shadow: GlassShadow? = GlassShadows.Regular,
     shading: Boolean = true,
     fallback: Modifier? = null,
-): Modifier = withGlassCorners(shape) { resolvedShape ->
+): Modifier = withGlassCorners(
+    shape,
+    "top.yukonga.miuix.kmp.glass.glassPanelDeferredStroke",
+    backdrop,
+    style,
+    alpha,
+    material,
+    stroke,
+    shadow,
+    shading,
+    fallback,
+) { resolvedShape ->
     if (backdrop == null || !isRuntimeShaderSupported()) {
         graphicsLayer { this.alpha = alpha }
             .glassShadow(resolvedShape, shadow, 1f)
