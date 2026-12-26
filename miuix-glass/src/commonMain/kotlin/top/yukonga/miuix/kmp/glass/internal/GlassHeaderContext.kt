@@ -36,3 +36,5 @@ internal data class GlassHeaderContext(
 )
 
 internal val LocalGlassHeaderContext = compositionLocalOf<GlassHeaderContext?> { null }
+
+internal val LocalGlassTopAppBarButtonProgress = compositionLocalOf<State<Float>?> { null }

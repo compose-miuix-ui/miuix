@@ -40,6 +40,27 @@ GlassNavigationBar(
 
 Items share the width and labels can wrap to two lines. Dragging previews a destination and commits it on release. Cancellation restores the caller's selection. Keyboard and accessibility actions select immediately. Add a `contentDescription` to icon-only items.
 
+A fully hidden bar waits 100 ms before returning when `visible` becomes true. If it is still leaving, it reverses from its current scale.
+
+## Contextual actions
+
+Use `GlassActionBar` for momentary actions. It centers itself in the bottom slot and can be used with side or top navigation.
+
+```kotlin
+import top.yukonga.miuix.kmp.glass.GlassActionBar
+
+GlassActionBar(
+    items = actions,
+    onAction = { index -> performAction(index) },
+    backdrop = backdrop,
+    visible = showActions,
+)
+```
+
+Use `enterDelayMillis = 100L` when the action bar replaces a navigation bar that is animating out. Standalone action bars show without an added delay. The height, icon, label and highlight use the navigation bar defaults. The capsule is limited to 82 dp per action plus its two 8 dp insets. The entire capsule is capped at 344 dp.
+
+`onAction` receives the activated item's index. `defaultWindowInsetsPadding` is enabled by default. Use `style`, `alpha`, `stroke`, and `material` to customize the glass surface.
+
 ## Properties
 
 ### GlassNavigationBar Properties
@@ -64,7 +85,28 @@ Items share the width and labels can wrap to two lines. Dragging previews a dest
 | indicatorPressedColor | Color | Pressed indicator fill | GlassNavigationBarDefaults.indicatorPressedColor() | No |
 | selectedColor | Color | Selected icon and label tint | `primary` in dynamic themes, otherwise `onBackground` | No |
 | unselectedColor | Color | Unselected icon and label tint | MiuixTheme.colorScheme.onBackground | No |
-| trailingAction | (@Composable () -> Unit)? | Independent action outside the capsule | null | No |
+| capsuleMaxWidth | Dp | Maximum capsule width, excluding the trailing action and gap | Dp.Unspecified | No |
+| trailingAction | (@Composable () -> Unit)? | Independent action outside the capsule. It scales between 0% and 100% around its center, fading and blurring as the capsule adjusts. | null | No |
+
+### GlassActionBar Properties {#glassactionbar}
+
+| Property | Type | Description | Default | Required |
+| --- | --- | --- | --- | --- |
+| items | `List<GlassNavigationItem>` | Actions | - | Yes |
+| onAction | (Int) -> Unit | Activated action index | - | Yes |
+| backdrop | Backdrop? | Sampling source | - | Yes |
+| modifier | Modifier | Outer container | Modifier | No |
+| visible | Boolean | Target visibility | true | No |
+| defaultWindowInsetsPadding | Boolean | Platform insets | true | No |
+| enterDelayMillis | Long | Delay from fully hidden | 0L | No |
+| style | GlassStyle | Glass style | GlassDefaults.Style | No |
+| alpha | Float | Surface opacity | 1f | No |
+| stroke | EdgeStroke? | Capsule stroke | GlassNavigationBarDefaults.stroke() | No |
+| material | GlassMaterial? | Optional body material | GlassNavigationBarDefaults.material() | No |
+| shadow | GlassShadow? | Outer shadow | GlassShadows.Float | No |
+| height | Dp | Minimum height | GlassNavigationBarDefaults.Height | No |
+| contentColor | Color | Icon and label tint | MiuixTheme.colorScheme.onBackground | No |
+| indicatorColor | Color | Pressed fill | GlassNavigationBarDefaults.indicatorPressedColor() | No |
 
 ### GlassNavigationItem Properties {#glassnavigationitem}
 
@@ -81,6 +123,8 @@ Items share the width and labels can wrap to two lines. Dragging previews a dest
 
 | Constant Name | Type | Description | Default Value |
 | --- | --- | --- | --- |
+| MaxItemWidth | Dp | Item width limit | 82.dp |
+| MaxWidth | Dp | Capsule width limit | 344.dp |
 | Height | Dp | Minimum capsule height | 54.dp |
 | ActionSpacing | Dp | Capsule-to-action gap | 12.dp |
 | IconSize | Dp | Destination icon size | 25.dp |
@@ -97,6 +141,7 @@ Items share the width and labels can wrap to two lines. Dragging previews a dest
 
 | Method Name | Return Type | Description |
 | --- | --- | --- |
+| maxWidth(itemCount) | Dp | Capsule limit including side padding. Negative counts are treated as zero. |
 | shape() | GlassShape | Capsule that follows `isSquircleEnabled()` |
 | material() | GlassMaterial | Theme-selected `puredThinGlass` with a surface tint in dynamic themes |
 | stroke() | EdgeStroke | Theme-selected `MiddleLight` or `MiddleDark` stroke |

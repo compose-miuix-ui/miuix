@@ -40,6 +40,27 @@ GlassNavigationBar(
 
 导航项等宽排列，标签最多两行。拖动时预览，松手时提交选中项。取消手势会恢复调用方的选择。键盘和无障碍操作即时选中。为纯图标项提供 `contentDescription`。
 
+`visible` 变为 true 时，完全隐藏的导航栏会等待 100 ms 再显示，仍在退场的导航栏会从当前缩放位置直接折返。
+
+## 上下文操作栏
+
+`GlassActionBar` 在页面底部槽位居中显示，可独立用于侧边导航或顶部导航布局。
+
+```kotlin
+import top.yukonga.miuix.kmp.glass.GlassActionBar
+
+GlassActionBar(
+    items = actions,
+    onAction = { index -> performAction(index) },
+    backdrop = backdrop,
+    visible = showActions,
+)
+```
+
+替换正在退场的底栏时，设置 `enterDelayMillis = 100L`。独立使用时默认立即入场。高度、图标、文字及按压胶囊沿用底栏规格。每项最多 82 dp，栏的左右各留 8 dp，整栏最多 344 dp。
+
+`onAction` 接收被激活的项目索引。`defaultWindowInsetsPadding` 默认开启，`style`、`alpha`、`stroke` 和 `material` 可设置玻璃外观。
+
 ## 属性
 
 ### GlassNavigationBar 属性
@@ -64,7 +85,28 @@ GlassNavigationBar(
 | indicatorPressedColor | Color | 按下时的指示器填充色 | GlassNavigationBarDefaults.indicatorPressedColor() | 否 |
 | selectedColor | Color | 选中图标和标签颜色 | 动态主题用 `primary`，其他主题用 `onBackground` | 否 |
 | unselectedColor | Color | 未选中图标和标签颜色 | MiuixTheme.colorScheme.onBackground | 否 |
-| trailingAction | (@Composable () -> Unit)? | 胶囊外的独立操作 | null | 否 |
+| capsuleMaxWidth | Dp | 导航胶囊的最大宽度，不含尾部按钮与间距 | Dp.Unspecified | 否 |
+| trailingAction | (@Composable () -> Unit)? | 胶囊外的独立操作。显隐时以按钮中心为锚点，在 0% 和 100% 之间缩放，同时变化透明度和自身模糊。 | null | 否 |
+
+### GlassActionBar 属性 {#glassactionbar}
+
+| 参数 | 类型 | 说明 | 默认值 | 必填 |
+| --- | --- | --- | --- | --- |
+| items | `List<GlassNavigationItem>` | 操作列表 | - | 是 |
+| onAction | (Int) -> Unit | 点击的操作索引 | - | 是 |
+| backdrop | Backdrop? | 背景采样源 | - | 是 |
+| modifier | Modifier | 外层容器 | Modifier | 否 |
+| visible | Boolean | 目标可见性 | true | 否 |
+| defaultWindowInsetsPadding | Boolean | 平台安全边距 | true | 否 |
+| enterDelayMillis | Long | 完全隐藏后的入场延迟（毫秒） | 0L | 否 |
+| style | GlassStyle | 玻璃样式 | GlassDefaults.Style | 否 |
+| alpha | Float | 表面透明度 | 1f | 否 |
+| stroke | EdgeStroke? | 胶囊描边 | GlassNavigationBarDefaults.stroke() | 否 |
+| material | GlassMaterial? | 可选主体材质 | GlassNavigationBarDefaults.material() | 否 |
+| shadow | GlassShadow? | 外阴影 | GlassShadows.Float | 否 |
+| height | Dp | 最小高度 | GlassNavigationBarDefaults.Height | 否 |
+| contentColor | Color | 图标及文字颜色 | MiuixTheme.colorScheme.onBackground | 否 |
+| indicatorColor | Color | 按压背景色 | GlassNavigationBarDefaults.indicatorPressedColor() | 否 |
 
 ### GlassNavigationItem 属性 {#glassnavigationitem}
 
@@ -81,6 +123,8 @@ GlassNavigationBar(
 
 | 常量名 | 类型 | 说明 | 默认值 |
 | --- | --- | --- | --- |
+| MaxItemWidth | Dp | 单项宽度上限 | 82.dp |
+| MaxWidth | Dp | 胶囊宽度上限 | 344.dp |
 | Height | Dp | 胶囊最小高度 | 54.dp |
 | ActionSpacing | Dp | 胶囊与尾部操作之间的间距 | 12.dp |
 | IconSize | Dp | 目的地图标尺寸 | 25.dp |
@@ -97,6 +141,7 @@ GlassNavigationBar(
 
 | 方法名 | 返回类型 | 说明 |
 | --- | --- | --- |
+| maxWidth(itemCount) | Dp | 按项目数及左右边距计算限宽，负数按零项处理 |
 | shape() | GlassShape | 遵循 `isSquircleEnabled()` 的胶囊轮廓 |
 | material() | GlassMaterial | 随主题选择的 `puredThinGlass`，动态主题叠加表面色 |
 | stroke() | EdgeStroke | 随主题选择的 `MiddleLight` 或 `MiddleDark` 描边 |

@@ -18,13 +18,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.LayerOutsets
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.internal.GlassHeaderContext
 import top.yukonga.miuix.kmp.glass.internal.LocalGlassHeaderContext
+import top.yukonga.miuix.kmp.glass.internal.LocalGlassTopAppBarButtonProgress
 import top.yukonga.miuix.kmp.material.EdgeStroke
 import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassMaterial
@@ -77,6 +83,22 @@ fun GlassIconButton(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val headerContext = LocalGlassHeaderContext.current
+    val buttonProgress = LocalGlassTopAppBarButtonProgress.current
+    val transitionModifier = if (buttonProgress != null) {
+        val density = LocalDensity.current
+        val shadowOutsets = remember(density, shadow) { with(density) { barTransitionOutsets(shadow) } }
+        Modifier.graphicsLayer {
+            val progress = buttonProgress.value.coerceIn(0f, 1f)
+            val scale = GlassMotion.NAV_HIDE_SCALE + (1f - GlassMotion.NAV_HIDE_SCALE) * progress
+            scaleX = scale
+            scaleY = scale
+            val blur = ((1f - progress) * GlassMotion.NAV_HIDE_BLUR_DP).dp.toPx()
+            renderEffect = if (blur > 0.5f) BlurEffect(blur, blur, TileMode.Decal) else null
+            outsets = if (progress < 1f) shadowOutsets else LayerOutsets.Zero
+        }
+    } else {
+        Modifier
+    }
     val usesHeaderButtonBackdrop = headerContext?.onButtonBackdropConsumerChange != null &&
         (inheritTopBarMaterial || backdrop == null)
     DisposableEffect(headerContext, usesHeaderButtonBackdrop) {
@@ -100,7 +122,7 @@ fun GlassIconButton(
         shadow = shadow,
         headerContext = headerContext,
         interactionSource = interactionSource,
-        modifier = modifier
+        modifier = modifier.then(transitionModifier)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,

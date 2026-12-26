@@ -24,10 +24,12 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
@@ -47,6 +49,123 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class GlassTopAppBarStateTest {
+    @Test
+    fun conditionalLeadingSlotLeavesActionsAvailableAndBlocksExitingClicks() = runComposeUiTest {
+        val alternate = mutableStateOf(false)
+        var backClicks = 0
+        var moreClicks = 0
+        setContent {
+            DialogTestHost {
+                GlassTopAppBar(
+                    title = "Library",
+                    expandable = false,
+                    navigationIcon = { GlassIconButton(onClick = { backClicks++ }, modifier = Modifier.testTag("back")) {} },
+                    actions = { GlassIconButton(onClick = { moreClicks++ }, modifier = Modifier.testTag("more")) {} },
+                    alternateNavigationIcon = if (alternate.value) {
+                        { Box(Modifier.size(12.dp).testTag("small")) }
+                    } else {
+                        null
+                    },
+                )
+            }
+        }
+        val center = onNodeWithTag("back").fetchSemanticsNode().boundsInRoot.center
+        mainClock.autoAdvance = false
+        runOnIdle { alternate.value = true }
+        mainClock.advanceTimeBy(48)
+        onNodeWithTag("small").assertExists()
+        onRoot().performTouchInput { click(center) }
+        onNodeWithTag("more").performClick()
+        runOnIdle {
+            assertEquals(0, backClicks)
+            assertEquals(1, moreClicks)
+            alternate.value = false
+        }
+        mainClock.advanceTimeBy(500)
+        onNodeWithTag("back").assertExists()
+        onNodeWithTag("small").assertDoesNotExist()
+    }
+
+    @Test
+    fun reversingTheSlotWithoutPointerMovementCancelsTheHeldPress() = runComposeUiTest {
+        val alternate = mutableStateOf(false)
+        var backClicks = 0
+        setContent {
+            DialogTestHost {
+                GlassTopAppBar(
+                    title = "Library",
+                    expandable = false,
+                    navigationIcon = { GlassIconButton(onClick = { backClicks++ }, modifier = Modifier.testTag("back")) {} },
+                    showAlternateButtons = alternate.value,
+                    alternateNavigationIcon = { GlassIconButton(onClick = {}) {} },
+                )
+            }
+        }
+        val center = onNodeWithTag("back").fetchSemanticsNode().boundsInRoot.center
+        mainClock.autoAdvance = false
+        onRoot().performTouchInput { down(center) }
+        runOnIdle { alternate.value = true }
+        mainClock.advanceTimeBy(48)
+        runOnIdle { alternate.value = false }
+        mainClock.advanceTimeBy(48)
+        onRoot().performTouchInput { up() }
+        runOnIdle { assertEquals(0, backClicks) }
+
+        mainClock.advanceTimeBy(500)
+        onRoot().performTouchInput { click(center) }
+        runOnIdle { assertEquals(1, backClicks) }
+    }
+
+    @Test
+    fun alternateTopBarButtonsScaleInPlaceAndRestoreTheOriginalControls() = runComposeUiTest {
+        val showAlternate = mutableStateOf(false)
+        var backClicks = 0
+        setContent {
+            DialogTestHost {
+                GlassTopAppBar(
+                    title = "Library",
+                    expandable = false,
+                    defaultWindowInsetsPadding = false,
+                    navigationIcon = { GlassIconButton(onClick = { backClicks++ }, modifier = Modifier.testTag("back")) {} },
+                    actions = { GlassIconButton(onClick = {}, modifier = Modifier.testTag("more")) {} },
+                    showAlternateButtons = showAlternate.value,
+                    alternateNavigationIcon = {
+                        GlassIconButton(onClick = { showAlternate.value = false }, modifier = Modifier.testTag("close")) {}
+                    },
+                    alternateActions = {},
+                )
+            }
+        }
+
+        val back = onNodeWithTag("back")
+        val more = onNodeWithTag("more")
+        val close = onNodeWithTag("close")
+        val fullButton = back.fetchSemanticsNode().boundsInRoot
+        mainClock.autoAdvance = false
+        onRoot().performTouchInput { down(fullButton.center) }
+        runOnIdle { showAlternate.value = true }
+        mainClock.advanceTimeBy(48)
+        onRoot().performTouchInput { up() }
+        runOnIdle { assertEquals(0, backClicks) }
+        back.assertDoesNotExist()
+        more.assertDoesNotExist()
+        val entering = close.fetchSemanticsNode().boundsInRoot
+        assertTrue(entering.width in fullButton.width * 0.6f..<fullButton.width)
+        assertEquals(fullButton.center.x, entering.center.x, 1f)
+        assertEquals(fullButton.center.y, entering.center.y, 1f)
+
+        mainClock.advanceTimeBy(500)
+        assertEquals(fullButton.width, close.fetchSemanticsNode().boundsInRoot.width, 1f)
+        close.performClick()
+        mainClock.advanceTimeBy(48)
+        close.assertDoesNotExist()
+        assertTrue(back.fetchSemanticsNode().boundsInRoot.width in fullButton.width * 0.6f..<fullButton.width)
+
+        mainClock.advanceTimeBy(500)
+        assertEquals(fullButton, back.fetchSemanticsNode().boundsInRoot)
+        assertEquals(fullButton.width, more.fetchSemanticsNode().boundsInRoot.width, 1f)
+    }
+
     @Test
     fun compactGlassBarStaysCollapsedAndRestoresExpandableScrollState() = assertCompactBarState(glass = true)
 
