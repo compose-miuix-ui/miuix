@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -58,6 +57,8 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Search
+import top.yukonga.miuix.kmp.material.GlassCapsule
+import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -173,7 +174,6 @@ fun InputField(
     val currentOnSearch by rememberUpdatedState(onSearch)
     val currentOnExpandedChange by rememberUpdatedState(onExpandedChange)
     val internalInteractionSource = interactionSource ?: remember { MutableInteractionSource() }
-    val capsuleShape = CircleShape
     val currentQuery by rememberUpdatedState(query)
 
     val focused = internalInteractionSource.collectIsFocusedAsState().value
@@ -230,11 +230,7 @@ fun InputField(
         interactionSource = internalInteractionSource,
         decorationBox = { innerTextField ->
             Box(
-                modifier = Modifier
-                    .background(
-                        color = color,
-                        shape = capsuleShape,
-                    ),
+                modifier = Modifier.background(color, rememberSquircleShape(GlassCapsule)),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 Row(

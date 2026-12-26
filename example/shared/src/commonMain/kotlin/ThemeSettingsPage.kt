@@ -34,11 +34,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -72,6 +71,8 @@ import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.squircle.addSquircleRect
+import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
@@ -169,7 +170,7 @@ fun ThemeSettingsPage(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 12.dp)
+                            .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 12.dp)
                             .selectableGroup(),
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
@@ -515,6 +516,7 @@ private fun ThemeModeIllustration(
     monetColors: Colors?,
     modifier: Modifier = Modifier,
 ) {
+    val squircleEnabled = isSquircleEnabled()
     Spacer(
         modifier = modifier
             .fillMaxWidth()
@@ -525,40 +527,39 @@ private fun ThemeModeIllustration(
                 val bgColor = monetColors?.background ?: Color.Unspecified
                 val defaultPanelColor = if (dark) ThemeIllustrationDarkPanelColor else ThemeIllustrationLightPanelColor
                 val defaultLineColor = if (dark) ThemeIllustrationDarkLineColor else ThemeIllustrationLightLineColor
-                // Monet: first row uses the accent container, the rest use the neutral surface container.
-                val accentPanelColor = monetColors?.secondaryContainerVariant ?: defaultPanelColor
-                val accentLineColor = monetColors?.onSecondaryContainerVariant ?: defaultLineColor
                 val panelColor = monetColors?.surfaceContainer ?: defaultPanelColor
                 val lineColor = monetColors?.onSurfaceContainer ?: defaultLineColor
+                val illustrationWidth = size.width * if (wide) 0.7f else 1f
+                val start = (size.width - illustrationWidth) / 2f
+                val unitX = illustrationWidth / 680f
+                val unitY = size.height / 680f
+                val cornerUnit = minOf(unitX, unitY)
+                val panelPath = Path()
+                val linePath = Path()
+                // With Monet enabled, the first row uses the accent container.
+                val accentPanelPath = if (monetColors != null) Path() else panelPath
+                val accentLinePath = if (monetColors != null) Path() else linePath
+                val shapePath = Path()
+                shapePath.addSquircleRect(584f * unitX, 176f * unitY, 44f * cornerUnit, squircleEnabled = squircleEnabled)
+                for ((index, top) in ThemeIllustrationRowTops.withIndex()) {
+                    val rowPath = if (index == 0) accentPanelPath else panelPath
+                    rowPath.addPath(shapePath, Offset(start + 48f * unitX, top * unitY))
+                }
+                for (j in ThemeIllustrationLineOffsets.indices) {
+                    shapePath.rewind()
+                    shapePath.addSquircleRect(ThemeIllustrationLineWidths[j] * unitX, 24f * unitY, 12f * cornerUnit, squircleEnabled = squircleEnabled)
+                    for ((index, top) in ThemeIllustrationRowTops.withIndex()) {
+                        val rowPath = if (index == 0) accentLinePath else linePath
+                        rowPath.addPath(shapePath, Offset(start + 112f * unitX, (top + ThemeIllustrationLineOffsets[j]) * unitY))
+                    }
+                }
                 onDrawBehind {
                     if (bgBrush != null) drawRect(brush = bgBrush) else drawRect(color = bgColor)
-                    val illustrationWidth = size.width * if (wide) 0.7f else 1f
-                    val start = (size.width - illustrationWidth) / 2f
-                    val unitX = illustrationWidth / 680f
-                    val unitY = size.height / 680f
-                    val cornerUnit = minOf(unitX, unitY)
-                    val panelSize = Size(584f * unitX, 176f * unitY)
-                    val panelCorner = CornerRadius(44f * cornerUnit)
-                    val lineCorner = CornerRadius(12f * cornerUnit)
-                    val lineX = start + 112f * unitX
-                    val lineH = 24f * unitY
-                    for (i in ThemeIllustrationRowTops.indices) {
-                        val top = ThemeIllustrationRowTops[i]
-                        val rowLineColor = if (i == 0) accentLineColor else lineColor
-                        drawRoundRect(
-                            color = if (i == 0) accentPanelColor else panelColor,
-                            topLeft = Offset(start + 48f * unitX, top * unitY),
-                            size = panelSize,
-                            cornerRadius = panelCorner,
-                        )
-                        for (j in ThemeIllustrationLineOffsets.indices) {
-                            drawRoundRect(
-                                color = rowLineColor,
-                                topLeft = Offset(lineX, (top + ThemeIllustrationLineOffsets[j]) * unitY),
-                                size = Size(ThemeIllustrationLineWidths[j] * unitX, lineH),
-                                cornerRadius = lineCorner,
-                            )
-                        }
+                    drawPath(panelPath, panelColor)
+                    drawPath(linePath, lineColor)
+                    if (monetColors != null) {
+                        drawPath(accentPanelPath, monetColors.secondaryContainerVariant)
+                        drawPath(accentLinePath, monetColors.onSecondaryContainerVariant)
                     }
                 }
             },

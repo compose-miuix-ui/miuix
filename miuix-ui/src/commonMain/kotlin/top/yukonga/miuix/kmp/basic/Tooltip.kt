@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -41,7 +40,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
@@ -85,6 +83,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeout
+import top.yukonga.miuix.kmp.internal.squircleDropShadow
 import top.yukonga.miuix.kmp.squircle.squircleBackground
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -675,8 +674,8 @@ private fun TooltipScope.TooltipSurface(
                     top = if (drawCaret && caretOnTop) caretSize.height else 0.dp,
                     bottom = if (drawCaret && !caretOnTop) caretSize.height else 0.dp,
                 )
-                .dropShadow(
-                    shape = RoundedCornerShape(cornerRadius),
+                .squircleDropShadow(
+                    cornerRadius = cornerRadius,
                     shadow = Shadow(radius = 10.dp, color = Color.Black, alpha = 0.1f),
                 )
                 .squircleBackground(color = containerColor, cornerRadius = cornerRadius)

@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.material.internal.InternalGraphicsResourceApi
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 import top.yukonga.miuix.kmp.nav.core.NavKey
@@ -118,6 +119,7 @@ internal class NavTransitionSource(internal val graphicsContext: GraphicsContext
         windowBounds
     }
 
+    @OptIn(InternalGraphicsResourceApi::class)
     internal fun sourceShape(corners: NavTransitionCorners): Shape = shape ?: NavCornerShape(corners, squircleEnabled)
 
     internal fun setPressed(pressed: Boolean) {
@@ -192,7 +194,7 @@ internal class NavTransitionSource(internal val graphicsContext: GraphicsContext
         val currentRadius = cornerRadius
         val sourceShape = sourceShape(currentCorners)
         if (!outline.update(sourceShape, size, layoutDirection, density)) return null
-        return NavTransitionAnchor(bounds, currentRadius, containerColor, currentCorners, sourceShape).also {
+        return NavTransitionAnchor(bounds, currentRadius, containerColor, currentCorners, shape).also {
             it.source = this
             it.retain()
         }

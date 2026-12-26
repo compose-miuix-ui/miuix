@@ -39,7 +39,7 @@ Surface(
 | 属性名          | 类型                   | 说明                         | 默认值                            | 是否必须 |
 | --------------- | ---------------------- | ---------------------------- | --------------------------------- | -------- |
 | modifier        | Modifier               | 应用于 Surface 的修饰符      | Modifier                          | 否       |
-| shape           | Shape                  | Surface 的形状               | SurfaceDefaults.Shape             | 否       |
+| shape           | Shape                  | 使用传入的形状。使用 `rememberSquircleShape(shape)` 可跟随 [平滑圆角设置](/zh_CN/guide/squircle)。 | SurfaceDefaults.Shape             | 否       |
 | color           | Color                  | Surface 的背景颜色           | MiuixTheme.colorScheme.surface    | 否       |
 | contentColor    | Color                  | Surface 的内容颜色           | MiuixTheme.colorScheme.onSurface  | 否       |
 | border          | BorderStroke?          | Surface 的边框样式           | null                              | 否       |

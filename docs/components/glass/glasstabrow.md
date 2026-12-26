@@ -188,7 +188,7 @@ All constructor fields are required. Use a defaults factory and `copy` when cust
 
 | Method Name | Return Type | Description |
 | --- | --- | --- |
-| shape(height: Dp = Height) | GlassShape | Capsule with radius height / 2 and smoothing 0f |
+| shape(height: Dp = Height) | GlassShape | Rounded shape with radius height / 2, following the squircle setting |
 | material() | GlassMaterial | Theme-selected `GlassMaterials.puredThinGlass` |
 | stroke() | EdgeStroke | `GlassEdgeStrokes.MiddleLight` in light mode; `MiddleDark` in dark mode |
 | primaryColors(selectedContainerColor: Color = MiuixTheme.colorScheme.primary, containerColor: Color = Color.Transparent) | GlassTabColors | Accented palette; arguments set the selected and material-active unselected fills |
@@ -209,7 +209,7 @@ All constructor fields are required. Use a defaults factory and `copy` when cust
 
 | Method Name | Return Type | Description |
 | --- | --- | --- |
-| shape(height: Dp = Height) | GlassShape | Capsule with radius height / 2 and smoothing 0f |
+| shape(height: Dp = Height) | GlassShape | Rounded shape with radius height / 2, following the squircle setting |
 | material() | GlassMaterial | Theme-selected `GlassMaterials.puredThinGlass` |
 | stroke() | EdgeStroke | `GlassEdgeStrokes.MiddleLight` in light mode; `MiddleDark` in dark mode |
 | restingTrackColor() | Color | White in light mode; white at 0.133 alpha composited over surface in dark mode |

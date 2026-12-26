@@ -65,6 +65,7 @@ import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.GlassStyle
 import top.yukonga.miuix.kmp.material.drawEdgeStroke
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
 import top.yukonga.miuix.kmp.window.LocalWindowComponentFrame
 
 /**
@@ -241,10 +242,12 @@ internal fun BoxScope.GlassPopupSurface(
     // animated bounds that re-measure the panel each frame.
     val intrinsics = remember { PopupIntrinsicCache() }
     val contentToken = remember(content) { Any() }
-    val shape = remember(measured) {
-        val corner = MeasuredCorner(measured)
-        GlassShape(corner, corner, corner, corner)
-    }
+    val shape = rememberSquircleShape(
+        remember(measured) {
+            val corner = MeasuredCorner(measured)
+            GlassShape(corner, corner, corner, corner)
+        },
+    )
 
     Layout(
         // Outside the placement modifier so it reports the host origin, not the panel offset.

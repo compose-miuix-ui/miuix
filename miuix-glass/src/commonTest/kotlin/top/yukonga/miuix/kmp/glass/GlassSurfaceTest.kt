@@ -34,8 +34,8 @@ class GlassSurfaceTest {
     }
 
     @Test
-    fun existingGlassShapeKeepsItsSmoothing() {
-        val hostShape = GlassShape(16.dp, smoothing = 0.35f)
+    fun existingGlassShapeKeepsItsExtension() {
+        val hostShape = GlassShape(16.dp, extension = 1.035f)
 
         assertSame(hostShape, resolveGlassSurfaceShape(hostShape, fallbackCornerRadius = 24.dp))
     }

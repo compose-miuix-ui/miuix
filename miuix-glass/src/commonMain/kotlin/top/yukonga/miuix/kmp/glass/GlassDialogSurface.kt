@@ -8,7 +8,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import top.yukonga.miuix.kmp.blur.Backdrop
@@ -20,6 +19,7 @@ import top.yukonga.miuix.kmp.material.GlassMaterial
 import top.yukonga.miuix.kmp.material.GlassMaterials
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** Default values for [GlassDialog] and [glassDialogSurface]. */
@@ -76,7 +76,7 @@ fun glassDialogSurface(
     } else {
         null
     }
-    val shape = remember(cornerRadius) { GlassShape(cornerRadius) }
+    val shape = rememberSquircleShape(remember(cornerRadius) { GlassShape(cornerRadius) })
     Modifier.glassPanel(
         backdrop = effectiveBackdrop,
         shape = shape,
@@ -84,6 +84,6 @@ fun glassDialogSurface(
         stroke = stroke,
         shadow = null,
         shading = false,
-        fallback = if (effectiveBackdrop == null) Modifier.clip(shape).background(containerColor) else null,
+        fallback = if (effectiveBackdrop == null) Modifier.background(containerColor) else null,
     )
 }
