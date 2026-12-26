@@ -120,6 +120,8 @@ CompositionLocalProvider(LocalSquircleEnabled provides userPrefersSquircle) {
 
 如果直接使用 Compose 的 `clip`、`background` 或投影，先用 `rememberSquircleShape(shape)` 解析 `RoundedCornerShape`、`AbsoluteRoundedCornerShape` 或 `GlassShape`。玻璃组件会自动解析形状。
 
+启用平滑圆角时，解析后的形状会将每个圆角半径限制为短边的一半。普通的 `RoundedCornerShape` 允许单个圆角超过这一限制，因此在 100 dp 的正方形上，`RoundedCornerShape(topStart = 100.dp)` 这样的四分之一圆会变成 50 dp 圆角。需要这类圆角时，请直接使用原始形状。
+
 胶囊可用 `rememberSquircleShape(GlassCapsule)` 配合这些 Compose 修饰符，也可直接把 `GlassCapsule` 传给玻璃修饰符。半径取实际短边的一半，同一形状适用于横向和纵向胶囊，正方形尺寸下保持正圆。
 
 ```kotlin

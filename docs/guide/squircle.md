@@ -120,6 +120,8 @@ Custom paths are independent of this setting. To match the modifiers, read `isSq
 
 For your own Compose `clip`, `background`, or shadow, use `rememberSquircleShape(shape)` to resolve a `RoundedCornerShape`, `AbsoluteRoundedCornerShape`, or `GlassShape` using the same setting. Glass components resolve their shapes automatically.
 
+When squircles are enabled, the resolved shape limits each corner to half the shorter side. A plain `RoundedCornerShape` allows a single corner to be larger, so a quarter circle such as `RoundedCornerShape(topStart = 100.dp)` on a 100 dp square resolves to a 50 dp corner. Use the original shape directly when you need such a corner.
+
 For capsules, use `rememberSquircleShape(GlassCapsule)` with those Compose modifiers, or pass `GlassCapsule` directly to a glass modifier. The radius is half the shorter side, so the same shape works for wide and tall capsules and stays circular when its bounds are square.
 
 ```kotlin

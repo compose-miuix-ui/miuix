@@ -30,7 +30,11 @@ val LocalSquircleEnabled = staticCompositionLocalOf { true }
 @ReadOnlyComposable
 fun isSquircleEnabled(): Boolean = LocalSquircleEnabled.current && isRuntimeShaderSupported()
 
-/** Resolves a rounded shape for the current corner setting. Other shapes are returned as supplied. */
+/**
+ * Resolves a rounded shape for the current corner setting. Other shapes are returned as supplied.
+ *
+ * When squircles are enabled, each corner radius is limited to half the shorter side.
+ */
 @OptIn(InternalGraphicsResourceApi::class)
 @Composable
 fun rememberSquircleShape(shape: Shape): Shape {
