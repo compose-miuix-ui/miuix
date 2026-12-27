@@ -11,13 +11,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
@@ -461,5 +465,68 @@ class GlassPopupTouchReleaseTest {
         onRoot().performTouchInput { click(openBounds.center) }
         waitForIdle()
         assertEquals(1, underlyingClicks)
+    }
+
+    @Test
+    fun closingGlassPopupKeepsScrollOffsetAndContentState() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        val show = mutableStateOf(true)
+        var disposals = 0
+        var rowY = 0f
+
+        setContent {
+            DialogTestHost {
+                Box(Modifier.size(400.dp)) {
+                    GlassPopup(
+                        show = show.value,
+                        onDismissRequest = { show.value = false },
+                        anchorBounds = Rect(40f, 40f, 240f, 80f),
+                        backdrop = null,
+                        sizing = GlassPopupSizing(minWidth = 200.dp, maxWidth = 200.dp, maxHeight = 160.dp),
+                        modifier = Modifier.testTag("popup"),
+                    ) {
+                        DisposableEffect(Unit) { onDispose { disposals++ } }
+                        repeat(12) { index ->
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(36.dp)
+                                    .testTag(if (index == 2) "dragRow" else "row$index")
+                                    .onGloballyPositioned { if (index == 0) rowY = it.positionInRoot().y },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        mainClock.advanceTimeBy(1000)
+        waitForIdle()
+        val initialRowY = rowY
+        val dragStart = onNodeWithTag("dragRow").fetchSemanticsNode().boundsInRoot.center
+        onRoot().performTouchInput {
+            down(dragStart)
+            repeat(5) { moveBy(Offset(0f, -20f), delayMillis = 16) }
+            up()
+        }
+        mainClock.advanceTimeBy(1500)
+        waitForIdle()
+        val scrolledRowY = rowY
+        assertEquals(true, show.value)
+        assertTrue(scrolledRowY < initialRowY, "Popup content must scroll before it closes")
+
+        // Closing, then reopening mid-exit, must keep the same content instance and scroll offset.
+        runOnIdle { show.value = false }
+        mainClock.advanceTimeBy(32)
+        waitForIdle()
+        onNodeWithTag("popup").assertExists()
+        assertEquals(scrolledRowY, rowY, "Closing popup must keep its scroll offset")
+        assertEquals(0, disposals, "Closing popup must not recreate its content")
+
+        runOnIdle { show.value = true }
+        mainClock.advanceTimeBy(1000)
+        waitForIdle()
+        assertEquals(scrolledRowY, rowY, "Popup reopened mid-exit must keep its scroll offset")
+        assertEquals(0, disposals, "Popup reopened mid-exit must not recreate its content")
     }
 }

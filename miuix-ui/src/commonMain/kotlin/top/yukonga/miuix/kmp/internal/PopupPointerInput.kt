@@ -39,6 +39,9 @@ private val EmptyClipShape = object : Shape {
  * Suppresses minimum-touch-target expansion inside [content] when [interactive] is `false`, so an
  * empty-clipped coordinator in [rememberInertPopupModifier] never hit-tests descendants even if a
  * closing panel shrinks below `48.dp`.
+ *
+ * [content] keeps a single call site so toggling [interactive] never recreates it, which would drop
+ * its scroll offset and remembered state as soon as the popup starts closing.
  */
 @Composable
 @InternalPopupApi
@@ -46,10 +49,6 @@ fun ProvidePopupContentInteractive(
     interactive: Boolean,
     content: @Composable () -> Unit,
 ) {
-    if (interactive) {
-        content()
-        return
-    }
     val baseViewConfiguration = LocalViewConfiguration.current
     val zeroTouchTargetConfiguration = remember(baseViewConfiguration) {
         object : ViewConfiguration by baseViewConfiguration {
@@ -58,7 +57,7 @@ fun ProvidePopupContentInteractive(
         }
     }
     CompositionLocalProvider(
-        LocalViewConfiguration provides zeroTouchTargetConfiguration,
+        LocalViewConfiguration provides if (interactive) baseViewConfiguration else zeroTouchTargetConfiguration,
         content = content,
     )
 }
