@@ -115,9 +115,10 @@ jobs:
 
       - name: Provision Apple Xcode on ARM64 Linux (iDroid)
         id: xcode
-        uses: owngoal-dev/xcodebuild-linux-action-arm64@main
+        uses: owngoal-dev/xcodebuild-linux-action-arm64@v1
         with:
           work-dir: ${{ env.IDROID_WORK_DIR }}
+          free-disk-space: "false"
           enable-network: "true"
           mount-workspace: "true"
           prepare-swiftpm: "false"
@@ -210,10 +211,25 @@ jobs:
         with:
           path: |
             /tmp/idroid-work/root/work/gradle-home/caches/modules-2
+            /tmp/idroid-work/root/work/gradle-home/caches/jars-9
+            /tmp/idroid-work/root/work/gradle-home/caches/*/generated-gradle-jars
+            /tmp/idroid-work/root/work/gradle-home/caches/*/transforms
             /tmp/idroid-work/root/work/gradle-home/wrapper
-          key: macos-idroid-gradle-${{ matrix.name }}-v1-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          key: macos-idroid-gradle-${{ matrix.name }}-v2-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: |
+            macos-idroid-gradle-${{ matrix.name }}-v2-
             macos-idroid-gradle-${{ matrix.name }}-v1-
+
+      - name: Restore Gradle build cache
+        id: gradle-build-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            /tmp/idroid-work/root/work/gradle-home/caches/build-cache-1
+            /tmp/idroid-work/root/work/gradle-home/caches/*/kotlin-dsl
+          key: macos-idroid-build-cache-${{ matrix.name }}-v1-${{ github.sha }}
+          restore-keys: |
+            macos-idroid-build-cache-${{ matrix.name }}-v1-
 
       - name: Run ${{ matrix.target }} inside macOS guest (ikernel)
         shell: bash
@@ -263,11 +279,16 @@ jobs:
           path: /tmp/idroid-work/root/work/konan
           key: ${{ steps.konan.outputs.cache-primary-key }}
 
-      - name: Clean Gradle cache locks before saving
-        if: github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && steps.gradle-cache.outputs.cache-hit != 'true'
+      - name: Prepare Gradle caches before saving
+        if: github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (steps.gradle-cache.outputs.cache-hit != 'true' || steps.gradle-build-cache.outputs.cache-hit != 'true')
         shell: bash
         run: |
+          GRADLE_VER="$(sed -nE 's#^distributionUrl=.*gradle-(.+)-(bin|all)\.zip.*#\1#p' gradle/wrapper/gradle-wrapper.properties)"
+          if [ -n "$GRADLE_VER" ] && [ -d "$IDROID_ROOT/work/gradle-home/caches" ]; then
+            find "$IDROID_ROOT/work/gradle-home/caches" -mindepth 1 -maxdepth 1 -type d -regextype posix-extended -regex '.*/[0-9]+\.[0-9]+.*' ! -name "$GRADLE_VER" -exec rm -rf {} + 2>/dev/null || true
+          fi
           find "$IDROID_ROOT/work/gradle-home" -name '*.lock' -delete 2>/dev/null || true
+          find "$IDROID_ROOT/work/gradle-home/caches/build-cache-1" -maxdepth 1 -type f ! -name 'gc.properties' -mtime +7 -delete 2>/dev/null || true
 
       - name: Save Gradle caches
         if: github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && steps.gradle-cache.outputs.cache-hit != 'true'
@@ -275,8 +296,20 @@ jobs:
         with:
           path: |
             /tmp/idroid-work/root/work/gradle-home/caches/modules-2
+            /tmp/idroid-work/root/work/gradle-home/caches/jars-9
+            /tmp/idroid-work/root/work/gradle-home/caches/*/generated-gradle-jars
+            /tmp/idroid-work/root/work/gradle-home/caches/*/transforms
             /tmp/idroid-work/root/work/gradle-home/wrapper
           key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
+
+      - name: Save Gradle build cache
+        if: github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && steps.gradle-build-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            /tmp/idroid-work/root/work/gradle-home/caches/build-cache-1
+            /tmp/idroid-work/root/work/gradle-home/caches/*/kotlin-dsl
+          key: ${{ steps.gradle-build-cache.outputs.cache-primary-key }}
 
       - name: Prune superseded iDroid caches
         if: github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
@@ -313,6 +346,7 @@ jobs:
           prefixes = [
               f"macos-idroid-konan-{matrix_name}-",
               f"macos-idroid-gradle-{matrix_name}-",
+              f"macos-idroid-build-cache-{matrix_name}-",
           ]
           retired_prefixes = []
           if matrix_name == "macos":
