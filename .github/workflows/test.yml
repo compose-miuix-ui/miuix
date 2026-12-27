@@ -98,7 +98,7 @@ jobs:
             label: iOS Simulator
             target: linkDebugTestIosSimulatorArm64
             sdk: iphonesimulator
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-26.04-arm
     timeout-minutes: 55
     permissions:
       contents: read
