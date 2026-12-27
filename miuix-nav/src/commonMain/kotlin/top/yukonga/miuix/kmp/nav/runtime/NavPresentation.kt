@@ -156,6 +156,13 @@ internal class NavPresentation(initialTopIndex: Float) : NavSettleSink {
     val gestureActive: Boolean by computedStateOf { gesture != null }
 
     /**
+     * Whether a finger is actively driving the float (not yet released into a monotonic commit or
+     * cancel settle). Used to cap entry lifecycle at STARTED during finger hover without holding
+     * the newly revealed top back through a post-commit settle.
+     */
+    val gestureDragging: Boolean by computedStateOf { gesture != null && settle == null }
+
+    /**
      * Published settle context (see [NavSettle]); written by [trackSettle] around every
      * renderer/gesture-release settle, surfaced to transitions via the scope. Snapshot state:
      * phase/velocity change per settle, elapsed per frame (deferred reads only).

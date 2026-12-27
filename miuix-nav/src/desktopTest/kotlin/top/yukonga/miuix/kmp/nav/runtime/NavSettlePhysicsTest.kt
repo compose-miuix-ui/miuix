@@ -104,4 +104,47 @@ class NavSettlePhysicsTest {
         runBlocking(partialClock) { Animatable(0.7f).settleProgrammatic(0f, motion) }
         assertTrue(partialClock.frames > 20, "partial settle must fall back to the spring, took ${partialClock.frames} frames")
     }
+
+    @Test
+    fun settleProgrammatic_directionReversalClampsOpposingVelocity() {
+        val clock = FixedFrameClock()
+        val animatable = Animatable(0.85f)
+        var maxSeen = 0.85f
+        runBlocking(clock) {
+            animatable.settleProgrammatic(
+                target = 0f,
+                motion = NavMotion.Default,
+                initialVelocity = 3f,
+            ) {
+                if (animatable.value > maxSeen) maxSeen = animatable.value
+            }
+        }
+        assertEquals(0.85f, maxSeen, absoluteTolerance = 1e-4f, "opposing velocity must not drift backward before reversing")
+        assertEquals(0f, animatable.value, absoluteTolerance = 1e-3f)
+        assertTrue(clock.frames <= 36, "interrupted settle must stay near programmatic duration, took ${clock.frames} frames")
+    }
+
+    @Test
+    fun settleProgrammatic_sameDirectionPreservesMomentum() {
+        val withMomentumClock = FixedFrameClock()
+        runBlocking(withMomentumClock) {
+            Animatable(0.85f).settleProgrammatic(
+                target = 2f,
+                motion = NavMotion.Default,
+                initialVelocity = 3f,
+            )
+        }
+        val fromRestClock = FixedFrameClock()
+        runBlocking(fromRestClock) {
+            Animatable(0.85f).settleProgrammatic(
+                target = 2f,
+                motion = NavMotion.Default,
+                initialVelocity = 0f,
+            )
+        }
+        assertTrue(
+            withMomentumClock.frames < fromRestClock.frames,
+            "same-direction momentum (${withMomentumClock.frames} frames) must settle faster than zero velocity (${fromRestClock.frames} frames)",
+        )
+    }
 }

@@ -72,14 +72,13 @@ internal object NavDriverSpec {
     const val DAMPING_RATIO: Float = 1f
 
     /**
-     * Low stiffness on the depth scale (units = entries). With [DAMPING_RATIO] and the tight
-     * [VISIBILITY_THRESHOLD], a full one-step push/pop settles in roughly half a second
-     * (`t ≈ -ln(threshold) / (damping·√stiffness)`), matching the established miuix navigation
-     * feel (a ~500ms transition) rather than a snappier default. The value keeps the decay
-     * envelope of the original tuning (`1·√146 ≈ 0.9·√180`), so moving to critical damping
-     * did not change the perceived duration.
+     * Stiffness on the depth scale (units = entries). With [DAMPING_RATIO] = 1 (critical damping,
+     * where decay carries a `(1 + ω·t)·e^(-ω·t)` factor) and [VISIBILITY_THRESHOLD] = 0.0025,
+     * `stiffness = 300f` (ω ≈ 17.32) reaches 98% in ~368ms, 99% in ~416ms, and settles in ~500ms,
+     * matching [NavProgrammaticEasing] so interrupted navigations do not stretch noticeably longer
+     * than from-rest transitions.
      */
-    const val STIFFNESS: Float = 146f
+    const val STIFFNESS: Float = 300f
 
     /**
      * `animatedTop` is measured in entry-index units, so it converges visually once
@@ -303,13 +302,18 @@ internal fun usesProgrammaticCurve(velocity: Float, distance: Float): Boolean = 
  *
  * @param target destination value on the depth axis.
  * @param motion the governing transition's settle physics; defaults to [NavMotion.Default].
+ * @param initialVelocity velocity (depth-units per second) carried from an interrupted animation;
+ *   defaults to the Animatable's current [velocity]. Opposing velocity on a direction-reversing
+ *   retarget is clamped to zero so the spring does not drift backward before turning around.
  */
 internal suspend fun Animatable<Float, AnimationVector1D>.settleProgrammatic(
     target: Float,
     motion: NavMotion = NavMotion.Default,
+    initialVelocity: Float = velocity,
     onFrame: (() -> Unit)? = null,
 ) {
-    if (usesProgrammaticCurve(velocity = velocity, distance = target - value)) {
+    val distance = target - value
+    if (usesProgrammaticCurve(velocity = initialVelocity, distance = distance)) {
         animateTo(
             targetValue = target,
             animationSpec = motion.programmatic.toAnimationSpec(),
@@ -317,6 +321,7 @@ internal suspend fun Animatable<Float, AnimationVector1D>.settleProgrammatic(
         )
     } else {
         val spring = motion.commit as? NavSettleSpec.Spring ?: NavSettleSpec.Spring()
-        settleTo(target, spring, onFrame = onFrame)
+        val seedVelocity = if (distance * initialVelocity < 0f) 0f else initialVelocity
+        settleTo(target, spring, initialVelocity = seedVelocity, onFrame = onFrame)
     }
 }
