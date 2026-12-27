@@ -1,6 +1,6 @@
 # Checkbox
 
-`Checkbox` is a basic selection component in Miuix, supporting three states: checked, unchecked, and indeterminate. It provides an interactive selection control with animation effects, suitable for multiple selection scenarios and enabling/disabling configuration items.
+`Checkbox` is a basic selection component in Miuix, supporting both two-state (`Boolean`) and three-state (`ToggleableState`: checked, unchecked, and indeterminate) selection. It provides an interactive selection control with animation effects, suitable for multiple selection scenarios and enabling/disabling configuration items.
 
 <div style="position: relative; height: 100px; border-radius: 10px; overflow: hidden; border: 1px solid #777;">
     <iframe id="demoIframe" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none;" src="../../compose/index.html?id=checkbox" title="Demo" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin"></iframe>
@@ -10,19 +10,19 @@
 
 ```kotlin
 import top.yukonga.miuix.kmp.basic.Checkbox
-import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.state.ToggleableState // Only needed for the tri-state overload
 ```
 
 ## Basic Usage
 
-The Checkbox component can be used to create selectable options:
+The Checkbox component can be used to create selectable options. Use the `Boolean` overload for standard checked/unchecked options, and the `ToggleableState` overload when an indeterminate state is needed.
 
 ```kotlin
-var state by remember { mutableStateOf(ToggleableState.Off) }
+var checked by remember { mutableStateOf(false) }
 
 Checkbox(
-    state = state,
-    onClick = { state = if (state == ToggleableState.On) ToggleableState.Off else ToggleableState.On }
+    checked = checked,
+    onCheckedChange = { checked = it }
 )
 ```
 
@@ -32,8 +32,8 @@ Checkbox(
 
 ```kotlin
 Checkbox(
-    state = ToggleableState.Off,
-    onClick = null,
+    checked = false,
+    onCheckedChange = null,
     enabled = false
 )
 ```
@@ -44,7 +44,6 @@ The indeterminate state is typically used to represent a parent checkbox where o
 
 ```kotlin
 var parentState by remember { mutableStateOf(ToggleableState.Indeterminate) }
-val childStates = remember { mutableStateListOf(true, false, true) }
 
 // Cycle: Off → Indeterminate → On → Off
 Checkbox(
@@ -61,7 +60,17 @@ Checkbox(
 
 ## Properties
 
-### Checkbox Properties
+### Checkbox Properties (Boolean)
+
+| Property Name   | Type                 | Description                                                         | Default Value                     | Required |
+| --------------- | -------------------- | ------------------------------------------------------------------- | --------------------------------- | -------- |
+| checked         | Boolean              | Whether the Checkbox is checked                                     | -                                 | Yes      |
+| onCheckedChange | ((Boolean) -> Unit)? | Callback when the Checkbox state changes; `null` = non-interactive  | -                                 | Yes      |
+| modifier        | Modifier             | Modifier applied to the Checkbox                                    | Modifier                          | No       |
+| colors          | CheckboxColors       | Color configuration for the Checkbox                                | CheckboxDefaults.checkboxColors() | No       |
+| enabled         | Boolean              | Whether the Checkbox is interactive                                 | true                              | No       |
+
+### Checkbox Properties (Tri-State)
 
 | Property Name | Type                | Description                                                    | Default Value                     | Required |
 | ------------- | ------------------- | -------------------------------------------------------------- | --------------------------------- | -------- |
@@ -101,11 +110,11 @@ The CheckboxDefaults object provides default color configurations for the Checkb
 ### Custom Colors
 
 ```kotlin
-var state by remember { mutableStateOf(ToggleableState.Off) }
+var checked by remember { mutableStateOf(false) }
 
 Checkbox(
-    state = state,
-    onClick = { state = if (state == ToggleableState.On) ToggleableState.Off else ToggleableState.On },
+    checked = checked,
+    onCheckedChange = { checked = it },
     colors = CheckboxDefaults.checkboxColors(
         checkedBackgroundColor = Color.Red,
         checkedForegroundColor = Color.White
@@ -137,8 +146,8 @@ Column {
     )
     childStates.forEachIndexed { index, checked ->
         Checkbox(
-            state = ToggleableState(checked),
-            onClick = { childStates[index] = !childStates[index] }
+            checked = checked,
+            onCheckedChange = { childStates[index] = it }
         )
     }
 }
@@ -147,15 +156,15 @@ Column {
 ### Using with Text
 
 ```kotlin
-var state by remember { mutableStateOf(ToggleableState.Off) }
+var checked by remember { mutableStateOf(false) }
 
 Row(
     verticalAlignment = Alignment.CenterVertically,
     modifier = Modifier.padding(16.dp)
 ) {
     Checkbox(
-        state = state,
-        onClick = { state = if (state == ToggleableState.On) ToggleableState.Off else ToggleableState.On }
+        checked = checked,
+        onCheckedChange = { checked = it }
     )
     Spacer(modifier = Modifier.width(8.dp))
     Text(text = "Accept Terms and Privacy Policy")
@@ -175,8 +184,8 @@ LazyColumn {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Checkbox(
-                state = ToggleableState(checkedStates[index]),
-                onClick = { checkedStates[index] = !checkedStates[index] }
+                checked = checkedStates[index],
+                onCheckedChange = { checkedStates[index] = it }
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(text = options[index])

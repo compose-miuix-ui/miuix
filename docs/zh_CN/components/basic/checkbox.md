@@ -1,6 +1,6 @@
 # Checkbox
 
-`Checkbox` 是 Miuix 中的基础选择组件，支持三种状态：选中、未选中和半选中。它提供了具有动画效果的交互式选择控件，适用于多选场景和配置项的启用与禁用。
+`Checkbox` 是 Miuix 中的基础选择组件，支持二态（`Boolean`）和三态（`ToggleableState`：选中、未选中和半选中）。它提供了具有动画效果的交互式选择控件，适用于多选场景和配置项的启用与禁用。
 
 <div style="position: relative; height: 100px; border-radius: 10px; overflow: hidden; border: 1px solid #777;">
     <iframe id="demoIframe" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none;" src="../../../compose/index.html?id=checkbox" title="Demo" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin"></iframe>
@@ -10,19 +10,19 @@
 
 ```kotlin
 import top.yukonga.miuix.kmp.basic.Checkbox
-import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.state.ToggleableState // 仅在使用三态重载时需要引入
 ```
 
 ## 基本用法
 
-Checkbox 组件可以用于创建可选择的选项：
+Checkbox 组件可以用于创建可选择的选项。普通的选中/未选中场景优先使用 `Boolean` 重载，需要表示半选中状态时使用 `ToggleableState` 三态重载。
 
 ```kotlin
-var state by remember { mutableStateOf(ToggleableState.Off) }
+var checked by remember { mutableStateOf(false) }
 
 Checkbox(
-    state = state,
-    onClick = { state = if (state == ToggleableState.On) ToggleableState.Off else ToggleableState.On }
+    checked = checked,
+    onCheckedChange = { checked = it }
 )
 ```
 
@@ -32,8 +32,8 @@ Checkbox(
 
 ```kotlin
 Checkbox(
-    state = ToggleableState.Off,
-    onClick = null,
+    checked = false,
+    onCheckedChange = null,
     enabled = false
 )
 ```
@@ -60,7 +60,17 @@ Checkbox(
 
 ## 属性
 
-### Checkbox 属性
+### Checkbox 属性（Boolean）
+
+| 属性名          | 类型                 | 说明                                     | 默认值                            | 是否必须 |
+| --------------- | -------------------- | ---------------------------------------- | --------------------------------- | -------- |
+| checked         | Boolean              | 复选框是否处于选中状态                   | -                                 | 是       |
+| onCheckedChange | ((Boolean) -> Unit)? | 状态变化时的回调；为 `null` 时组件不可交互 | -                                 | 是       |
+| modifier        | Modifier             | 应用于复选框的修饰符                     | Modifier                          | 否       |
+| colors          | CheckboxColors       | 复选框的颜色配置                         | CheckboxDefaults.checkboxColors() | 否       |
+| enabled         | Boolean              | 复选框是否可交互                         | true                              | 否       |
+
+### Checkbox 属性（三态）
 
 | 属性名    | 类型              | 说明                                              | 默认值                            | 是否必须 |
 | --------- | ----------------- | ------------------------------------------------- | --------------------------------- | -------- |
@@ -100,11 +110,11 @@ CheckboxDefaults 对象提供了 Checkbox 组件的默认颜色配置。
 ### 自定义颜色
 
 ```kotlin
-var state by remember { mutableStateOf(ToggleableState.Off) }
+var checked by remember { mutableStateOf(false) }
 
 Checkbox(
-    state = state,
-    onClick = { state = if (state == ToggleableState.On) ToggleableState.Off else ToggleableState.On },
+    checked = checked,
+    onCheckedChange = { checked = it },
     colors = CheckboxDefaults.checkboxColors(
         checkedBackgroundColor = Color.Red,
         checkedForegroundColor = Color.White
@@ -136,8 +146,8 @@ Column {
     )
     childStates.forEachIndexed { index, checked ->
         Checkbox(
-            state = ToggleableState(checked),
-            onClick = { childStates[index] = !childStates[index] }
+            checked = checked,
+            onCheckedChange = { childStates[index] = it }
         )
     }
 }
@@ -146,15 +156,15 @@ Column {
 ### 结合文本使用
 
 ```kotlin
-var state by remember { mutableStateOf(ToggleableState.Off) }
+var checked by remember { mutableStateOf(false) }
 
 Row(
     verticalAlignment = Alignment.CenterVertically,
     modifier = Modifier.padding(16.dp)
 ) {
     Checkbox(
-        state = state,
-        onClick = { state = if (state == ToggleableState.On) ToggleableState.Off else ToggleableState.On }
+        checked = checked,
+        onCheckedChange = { checked = it }
     )
     Spacer(modifier = Modifier.width(8.dp))
     Text(text = "接受用户协议与隐私政策")
@@ -174,8 +184,8 @@ LazyColumn {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Checkbox(
-                state = ToggleableState(checkedStates[index]),
-                onClick = { checkedStates[index] = !checkedStates[index] }
+                checked = checkedStates[index],
+                onCheckedChange = { checkedStates[index] = it }
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(text = options[index])

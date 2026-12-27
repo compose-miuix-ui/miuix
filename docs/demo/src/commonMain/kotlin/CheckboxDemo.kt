@@ -37,19 +37,19 @@ fun CheckboxDemo() {
             verticalArrangement = Arrangement.spacedBy(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            var checkbox1 by remember { mutableStateOf(ToggleableState.Off) }
-            var checkbox2 by remember { mutableStateOf(ToggleableState.On) }
+            var checkbox1 by remember { mutableStateOf(false) }
+            var checkbox2 by remember { mutableStateOf(true) }
             var checkbox3 by remember { mutableStateOf(ToggleableState.Indeterminate) }
             Row(
                 horizontalArrangement = Arrangement.spacedBy(32.dp),
             ) {
                 Checkbox(
-                    state = checkbox1,
-                    onClick = { checkbox1 = if (checkbox1 == ToggleableState.On) ToggleableState.Off else ToggleableState.On },
+                    checked = checkbox1,
+                    onCheckedChange = { checkbox1 = it },
                 )
                 Checkbox(
-                    state = checkbox2,
-                    onClick = { checkbox2 = if (checkbox2 == ToggleableState.On) ToggleableState.Off else ToggleableState.On },
+                    checked = checkbox2,
+                    onCheckedChange = { checkbox2 = it },
                 )
                 Checkbox(
                     state = checkbox3,
@@ -62,13 +62,13 @@ fun CheckboxDemo() {
                     },
                 )
                 Checkbox(
-                    state = ToggleableState.Off,
-                    onClick = null,
+                    checked = false,
+                    onCheckedChange = null,
                     enabled = false,
                 )
                 Checkbox(
-                    state = ToggleableState.On,
-                    onClick = null,
+                    checked = true,
+                    onCheckedChange = null,
                     enabled = false,
                 )
                 Checkbox(
