@@ -6,7 +6,13 @@ on:
     paths:
       - "example/**"
       - "!example/web/**"
+      - "!example/shared/src/webMain/**"
+      - "!example/shared/src/wasmJsMain/**"
+      - "!example/shared/src/jsMain/**"
       - "miuix-*/src/*Main/**"
+      - "!miuix-*/src/webMain/**"
+      - "!miuix-*/src/wasmJsMain/**"
+      - "!miuix-*/src/jsMain/**"
       - "miuix-*/build.gradle.kts"
       - "baselineprofile/**"
       - "build-logic/**"
@@ -16,6 +22,7 @@ on:
       - "settings.gradle.kts"
       - "build.gradle.kts"
       - "gradle.properties"
+  workflow_dispatch:
 
 concurrency:
   group: example-${{ github.ref }}

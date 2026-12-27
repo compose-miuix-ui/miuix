@@ -5,6 +5,10 @@ on:
     branches: ["main"]
     paths: &test-paths
       - ".github/workflows/test.yml"
+      - ".github/scripts/affected.py"
+      - ".github/scripts/test_affected.py"
+      - ".editorconfig"
+      - "spotless/**"
       - "miuix-*/src/**"
       - "miuix-*/build.gradle.kts"
       - "example/**"
@@ -28,19 +32,55 @@ concurrency:
   cancel-in-progress: ${{ github.ref != format('refs/heads/{0}', github.event.repository.default_branch) }}
 
 jobs:
+  plan:
+    name: Plan Affected Checks
+    runs-on: ubuntu-latest
+    outputs:
+      mode: ${{ steps.plan.outputs.mode }}
+      run_linux: ${{ steps.plan.outputs.run_linux }}
+      linux_matrix: ${{ steps.plan.outputs.linux_matrix }}
+      run_apple: ${{ steps.plan.outputs.run_apple }}
+      apple_matrix: ${{ steps.plan.outputs.apple_matrix }}
+    steps:
+      - name: Checkout Sources
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Compute affected CI targets
+        id: plan
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            python3 .github/scripts/affected.py --full
+          elif [ "$EVENT_NAME" = "pull_request" ]; then
+            python3 .github/scripts/affected.py --event pull_request --base "$PR_BASE_SHA" --head "$PR_HEAD_SHA"
+          else
+            python3 .github/scripts/affected.py --event push --base "$PUSH_BEFORE_SHA" --head "$COMMIT_SHA"
+          fi
+
+      - name: Test CI planner
+        if: steps.plan.outputs.run_planner_tests == 'true'
+        shell: bash
+        run: python3 .github/scripts/test_affected.py -v
+
   build:
+    name: Build (${{ matrix.label }})
+    needs: plan
+    if: needs.plan.outputs.run_linux == 'true'
     strategy:
+      fail-fast: false
       matrix:
-        include:
-          - target: "spotlessCheck"
-            os: ubuntu-latest
-          - target: "desktopTest"
-            os: ubuntu-latest
-          - target: "assembleAndroidTest"
-            os: ubuntu-latest
-          - target: "jsBrowserTest wasmJsBrowserTest"
-            os: ubuntu-latest
-    runs-on: ${{ matrix.os }}
+        include: ${{ fromJson(needs.plan.outputs.linux_matrix) }}
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout Sources
         uses: actions/checkout@v7
@@ -54,13 +94,16 @@ jobs:
         with:
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
       - name: Install X11 window manager
-        if: matrix.target == 'desktopTest'
+        if: matrix.kind == 'desktop'
         run: sudo apt-get update && sudo apt-get install --no-install-recommends -y openbox x11-utils xvfb
       - name: Run test
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
+          GRADLE_TASKS: ${{ matrix.tasks }}
+          TARGET_KIND: ${{ matrix.kind }}
         run: |
-          if [ "${{ matrix.target }}" = "desktopTest" ]; then
+          read -r -a TASKS <<< "$GRADLE_TASKS"
+          if [ "$TARGET_KIND" = "desktop" ]; then
             xvfb-run --auto-servernum --server-args="-screen 0 1920x1080x24 -nolisten tcp" bash -c '
               openbox --sm-disable &
               wm_pid=$!
@@ -70,34 +113,30 @@ jobs:
                 fi
                 sleep 0.1
               done
-              ./gradlew ${{ matrix.target }}
+              ./gradlew "$@"
+              status=$?
               kill "$wm_pid" 2>/dev/null || true
-            '
+              exit "$status"
+            ' _ "${TASKS[@]}"
           else
-            ./gradlew ${{ matrix.target }}
+            ./gradlew "${TASKS[@]}"
           fi
       - name: Upload reports
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: reports-linux-${{ strategy.job-index }}
+          name: reports-linux-${{ matrix.kind }}
           path: |
             **/build/reports/**
 
   macos:
     name: Build & Test (${{ matrix.label }} via iDroid)
+    needs: plan
+    if: needs.plan.outputs.run_apple == 'true'
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - name: macos
-            label: macOS
-            target: macosArm64Test
-            sdk: macosx
-          - name: ios-sim
-            label: iOS Simulator
-            target: linkDebugTestIosSimulatorArm64
-            sdk: iphonesimulator
+        include: ${{ fromJson(needs.plan.outputs.apple_matrix) }}
     runs-on: ubuntu-26.04-arm
     timeout-minutes: 55
     permissions:
@@ -231,16 +270,19 @@ jobs:
           restore-keys: |
             macos-idroid-build-cache-${{ matrix.name }}-v1-
 
-      - name: Run ${{ matrix.target }} inside macOS guest (ikernel)
+      - name: Run ${{ matrix.label }} inside macOS guest (ikernel)
         shell: bash
+        env:
+          GRADLE_TASKS: ${{ matrix.tasks }}
+          APPLE_SDK: ${{ matrix.sdk }}
         run: |
           set -euo pipefail
           cat <<'EOF' > "$IDROID_ROOT/work/test-macos.sh"
           #!/bin/bash
           set -euo pipefail
 
-          TARGET="$1"
-          SDK="$2"
+          SDK="$1"
+          shift
 
           export JAVA_HOME="/opt/jdk"
           export PATH="${JAVA_HOME}/bin:${PATH}"
@@ -258,7 +300,7 @@ jobs:
           /usr/bin/xcrun --sdk "$SDK" --show-sdk-path
 
           cd /work/workspace
-          ./gradlew "$TARGET" \
+          ./gradlew "$@" \
             --no-daemon \
             --no-watch-fs \
             --max-workers=2 \
@@ -266,11 +308,12 @@ jobs:
           EOF
           chmod +x "$IDROID_ROOT/work/test-macos.sh"
 
+          read -r -a TASKS <<< "$GRADLE_TASKS"
           "${{ steps.xcode.outputs.runner }}" \
             --root "${{ steps.xcode.outputs.root }}" \
             --ikernel "${{ steps.xcode.outputs.ikernel }}" \
             --timeout 2400 \
-            -- /bin/bash /work/test-macos.sh "${{ matrix.target }}" "${{ matrix.sdk }}"
+            -- /bin/bash /work/test-macos.sh "$APPLE_SDK" "${TASKS[@]}"
 
       - name: Save Kotlin/Native toolchain
         if: github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && steps.konan.outputs.cache-hit != 'true'
