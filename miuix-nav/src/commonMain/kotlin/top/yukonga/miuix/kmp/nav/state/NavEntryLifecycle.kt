@@ -28,17 +28,21 @@ import top.yukonga.miuix.kmp.nav.core.NavPresentationState
  * [rememberLifecycleOwner] dispatches it when the host actually leaves composition, not when the
  * animation reaches an endpoint.
  *
- * While a gesture owns the float ([gestureActive]) the RESUMED window is additionally capped at
- * STARTED: a finger can hover and oscillate around the `+-0.5` thresholds without bound, and a
- * pure d-mapping would flap the two adjacent entries RESUMED<->STARTED on every crossing. Capping
- * for the whole gesture removes the flap statelessly (no hysteresis memory) and makes RESUMED mean
- * "settled and interactive" — a mid-gesture layer has its input blocked anyway. Programmatic
- * transitions keep the midpoint promotion: the settle curves are monotonic, single-crossing.
+ * While an uncommitted gesture owns the float ([gestureActive] — finger driving or a cancelled
+ * gesture springing back to rest) the RESUMED window is additionally capped at STARTED: a finger
+ * can hover and oscillate around the `+-0.5` thresholds without bound, or cross the midpoint and
+ * then cancel, and a pure d-mapping would flap the two adjacent entries RESUMED<->STARTED or
+ * briefly resume the covered entry during spring-back. Capping until commit or rest removes the
+ * flap statelessly (no hysteresis memory) and makes RESUMED mean "committed top and interactive" —
+ * an uncommitted gesture layer has its input blocked anyway. Programmatic transitions and
+ * post-commit settles keep the midpoint promotion: their settle curves are monotonic,
+ * single-crossing.
  *
  * @param presentation the entry's render-state snapshot; only [NavPresentationState.isRemoving] is
  *   read by this mapping (role does not affect the lifecycle ceiling).
  * @param d the entry's relative depth (`animatedTop - entryIndex`).
- * @param gestureActive whether an interactive gesture currently owns the driving float.
+ * @param gestureActive whether an uncommitted gesture (finger follow or cancel settle) currently
+ *   suppresses RESUMED promotion.
  * @return the lifecycle ceiling for this entry.
  */
 internal fun navMaxLifecycleFor(presentation: NavPresentationState, d: Float, gestureActive: Boolean): Lifecycle.State = when {

@@ -210,7 +210,7 @@ A transition also declares its **settle physics** via `NavTransition.motion`: th
 
 | Phase | Runs when | Default |
 | :-- | :-- | :-- |
-| `commit` | A gesture release commits the pop (predictive back / edge swipe); seeded with the release velocity when it is a `Spring` | Critically damped spring (`dampingRatio 1`, `stiffness 146`) |
+| `commit` | A gesture release commits the pop (predictive back / edge swipe); seeded with the release velocity when it is a `Spring` | Critically damped spring (`dampingRatio 1`, `stiffness 300`) |
 | `cancel` | A gesture release cancels and the entry springs back to rest | Same spring |
 | `programmatic` | A from-rest, full-step push/pop (multi-step included) | 500ms tween on the established curve (`NavProgrammaticEasing`) |
 

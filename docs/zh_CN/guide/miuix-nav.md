@@ -210,7 +210,7 @@ val cardStyle = navGraphicsTransition(
 
 | 相位 | 触发时机 | 默认值 |
 | :-- | :-- | :-- |
-| `commit` | 手势松手提交 pop（预测返回 / 边缘滑动）；为 `Spring` 时以松手速度作为种子 | 临界阻尼弹簧（`dampingRatio 1`、`stiffness 146`） |
+| `commit` | 手势松手提交 pop（预测返回 / 边缘滑动）；为 `Spring` 时以松手速度作为种子 | 临界阻尼弹簧（`dampingRatio 1`、`stiffness 300`） |
 | `cancel` | 手势松手取消，条目弹回静止位 | 同上弹簧 |
 | `programmatic` | 从静止出发的整步 push/pop（含多步） | 既有曲线（`NavProgrammaticEasing`）上的 500ms tween |
 
