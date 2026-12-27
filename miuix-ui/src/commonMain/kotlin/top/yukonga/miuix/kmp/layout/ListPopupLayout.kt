@@ -31,6 +31,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -42,6 +43,7 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.ListPopupContentImpl
 import top.yukonga.miuix.kmp.basic.ListPopupDefaults
+import top.yukonga.miuix.kmp.basic.LocalListPopupInteractive
 import top.yukonga.miuix.kmp.basic.PopupLayoutPosition
 import top.yukonga.miuix.kmp.basic.PopupPlacementHolder
 import top.yukonga.miuix.kmp.basic.PopupPositionProvider
@@ -215,11 +217,17 @@ internal fun ListPopupLayout(
                 modifier = popupModifier
                     .fillMaxSize()
                     .onGloballyPositioned { hostOrigin = it.positionInWindow() }
-                    .pointerInput(Unit) {
-                        detectTapGestures(
-                            onTap = { requestDismiss() },
-                        )
-                    }
+                    .then(
+                        if (show) {
+                            Modifier.pointerInput(Unit) {
+                                detectTapGestures(
+                                    onTap = { requestDismiss() },
+                                )
+                            }
+                        } else {
+                            Modifier
+                        },
+                    )
                     .layout { measurable, constraints ->
                         val systemBounds = windowInsetsBounds(safeInsets, windowInfo.containerSize, this, layoutDirection)
                         val windowBounds = if (componentBounds != null) {
@@ -298,8 +306,12 @@ internal fun ListPopupLayout(
                     alphaProgress = { alphaProgress.value * (1f - backProgress.value) },
                     popupLayoutPosition = { placement.popupLayoutPosition },
                     localTransformOrigin = { placement.localTransformOrigin },
+                    modifier = if (show) Modifier else Modifier.clearAndSetSemantics { },
                     content = {
-                        CompositionLocalProvider(LocalDismissState provides requestDismiss) {
+                        CompositionLocalProvider(
+                            LocalDismissState provides requestDismiss,
+                            LocalListPopupInteractive provides show,
+                        ) {
                             content()
                         }
                     },

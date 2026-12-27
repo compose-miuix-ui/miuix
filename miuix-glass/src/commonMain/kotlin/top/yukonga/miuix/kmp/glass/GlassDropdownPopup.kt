@@ -336,6 +336,7 @@ internal fun BoxScope.GlassDropdownPopupContent(
         },
         modifier = modifier,
         interactive = show,
+        dismissible = show,
         scrollable = true,
         content = content,
     )

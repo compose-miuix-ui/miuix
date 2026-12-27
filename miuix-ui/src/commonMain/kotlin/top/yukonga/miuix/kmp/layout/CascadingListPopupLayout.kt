@@ -57,6 +57,7 @@ import top.yukonga.miuix.kmp.basic.DropdownDefaults
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.ListPopupDefaults
+import top.yukonga.miuix.kmp.basic.LocalListPopupInteractive
 import top.yukonga.miuix.kmp.basic.PopupLayoutPosition
 import top.yukonga.miuix.kmp.basic.PopupPlacementHolder
 import top.yukonga.miuix.kmp.basic.PopupPositionProvider
@@ -334,7 +335,10 @@ internal fun CascadingListPopupLayout(
         }
 
         val requestDismiss: () -> Unit = remember { { currentOnDismiss() } }
-        CompositionLocalProvider(LocalDismissState provides requestDismiss) {
+        CompositionLocalProvider(
+            LocalDismissState provides requestDismiss,
+            LocalListPopupInteractive provides show,
+        ) {
             val dimColor = MiuixTheme.colorScheme.windowDimming
             val maskColor = remember(dimColor) {
                 dimColor.copy(alpha = (dimColor.alpha * 0.5f).coerceIn(0f, 1f))
@@ -358,9 +362,15 @@ internal fun CascadingListPopupLayout(
                             hostPositionInWindow = IntOffset(pos.x.toInt(), pos.y.toInt())
                             hostMeasured = true
                         }
-                        .pointerInput(Unit) {
-                            detectTapGestures { onOutsideTap() }
-                        },
+                        .then(
+                            if (show) {
+                                Modifier.pointerInput(Unit) {
+                                    detectTapGestures { onOutsideTap() }
+                                }
+                            } else {
+                                Modifier
+                            },
+                        ),
                 ) {
                     CascadingMorphSubLayout(
                         entries = entries,

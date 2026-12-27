@@ -30,6 +30,7 @@ import androidx.compose.ui.util.lerp
 import top.yukonga.miuix.kmp.basic.DropdownColors
 import top.yukonga.miuix.kmp.basic.DropdownDefaults
 import top.yukonga.miuix.kmp.basic.DropdownItem
+import top.yukonga.miuix.kmp.basic.LocalListPopupInteractive
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Next
@@ -62,6 +63,7 @@ internal fun MorphHeaderRow(
         BlendModeColorFilter(chevronColor, BlendMode.SrcIn)
     }
     val currentOnClick by rememberUpdatedState(onClick)
+    val popupInteractive = LocalListPopupInteractive.current
 
     Layout(
         content = {
@@ -122,11 +124,17 @@ internal fun MorphHeaderRow(
         modifier = Modifier
             .fillMaxWidth()
             .drawBehind { drawRect(backgroundColorState.value) }
-            .selectable(
-                selected = true,
-                enabled = true,
-                role = Role.Button,
-                onClick = { currentOnClick() },
+            .then(
+                if (popupInteractive) {
+                    Modifier.selectable(
+                        selected = true,
+                        enabled = true,
+                        role = Role.Button,
+                        onClick = { currentOnClick() },
+                    )
+                } else {
+                    Modifier
+                },
             ),
     ) { measurables, constraints ->
         val intrinsicTop = DropdownDefaults.FirstLastVerticalPadding.roundToPx()

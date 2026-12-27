@@ -5,6 +5,7 @@ package top.yukonga.miuix.kmp.basic
 
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
@@ -20,11 +21,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.TransformOrigin
@@ -41,6 +44,7 @@ import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
@@ -81,6 +85,18 @@ private fun PopupPositionProvider.Align.resolve(layoutDirection: LayoutDirection
 private const val MAX_ITEMS_FOR_WIDTH = 8
 private const val MAX_ITEMS_FOR_HEIGHT = 8
 
+/** Whether items and scroll containers inside a list popup should attach pointer/selection handlers. */
+internal val LocalListPopupInteractive = compositionLocalOf { true }
+
+private fun Modifier.frozenVerticalScroll(scrollState: ScrollState): Modifier = clipToBounds().layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints.copy(maxHeight = Constraints.Infinity))
+    val height = placeable.height.coerceIn(constraints.minHeight, constraints.maxHeight)
+    val offset = scrollState.value.coerceIn(0, (placeable.height - height).coerceAtLeast(0))
+    layout(placeable.width, height) {
+        placeable.place(0, -offset)
+    }
+}
+
 /**
  * A column that automatically aligns the width to the widest item.
  *
@@ -92,6 +108,7 @@ fun ListPopupColumn(
     content: @Composable () -> Unit,
 ) {
     val scrollState = rememberScrollState()
+    val interactive = LocalListPopupInteractive.current
 
     val measurePolicy = remember {
         object : MeasurePolicy {
@@ -161,18 +178,25 @@ fun ListPopupColumn(
         }
     }
 
-    Layout(
-        content = content,
-        modifier = Modifier
-            .focusGroup()
-            .height(IntrinsicSize.Min)
+    val scrollModifier = if (interactive) {
+        Modifier
             .verticalScrollBar(
                 state = scrollState,
                 trackPadding = PaddingValues(vertical = 12.dp),
                 isFadeEnabled = false,
                 interactive = false,
             )
-            .verticalScroll(state = scrollState),
+            .verticalScroll(state = scrollState)
+    } else {
+        Modifier.frozenVerticalScroll(scrollState)
+    }
+
+    Layout(
+        content = content,
+        modifier = Modifier
+            .focusGroup()
+            .height(IntrinsicSize.Min)
+            .then(scrollModifier),
         measurePolicy = measurePolicy,
     )
 }

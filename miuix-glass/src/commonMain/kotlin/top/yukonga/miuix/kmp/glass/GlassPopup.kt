@@ -288,6 +288,8 @@ fun BoxScope.GlassPopup(
             alpha = fade.value
         },
         modifier = modifier,
+        interactive = show,
+        dismissible = show,
         scrollable = true,
         content = content,
     )
@@ -446,6 +448,7 @@ private fun GlassPopupItemLayout(
     pressedColor: Color,
     modifier: Modifier = Modifier,
 ) {
+    val popupInteractive = LocalGlassPopupInteractive.current
     val interactionSource = remember { MutableInteractionSource() }
     val itemIndication = remember(pressedColor) {
         MiuixIndication(
@@ -464,12 +467,18 @@ private fun GlassPopupItemLayout(
             .heightIn(min = GlassPopupDefaults.ItemMinHeight)
             .padding(horizontal = GlassPopupDefaults.ItemPressInset)
             .squircleClip(GlassPopupDefaults.ItemPressRadius)
-            .selectable(
-                selected = selected,
-                enabled = enabled,
-                interactionSource = interactionSource,
-                indication = itemIndication,
-            ) { onClick() }
+            .then(
+                if (popupInteractive) {
+                    Modifier.selectable(
+                        selected = selected,
+                        enabled = enabled,
+                        interactionSource = interactionSource,
+                        indication = itemIndication,
+                    ) { onClick() }
+                } else {
+                    Modifier
+                },
+            )
             .padding(
                 horizontal = GlassPopupDefaults.ItemPaddingHorizontal - GlassPopupDefaults.ItemPressInset,
                 vertical = GlassPopupDefaults.ItemPaddingVertical,

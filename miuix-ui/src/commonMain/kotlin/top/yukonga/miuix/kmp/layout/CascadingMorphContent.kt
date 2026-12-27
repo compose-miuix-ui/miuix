@@ -29,6 +29,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntRect
@@ -41,6 +42,7 @@ import top.yukonga.miuix.kmp.basic.DropdownImpl
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.ListPopupColumn
+import top.yukonga.miuix.kmp.basic.LocalListPopupInteractive
 import top.yukonga.miuix.kmp.basic.PopupLayoutPosition
 import top.yukonga.miuix.kmp.basic.popupClipReveal
 import top.yukonga.miuix.kmp.squircle.addSquircleRect
@@ -84,6 +86,7 @@ internal fun CascadingPrimaryContent(
     surface: (@Composable (Shape) -> Modifier)? = null,
 ) {
     val isExpanded = expandedItem != null
+    val popupInteractive = LocalListPopupInteractive.current
     val shadow = CascadeShadow.takeIf { surface == null }
     val surfaceShape = rememberSquircleShape(CascadeSurfaceShape)
     Box(
@@ -106,7 +109,8 @@ internal fun CascadingPrimaryContent(
             .then(
                 surface?.invoke(surfaceShape)
                     ?: Modifier.background(surfaceColor),
-            ),
+            )
+            .then(if (popupInteractive) Modifier else Modifier.clearAndSetSemantics { }),
     ) {
         Box {
             ListPopupColumn {
@@ -252,6 +256,7 @@ internal fun CascadingSecondaryContent(
 ) {
     val cornerPx = with(LocalDensity.current) { CascadingPopupCornerRadius.toPx() }
     val squircleEnabled = isSquircleEnabled()
+    val popupInteractive = LocalListPopupInteractive.current
     val anchorTopLeft = anchorLocalInUnion.topLeft
     val secondaryTopLeft = secondaryLocalInUnion.topLeft
     val secondaryWidth = secondaryLocalInUnion.width
@@ -266,6 +271,7 @@ internal fun CascadingSecondaryContent(
                 this.transformOrigin = transformOrigin()
             }
             .popupClipReveal(enterFraction, popupLayoutPosition, CascadingPopupCornerRadius, squircleEnabled)
+            .then(if (popupInteractive) Modifier else Modifier.clearAndSetSemantics { })
             .drawWithCache {
                 val innerPath = Path()
                 onDrawWithContent {

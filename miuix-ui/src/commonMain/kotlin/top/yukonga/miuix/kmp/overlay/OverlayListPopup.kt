@@ -60,6 +60,7 @@ fun OverlayListPopup(
                 enterTransition = EnterTransition.None,
                 exitTransition = ExitTransition.None,
                 renderInRootScaffold = renderInRootScaffold,
+                enableTouchBlocking = show,
             ) {
                 hostContent()
             }
