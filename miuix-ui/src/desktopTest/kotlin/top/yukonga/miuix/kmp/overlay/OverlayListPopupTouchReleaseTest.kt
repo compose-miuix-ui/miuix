@@ -3,16 +3,23 @@
 
 package top.yukonga.miuix.kmp.overlay
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -26,8 +33,10 @@ import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.ListPopupColumn
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.theme.lightColorScheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class OverlayListPopupTouchReleaseTest {
@@ -214,5 +223,106 @@ class OverlayListPopupTouchReleaseTest {
         waitForIdle()
         assertEquals(1, bgClicks)
         assertEquals(1, dismissCalls)
+    }
+
+    @Test
+    fun customClickableRowInOverlayListPopupDoesNotRetriggerAndScrollBarStaysVisibleDuringExit() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        val show = mutableStateOf(true)
+        var customRowClicks = 0
+        var underlyingClicks = 0
+
+        setContent {
+            MiuixTheme(
+                colors = lightColorScheme(
+                    background = Color.White,
+                    surfaceContainer = Color.White,
+                    onSurface = Color.Red,
+                ),
+            ) {
+                Scaffold {
+                    Box(Modifier.fillMaxSize().background(Color.White)) {
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .clickable { underlyingClicks++ },
+                        )
+                        Box(
+                            Modifier
+                                .align(Alignment.TopStart)
+                                .offset(24.dp, 24.dp)
+                                .size(48.dp),
+                        ) {
+                            OverlayListPopup(
+                                show = show.value,
+                                enableWindowDim = false,
+                                maxHeight = 160.dp,
+                                popupModifier = Modifier.testTag("popup"),
+                                onDismissRequest = { show.value = false },
+                            ) {
+                                ListPopupColumn {
+                                    Box(
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .padding(end = 20.dp)
+                                            .height(44.dp)
+                                            .background(Color.Blue)
+                                            .testTag("customRow")
+                                            .clickable {
+                                                customRowClicks++
+                                                show.value = false
+                                            },
+                                    )
+                                    repeat(8) {
+                                        Box(
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .padding(end = 20.dp)
+                                                .height(44.dp)
+                                                .background(Color.Blue),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        mainClock.advanceTimeBy(500)
+        waitForIdle()
+        val rowBounds = onNodeWithTag("customRow").fetchSemanticsNode().boundsInRoot
+        val rowCenter = rowBounds.center
+
+        // Click custom row to dismiss.
+        onRoot().performTouchInput { click(rowCenter) }
+        waitForIdle()
+        assertEquals(1, customRowClicks)
+        assertEquals(false, show.value)
+
+        // 48ms into the 150ms exit animation: foreground and scrollbar must still draw, yet clicking
+        // the exact same custom row coordinate must not retrigger it and must reach underlying content.
+        mainClock.advanceTimeBy(48)
+        waitForIdle()
+        onNodeWithTag("popup").assertExists()
+
+        val pixels = onRoot().captureToImage().toPixelMap()
+        var foundForegroundBlue = false
+        var foundScrollBarRed = false
+        for (y in 0 until pixels.height) {
+            for (x in 0 until pixels.width) {
+                val c = pixels[x, y]
+                if (c.blue > c.red + 0.15f) foundForegroundBlue = true
+                if (c.red > c.blue + 0.05f && c.red > c.green + 0.05f) foundScrollBarRed = true
+            }
+        }
+        assertTrue(foundForegroundBlue, "Closing OverlayListPopup foreground must remain visible during exit")
+        assertTrue(foundScrollBarRed, "Closing OverlayListPopup scrollbar must fade out instead of disappearing")
+
+        onRoot().performTouchInput { click(rowCenter) }
+        waitForIdle()
+        assertEquals(1, customRowClicks)
+        assertEquals(1, underlyingClicks)
     }
 }

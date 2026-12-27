@@ -31,7 +31,6 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -43,12 +42,14 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.ListPopupContentImpl
 import top.yukonga.miuix.kmp.basic.ListPopupDefaults
-import top.yukonga.miuix.kmp.basic.LocalListPopupInteractive
 import top.yukonga.miuix.kmp.basic.PopupLayoutPosition
 import top.yukonga.miuix.kmp.basic.PopupPlacementHolder
 import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.basic.resolveLocalTransformOrigin
 import top.yukonga.miuix.kmp.basic.resolvePopupLayoutPosition
+import top.yukonga.miuix.kmp.internal.InternalPopupApi
+import top.yukonga.miuix.kmp.internal.ProvidePopupContentInteractive
+import top.yukonga.miuix.kmp.internal.rememberInertPopupModifier
 import top.yukonga.miuix.kmp.overlay.OverlayListPopup
 import top.yukonga.miuix.kmp.theme.LocalDismissState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -78,6 +79,7 @@ import top.yukonga.miuix.kmp.window.windowInsetsBounds
  * @param minWidth The minimum width of the popup.
  * @param content The content of the popup.
  */
+@OptIn(InternalPopupApi::class)
 @Composable
 internal fun ListPopupLayout(
     show: Boolean,
@@ -301,21 +303,20 @@ internal fun ListPopupLayout(
                         }
                     },
             ) {
-                ListPopupContentImpl(
-                    fractionProgress = { fractionProgress.value * (1f - backProgress.value) },
-                    alphaProgress = { alphaProgress.value * (1f - backProgress.value) },
-                    popupLayoutPosition = { placement.popupLayoutPosition },
-                    localTransformOrigin = { placement.localTransformOrigin },
-                    modifier = if (show) Modifier else Modifier.clearAndSetSemantics { },
-                    content = {
-                        CompositionLocalProvider(
-                            LocalDismissState provides requestDismiss,
-                            LocalListPopupInteractive provides show,
-                        ) {
-                            content()
-                        }
-                    },
-                )
+                ProvidePopupContentInteractive(interactive = show) {
+                    ListPopupContentImpl(
+                        fractionProgress = { fractionProgress.value * (1f - backProgress.value) },
+                        alphaProgress = { alphaProgress.value * (1f - backProgress.value) },
+                        popupLayoutPosition = { placement.popupLayoutPosition },
+                        localTransformOrigin = { placement.localTransformOrigin },
+                        modifier = rememberInertPopupModifier(interactive = show),
+                        content = {
+                            CompositionLocalProvider(LocalDismissState provides requestDismiss) {
+                                content()
+                            }
+                        },
+                    )
+                }
             }
         }
     }

@@ -151,24 +151,17 @@ fun DropdownImpl(
     }
 
     val currentOnSelectedIndexChange by rememberUpdatedState(onSelectedIndexChange)
-    val popupInteractive = LocalListPopupInteractive.current
     val role = if (hasSubmenu) Role.Button else Role.RadioButton
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
         modifier = Modifier
             .drawBehind { drawRect(backgroundColorState.value) }
-            .then(
-                if (popupInteractive) {
-                    Modifier.selectable(
-                        selected = isSelected,
-                        enabled = enabled,
-                        role = role,
-                        onClick = { currentOnSelectedIndexChange(index) },
-                    )
-                } else {
-                    Modifier
-                },
+            .selectable(
+                selected = isSelected,
+                enabled = enabled,
+                role = role,
+                onClick = { currentOnSelectedIndexChange(index) },
             )
             .then(containerModifier),
     ) {

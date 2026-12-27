@@ -448,7 +448,6 @@ private fun GlassPopupItemLayout(
     pressedColor: Color,
     modifier: Modifier = Modifier,
 ) {
-    val popupInteractive = LocalGlassPopupInteractive.current
     val interactionSource = remember { MutableInteractionSource() }
     val itemIndication = remember(pressedColor) {
         MiuixIndication(
@@ -467,18 +466,12 @@ private fun GlassPopupItemLayout(
             .heightIn(min = GlassPopupDefaults.ItemMinHeight)
             .padding(horizontal = GlassPopupDefaults.ItemPressInset)
             .squircleClip(GlassPopupDefaults.ItemPressRadius)
-            .then(
-                if (popupInteractive) {
-                    Modifier.selectable(
-                        selected = selected,
-                        enabled = enabled,
-                        interactionSource = interactionSource,
-                        indication = itemIndication,
-                    ) { onClick() }
-                } else {
-                    Modifier
-                },
-            )
+            .selectable(
+                selected = selected,
+                enabled = enabled,
+                interactionSource = interactionSource,
+                indication = itemIndication,
+            ) { onClick() }
             .padding(
                 horizontal = GlassPopupDefaults.ItemPaddingHorizontal - GlassPopupDefaults.ItemPressInset,
                 vertical = GlassPopupDefaults.ItemPaddingVertical,

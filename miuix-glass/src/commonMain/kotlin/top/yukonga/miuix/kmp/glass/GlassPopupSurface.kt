@@ -3,7 +3,6 @@
 
 package top.yukonga.miuix.kmp.glass
 
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -21,9 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,7 +28,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -61,6 +57,9 @@ import androidx.compose.ui.util.fastRoundToInt
 import top.yukonga.miuix.kmp.basic.verticalScrollBar
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
+import top.yukonga.miuix.kmp.internal.InternalPopupApi
+import top.yukonga.miuix.kmp.internal.ProvidePopupContentInteractive
+import top.yukonga.miuix.kmp.internal.rememberInertPopupModifier
 import top.yukonga.miuix.kmp.material.EdgeStroke
 import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassMaterial
@@ -162,23 +161,11 @@ internal fun placeGlassPopup(
     return GlassPopupPlacement(Rect(left, top, left + size.width, top + size.height), alignTop)
 }
 
-/** Whether [GlassPopupItem] rows inside [GlassPopupSurface] should attach pointer/selection handlers. */
-internal val LocalGlassPopupInteractive = compositionLocalOf { true }
-
 private val ConsumeInitialPointerInput: Modifier = Modifier.pointerInput(Unit) {
     awaitPointerEventScope {
         while (true) {
             awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
         }
-    }
-}
-
-private fun Modifier.frozenVerticalScroll(scrollState: ScrollState): Modifier = clipToBounds().layout { measurable, constraints ->
-    val placeable = measurable.measure(constraints.copy(maxHeight = Constraints.Infinity))
-    val height = placeable.height.coerceIn(constraints.minHeight, constraints.maxHeight)
-    val offset = scrollState.value.coerceIn(0, (placeable.height - height).coerceAtLeast(0))
-    layout(placeable.width, height) {
-        placeable.place(0, -offset)
     }
 }
 
@@ -207,7 +194,7 @@ private fun Modifier.frozenVerticalScroll(scrollState: ScrollState): Modifier = 
  * @param scrollable Whether rows scroll within the safe-area-constrained viewport.
  * @param content The rows.
  */
-@OptIn(ExperimentalScrollBarApi::class)
+@OptIn(ExperimentalScrollBarApi::class, InternalPopupApi::class)
 @Composable
 internal fun BoxScope.GlassPopupSurface(
     onDismissRequest: () -> Unit,
@@ -307,10 +294,10 @@ internal fun BoxScope.GlassPopupSurface(
                 overlay()
             }
             .then(
-                when {
-                    rowsInteractive -> Modifier
-                    dismissible -> Modifier.clearAndSetSemantics { }.then(ConsumeInitialPointerInput)
-                    else -> Modifier.clearAndSetSemantics { }
+                if (!rowsInteractive && dismissible) {
+                    Modifier.clearAndSetSemantics { }.then(ConsumeInitialPointerInput)
+                } else {
+                    Modifier
                 },
             ),
         content = {
@@ -321,26 +308,24 @@ internal fun BoxScope.GlassPopupSurface(
                     GlassPopupBackground(backdrop, shape, visuals)
                 }
             }
-            CompositionLocalProvider(LocalGlassPopupInteractive provides rowsInteractive) {
+            ProvidePopupContentInteractive(interactive = dismissible) {
                 val scrollModifier = if (scrollable) {
                     val scrollState = rememberScrollState()
-                    if (dismissible) {
-                        Modifier
-                            .verticalScrollBar(
-                                state = scrollState,
-                                trackPadding = PaddingValues(vertical = 16.dp),
-                                isFadeEnabled = false,
-                                interactive = false,
-                            )
-                            .verticalScroll(scrollState)
-                    } else {
-                        Modifier.frozenVerticalScroll(scrollState)
-                    }
+                    Modifier
+                        .verticalScrollBar(
+                            state = scrollState,
+                            trackPadding = PaddingValues(vertical = 16.dp),
+                            isFadeEnabled = false,
+                            interactive = false,
+                        )
+                        .verticalScroll(scrollState)
                 } else {
                     Modifier
                 }
                 GlassPopupColumn(
-                    modifier = scrollModifier.padding(contentPadding),
+                    modifier = rememberInertPopupModifier(interactive = dismissible)
+                        .then(scrollModifier)
+                        .padding(contentPadding),
                     content = content,
                 )
             }
