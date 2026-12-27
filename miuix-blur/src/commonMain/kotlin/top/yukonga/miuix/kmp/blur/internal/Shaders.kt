@@ -67,6 +67,24 @@ internal fun progressiveCurveKind(curve: Float): Int = when (curve) {
     else -> 3
 }
 
+private fun progressiveCurveUniform(curveKind: Int): String = if (curveKind == 3) "\n    uniform float in_curve;" else ""
+
+private fun progressiveCurveExpr(curveKind: Int, varName: String): String = when (curveKind) {
+    0 -> ""
+    1 -> "\n        $varName = sqrt($varName);"
+    2 -> "\n        $varName = sqrt(sqrt($varName));"
+    else -> "\n        $varName = $varName > 0.0 ? pow($varName, in_curve) : 0.0;"
+}
+
+private fun unpremulExpr(varName: String): String = "($varName.a > 0.0039 && $varName.a < 0.996) ? half4($varName.rgb / $varName.a, 1.0) : $varName"
+
+private fun inlineTintUniform(inlineTint: Boolean): String = if (inlineTint) "\n    uniform float4 in_tintColor;" else ""
+
+private fun inlineTintBlock(varName: String, indent: String): String = """
+${indent}half rw = half(1.0 - smoothRaw);
+${indent}half4 tint = half4(in_tintColor);
+${indent}$varName = $varName * (half(1.0) - tint.a * rw) + tint * rw;"""
+
 /**
  * Builds the separable **progressive** Blur shader: each fragment derives its radius from the
  * two-point gradient and runs a 1D Gaussian up to it (`σ = radius·0.5 + 0.5`). Adjacent taps merge
@@ -75,8 +93,8 @@ internal fun progressiveCurveKind(curve: Float): Int = when (curve) {
  *
  * With [sharpBand], the gradient ramps across `[in_sharpThreshold, 1]` instead of `[0, 1]`. With
  * [sharpMask], the cross-fade weight is folded into the output and fragments below
- * [in_sharpThreshold] exit before sampling. [midDecay] tunes the falloff and fade window for the
- * 2× intermediate bridge tier.
+ * [in_sharpThreshold] exit before sampling. [midDecay] narrows the cross-fade window (when
+ * [sharpMask] is set) for the 2× intermediate bridge tier.
  */
 internal fun buildProgressiveBlurShader(
     maxTap: Int,
@@ -93,19 +111,8 @@ internal fun buildProgressiveBlurShader(
     val maxCoordUniform = """
     uniform float2 in_maxCoord;
 """
-    val curveUniform = if (curveKind == 3) {
-        """
-    uniform float in_curve;
-"""
-    } else {
-        ""
-    }
-    val curveExpr = when (curveKind) {
-        0 -> ""
-        1 -> "\n        smoothRaw = sqrt(smoothRaw);"
-        2 -> "\n        smoothRaw = sqrt(sqrt(smoothRaw));"
-        else -> "\n        smoothRaw = pow(smoothRaw, in_curve);"
-    }
+    val curveUniform = progressiveCurveUniform(curveKind)
+    val curveExpr = progressiveCurveExpr(curveKind, "smoothRaw")
     val sharpUniforms = if (sharpBand) {
         """
     uniform float in_sharpThreshold;
@@ -136,9 +143,8 @@ internal fun buildProgressiveBlurShader(
         0 -> "float2(clamp(xy.x $sign o, 0.5, in_maxCoord.x), xy.y)"
         else -> "float2(xy.x, clamp(xy.y $sign o, 0.5, in_maxCoord.y))"
     }
-    val tintUniform = if (inlineTint) "\n    uniform float4 in_tintColor;" else ""
+    val tintUniform = inlineTintUniform(inlineTint)
     val noiseUniform = if (inlineNoise) "\n    uniform float noise_coeff;" else ""
-    val maskSuffix = if (sharpMask) " * mw" else ""
     fun ditherBlock(varName: String, indent: String): String = if (!inlineNoise) {
         ""
     } else {
@@ -153,42 +159,45 @@ $indent    $varName.gb += half2(n.z);
 $indent    $varName.rgb = clamp($varName.rgb, half3(0.0), half3($varName.a));
 $indent}"""
     }
-    fun finishExpr(varName: String, indent: String): String = when {
-        inlineTint ->
-            """
-${indent}half4 src = ($varName.a > 0.0039 && $varName.a < 0.996) ? half4($varName.rgb / $varName.a, 1.0) : $varName;
-${indent}float rwF = 1.0 - smoothRaw;
-${indent}half rw = half(rwF * rwF * (3.0 - 2.0 * rwF));
-${indent}half4 outColor = src;
-${indent}if (rw > half(0.001)) {
-$indent    half4 tint = half4(in_tintColor);
-$indent    half4 tinted = tint + (half(1.0) - tint.a) * src;
-$indent    outColor = mix(src, tinted, rw);
-$indent}${ditherBlock("outColor", indent)}
-${indent}return outColor;"""
+    fun finishExpr(
+        varName: String,
+        indent: String,
+        applyTint: Boolean = inlineTint,
+        applyMask: Boolean = sharpMask,
+    ): String {
+        val maskSuffix = if (applyMask) " * mw" else ""
+        return when {
+            applyTint ->
+                """
+${indent}half4 outColor = ${unpremulExpr(varName)};${inlineTintBlock("outColor", indent)}${ditherBlock("outColor", indent)}
+${indent}return outColor$maskSuffix;"""
 
-        unpremul ->
-            """
-${indent}half4 outColor = ($varName.a > 0.0039 && $varName.a < 0.996) ? half4($varName.rgb / $varName.a, 1.0)$maskSuffix : $varName$maskSuffix;${ditherBlock("outColor", indent)}
-${indent}return outColor;"""
+            unpremul ->
+                """
+${indent}half4 outColor = ${unpremulExpr(varName)};${ditherBlock("outColor", indent)}
+${indent}return outColor$maskSuffix;"""
 
-        else -> "\n${indent}return $varName$maskSuffix;"
+            else -> "\n${indent}return $varName$maskSuffix;"
+        }
     }
-    val earlyReturn = if (unpremul || inlineTint) {
-        "\n            half4 s = child.eval($centerCoord);${finishExpr("s", "            ")}"
+    // In sharpBand, radius <= 0.004 implies 1 - m <= 0.008 -> rw < 0.001 and mw == 1.0.
+    val earlyTint = inlineTint && !sharpBand
+    val earlyMask = sharpMask && !sharpBand
+    val earlyReturn = if (unpremul || earlyTint) {
+        "\n            half4 s = child.eval($centerCoord);${finishExpr("s", "            ", applyTint = earlyTint, applyMask = earlyMask)}"
     } else {
-        "\n            return child.eval($centerCoord)$maskSuffix;"
+        "\n            return child.eval($centerCoord)${if (earlyMask) " * mw" else ""};"
     }
     val finalReturn = finishExpr("color", "        ")
     return """
     uniform shader child;$maxCoordUniform
     uniform float in_maxRadius;
     uniform float2 in_gradVec;
-    uniform float in_gradOffset;$tintUniform$noiseUniform
-$curveUniform$sharpUniforms
+    uniform float in_gradOffset;$tintUniform$noiseUniform$curveUniform$sharpUniforms
     half4 main(float2 xy) {
         float raw = clamp(dot(xy, in_gradVec) + in_gradOffset, 0.0, 1.0);
-        float smoothRaw = raw;$curveExpr$bandRamp
+        float smoothRaw = raw;$curveExpr
+        smoothRaw = smoothRaw * smoothRaw * (3.0 - 2.0 * smoothRaw);$bandRamp
         if (radius <= 0.004) {$earlyReturn
         }
         float sigma = radius * 0.5 + 0.5;
@@ -223,8 +232,16 @@ $curveUniform$sharpUniforms
 """
 }
 
-// 6 tap bounds (4..24 step 4) × 4 curveKinds × 7 variants × 2 axes = 336 cached shader strings.
-private val PROGRESSIVE_SHADER_CACHE = arrayOfNulls<String>(6 * 4 * 9 * 2)
+private const val PROGRESSIVE_LOOP_MODE_COUNT = 5
+private const val PROGRESSIVE_SHARP_MODE_COUNT = 5
+private const val PROGRESSIVE_SHADER_VARIANT_COUNT = PROGRESSIVE_LOOP_MODE_COUNT + PROGRESSIVE_SHARP_MODE_COUNT
+private const val PROGRESSIVE_CURVE_KIND_COUNT = 4
+private const val PROGRESSIVE_TAP_COUNT = 6
+
+// 6 tap bounds (4..24 step 4) × 4 curveKinds × 10 variants × 2 axes = 480 cached shader strings.
+private val PROGRESSIVE_SHADER_CACHE = arrayOfNulls<String>(
+    PROGRESSIVE_TAP_COUNT * PROGRESSIVE_CURVE_KIND_COUNT * PROGRESSIVE_SHADER_VARIANT_COUNT * 2,
+)
 
 /** The progressive Blur shader source for [tapBound], [curveKind], [axis], and band/unpremul flags. */
 internal fun progressiveBlurShaderForTap(
@@ -238,27 +255,32 @@ internal fun progressiveBlurShaderForTap(
     inlineTint: Boolean = false,
     inlineNoise: Boolean = false,
 ): String {
-    require(!sharpBand || (!inlineTint && !inlineNoise)) { "inlineTint/inlineNoise cannot be combined with sharpBand" }
-    val tapIdx = ((tapBound / 4) - 1).fastCoerceIn(0, 5)
+    require(!sharpBand || (!inlineNoise && (!inlineTint || sharpMask))) {
+        "inlineNoise (and unmasked inlineTint) cannot be combined with sharpBand"
+    }
+    val effectiveMidDecay = midDecay && sharpMask
+    val effectiveUnpremul = if (sharpBand) sharpMask else unpremul
+    val tapIdx = ((tapBound / 4) - 1).fastCoerceIn(0, PROGRESSIVE_TAP_COUNT - 1)
     val variant = when {
-        inlineTint && inlineNoise -> 8
-        unpremul && inlineNoise -> 7
-        inlineTint -> 6
-        sharpBand && midDecay && sharpMask -> 5
-        sharpBand && midDecay -> 4
+        sharpBand && effectiveMidDecay && sharpMask && inlineTint -> 9
+        sharpBand && sharpMask && inlineTint -> 8
+        inlineTint && inlineNoise -> 7
+        effectiveUnpremul && inlineNoise -> 6
+        inlineTint -> 5
+        sharpBand && effectiveMidDecay && sharpMask -> 4
         sharpBand && sharpMask -> 3
         sharpBand -> 2
-        unpremul -> 1
+        effectiveUnpremul -> 1
         else -> 0
     }
-    val slot = ((tapIdx * 4 + curveKind) * 9 + variant) * 2 + (axis and 1)
+    val slot = ((tapIdx * PROGRESSIVE_CURVE_KIND_COUNT + curveKind) * PROGRESSIVE_SHADER_VARIANT_COUNT + variant) * 2 + (axis and 1)
     return PROGRESSIVE_SHADER_CACHE[slot] ?: buildProgressiveBlurShader(
         maxTap = tapBound,
         curveKind = curveKind,
         sharpBand = sharpBand,
         sharpMask = sharpMask,
-        midDecay = midDecay,
-        unpremul = unpremul,
+        midDecay = effectiveMidDecay,
+        unpremul = effectiveUnpremul,
         axis = axis,
         inlineTint = inlineTint,
         inlineNoise = inlineNoise,
@@ -274,21 +296,16 @@ internal fun progressiveLoopTapBound(maxRadius: Float): Int {
     return (((needed + 3) / 4) * 4).fastCoerceIn(4, PROGRESSIVE_BLUR_MAX_TAP)
 }
 
-private const val PROGRESSIVE_LOOP_MODE_COUNT = 5
-private const val PROGRESSIVE_CURVE_KIND_COUNT = 4
-private const val PROGRESSIVE_TAP_COUNT = 6
-
 private val PROGRESSIVE_LOOP_KEYS = arrayOfNulls<String>(
     2 * PROGRESSIVE_LOOP_MODE_COUNT * PROGRESSIVE_CURVE_KIND_COUNT * PROGRESSIVE_TAP_COUNT,
 )
 
 private val PROGRESSIVE_SHARP_KEYS = arrayOfNulls<String>(
-    2 * 2 * 2 * PROGRESSIVE_CURVE_KIND_COUNT * PROGRESSIVE_TAP_COUNT,
+    2 * PROGRESSIVE_SHARP_MODE_COUNT * PROGRESSIVE_CURVE_KIND_COUNT * PROGRESSIVE_TAP_COUNT,
 )
 
 internal fun progressiveLoopShaderKey(
     axis: Int,
-    downScale: Float,
     tap: Int,
     curveKind: Int,
     unpremul: Boolean = true,
@@ -302,7 +319,7 @@ internal fun progressiveLoopShaderKey(
         unpremul -> 1
         else -> 0
     }
-    val tapIdx = ((tap / 4) - 1).fastCoerceIn(0, 5)
+    val tapIdx = ((tap / 4) - 1).fastCoerceIn(0, PROGRESSIVE_TAP_COUNT - 1)
     val slot = ((axis * PROGRESSIVE_LOOP_MODE_COUNT + mode) * PROGRESSIVE_CURVE_KIND_COUNT + curveKind) *
         PROGRESSIVE_TAP_COUNT + tapIdx
     return PROGRESSIVE_LOOP_KEYS[slot]
@@ -315,51 +332,66 @@ internal fun progressiveSharpShaderKey(
     curveKind: Int,
     masked: Boolean,
     midDecay: Boolean = false,
+    inlineTint: Boolean = false,
 ): String {
-    val mid = if (midDecay) 1 else 0
-    val maskedIdx = if (masked) 1 else 0
-    val tapIdx = ((tap / 4) - 1).fastCoerceIn(0, 5)
-    val slot = (((mid * 2 + axis) * 2 + maskedIdx) * PROGRESSIVE_CURVE_KIND_COUNT + curveKind) * PROGRESSIVE_TAP_COUNT + tapIdx
+    val mode = when {
+        !masked -> 0
+        midDecay && inlineTint -> 4
+        inlineTint -> 3
+        midDecay -> 2
+        else -> 1
+    }
+    val tapIdx = ((tap / 4) - 1).fastCoerceIn(0, PROGRESSIVE_TAP_COUNT - 1)
+    val slot = ((axis * PROGRESSIVE_SHARP_MODE_COUNT + mode) * PROGRESSIVE_CURVE_KIND_COUNT + curveKind) *
+        PROGRESSIVE_TAP_COUNT + tapIdx
     return PROGRESSIVE_SHARP_KEYS[slot]
-        ?: "LMPSL_${mid}_${axis}_m${masked}_c${curveKind}_t${(tapIdx + 1) * 4}".also { PROGRESSIVE_SHARP_KEYS[slot] = it }
+        ?: "LMPSL_${axis}_${mode}_c${curveKind}_t${(tapIdx + 1) * 4}".also { PROGRESSIVE_SHARP_KEYS[slot] = it }
 }
 
-/**
- * Single-pass 1-tap alpha-ramp mask for the `1×` clear-end overlay when the underlying `2×`
- * layer is already near-sharp (`σ_1x <= ~3.2px`), avoiding 2 full-res blur passes.
- */
-internal fun progressiveSharpMaskShader(curveKind: Int): String = SHARP_MASK_SHADERS[curveKind]
-    ?: buildProgressiveSharpMaskShader(curveKind).also { SHARP_MASK_SHADERS[curveKind] = it }
+private fun sharpMaskSlot(curveKind: Int, inlineTint: Boolean): Int = (if (inlineTint) PROGRESSIVE_CURVE_KIND_COUNT else 0) + curveKind
 
-private val SHARP_MASK_SHADERS = arrayOfNulls<String>(4)
+/**
+ * Single-pass 1-tap alpha-ramp mask for the `1×` clear-end overlay when the handoff radius is
+ * below [PROGRESSIVE_SHARP_MASK_MAX_DP] (optionally folding in the ramped [inlineTint]), avoiding
+ * 2 full-res blur passes.
+ */
+internal fun progressiveSharpMaskShader(curveKind: Int, inlineTint: Boolean = false): String {
+    val slot = sharpMaskSlot(curveKind, inlineTint)
+    return SHARP_MASK_SHADERS[slot]
+        ?: buildProgressiveSharpMaskShader(curveKind, inlineTint).also { SHARP_MASK_SHADERS[slot] = it }
+}
+
+private val SHARP_MASK_SHADERS = arrayOfNulls<String>(2 * PROGRESSIVE_CURVE_KIND_COUNT)
 
 private val SHARP_MASK_KEYS = arrayOf(
     "LMPSM_c0",
     "LMPSM_c1",
     "LMPSM_c2",
     "LMPSM_c3",
+    "LMPSM_t_c0",
+    "LMPSM_t_c1",
+    "LMPSM_t_c2",
+    "LMPSM_t_c3",
 )
 
-internal fun progressiveSharpMaskShaderKey(curveKind: Int): String = SHARP_MASK_KEYS[curveKind]
+internal fun progressiveSharpMaskShaderKey(curveKind: Int, inlineTint: Boolean = false): String = SHARP_MASK_KEYS[sharpMaskSlot(curveKind, inlineTint)]
 
-private fun buildProgressiveSharpMaskShader(curveKind: Int): String {
-    val curveUniform = if (curveKind == 3) "\n    uniform float in_curve;" else ""
-    val curveExpr = when (curveKind) {
-        0 -> ""
-        1 -> "\n        smoothRaw = sqrt(smoothRaw);"
-        2 -> "\n        smoothRaw = sqrt(sqrt(smoothRaw));"
-        else -> "\n        smoothRaw = pow(smoothRaw, in_curve);"
-    }
+private fun buildProgressiveSharpMaskShader(curveKind: Int, inlineTint: Boolean = false): String {
+    val curveUniform = progressiveCurveUniform(curveKind)
+    val curveExpr = progressiveCurveExpr(curveKind, "smoothRaw")
+    val tintUniform = inlineTintUniform(inlineTint)
+    val tintBlock = if (inlineTint) inlineTintBlock("outColor", "        ") else ""
     return """
     uniform shader child;
     uniform float2 in_gradVec;
     uniform float in_gradOffset;$curveUniform
     uniform float in_sharpThreshold;
-    uniform float in_invSharpSpan;
+    uniform float in_invSharpSpan;$tintUniform
 
     half4 main(float2 xy) {
         float raw = clamp(dot(xy, in_gradVec) + in_gradOffset, 0.0, 1.0);
         float smoothRaw = raw;$curveExpr
+        smoothRaw = smoothRaw * smoothRaw * (3.0 - 2.0 * smoothRaw);
         float m = clamp((smoothRaw - in_sharpThreshold) * in_invSharpSpan, 0.0, 1.0);
         half mw = half(m);
         mw = mw * mw * (half(3.0) - half(2.0) * mw);
@@ -367,10 +399,8 @@ private fun buildProgressiveSharpMaskShader(curveKind: Int): String {
             return half4(0.0);
         }
         half4 s = child.eval(xy);
-        if (s.a > 0.0039 && s.a < 0.996) {
-            return half4(s.rgb / s.a, 1.0) * mw;
-        }
-        return s * mw;
+        half4 outColor = ${unpremulExpr("s")};$tintBlock
+        return outColor * mw;
     }
 """
 }
@@ -968,20 +998,15 @@ private const val BLEND_MODE_SHADER_EXTENDED_HELPERS = """
 
 /** Ramp band uniforms + weight for the progressive composite's folded post pass. */
 private fun buildBlendModeRampUniforms(curveKind: Int): String {
-    val curveUniform = if (curveKind == 3) "\n    uniform float in_curve;" else ""
-    val curveExpr = when (curveKind) {
-        0 -> ""
-        1 -> "\n        raw = sqrt(raw);"
-        2 -> "\n        raw = sqrt(sqrt(raw));"
-        else -> "\n        raw = pow(raw, in_curve);"
-    }
+    val curveUniform = progressiveCurveUniform(curveKind)
+    val curveExpr = progressiveCurveExpr(curveKind, "raw")
     return """
     uniform float2 in_gradVec;
     uniform float in_gradOffset;$curveUniform
 
-    float evalRampRaw(float2 fragCoord) {
+    float evalRampWeight(float2 fragCoord) {
         float raw = clamp(dot(fragCoord, in_gradVec) + in_gradOffset, 0.0, 1.0);$curveExpr
-        return raw;
+        return 1.0 - raw * raw * (3.0 - 2.0 * raw);
     }
 
 """
@@ -1010,8 +1035,7 @@ private const val BLEND_MODE_SHADER_MAIN_STANDARD_RAMP = """
         if (src.a > 0.0039 && src.a < 0.996) {
             src = half4(src.rgb / src.a, 1.0);
         }
-        float w = 1.0 - evalRampRaw(fragCoord);
-        half rw = half(w * w * (3.0 - 2.0 * w));
+        half rw = half(evalRampWeight(fragCoord));
         if (rw <= half(0.001)) {
             return src;
         }
@@ -1035,8 +1059,7 @@ private const val BLEND_MODE_SHADER_MAIN_EXTENDED_RAMP = """
         if (src.a > 0.0039 && src.a < 0.996) {
             src = half4(src.rgb / src.a, 1.0);
         }
-        float w = 1.0 - evalRampRaw(fragCoord);
-        half rw = half(w * w * (3.0 - 2.0 * w));
+        half rw = half(evalRampWeight(fragCoord));
         if (rw <= half(0.001)) {
             return src;
         }

@@ -134,8 +134,8 @@ With `progressiveBlur = false` (default), `innerPadding` is `0.dp`. With `progre
 | --- | --- | --- | --- |
 | ScrimColor | Color | Scrim color before host animation | GlassDialogDefaults.ScrimColor (`Color(0x33000000)`) |
 | InsideMargin | DpSize | Default panel content padding | `DpSize(12.dp, 0.dp)` |
-| ProgressiveBlurRadius | Dp | Maximum blur radius of the progressive header band | `32.dp` |
-| ProgressiveBlurOverhang | Dp | Extension of the progressive header band below the title row | `24.dp` |
+| ProgressiveBlurRadius | Dp | Maximum blur radius of the progressive header band | `20.dp` |
+| ProgressiveBlurOverhang | Dp | Extension of the progressive header band below the title row | `18.dp` |
 | ButtonSize | Dp | Diameter of header action buttons | `44.dp` |
 
 #### Methods

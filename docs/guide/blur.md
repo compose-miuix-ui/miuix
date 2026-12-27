@@ -404,7 +404,7 @@ When `runtimeShaderEffect` is chained after `blur` (or any other effect that rai
 | angle | Float | Gradient direction in degrees, clockwise from the +X axis: 0 fades left→right, 90 top→bottom, 180 right→left, 270 bottom→top | 90f |
 | startFraction | Float | Fraction in [0, 1] of the projected extent along angle where the blur is at full strength | 0f |
 | endFraction | Float | Fraction in [0, 1] where the blur fades to zero; may be smaller than startFraction to reverse the ramp, must differ from it | 1f |
-| curve | Float | Power-curve exponent reshaping the falloff between the fixed endpoints: < 1 concentrates the radius change toward the strong end, > 1 toward the clear end. Must be positive | 1f |
+| curve | Float | Power-curve exponent applied before smoothstep easing (`1 - smoothstep(raw^curve)`): 1 gives a symmetric C¹ S-curve with zero slope at both ends, < 1 concentrates the drop toward the strong end, > 1 toward the clear end (zero slope at the clear end for all values, and at the strong end for `curve > 0.5`). Must be positive | 1f |
 
 Presets: `ProgressiveBlur.Top` / `Bottom` / `Left` / `Right` cover the four edge fades.
 

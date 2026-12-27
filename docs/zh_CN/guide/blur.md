@@ -403,7 +403,7 @@ Box(
 | angle | Float | 渐变方向（角度，从 +X 轴顺时针）：0 从左向右淡出，90 从上向下，180 从右向左，270 从下向上 | 90f |
 | startFraction | Float | 沿 angle 投影范围内模糊为满强度的位置，范围 [0, 1] | 0f |
 | endFraction | Float | 模糊降为零的位置，范围 [0, 1]；可小于 startFraction 以反转过渡，但不能与其相等 | 1f |
-| curve | Float | 幂次衰减曲线，端点固定不变：< 1 时半径变化集中在强端（前段变化明显、尾部柔长），> 1 时集中在清晰端。必须为正数 | 1f |
+| curve | Float | 经 `smoothstep` 缓动（`1 - smoothstep(raw^curve)`）前的幂次指数：1 为两端斜率为零的对称 C¹ S 曲线，< 1 时衰减集中在强端，> 1 时集中在清晰端（清晰端斜率恒为零，`curve > 0.5` 时强端斜率也为零）。必须为正数 | 1f |
 
 预设：`ProgressiveBlur.Top` / `Bottom` / `Left` / `Right` 覆盖四个方向的边缘淡出。
 

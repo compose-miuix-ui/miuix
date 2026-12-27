@@ -36,7 +36,6 @@ import androidx.compose.ui.unit.DpSize
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
 import top.yukonga.miuix.kmp.blur.BlurDefaults
-import top.yukonga.miuix.kmp.blur.ProgressiveBlur
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.progressiveTextureBlur
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
@@ -53,8 +52,6 @@ import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-
-private val SheetHeaderProgressiveGradient = ProgressiveBlur.Top.copy(curve = 0.25f)
 
 /**
  * A Scaffold-hosted glass bottom sheet with an animated scrim, drag dismissal and predictive Back.
@@ -324,7 +321,6 @@ fun GlassBottomSheet(
                                     .progressiveTextureBlur(
                                         backdrop = sheetSceneBackdrop,
                                         shape = RectangleShape,
-                                        gradient = SheetHeaderProgressiveGradient,
                                         blurRadius = GlassBottomSheetDefaults.ProgressiveBlurRadius.value,
                                         colors = blurColors,
                                         enabled = bandActive,

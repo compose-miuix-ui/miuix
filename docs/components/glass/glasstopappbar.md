@@ -138,8 +138,11 @@ The explicit-overlap overload adds one required parameter:
 | RampDistance | Dp | Scroll distance for the shadow ramp | 32.dp |
 | TitleBlurRadius | Dp | Title transition blur radius | 8.dp |
 | ButtonSize | Dp | Button diameter | 44.dp |
+| ProgressiveBlurRadius | Dp | Maximum blur radius of the progressive background band | 20.dp |
+| ProgressiveBlurOverhang | Dp | Minimum extension of the progressive background band below the bar | 18.dp |
+| ProgressiveBlurRampDistance | Dp | Scroll distance over which the progressive band fades in | 48.dp |
 | PressedContentAlpha | Float | Content opacity while pressed | 0.6f |
-| BandOverhang | Dp | Band extension below the bar | 10.dp |
+| BandOverhang | Dp | Band extension below the bar (floored to `ProgressiveBlurOverhang` when `progressiveBlur = true`) | 10.dp |
 
 #### Methods
 

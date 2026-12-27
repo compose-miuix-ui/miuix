@@ -68,6 +68,7 @@ import top.yukonga.miuix.kmp.blur.internal.backdropTextureSize
 import top.yukonga.miuix.kmp.blur.internal.chain
 import top.yukonga.miuix.kmp.blur.internal.computeProgressiveEdgePadding
 import top.yukonga.miuix.kmp.blur.internal.createProgressiveSharpOverlayEffect
+import top.yukonga.miuix.kmp.blur.internal.effectiveProgressiveOverlayTint
 import top.yukonga.miuix.kmp.blur.internal.progressiveMidSharpLoopRadius
 import top.yukonga.miuix.kmp.blur.internal.progressiveMidSharpThreshold
 import top.yukonga.miuix.kmp.blur.internal.progressiveSharpBandBounds
@@ -644,6 +645,7 @@ private class DrawBackdropNode(
         private var cachedRadiusX = Float.NaN
         private var cachedRadiusY = Float.NaN
         private var cachedExp = -1
+        private var cachedTintColor = Color.Unspecified
         private var bandOffset = IntOffset.Zero
         private var bandTexSize = IntSize.Zero
 
@@ -658,6 +660,7 @@ private class DrawBackdropNode(
             threshold: Float,
             midDecay: Boolean,
             pre: RenderEffect?,
+            tintColor: Color = Color.Unspecified,
         ) {
             if (maxRX < 0.5f && maxRY < 0.5f) {
                 active = false
@@ -667,8 +670,10 @@ private class DrawBackdropNode(
             val isMaskMode = !midDecay && downScale == 1 && maxRX < maskThresholdPx && maxRY < maskThresholdPx
             val keyRX = if (isMaskMode) -1f else maxRX
             val keyRY = if (isMaskMode) -1f else maxRY
+            val effectiveTint = effectiveProgressiveOverlayTint(tintColor, threshold)
             if (cachedGradient != gradient || cachedW != sw || cachedH != sh ||
-                cachedPre !== pre || cachedRadiusX != keyRX || cachedRadiusY != keyRY || cachedExp != exp
+                cachedPre !== pre || cachedRadiusX != keyRX || cachedRadiusY != keyRY ||
+                cachedExp != exp || cachedTintColor != effectiveTint
             ) {
                 val dsFloat = downScale.toFloat()
                 val loopReach = if (isMaskMode) {
@@ -715,6 +720,7 @@ private class DrawBackdropNode(
                         curve = gradient.curve,
                         preEffect = pre,
                         scope = scope,
+                        tintColor = effectiveTint,
                     )
                 }
                 cachedGradient = gradient
@@ -724,6 +730,7 @@ private class DrawBackdropNode(
                 cachedRadiusX = keyRX
                 cachedRadiusY = keyRY
                 cachedExp = exp
+                cachedTintColor = effectiveTint
             }
             active = effect != null
         }
@@ -783,6 +790,7 @@ private class DrawBackdropNode(
             cachedRadiusX = Float.NaN
             cachedRadiusY = Float.NaN
             cachedExp = -1
+            cachedTintColor = Color.Unspecified
             bandOffset = IntOffset.Zero
             bandTexSize = IntSize.Zero
         }
@@ -1472,8 +1480,9 @@ private class DrawBackdropNode(
 
     /**
      * Progressive mode: chains pre-blur effects, the separable H/V progressive loop blur, folded
-     * ramp blend colors, and dither on [primary]; when `exp > 0` and safe to overlay, drives a
-     * narrow 1× clear-end band in [sharpLayer] for a ghost-free pixel-sharp transition.
+     * ramp blend colors, and dither on [primary]; when `exp > 0` and safe to overlay, drives
+     * band-limited overlays in [midSharpOverlay] (`2×` when `exp >= 2`) and [sharpOverlay] (`1×`)
+     * with any inline tint folded in for a ghost-free pixel-sharp transition.
      */
     private fun finalizeProgressiveRamp() {
         val scope = effectScope
@@ -1627,6 +1636,7 @@ private class DrawBackdropNode(
                 threshold = progressiveMidSharpThreshold(exp),
                 midDecay = true,
                 pre = pre,
+                tintColor = inlineTint,
             )
         } else {
             midSharpOverlay.active = false
@@ -1642,6 +1652,7 @@ private class DrawBackdropNode(
             threshold = progressiveSharpThreshold(exp),
             midDecay = false,
             pre = pre,
+            tintColor = inlineTint,
         )
     }
 

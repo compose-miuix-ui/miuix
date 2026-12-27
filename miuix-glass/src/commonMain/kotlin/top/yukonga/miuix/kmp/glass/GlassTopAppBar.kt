@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import androidx.compose.ui.util.fastCoerceAtLeast
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastRoundToInt
@@ -109,7 +110,10 @@ object GlassTopAppBarDefaults {
     val ButtonSize: Dp = 44.dp
 
     /** Maximum radius of the progressive background band. */
-    val ProgressiveBlurRadius: Dp = 32.dp
+    val ProgressiveBlurRadius: Dp = 20.dp
+
+    /** Minimum extension of the progressive background band below the bar. */
+    val ProgressiveBlurOverhang: Dp = 18.dp
 
     /** Scroll distance over which the progressive band fades in. */
     val ProgressiveBlurRampDistance: Dp = 48.dp
@@ -426,13 +430,18 @@ fun GlassTopAppBar(
     val buttonUnderlay = underlayMaterial.takeIf { progressiveBackdrop == null }
     val resolvedMaterial = remember(material, buttonUnderlay) { material.withUnderlayBlur(buttonUnderlay) }
     val measurements = remember { GlassTopAppBarMeasurements() }
+    val useProgressiveBlur = progressiveBackdrop != null
     GlassTopAppBarLayout(
         modifier = modifier,
-        progressiveBlur = progressiveBackdrop != null && rawBackdrop != null,
+        progressiveBlur = useProgressiveBlur,
         useCollapseProgress = useCollapseProgress,
         scrollBehavior = scrollBehavior,
         measurements = measurements,
-        gradientOverhang = if (bandBrush is TopAppBarBandBrush) bandOverhang else 0.dp,
+        gradientOverhang = when {
+            useProgressiveBlur -> max(bandOverhang, GlassTopAppBarDefaults.ProgressiveBlurOverhang)
+            bandBrush is TopAppBarBandBrush -> bandOverhang
+            else -> 0.dp
+        },
     ) {
         if (progressiveBackdrop != null && rawBackdrop != null) {
             ProgressiveTopAppBarBand(
@@ -633,7 +642,7 @@ private fun ProgressiveTopAppBarBand(
     val surfaceColor = MiuixTheme.colorScheme.surface
     val startFraction = measurements.progressiveStartFraction
     val progressiveGradient = remember(startFraction) {
-        ProgressiveBlur.Top.copy(startFraction = startFraction, curve = 0.6f)
+        if (startFraction == 0f) ProgressiveBlur.Top else ProgressiveBlur.Top.copy(startFraction = startFraction)
     }
     val scrimBrush = remember(surfaceColor) {
         Brush.verticalGradient(

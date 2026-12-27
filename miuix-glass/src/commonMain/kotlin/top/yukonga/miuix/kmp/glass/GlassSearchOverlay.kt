@@ -84,7 +84,6 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
 import top.yukonga.miuix.kmp.blur.BlurDefaults
-import top.yukonga.miuix.kmp.blur.ProgressiveBlur
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.progressiveTextureBlur
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
@@ -130,14 +129,11 @@ private val SearchModeEasing: Easing = run {
 }
 
 /** Default values for [GlassSearchOverlay]. */
-private val SearchOverlayProgressiveGradient = ProgressiveBlur.Top.copy(curve = 0.5f)
-
-/** Default values for [GlassSearchOverlay]. */
 object GlassSearchOverlayDefaults {
-    val BarHeight = 44.dp
-    val HorizontalPadding = GlassTopAppBarDefaults.HorizontalPadding
-    val VerticalPadding = 4.dp
-    val ProgressiveBlurOverhang = 24.dp
+    val BarHeight: Dp = 44.dp
+    val HorizontalPadding: Dp = GlassTopAppBarDefaults.HorizontalPadding
+    val VerticalPadding: Dp = 4.dp
+    val ProgressiveBlurOverhang: Dp = GlassTopAppBarDefaults.ProgressiveBlurOverhang
 
     @Composable
     fun material(): GlassMaterial = GlassNavigationRailDefaults.material()
@@ -339,7 +335,6 @@ fun GlassSearchOverlay(
                             Modifier.progressiveTextureBlur(
                                 backdrop = contentBackdrop,
                                 shape = RectangleShape,
-                                gradient = SearchOverlayProgressiveGradient,
                                 blurRadius = GlassTopAppBarDefaults.ProgressiveBlurRadius.value,
                                 colors = BlurDefaults.blurColors(blendColors = blendColors),
                                 enabled = bandActive,

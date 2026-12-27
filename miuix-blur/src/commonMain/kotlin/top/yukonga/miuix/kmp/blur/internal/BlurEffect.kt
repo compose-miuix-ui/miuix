@@ -13,8 +13,10 @@ import androidx.compose.ui.util.fastCoerceAtMost
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastRoundToInt
 import top.yukonga.miuix.kmp.blur.BackdropEffectScopeImpl
+import top.yukonga.miuix.kmp.material.RuntimeShader
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.ln
@@ -258,18 +260,7 @@ internal fun createProgressiveBlurEffect(
 
     val hasH = radiusX > 0f && maxRadiusX >= 0.5f
     val hasV = radiusY > 0f && maxRadiusY >= 0.5f
-    val hasInlineTint = tintColor != Color.Unspecified
-    var tintR = 0f
-    var tintG = 0f
-    var tintB = 0f
-    var tintA = 0f
-    if (hasInlineTint && (hasH || hasV)) {
-        val srgb = tintColor.convert(ColorSpaces.Srgb)
-        tintA = srgb.alpha
-        tintR = srgb.red * tintA
-        tintG = srgb.green * tintA
-        tintB = srgb.blue * tintA
-    }
+    val hasInlineTint = tintColor != Color.Unspecified && tintColor.alpha > 0f
 
     if (hasH) {
         val tap = progressiveLoopTapBound(maxRadiusX)
@@ -279,7 +270,6 @@ internal fun createProgressiveBlurEffect(
         val hShader = scope.obtainRuntimeShader(
             progressiveLoopShaderKey(
                 axis = 0,
-                downScale = downScale,
                 tap = tap,
                 curveKind = curveKind,
                 unpremul = hUnpremul,
@@ -300,7 +290,7 @@ internal fun createProgressiveBlurEffect(
             setFloatUniform("in_gradVec", gradVecX, gradVecY)
             setFloatUniform("in_gradOffset", gradOffset)
             if (curveKind == 3) setFloatUniform("in_curve", clampedCurve)
-            if (hInlineTint) setFloatUniform("in_tintColor", tintR, tintG, tintB, tintA)
+            if (hInlineTint) setPremulTintUniform(tintColor)
             if (hInlineNoise) setFloatUniform("noise_coeff", ditherCoeff)
         }
         effect = runtimeShaderEffect(hShader, "child")
@@ -312,7 +302,6 @@ internal fun createProgressiveBlurEffect(
         val vShader = scope.obtainRuntimeShader(
             progressiveLoopShaderKey(
                 axis = 1,
-                downScale = downScale,
                 tap = tap,
                 curveKind = curveKind,
                 unpremul = true,
@@ -333,7 +322,7 @@ internal fun createProgressiveBlurEffect(
             setFloatUniform("in_gradVec", gradVecX, gradVecY)
             setFloatUniform("in_gradOffset", gradOffset)
             if (curveKind == 3) setFloatUniform("in_curve", clampedCurve)
-            if (hasInlineTint) setFloatUniform("in_tintColor", tintR, tintG, tintB, tintA)
+            if (hasInlineTint) setPremulTintUniform(tintColor)
             if (vInlineNoise) setFloatUniform("noise_coeff", ditherCoeff)
         }
         effect = effect?.chain(runtimeShaderEffect(vShader, "child"))
@@ -343,9 +332,22 @@ internal fun createProgressiveBlurEffect(
     return effect
 }
 
+private fun RuntimeShader.setPremulTintUniform(tintColor: Color) {
+    val srgb = tintColor.convert(ColorSpaces.Srgb)
+    val a = srgb.alpha
+    setFloatUniform("in_tintColor", srgb.red * a, srgb.green * a, srgb.blue * a, a)
+}
+
+/** Returns [tintColor] if its peak contribution across `[threshold, 1]` reaches at least 0.5 LSB. */
+internal fun effectiveProgressiveOverlayTint(tintColor: Color, threshold: Float): Color = if (tintColor != Color.Unspecified && (1f - threshold) * tintColor.alpha >= 0.002f) {
+    tintColor
+} else {
+    Color.Unspecified
+}
+
 /**
  * Normalized `smoothRaw` threshold where the 2× intermediate sharp band takes over from
- * [primary] when `exp >= 2`, bridging 4×/8×/16× down to a narrow 1× sharp end.
+ * `primary` when `exp >= 2`, bridging 4×/8×/16× down to a narrow 1× sharp end.
  */
 internal fun progressiveMidSharpThreshold(exp: Int): Float = when {
     exp <= 2 -> 0.60f
@@ -355,8 +357,8 @@ internal fun progressiveMidSharpThreshold(exp: Int): Float = when {
 
 /** Normalized `smoothRaw` threshold where the 1× sharp band takes over for [exp]. */
 internal fun progressiveSharpThreshold(exp: Int): Float = when (exp) {
-    1 -> 0.84f
-    2 -> 0.92f
+    1 -> 0.88f
+    2 -> 0.94f
     else -> 0.97f
 }
 
@@ -402,15 +404,25 @@ internal fun progressiveSharpLoopRadius(radius: Float, exp: Int): Float {
     return (2f * effSigma - 1f).fastCoerceIn(0f, PROGRESSIVE_BLUR_MAX_TAP.toFloat())
 }
 
-/** Linear-raw position of the band's onset (`pow(raw, curve) = threshold`). */
-private fun progressiveSharpRawThreshold(curve: Float, threshold: Float): Float = threshold.toDouble().pow(1.0 / curve.fastCoerceIn(0.05f, 20f)).coerceIn(0.0, 1.0).toFloat()
+/** Evaluates the smoothstep-eased progressive ramp `smoothstep(raw^curve)`. */
+private fun progressiveSmoothRaw(raw: Float, curve: Float): Float {
+    val u = if (curve == 1f) raw else raw.pow(curve)
+    return u * u * (3f - 2f * u)
+}
+
+/** Linear-raw position of the band's onset (`smoothstep(raw^curve) = threshold`). */
+private fun progressiveSharpRawThreshold(curve: Float, threshold: Float): Float {
+    val clamped = threshold.toDouble().coerceIn(0.0, 1.0)
+    val u = (0.5 - sin(asin(1.0 - 2.0 * clamped) / 3.0)).coerceIn(0.0, 1.0)
+    return u.pow(1.0 / curve.fastCoerceIn(0.05f, 20f)).coerceIn(0.0, 1.0).toFloat()
+}
 
 /** Maximum 1× handoff radius (in dp) allowed to fall back to the blur-free alpha mask shader. */
 internal const val PROGRESSIVE_SHARP_MASK_MAX_DP = 1.2f
 
 /**
  * Band-limited progressive blur overlay for `[threshold, 1]` at [downScale] (`2f` for the
- * intermediate bridge on `exp >= 3`, `1f` for the pixel-sharp clear end).
+ * intermediate bridge on `exp >= 2`, `1f` for the pixel-sharp clear end).
  */
 internal fun createProgressiveSharpOverlayEffect(
     maxRadiusX: Float,
@@ -430,6 +442,7 @@ internal fun createProgressiveSharpOverlayEffect(
     curve: Float,
     preEffect: RenderEffect?,
     scope: BackdropEffectScopeImpl,
+    tintColor: Color = Color.Unspecified,
 ): RenderEffect? {
     val rad = angleDeg * (PI / 180.0)
     val ax = cos(rad).toFloat()
@@ -455,34 +468,47 @@ internal fun createProgressiveSharpOverlayEffect(
     val hasV = maxRadiusY >= 0.5f
     if (!hasH && !hasV) return null
 
+    val effectiveTint = effectiveProgressiveOverlayTint(tintColor, threshold)
+    val hasInlineTint = effectiveTint != Color.Unspecified
+
     val maskThresholdPx = PROGRESSIVE_SHARP_MASK_MAX_DP * scope.density
     if (!midDecay && downScale == 1f && maxRadiusX < maskThresholdPx && maxRadiusY < maskThresholdPx) {
         val shader = scope.obtainRuntimeShader(
-            progressiveSharpMaskShaderKey(curveKind),
-            progressiveSharpMaskShader(curveKind),
+            progressiveSharpMaskShaderKey(curveKind, inlineTint = hasInlineTint),
+            progressiveSharpMaskShader(curveKind, inlineTint = hasInlineTint),
         ).apply {
             setFloatUniform("in_gradVec", gradVecX, gradVecY)
             setFloatUniform("in_gradOffset", gradOffset)
             if (curveKind == 3) setFloatUniform("in_curve", clampedCurve)
             setFloatUniform("in_sharpThreshold", threshold)
             setFloatUniform("in_invSharpSpan", invSharpSpan)
+            if (hasInlineTint) setPremulTintUniform(effectiveTint)
         }
         val maskEffect = runtimeShaderEffect(shader, "child")
         return preEffect?.chain(maskEffect) ?: maskEffect
     }
 
-    fun loopPass(axis: Int, maxRadius: Float, masked: Boolean, unpremul: Boolean): RenderEffect {
+    fun loopPass(axis: Int, maxRadius: Float, masked: Boolean): RenderEffect {
         val tap = progressiveLoopTapBound(maxRadius)
+        val passInlineTint = hasInlineTint && masked
         val shader = scope.obtainRuntimeShader(
-            progressiveSharpShaderKey(axis = axis, tap = tap, curveKind = curveKind, masked = masked, midDecay = midDecay),
+            progressiveSharpShaderKey(
+                axis = axis,
+                tap = tap,
+                curveKind = curveKind,
+                masked = masked,
+                midDecay = midDecay,
+                inlineTint = passInlineTint,
+            ),
             progressiveBlurShaderForTap(
                 tap,
                 curveKind = curveKind,
                 sharpBand = true,
                 sharpMask = masked,
                 midDecay = midDecay,
-                unpremul = unpremul,
+                unpremul = masked,
                 axis = axis,
+                inlineTint = passInlineTint,
             ),
         ).apply {
             setFloatUniform("in_maxCoord", bandW - 0.5f, bandH - 0.5f)
@@ -492,24 +518,25 @@ internal fun createProgressiveSharpOverlayEffect(
             if (curveKind == 3) setFloatUniform("in_curve", clampedCurve)
             setFloatUniform("in_sharpThreshold", threshold)
             setFloatUniform("in_invSharpSpan", invSharpSpan)
+            if (passInlineTint) setPremulTintUniform(effectiveTint)
         }
         return runtimeShaderEffect(shader, "child")
     }
 
     val blurEffect = when {
-        hasH && hasV -> loopPass(0, maxRadiusX, masked = false, unpremul = false)
-            .chain(loopPass(1, maxRadiusY, masked = true, unpremul = true))
+        hasH && hasV -> loopPass(0, maxRadiusX, masked = false)
+            .chain(loopPass(1, maxRadiusY, masked = true))
 
-        hasH -> loopPass(0, maxRadiusX, masked = true, unpremul = true)
+        hasH -> loopPass(0, maxRadiusX, masked = true)
 
-        else -> loopPass(1, maxRadiusY, masked = true, unpremul = true)
+        else -> loopPass(1, maxRadiusY, masked = true)
     }
     return preEffect?.chain(blurEffect) ?: blurEffect
 }
 
 /**
- * Component-space bbox of the region where the 1× sharp overlay is non-zero (`smoothRaw >=
- * [progressiveSharpThreshold]`), widened by [margin] for tap reach and rounding. Null if the band
+ * Component-space bbox of the region where a sharp band overlay is non-zero
+ * (`smoothRaw >= [threshold]`), widened by [margin] for tap reach and rounding. Null if the band
  * misses the component.
  */
 internal fun progressiveSharpBandBounds(
@@ -614,7 +641,7 @@ internal fun computeProgressiveEdgePadding(
         for (ix in 0..steps) {
             val x = compW * ix / steps
             val raw = ((x * ax + y * ay - projFull) * invSpan).fastCoerceIn(0f, 1f)
-            val smoothRaw = if (clampedCurve == 1f) raw else raw.pow(clampedCurve)
+            val smoothRaw = progressiveSmoothRaw(raw, clampedCurve)
             val strength = 1f - smoothRaw
             if (strength > 0f) {
                 val rx = reachX * strength

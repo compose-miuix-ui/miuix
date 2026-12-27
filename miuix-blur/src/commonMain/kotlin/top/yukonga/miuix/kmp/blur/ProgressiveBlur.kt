@@ -14,8 +14,10 @@ import androidx.compose.runtime.Immutable
  * @param startFraction Where the blur is at full strength, as a fraction of the surface's extent
  *   along [angle].
  * @param endFraction Where it reaches zero; may be smaller to reverse the ramp, must differ.
- * @param curve Falloff exponent: `< 1` concentrates the change toward the strong end, `> 1` toward
- *   the clear end. Must be positive.
+ * @param curve Falloff exponent applied before smoothstep easing
+ *   (`strength = 1 - smoothstep(raw^curve)`): `1` gives a symmetric C¹ S-curve with brisk mid-band
+ *   progression and zero slope at both ends, `< 1` concentrates the drop toward the strong end, and
+ *   `> 1` shifts it toward the clear end. Must be positive.
  */
 @Immutable
 data class ProgressiveBlur(

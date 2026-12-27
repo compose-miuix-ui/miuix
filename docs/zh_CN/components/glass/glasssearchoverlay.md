@@ -121,7 +121,7 @@ GlassSearchOverlay(
 | BarHeight | Dp | `44.dp` |
 | HorizontalPadding | Dp | `GlassTopAppBarDefaults.HorizontalPadding` |
 | VerticalPadding | Dp | `4.dp` |
-| ProgressiveBlurOverhang | Dp | `24.dp` |
+| ProgressiveBlurOverhang | Dp | `GlassTopAppBarDefaults.ProgressiveBlurOverhang`（`18.dp`） |
 | material() | GlassMaterial | `GlassNavigationRailDefaults.material()` |
 | stroke() | EdgeStroke? | `GlassNavigationRailDefaults.stroke()` |
 | shadow() | GlassShadow | `GlassShadows.Float` |

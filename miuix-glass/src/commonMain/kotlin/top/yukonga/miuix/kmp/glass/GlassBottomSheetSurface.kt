@@ -41,10 +41,10 @@ object GlassBottomSheetDefaults {
     val InsideMargin: DpSize = DpSize(12.dp, 0.dp)
 
     /** Maximum blur radius of the progressive header band. */
-    val ProgressiveBlurRadius: Dp = 32.dp
+    val ProgressiveBlurRadius: Dp = 20.dp
 
     /** Extension of the progressive header band below the title row. */
-    val ProgressiveBlurOverhang: Dp = 24.dp
+    val ProgressiveBlurOverhang: Dp = 18.dp
 
     /** Diameter of the glass pill behind a bottom-sheet header button. */
     val ButtonSize: Dp = 44.dp

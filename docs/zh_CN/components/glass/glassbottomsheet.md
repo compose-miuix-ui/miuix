@@ -134,8 +134,8 @@ Scaffold { padding ->
 | --- | --- | --- | --- |
 | ScrimColor | Color | 宿主应用动画之前的遮罩颜色 | GlassDialogDefaults.ScrimColor（`Color(0x33000000)`） |
 | InsideMargin | DpSize | 默认面板内容内边距 | `DpSize(12.dp, 0.dp)` |
-| ProgressiveBlurRadius | Dp | 渐进模糊标题带的最大模糊半径 | `32.dp` |
-| ProgressiveBlurOverhang | Dp | 渐进模糊标题带向标题栏下方延伸的距离 | `24.dp` |
+| ProgressiveBlurRadius | Dp | 渐进模糊标题带的最大模糊半径 | `20.dp` |
+| ProgressiveBlurOverhang | Dp | 渐进模糊标题带向标题栏下方延伸的距离 | `18.dp` |
 | ButtonSize | Dp | 标题栏操作按钮直径 | `44.dp` |
 
 #### 方法

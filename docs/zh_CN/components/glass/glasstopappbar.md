@@ -138,8 +138,11 @@ GlassTopAppBar(
 | RampDistance | Dp | 阴影渐变对应的滚动距离 | 32.dp |
 | TitleBlurRadius | Dp | 标题过渡模糊半径 | 8.dp |
 | ButtonSize | Dp | 按钮直径 | 44.dp |
+| ProgressiveBlurRadius | Dp | 渐进模糊背景带的最大模糊半径 | 20.dp |
+| ProgressiveBlurOverhang | Dp | 渐进模糊背景带向顶栏下方延伸的最小距离 | 18.dp |
+| ProgressiveBlurRampDistance | Dp | 渐进模糊背景带淡入所需的滚动距离 | 48.dp |
 | PressedContentAlpha | Float | 按下时的内容透明度 | 0.6f |
-| BandOverhang | Dp | 背景带向顶栏下方延伸的距离 | 10.dp |
+| BandOverhang | Dp | 背景带向顶栏下方延伸的距离（`progressiveBlur = true` 时不小于 `ProgressiveBlurOverhang`） | 10.dp |
 
 #### 方法
 
