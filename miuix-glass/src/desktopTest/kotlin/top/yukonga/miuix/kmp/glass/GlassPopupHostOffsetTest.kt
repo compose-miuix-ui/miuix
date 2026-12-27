@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithTag
@@ -100,6 +102,7 @@ class GlassPopupHostOffsetTest {
         mainClock.autoAdvance = false
         val show = mutableStateOf(true)
         val anchor = anchorRect(density)
+        var rowBounds = Rect.Zero
         setContent {
             DialogTestHost {
                 Box(Modifier.fillMaxSize()) {
@@ -111,8 +114,15 @@ class GlassPopupHostOffsetTest {
                             backdrop = null,
                             sizing = GlassPopupSizing(minWidth = 200.dp, maxWidth = 200.dp),
                             contentPadding = PaddingValues(0.dp),
+                            modifier = Modifier.testTag("popup"),
                         ) {
-                            Box(Modifier.fillMaxWidth().height(60.dp).testTag("row"))
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(60.dp)
+                                    .onGloballyPositioned { rowBounds = it.boundsInRoot() }
+                                    .testTag("row"),
+                            )
                         }
                     }
                 }
@@ -127,12 +137,12 @@ class GlassPopupHostOffsetTest {
         mainClock.advanceTimeByFrame()
         waitForIdle()
         // The exit animation must still run instead of unmounting immediately or jumping.
-        val closing = onNodeWithTag("row").fetchSemanticsNode().boundsInRoot
-        assertEquals(opened.right, closing.right, 1f)
+        onNodeWithTag("popup").assertExists()
+        assertEquals(opened.right, rowBounds.right, 1f)
 
         mainClock.advanceTimeBy(1000)
         waitForIdle()
-        onNodeWithTag("row").assertDoesNotExist()
+        onNodeWithTag("popup").assertDoesNotExist()
     }
 
     private fun anchorRect(density: Density): Rect = with(density) {

@@ -47,6 +47,9 @@ import top.yukonga.miuix.kmp.basic.PopupPlacementHolder
 import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.basic.resolveLocalTransformOrigin
 import top.yukonga.miuix.kmp.basic.resolvePopupLayoutPosition
+import top.yukonga.miuix.kmp.internal.InternalPopupApi
+import top.yukonga.miuix.kmp.internal.ProvidePopupContentInteractive
+import top.yukonga.miuix.kmp.internal.rememberInertPopupModifier
 import top.yukonga.miuix.kmp.overlay.OverlayListPopup
 import top.yukonga.miuix.kmp.theme.LocalDismissState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -76,6 +79,7 @@ import top.yukonga.miuix.kmp.window.windowInsetsBounds
  * @param minWidth The minimum width of the popup.
  * @param content The content of the popup.
  */
+@OptIn(InternalPopupApi::class)
 @Composable
 internal fun ListPopupLayout(
     show: Boolean,
@@ -215,11 +219,17 @@ internal fun ListPopupLayout(
                 modifier = popupModifier
                     .fillMaxSize()
                     .onGloballyPositioned { hostOrigin = it.positionInWindow() }
-                    .pointerInput(Unit) {
-                        detectTapGestures(
-                            onTap = { requestDismiss() },
-                        )
-                    }
+                    .then(
+                        if (show) {
+                            Modifier.pointerInput(Unit) {
+                                detectTapGestures(
+                                    onTap = { requestDismiss() },
+                                )
+                            }
+                        } else {
+                            Modifier
+                        },
+                    )
                     .layout { measurable, constraints ->
                         val systemBounds = windowInsetsBounds(safeInsets, windowInfo.containerSize, this, layoutDirection)
                         val windowBounds = if (componentBounds != null) {
@@ -293,17 +303,20 @@ internal fun ListPopupLayout(
                         }
                     },
             ) {
-                ListPopupContentImpl(
-                    fractionProgress = { fractionProgress.value * (1f - backProgress.value) },
-                    alphaProgress = { alphaProgress.value * (1f - backProgress.value) },
-                    popupLayoutPosition = { placement.popupLayoutPosition },
-                    localTransformOrigin = { placement.localTransformOrigin },
-                    content = {
-                        CompositionLocalProvider(LocalDismissState provides requestDismiss) {
-                            content()
-                        }
-                    },
-                )
+                ProvidePopupContentInteractive(interactive = show) {
+                    ListPopupContentImpl(
+                        fractionProgress = { fractionProgress.value * (1f - backProgress.value) },
+                        alphaProgress = { alphaProgress.value * (1f - backProgress.value) },
+                        popupLayoutPosition = { placement.popupLayoutPosition },
+                        localTransformOrigin = { placement.localTransformOrigin },
+                        modifier = rememberInertPopupModifier(interactive = show),
+                        content = {
+                            CompositionLocalProvider(LocalDismissState provides requestDismiss) {
+                                content()
+                            }
+                        },
+                    )
+                }
             }
         }
     }

@@ -66,6 +66,7 @@ class MiuixPopupUtils {
         var exitTransition by mutableStateOf<ExitTransition?>(null)
         var enableWindowDim by mutableStateOf(true)
         var enableBackHandler by mutableStateOf(true)
+        var enableTouchBlocking by mutableStateOf(true)
         var dimEnterTransition by mutableStateOf<EnterTransition?>(null)
         var dimExitTransition by mutableStateOf<ExitTransition?>(null)
         var content by mutableStateOf<@Composable () -> Unit>({})
@@ -99,6 +100,20 @@ class MiuixPopupUtils {
             fadeIn(animationSpec = tween(300, easing = SinOutEasing))
         private val PopupDimExit: ExitTransition =
             fadeOut(animationSpec = tween(150, easing = SinOutEasing))
+
+        private val ConsumeAllPointerInput: Modifier = Modifier.pointerInput(Unit) {
+            awaitPointerEventScope {
+                while (true) {
+                    val event = awaitPointerEvent()
+                    var i = 0
+                    val n = event.changes.size
+                    while (i < n) {
+                        event.changes[i].consume()
+                        i++
+                    }
+                }
+            }
+        }
 
         @Composable
         private fun rememberDefaultDialogEnterTransition(largeScreen: Boolean): EnterTransition = remember(largeScreen) {
@@ -238,11 +253,14 @@ class MiuixPopupUtils {
          * @param enterTransition Optional, custom enter animation for popup content.
          * @param exitTransition Optional, custom exit animation for popup content.
          * @param enableWindowDim Whether to dim the window behind the popup.
+         * @param enableBackHandler Whether to intercept back events while the popup is visible.
          * @param dimEnterTransition Optional, custom enter animation for dim layer.
          * @param dimExitTransition Optional, custom exit animation for dim layer.
          * @param renderInRootScaffold Whether to render the popup in the root (outermost) [Scaffold].
          *   When true (default), the popup covers the full screen. When false, it renders within the
          *   current [Scaffold]'s bounds.
+         * @param enableTouchBlocking Whether the popup's backdrop layer consumes touches behind the
+         *   popup. Set to `false` during exit animations to let touches pass through immediately.
          * @param content The [Composable] content of the popup.
          */
         @Composable
@@ -255,6 +273,7 @@ class MiuixPopupUtils {
             dimEnterTransition: EnterTransition? = null,
             dimExitTransition: ExitTransition? = null,
             renderInRootScaffold: Boolean = true,
+            enableTouchBlocking: Boolean = true,
             content: (@Composable () -> Unit)? = null,
         ) {
             if (content == null) {
@@ -276,6 +295,7 @@ class MiuixPopupUtils {
             val latestExit by rememberUpdatedState(exitTransition)
             val latestEnableDim by rememberUpdatedState(enableWindowDim)
             val latestEnableBackHandler by rememberUpdatedState(enableBackHandler)
+            val latestEnableTouchBlocking by rememberUpdatedState(enableTouchBlocking)
             val latestDimEnter by rememberUpdatedState(dimEnterTransition)
             val latestDimExit by rememberUpdatedState(dimExitTransition)
             val latestContent by rememberUpdatedState(content)
@@ -285,6 +305,7 @@ class MiuixPopupUtils {
                 state.exitTransition = latestExit
                 state.enableWindowDim = latestEnableDim
                 state.enableBackHandler = latestEnableBackHandler
+                state.enableTouchBlocking = latestEnableTouchBlocking
                 state.dimEnterTransition = latestDimEnter
                 state.dimExitTransition = latestDimExit
                 state.content = latestContent
@@ -361,19 +382,7 @@ class MiuixPopupUtils {
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .pointerInput(Unit) {
-                                    awaitPointerEventScope {
-                                        while (true) {
-                                            val event = awaitPointerEvent()
-                                            var i = 0
-                                            val n = event.changes.size
-                                            while (i < n) {
-                                                event.changes[i].consume()
-                                                i++
-                                            }
-                                        }
-                                    }
-                                }
+                                .then(ConsumeAllPointerInput)
                                 .drawBehind {
                                     val alpha = dimAlphaState?.value?.coerceIn(0f, 1f) ?: 1f
                                     drawRect(baseColor.copy(alpha = baseColor.alpha * alpha))
@@ -390,19 +399,7 @@ class MiuixPopupUtils {
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .pointerInput(Unit) {
-                                    awaitPointerEventScope {
-                                        while (true) {
-                                            val event = awaitPointerEvent()
-                                            var i = 0
-                                            val n = event.changes.size
-                                            while (i < n) {
-                                                event.changes[i].consume()
-                                                i++
-                                            }
-                                        }
-                                    }
-                                },
+                                .then(ConsumeAllPointerInput),
                         )
                     }
                 }
@@ -469,23 +466,11 @@ class MiuixPopupUtils {
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .pointerInput(Unit) {
-                                    awaitPointerEventScope {
-                                        while (true) {
-                                            val event = awaitPointerEvent()
-                                            var i = 0
-                                            val n = event.changes.size
-                                            while (i < n) {
-                                                event.changes[i].consume()
-                                                i++
-                                            }
-                                        }
-                                    }
-                                }
+                                .then(if (popupState.enableTouchBlocking) ConsumeAllPointerInput else Modifier)
                                 .background(MiuixTheme.colorScheme.windowDimming),
                         )
                     }
-                } else {
+                } else if (popupState.enableTouchBlocking) {
                     AnimatedVisibility(
                         visibleState = visibleState,
                         modifier = Modifier.zIndex(popupState.zIndex - 0.002f),
@@ -495,19 +480,7 @@ class MiuixPopupUtils {
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .pointerInput(Unit) {
-                                    awaitPointerEventScope {
-                                        while (true) {
-                                            val event = awaitPointerEvent()
-                                            var i = 0
-                                            val n = event.changes.size
-                                            while (i < n) {
-                                                event.changes[i].consume()
-                                                i++
-                                            }
-                                        }
-                                    }
-                                },
+                                .then(ConsumeAllPointerInput),
                         )
                     }
                 }

@@ -43,6 +43,8 @@ import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.ListPopupColumn
 import top.yukonga.miuix.kmp.basic.PopupLayoutPosition
 import top.yukonga.miuix.kmp.basic.popupClipReveal
+import top.yukonga.miuix.kmp.internal.InternalPopupApi
+import top.yukonga.miuix.kmp.internal.rememberInertPopupModifier
 import top.yukonga.miuix.kmp.squircle.addSquircleRect
 import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
 import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
@@ -64,6 +66,7 @@ private val CascadeShadowOutsets = LayerOutsets(
 )
 private val CascadeSurfaceShape = RoundedCornerShape(CascadingPopupCornerRadius)
 
+@OptIn(InternalPopupApi::class)
 @Composable
 internal fun CascadingPrimaryContent(
     entries: List<DropdownEntry>,
@@ -81,6 +84,7 @@ internal fun CascadingPrimaryContent(
     maskAlpha: () -> Float,
     maskColor: Color,
     onCollapseSecondary: () -> Unit,
+    interactive: Boolean = true,
     surface: (@Composable (Shape) -> Modifier)? = null,
 ) {
     val isExpanded = expandedItem != null
@@ -108,7 +112,7 @@ internal fun CascadingPrimaryContent(
                     ?: Modifier.background(surfaceColor),
             ),
     ) {
-        Box {
+        Box(modifier = rememberInertPopupModifier(interactive = interactive)) {
             ListPopupColumn {
                 val lastEntryIdx = entries.lastIndex
                 entries.forEachIndexed { entryIndex, entry ->
@@ -160,7 +164,7 @@ internal fun CascadingPrimaryContent(
                 }
             }
         }
-        if (isExpanded) {
+        if (isExpanded && interactive) {
             Box(
                 modifier = Modifier
                     .matchParentSize()
@@ -229,6 +233,7 @@ private fun CascadingPrimaryRow(
 
 /** Secondary side of a cascading popup. Laid out at union size (primary ∪ secondary) with a
  *  single dynamic clip path that interpolates from the anchor row to the secondary rect. */
+@OptIn(InternalPopupApi::class)
 @Composable
 internal fun CascadingSecondaryContent(
     triggerItem: DropdownItem,
@@ -249,6 +254,7 @@ internal fun CascadingSecondaryContent(
     onLeafSelected: (DropdownItem) -> Unit,
     dropdownColors: DropdownColors,
     surfaceColor: Color,
+    interactive: Boolean = true,
 ) {
     val cornerPx = with(LocalDensity.current) { CascadingPopupCornerRadius.toPx() }
     val squircleEnabled = isSquircleEnabled()
@@ -266,6 +272,7 @@ internal fun CascadingSecondaryContent(
                 this.transformOrigin = transformOrigin()
             }
             .popupClipReveal(enterFraction, popupLayoutPosition, CascadingPopupCornerRadius, squircleEnabled)
+            .then(rememberInertPopupModifier(interactive = interactive))
             .drawWithCache {
                 val innerPath = Path()
                 onDrawWithContent {

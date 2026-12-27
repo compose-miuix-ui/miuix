@@ -288,6 +288,8 @@ fun BoxScope.GlassPopup(
             alpha = fade.value
         },
         modifier = modifier,
+        interactive = show,
+        dismissible = show,
         scrollable = true,
         content = content,
     )

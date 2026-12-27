@@ -62,6 +62,8 @@ import top.yukonga.miuix.kmp.basic.PopupPlacementHolder
 import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.basic.resolveLocalTransformOrigin
 import top.yukonga.miuix.kmp.basic.resolvePopupLayoutPosition
+import top.yukonga.miuix.kmp.internal.InternalPopupApi
+import top.yukonga.miuix.kmp.internal.ProvidePopupContentInteractive
 import top.yukonga.miuix.kmp.theme.LocalDismissState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.LocalWindowComponentFrame
@@ -133,6 +135,7 @@ private fun List<DropdownEntry>.positionOf(item: DropdownItem): CascadingItemPos
 private fun List<DropdownEntry>.itemAt(position: CascadingItemPosition): DropdownItem? = getOrNull(position.entryIndex)?.items?.getOrNull(position.itemIndex)
 
 /** Internal shared layout for cascading list popups. Cascading depth is limited to 2. */
+@OptIn(InternalPopupApi::class)
 @Composable
 internal fun CascadingListPopupLayout(
     show: Boolean,
@@ -335,79 +338,88 @@ internal fun CascadingListPopupLayout(
 
         val requestDismiss: () -> Unit = remember { { currentOnDismiss() } }
         CompositionLocalProvider(LocalDismissState provides requestDismiss) {
-            val dimColor = MiuixTheme.colorScheme.windowDimming
-            val maskColor = remember(dimColor) {
-                dimColor.copy(alpha = (dimColor.alpha * 0.5f).coerceIn(0f, 1f))
-            }
-            val surfaceColor = MiuixTheme.colorScheme.surfaceContainer
-
-            Box(modifier = Modifier.fillMaxSize()) {
-                if (enableWindowDim) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .graphicsLayer { alpha = dimProgress.value * (1f - backEnterProgress.value) }
-                            .background(dimColor),
-                    )
+            ProvidePopupContentInteractive(interactive = show) {
+                val dimColor = MiuixTheme.colorScheme.windowDimming
+                val maskColor = remember(dimColor) {
+                    dimColor.copy(alpha = (dimColor.alpha * 0.5f).coerceIn(0f, 1f))
                 }
-                Box(
-                    modifier = popupModifier
-                        .fillMaxSize()
-                        .onGloballyPositioned { coords ->
-                            val pos = coords.positionInWindow()
-                            hostPositionInWindow = IntOffset(pos.x.toInt(), pos.y.toInt())
-                            hostMeasured = true
-                        }
-                        .pointerInput(Unit) {
-                            detectTapGestures { onOutsideTap() }
-                        },
-                ) {
-                    CascadingMorphSubLayout(
-                        entries = entries,
-                        expandedItem = expandedItem,
-                        displayedItem = displayedItem,
-                        onExpand = { position -> expandedItemPosition = position },
-                        onCollapseSecondary = { expandedItemPosition = null },
-                        onLeafSelected = { item ->
-                            item.onClick?.invoke()
-                            if (collapseOnSelection) {
-                                expandedItemPosition = null
-                                currentOnDismiss()
+                val surfaceColor = MiuixTheme.colorScheme.surfaceContainer
+
+                Box(modifier = Modifier.fillMaxSize()) {
+                    if (enableWindowDim) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer { alpha = dimProgress.value * (1f - backEnterProgress.value) }
+                                .background(dimColor),
+                        )
+                    }
+                    Box(
+                        modifier = popupModifier
+                            .fillMaxSize()
+                            .onGloballyPositioned { coords ->
+                                val pos = coords.positionInWindow()
+                                hostPositionInWindow = IntOffset(pos.x.toInt(), pos.y.toInt())
+                                hostMeasured = true
                             }
-                        },
-                        getAnchorBounds = { position -> anchorBoundsByPosition[position] },
-                        setAnchorBounds = { position, bounds ->
-                            // Freeze the anchor once secondary is shown so primary's scale
-                            // animation can't drift it via onGloballyPositioned.
-                            if (displayedItem == null) {
-                                anchorBoundsByPosition[position] = bounds
-                            }
-                        },
-                        onPrimaryReady = { if (!primaryReady) primaryReady = true },
-                        placement = placement,
-                        displayedItemPosition = displayedItemPosition,
-                        safeInsets = safeInsets,
-                        componentBounds = componentBounds,
-                        windowInfo = windowInfo,
-                        parentBounds = parentBounds,
-                        popupPositionProvider = popupPositionProvider,
-                        alignment = alignment,
-                        hostOriginInWindow = { hostPositionInWindow },
-                        maxHeight = maxHeight,
-                        constrainHeightToViewport = constrainHeightToViewport,
-                        minWidth = minWidth,
-                        dropdownColors = dropdownColors,
-                        enterFraction = { enterFraction.value * (1f - backEnterProgress.value) },
-                        enterAlpha = { enterAlpha.value * (1f - backEnterProgress.value) },
-                        primaryScale = { 1f + (primaryScale.value - 1f) * (1f - backExpandProgress.value) },
-                        maskAlpha = { maskAlpha.value * (1f - backExpandProgress.value) },
-                        expandFraction = { expandFraction.value * (1f - backExpandProgress.value) },
-                        arrowRotation = { arrowRotation.value * (1f - backExpandProgress.value) },
-                        layoutDirection = layoutDirection,
-                        surfaceColor = surfaceColor,
-                        maskColor = maskColor,
-                        surface = surface,
-                    )
+                            .then(
+                                if (show) {
+                                    Modifier.pointerInput(Unit) {
+                                        detectTapGestures { onOutsideTap() }
+                                    }
+                                } else {
+                                    Modifier
+                                },
+                            ),
+                    ) {
+                        CascadingMorphSubLayout(
+                            entries = entries,
+                            interactive = show,
+                            expandedItem = expandedItem,
+                            displayedItem = displayedItem,
+                            onExpand = { position -> expandedItemPosition = position },
+                            onCollapseSecondary = { expandedItemPosition = null },
+                            onLeafSelected = { item ->
+                                item.onClick?.invoke()
+                                if (collapseOnSelection) {
+                                    expandedItemPosition = null
+                                    currentOnDismiss()
+                                }
+                            },
+                            getAnchorBounds = { position -> anchorBoundsByPosition[position] },
+                            setAnchorBounds = { position, bounds ->
+                                // Freeze the anchor once secondary is shown so primary's scale
+                                // animation can't drift it via onGloballyPositioned.
+                                if (displayedItem == null) {
+                                    anchorBoundsByPosition[position] = bounds
+                                }
+                            },
+                            onPrimaryReady = { if (!primaryReady) primaryReady = true },
+                            placement = placement,
+                            displayedItemPosition = displayedItemPosition,
+                            safeInsets = safeInsets,
+                            componentBounds = componentBounds,
+                            windowInfo = windowInfo,
+                            parentBounds = parentBounds,
+                            popupPositionProvider = popupPositionProvider,
+                            alignment = alignment,
+                            hostOriginInWindow = { hostPositionInWindow },
+                            maxHeight = maxHeight,
+                            constrainHeightToViewport = constrainHeightToViewport,
+                            minWidth = minWidth,
+                            dropdownColors = dropdownColors,
+                            enterFraction = { enterFraction.value * (1f - backEnterProgress.value) },
+                            enterAlpha = { enterAlpha.value * (1f - backEnterProgress.value) },
+                            primaryScale = { 1f + (primaryScale.value - 1f) * (1f - backExpandProgress.value) },
+                            maskAlpha = { maskAlpha.value * (1f - backExpandProgress.value) },
+                            expandFraction = { expandFraction.value * (1f - backExpandProgress.value) },
+                            arrowRotation = { arrowRotation.value * (1f - backExpandProgress.value) },
+                            layoutDirection = layoutDirection,
+                            surfaceColor = surfaceColor,
+                            maskColor = maskColor,
+                            surface = surface,
+                        )
+                    }
                 }
             }
         }
@@ -428,6 +440,7 @@ private val ProbeOnLeafSelected: (DropdownItem) -> Unit = {}
 @Composable
 private fun CascadingMorphSubLayout(
     entries: List<DropdownEntry>,
+    interactive: Boolean,
     expandedItem: DropdownItem?,
     displayedItem: DropdownItem?,
     onExpand: (CascadingItemPosition) -> Unit,
@@ -522,6 +535,7 @@ private fun CascadingMorphSubLayout(
         val primaryPlaceables = subcompose(SLOT_PRIMARY) {
             CascadingPrimaryContent(
                 entries = entries,
+                interactive = interactive,
                 expandedItem = expandedItem,
                 onExpand = onExpand,
                 onLeafSelected = onLeafSelected,
@@ -632,6 +646,7 @@ private fun CascadingMorphSubLayout(
                     val placeables = subcompose(SLOT_SECONDARY) {
                         CascadingSecondaryContent(
                             triggerItem = activeExpanded,
+                            interactive = interactive,
                             unionSize = IntSize(unionRect.width, unionRect.height),
                             secondaryLocalInUnion = secondaryLocalInUnion,
                             anchorLocalInUnion = anchorLocalInUnion,

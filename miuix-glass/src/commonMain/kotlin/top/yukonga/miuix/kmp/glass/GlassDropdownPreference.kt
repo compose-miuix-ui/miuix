@@ -354,6 +354,7 @@ private fun GlassDropdownPreferenceImpl(
         onDispose { anchor.dropdownValueBounds = null }
     }
 
+    val show = expanded && actualEnabled
     PopupLayout(
         visible = mounted,
         enableWindowDim = false,
@@ -361,10 +362,10 @@ private fun GlassDropdownPreferenceImpl(
         enterTransition = EnterTransition.None,
         exitTransition = ExitTransition.None,
         renderInRootScaffold = renderInRootScaffold,
+        enableTouchBlocking = show,
     ) {
         // Wait for fresh anchor bounds before opening.
         val bounds = anchor.dropdownValueBounds
-        val show = expanded && actualEnabled
         if (show && bounds == null) return@PopupLayout
         // Full-page dismiss area.
         Box(modifier = Modifier.fillMaxSize()) {
