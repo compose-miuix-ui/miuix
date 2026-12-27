@@ -50,6 +50,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.navigationevent.NavigationEventDispatcher
 import androidx.navigationevent.NavigationEventDispatcherOwner
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.nav.gesture.PredictiveBackHandlerWithSessions
@@ -223,43 +225,64 @@ internal fun entryProvider(builder: NavEntryBuilder.() -> Unit): (NavKey) -> Nav
 
 /**
  * Drives [NavPresentation.animatedTop] towards [target], unless a gesture currently owns the
- * float (in which case the gesture layer snaps it via `snapToFinger`). Implemented as a
- * [LaunchedEffect] keyed on [target] that defers to the driver's settle dispatch
+ * float (in which case the gesture layer snaps it via `snapToFinger`). Samples the live velocity
+ * before cancelling an in-flight settle (since cancelling an [androidx.compose.animation.core.Animatable]
+ * resets its `velocity` to `0f` in `endAnimation`) and defers to the driver's settle dispatch
  * (`settleProgrammatic`: the fixed-duration programmatic curve from rest over a full step, the
- * velocity-continuous shared spring otherwise) — the renderer never builds its own
+ * velocity-aware shared spring otherwise) — the renderer never builds its own
  * [androidx.compose.animation.core.AnimationSpec].
  */
 @Composable
 private fun NavPresentation.animateTopTo(target: Float, motion: NavMotion) {
     val currentMotion = rememberUpdatedState(motion)
-    LaunchedEffect(target) {
+    val settleScope = rememberCoroutineScope()
+    val lastTarget = remember { floatArrayOf(target) }
+    val activeSettle = remember { arrayOfNulls<Job>(1) }
+    SideEffect {
+        if (lastTarget[0] == target) return@SideEffect
+        lastTarget[0] = target
         // Consume the release velocity exactly once per retarget, whether or not it gets used.
         val released = pendingSettleVelocity
         pendingSettleVelocity = 0f
-        if (animatedTop.value == target) return@LaunchedEffect
+        // Capture live velocity before cancelling the previous settle (which zeros velocity).
+        val liveVelocity = animatedTop.velocity
+        if (animatedTop.value == target) {
+            activeSettle[0]?.cancel()
+            activeSettle[0] = null
+            return@SideEffect
+        }
         // A gesture-release settle toward this same target may already own the float (a swipe
         // commit pops synchronously and queues its velocity-seeded settle ahead of this effect);
         // defer to it instead of stomping the seeded spring with a fresh-from-rest curve.
-        if (animatedTop.isRunning && animatedTop.targetValue == target) return@LaunchedEffect
+        if (animatedTop.isRunning && animatedTop.targetValue == target) return@SideEffect
         val motionNow = currentMotion.value
-        if (gesture != null && target < animatedTop.value) {
-            // A gesture-driven back resolved into this retarget (the commit context stays frozen
-            // through the settle). Phase comes from the context, not the velocity: platforms
-            // without usable frame timing deliver released == 0 yet this is still a commit, and
-            // the governing commit curve (possibly a fixed-duration tween) must drive it. The
-            // no-overshoot floor applies only while the commit spec keeps overshoot clamped.
-            trackSettle(phase = NavSettlePhase.Commit, releaseVelocity = -released) { onFrame ->
-                val floor = motionNow.commit.commitVelocityFloor(animatedTop.value - target)
-                animatedTop.settleTo(
-                    target = target,
-                    spec = motionNow.commit,
-                    initialVelocity = released.coerceAtLeast(floor),
-                    onFrame = onFrame,
-                )
-            }
-        } else {
-            trackSettle(phase = NavSettlePhase.Programmatic, releaseVelocity = 0f) { onFrame ->
-                animatedTop.settleProgrammatic(target, motionNow, onFrame = onFrame)
+        val previousJob = activeSettle[0]
+        activeSettle[0] = settleScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            previousJob?.cancel()
+            if (gesture != null && target < animatedTop.value) {
+                // A gesture-driven back resolved into this retarget (the commit context stays frozen
+                // through the settle). Phase comes from the context, not the velocity: platforms
+                // without usable frame timing deliver released == 0 yet this is still a commit, and
+                // the governing commit curve (possibly a fixed-duration tween) must drive it. The
+                // no-overshoot floor applies only while the commit spec keeps overshoot clamped.
+                trackSettle(phase = NavSettlePhase.Commit, releaseVelocity = -released) { onFrame ->
+                    val floor = motionNow.commit.commitVelocityFloor(animatedTop.value - target)
+                    animatedTop.settleTo(
+                        target = target,
+                        spec = motionNow.commit,
+                        initialVelocity = released.coerceAtLeast(floor),
+                        onFrame = onFrame,
+                    )
+                }
+            } else {
+                trackSettle(phase = NavSettlePhase.Programmatic, releaseVelocity = 0f) { onFrame ->
+                    animatedTop.settleProgrammatic(
+                        target = target,
+                        motion = motionNow,
+                        initialVelocity = liveVelocity,
+                        onFrame = onFrame,
+                    )
+                }
             }
         }
     }
@@ -861,6 +884,7 @@ private fun NavDisplayLayout(
                     NavEntryHost(
                         entry = entry,
                         entryIndex = entryIndex,
+                        isTopEntry = entryIndex == topIndex,
                         presentation = presentation,
                         stateHolder = stateHolder,
                         viewModelStores = viewModelStores,
@@ -926,6 +950,7 @@ private const val OPAQUE_INPUT_KEY = "top.yukonga.miuix.kmp.nav.opaqueInput"
 private fun NavEntryHost(
     entry: NavEntry<*>,
     entryIndex: Int,
+    isTopEntry: Boolean,
     presentation: NavPresentation,
     stateHolder: NavSaveableStateHolder,
     viewModelStores: NavEntryViewModelStores,
@@ -957,7 +982,7 @@ private fun NavEntryHost(
     val depthBuckets by remember(presentation, entryIndex, entry, effects) {
         computedStateOf {
             val d = presentation.animatedTop.value - entryIndex
-            var mask = navMaxLifecycleFor(entry.presentation, d, presentation.gestureActive).ordinal
+            var mask = navMaxLifecycleFor(entry.presentation, d, presentation.gestureDragging).ordinal
             if (d <= 0f) mask = mask or DEPTH_BUCKET_GOVERNS_OWN
             if (effects.shouldClipCornersAt(d)) mask = mask or DEPTH_BUCKET_CLIP_CORNERS
             if (effects.shouldBlockInputAt(d)) mask = mask or DEPTH_BUCKET_BLOCK_INPUT
@@ -979,7 +1004,7 @@ private fun NavEntryHost(
     // when the host has no back source.
     val parentDispatcherOwner = LocalNavigationEventDispatcherOwner.current
     val entryDispatcherOwner = if (parentDispatcherOwner != null) {
-        val interactiveTop = (depthBuckets and DEPTH_BUCKET_GOVERNS_OWN) != 0 && !entry.presentation.isRemoving
+        val interactiveTop = isTopEntry && !entry.presentation.isRemoving
         rememberNavEntryDispatcherOwner(enabled = interactiveTop, parent = parentDispatcherOwner)
     } else {
         null
@@ -1067,12 +1092,13 @@ private fun NavEntryHost(
     }
 
     val blockInputModifier = if ((depthBuckets and DEPTH_BUCKET_BLOCK_INPUT) != 0) BlockInputModifier else Modifier
+    val opaqueInputModifier = if (entry.presentation.isRemoving) Modifier else OpaqueInputModifier
 
     Box(
         modifier = entryModifier
             .then(clipModifier)
             .then(blockInputModifier)
-            .then(OpaqueInputModifier)
+            .then(opaqueInputModifier)
             .then(contentModifier)
             .then(renderingModifier),
     ) {

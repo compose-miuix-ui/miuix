@@ -6,6 +6,8 @@ package top.yukonga.miuix.kmp.nav.core
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -15,7 +17,13 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.navigationevent.DirectNavigationEventInput
+import androidx.navigationevent.NavigationEvent
+import androidx.navigationevent.NavigationEventDispatcher
+import androidx.navigationevent.NavigationEventDispatcherOwner
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -125,6 +133,130 @@ class NavGestureLifecycleTest {
             Lifecycle.State.RESUMED,
             checkNotNull(topLifecycle).currentState,
             "cancelled gesture must restore the settled top to RESUMED",
+        )
+    }
+
+    @Test
+    fun cancelledSwipePastHalfway_neverResumesCoveredEntry() = runComposeUiTest {
+        val backStack = navBackStackOf(GestureRouteA, GestureRouteB)
+        val events = mutableListOf<String>()
+        var recordEvents = false
+
+        setContent {
+            NavDisplay(backStack = backStack, effects = NavDisplayEffects.None) {
+                entry<GestureRouteA> {
+                    val lifecycle = LocalLifecycleOwner.current.lifecycle
+                    DisposableEffect(lifecycle) {
+                        val observer = LifecycleEventObserver { _, event ->
+                            if (recordEvents) events += "A:$event"
+                        }
+                        lifecycle.addObserver(observer)
+                        onDispose { lifecycle.removeObserver(observer) }
+                    }
+                    Box(Modifier.fillMaxSize()) { BasicText("page-a") }
+                }
+                entry<GestureRouteB>(swipeDismiss = NavSwipeDirection.LeftToRight) {
+                    val lifecycle = LocalLifecycleOwner.current.lifecycle
+                    DisposableEffect(lifecycle) {
+                        val observer = LifecycleEventObserver { _, event ->
+                            if (recordEvents) events += "B:$event"
+                        }
+                        lifecycle.addObserver(observer)
+                        onDispose { lifecycle.removeObserver(observer) }
+                    }
+                    Box(Modifier.fillMaxSize()) { BasicText("page-b") }
+                }
+            }
+        }
+        waitForIdle()
+        runOnIdle { recordEvents = true }
+
+        // Swipe right well past the 0.5 midpoint (~77% progress) and hold so composition settles
+        // while the covered entry's relative depth sits below 0.5 (d ≈ 0.23).
+        onRoot().performTouchInput {
+            down(Offset(width * 0.05f, centerY))
+            repeat(6) { step ->
+                moveTo(Offset(width * (0.05f + 0.12f * (step + 1)), centerY))
+            }
+        }
+        waitForIdle()
+        assertEquals(listOf("B:ON_PAUSE"), events)
+
+        // Bring the finger back slightly while still past the midpoint (progress ≈ 0.65 > 0.5)
+        // with a strong return velocity so release classifies as cancel and springs back across d = 0.5.
+        events.clear()
+        onRoot().performTouchInput {
+            moveTo(Offset(width * 0.72f, centerY), delayMillis = 8)
+            moveTo(Offset(width * 0.65f, centerY), delayMillis = 8)
+            up()
+        }
+        waitForIdle()
+
+        assertEquals(listOf<NavKey>(GestureRouteA, GestureRouteB), backStack.toList())
+        assertEquals(
+            listOf("B:ON_RESUME"),
+            events,
+            "covered entry must never receive ON_RESUME/ON_PAUSE during a cancelled swipe spring-back",
+        )
+    }
+
+    @Test
+    fun cancelledPredictiveBackPastHalfway_neverResumesCoveredEntry() = runComposeUiTest {
+        val owner = object : NavigationEventDispatcherOwner {
+            override val navigationEventDispatcher = NavigationEventDispatcher()
+            val input = DirectNavigationEventInput().also { navigationEventDispatcher.addInput(it) }
+        }
+        val backStack = navBackStackOf(GestureRouteA, GestureRouteB)
+        val events = mutableListOf<String>()
+        var recordEvents = false
+
+        setContent {
+            CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides owner) {
+                NavDisplay(backStack = backStack, effects = NavDisplayEffects.None) {
+                    entry<GestureRouteA> {
+                        val lifecycle = LocalLifecycleOwner.current.lifecycle
+                        DisposableEffect(lifecycle) {
+                            val observer = LifecycleEventObserver { _, event ->
+                                if (recordEvents) events += "A:$event"
+                            }
+                            lifecycle.addObserver(observer)
+                            onDispose { lifecycle.removeObserver(observer) }
+                        }
+                        Box(Modifier.fillMaxSize()) { BasicText("page-a") }
+                    }
+                    entry<GestureRouteB> {
+                        val lifecycle = LocalLifecycleOwner.current.lifecycle
+                        DisposableEffect(lifecycle) {
+                            val observer = LifecycleEventObserver { _, event ->
+                                if (recordEvents) events += "B:$event"
+                            }
+                            lifecycle.addObserver(observer)
+                            onDispose { lifecycle.removeObserver(observer) }
+                        }
+                        Box(Modifier.fillMaxSize()) { BasicText("page-b") }
+                    }
+                }
+            }
+        }
+        waitForIdle()
+        runOnIdle { recordEvents = true }
+
+        runOnIdle {
+            owner.input.backStarted(NavigationEvent(progress = 0f))
+            owner.input.backProgressed(NavigationEvent(progress = 0.75f))
+        }
+        waitForIdle()
+        assertEquals(listOf("B:ON_PAUSE"), events)
+
+        events.clear()
+        runOnIdle { owner.input.backCancelled() }
+        waitForIdle()
+
+        assertEquals(listOf<NavKey>(GestureRouteA, GestureRouteB), backStack.toList())
+        assertEquals(
+            listOf("B:ON_RESUME"),
+            events,
+            "covered entry must never receive ON_RESUME/ON_PAUSE during a cancelled predictive-back spring-back",
         )
     }
 }

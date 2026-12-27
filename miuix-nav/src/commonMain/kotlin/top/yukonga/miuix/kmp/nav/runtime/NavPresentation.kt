@@ -156,6 +156,17 @@ internal class NavPresentation(initialTopIndex: Float) : NavSettleSink {
     val gestureActive: Boolean by computedStateOf { gesture != null }
 
     /**
+     * Whether an uncommitted gesture still suppresses the RESUMED lifecycle window: true while a
+     * finger is driving the float and throughout a [NavSettlePhase.Cancel] spring-back, and false
+     * once a gesture releases into a monotonic [NavSettlePhase.Commit] settle (so the newly
+     * revealed top promotes at the midpoint without waiting for the spring tail, while a cancelled
+     * drag past the midpoint never briefly resumes the covered entry).
+     */
+    val gestureDragging: Boolean by computedStateOf {
+        gesture != null && settle?.phase != NavSettlePhase.Commit
+    }
+
+    /**
      * Published settle context (see [NavSettle]); written by [trackSettle] around every
      * renderer/gesture-release settle, surfaced to transitions via the scope. Snapshot state:
      * phase/velocity change per settle, elapsed per frame (deferred reads only).
