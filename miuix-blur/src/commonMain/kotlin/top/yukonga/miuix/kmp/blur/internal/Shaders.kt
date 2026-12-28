@@ -4,6 +4,8 @@
 package top.yukonga.miuix.kmp.blur.internal
 
 import androidx.compose.ui.util.fastCoerceIn
+import top.yukonga.miuix.kmp.material.agsl.MaterialAgsl
+import top.yukonga.miuix.kmp.material.internal.InternalGraphicsResourceApi
 
 /** Builds a 1D separable Blur shader with [tapCount] symmetric tap pairs (1..7) along [axis] (0=X, 1=Y). */
 internal fun buildBlurShader(
@@ -19,8 +21,9 @@ internal fun buildBlurShader(
     } else {
         "child.eval(float2(clampedXy.x, clamp(clampedXy.y + o, 0.5, in_maxCoord.y))) + child.eval(float2(clampedXy.x, clamp(clampedXy.y - o, 0.5, in_maxCoord.y)))"
     }
-    val tintUniform = if (inlineTint) "\n    uniform float4 in_tintColor;" else ""
-    val noiseUniform = if (inlineNoise) "\n    uniform float noise_coeff;" else ""
+    val tintUniform = inlineTintUniform(inlineTint)
+    val noiseUniform = inlineNoiseUniform(inlineNoise)
+    val ditherHelper = hashDitherHelper(inlineNoise)
     val unpremulBlock = if (unpremul) {
         """
         if (color.a > 0.0039 && color.a < 0.996) {
@@ -36,26 +39,13 @@ internal fun buildBlurShader(
     } else {
         ""
     }
-    val noiseBlock = if (inlineNoise) {
-        """
-        if (color.a > 0.001) {
-            float3 p3 = fract(float3(xy.xyx) * float3(0.1031, 0.1030, 0.0973));
-            p3 += dot(p3, p3.yxz + 33.33);
-            float3 n = (fract((p3.xxy + p3.yzz) * p3.zyx) - 0.5) * noise_coeff * float(color.a);
-            color.rg += half2(n.x);
-            color.rb += half2(n.y);
-            color.gb += half2(n.z);
-            color.rgb = clamp(color.rgb, half3(0.0), half3(color.a));
-        }"""
-    } else {
-        ""
-    }
+    val noiseBlock = if (inlineNoise) "\n        color = applyHashDither(color, xy, noise_coeff);" else ""
     return """
     uniform shader child;
     uniform float in_blurOffset[$tapCount];
     uniform float in_blurWeight[$tapCount];
     uniform float in_centerWeight;
-    uniform float2 in_maxCoord;$tintUniform$noiseUniform
+    uniform float2 in_maxCoord;$tintUniform$noiseUniform$ditherHelper
 
     half4 main(float2 xy) {
         float2 clampedXy = clamp(xy, float2(0.5), in_maxCoord);
@@ -74,12 +64,36 @@ internal const val MAX_BLUR_TAPS = 7
 
 private const val BLUR_MODE_COUNT = 5
 
-internal fun blurShaderMode(unpremul: Boolean, inlineTint: Boolean, inlineNoise: Boolean): Int = when {
-    inlineTint && inlineNoise -> 4
-    unpremul && inlineNoise -> 3
-    inlineTint -> 2
-    unpremul -> 1
-    else -> 0
+private fun blurShaderMode(unpremul: Boolean, inlineTint: Boolean, inlineNoise: Boolean): Int {
+    require(!inlineNoise || unpremul || inlineTint) {
+        "inlineNoise requires unpremul or inlineTint"
+    }
+    return when {
+        inlineTint && inlineNoise -> 4
+        unpremul && inlineNoise -> 3
+        inlineTint -> 2
+        unpremul -> 1
+        else -> 0
+    }
+}
+
+/**
+ * Gaussian shader-cache keys, `[tapCount][mode]`: lazily populated so unused combinations do not
+ * allocate at startup.
+ */
+private val BLUR_H_KEYS = arrayOfNulls<String>((MAX_BLUR_TAPS + 1) * BLUR_MODE_COUNT)
+private val BLUR_V_KEYS = arrayOfNulls<String>((MAX_BLUR_TAPS + 1) * BLUR_MODE_COUNT)
+
+internal fun blurHShaderKey(tapCount: Int, unpremul: Boolean, inlineTint: Boolean, inlineNoise: Boolean): String {
+    val mode = blurShaderMode(unpremul || inlineTint, inlineTint, inlineNoise)
+    val slot = tapCount * BLUR_MODE_COUNT + mode
+    return BLUR_H_KEYS[slot] ?: "LMGauss${tapCount}_H_$mode".also { BLUR_H_KEYS[slot] = it }
+}
+
+internal fun blurVShaderKey(tapCount: Int, inlineTint: Boolean, inlineNoise: Boolean): String {
+    val mode = blurShaderMode(true, inlineTint, inlineNoise)
+    val slot = tapCount * BLUR_MODE_COUNT + mode
+    return BLUR_V_KEYS[slot] ?: "LMGauss${tapCount}_V_$mode".also { BLUR_V_KEYS[slot] = it }
 }
 
 /** Lazy-built per-(tapCount, axis, mode) shader sources; tapCount 0 is unused. */
@@ -132,6 +146,11 @@ private fun unpremulExpr(varName: String): String = "($varName.a > 0.0039 && $va
 
 private fun inlineTintUniform(inlineTint: Boolean): String = if (inlineTint) "\n    uniform float4 in_tintColor;" else ""
 
+private fun inlineNoiseUniform(inlineNoise: Boolean): String = if (inlineNoise) "\n    uniform float noise_coeff;" else ""
+
+@OptIn(InternalGraphicsResourceApi::class)
+private fun hashDitherHelper(inlineNoise: Boolean): String = if (inlineNoise) "\n${MaterialAgsl.HashDither}" else ""
+
 private fun inlineTintBlock(varName: String, indent: String): String = """
 ${indent}half rw = half(1.0 - smoothRaw);
 ${indent}half4 tint = half4(in_tintColor);
@@ -160,9 +179,6 @@ internal fun buildProgressiveBlurShader(
     inlineNoise: Boolean = false,
 ): String {
     require(maxTap % 2 == 0) { "maxTap must be even for pair merging" }
-    val maxCoordUniform = """
-    uniform float2 in_maxCoord;
-"""
     val curveUniform = progressiveCurveUniform(curveKind)
     val curveExpr = progressiveCurveExpr(curveKind, "smoothRaw")
     val sharpUniforms = if (sharpBand) {
@@ -196,20 +212,12 @@ internal fun buildProgressiveBlurShader(
         else -> "float2(xy.x, clamp(xy.y $sign o, 0.5, in_maxCoord.y))"
     }
     val tintUniform = inlineTintUniform(inlineTint)
-    val noiseUniform = if (inlineNoise) "\n    uniform float noise_coeff;" else ""
-    fun ditherBlock(varName: String, indent: String): String = if (!inlineNoise) {
-        ""
+    val noiseUniform = inlineNoiseUniform(inlineNoise)
+    val ditherHelper = hashDitherHelper(inlineNoise)
+    fun ditherCall(varName: String, indent: String): String = if (inlineNoise) {
+        "\n$indent$varName = applyHashDither($varName, xy, noise_coeff);"
     } else {
-        """
-${indent}if ($varName.a > 0.001) {
-$indent    float3 p3 = fract(float3(xy.xyx) * float3(0.1031, 0.1030, 0.0973));
-$indent    p3 += dot(p3, p3.yxz + 33.33);
-$indent    float3 n = (fract((p3.xxy + p3.yzz) * p3.zyx) - 0.5) * noise_coeff * float($varName.a);
-$indent    $varName.rg += half2(n.x);
-$indent    $varName.rb += half2(n.y);
-$indent    $varName.gb += half2(n.z);
-$indent    $varName.rgb = clamp($varName.rgb, half3(0.0), half3($varName.a));
-$indent}"""
+        ""
     }
     fun finishExpr(
         varName: String,
@@ -221,12 +229,12 @@ $indent}"""
         return when {
             applyTint ->
                 """
-${indent}half4 outColor = ${unpremulExpr(varName)};${inlineTintBlock("outColor", indent)}${ditherBlock("outColor", indent)}
+${indent}half4 outColor = ${unpremulExpr(varName)};${inlineTintBlock("outColor", indent)}${ditherCall("outColor", indent)}
 ${indent}return outColor$maskSuffix;"""
 
             unpremul ->
                 """
-${indent}half4 outColor = ${unpremulExpr(varName)};${ditherBlock("outColor", indent)}
+${indent}half4 outColor = ${unpremulExpr(varName)};${ditherCall("outColor", indent)}
 ${indent}return outColor$maskSuffix;"""
 
             else -> "\n${indent}return $varName$maskSuffix;"
@@ -234,18 +242,18 @@ ${indent}return outColor$maskSuffix;"""
     }
     // In sharpBand, radius <= 0.004 implies 1 - m <= 0.008 -> rw < 0.001 and mw == 1.0.
     val earlyTint = inlineTint && !sharpBand
-    val earlyMask = sharpMask && !sharpBand
     val earlyReturn = if (unpremul || earlyTint) {
-        "\n            half4 s = child.eval($centerCoord);${finishExpr("s", "            ", applyTint = earlyTint, applyMask = earlyMask)}"
+        "\n            half4 s = child.eval($centerCoord);${finishExpr("s", "            ", applyTint = earlyTint, applyMask = false)}"
     } else {
-        "\n            return child.eval($centerCoord)${if (earlyMask) " * mw" else ""};"
+        "\n            return child.eval($centerCoord);"
     }
     val finalReturn = finishExpr("color", "        ")
     return """
-    uniform shader child;$maxCoordUniform
+    uniform shader child;
+    uniform float2 in_maxCoord;
     uniform float in_maxRadius;
     uniform float2 in_gradVec;
-    uniform float in_gradOffset;$tintUniform$noiseUniform$curveUniform$sharpUniforms
+    uniform float in_gradOffset;$tintUniform$noiseUniform$curveUniform$sharpUniforms$ditherHelper
     half4 main(float2 xy) {
         float raw = clamp(dot(xy, in_gradVec) + in_gradOffset, 0.0, 1.0);
         float smoothRaw = raw;$curveExpr
@@ -314,12 +322,12 @@ internal fun progressiveBlurShaderForTap(
     val effectiveUnpremul = if (sharpBand) sharpMask else unpremul
     val tapIdx = ((tapBound / 4) - 1).fastCoerceIn(0, PROGRESSIVE_TAP_COUNT - 1)
     val variant = when {
-        sharpBand && effectiveMidDecay && sharpMask && inlineTint -> 9
+        sharpBand && effectiveMidDecay && inlineTint -> 9
         sharpBand && sharpMask && inlineTint -> 8
         inlineTint && inlineNoise -> 7
         effectiveUnpremul && inlineNoise -> 6
         inlineTint -> 5
-        sharpBand && effectiveMidDecay && sharpMask -> 4
+        sharpBand && effectiveMidDecay -> 4
         sharpBand && sharpMask -> 3
         sharpBand -> 2
         effectiveUnpremul -> 1
@@ -364,13 +372,7 @@ internal fun progressiveLoopShaderKey(
     inlineTint: Boolean = false,
     inlineNoise: Boolean = false,
 ): String {
-    val mode = when {
-        inlineTint && inlineNoise -> 4
-        unpremul && inlineNoise -> 3
-        inlineTint -> 2
-        unpremul -> 1
-        else -> 0
-    }
+    val mode = blurShaderMode(unpremul, inlineTint, inlineNoise)
     val tapIdx = ((tap / 4) - 1).fastCoerceIn(0, PROGRESSIVE_TAP_COUNT - 1)
     val slot = ((axis * PROGRESSIVE_LOOP_MODE_COUNT + mode) * PROGRESSIVE_CURVE_KIND_COUNT + curveKind) *
         PROGRESSIVE_TAP_COUNT + tapIdx
@@ -504,21 +506,13 @@ internal const val COLOR_CONTROLS_SHADER = """
 """
 
 /** Noise dithering shader — 3-channel sin-free hash anti-banding. */
-internal const val NOISE_DITHER_SHADER = """
+@OptIn(InternalGraphicsResourceApi::class)
+internal val NOISE_DITHER_SHADER: String = """
     uniform shader child;
     uniform float noise_coeff;
-
+${MaterialAgsl.HashDither}
     half4 main(float2 xy) {
-        half4 color = child.eval(xy);
-        if (color.a <= 0.001) return color;
-        float3 p3 = fract(float3(xy.xyx) * float3(0.1031, 0.1030, 0.0973));
-        p3 += dot(p3, p3.yxz + 33.33);
-        float3 n = (fract((p3.xxy + p3.yzz) * p3.zyx) - 0.5) * noise_coeff * float(color.a);
-        color.rg += half2(n.x);
-        color.rb += half2(n.y);
-        color.gb += half2(n.z);
-        color.rgb = clamp(color.rgb, half3(0.0), half3(color.a));
-        return color;
+        return applyHashDither(child.eval(xy), xy, noise_coeff);
     }
 """
 

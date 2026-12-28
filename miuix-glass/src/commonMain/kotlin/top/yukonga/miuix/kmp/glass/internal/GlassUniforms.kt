@@ -10,6 +10,8 @@ import top.yukonga.miuix.kmp.blur.BackdropEffectScope
 import top.yukonga.miuix.kmp.blur.backdropInputTextureSize
 import top.yukonga.miuix.kmp.blur.backdropTextureOrigin
 import top.yukonga.miuix.kmp.blur.buildRuntimeShaderEffect
+import top.yukonga.miuix.kmp.blur.inlineStackDitherCoeff
+import top.yukonga.miuix.kmp.blur.markInlineStackDitherApplied
 import top.yukonga.miuix.kmp.blur.runtimeShaderEffect
 import top.yukonga.miuix.kmp.material.GlassColorBlendMode
 import top.yukonga.miuix.kmp.material.GlassColorLayer
@@ -20,7 +22,6 @@ import top.yukonga.miuix.kmp.material.GlassStyle
 import top.yukonga.miuix.kmp.material.RuntimeShader
 import top.yukonga.miuix.kmp.material.internal.InternalGraphicsResourceApi
 import top.yukonga.miuix.kmp.material.setGlassSilhouetteUniforms
-import kotlin.math.PI
 import kotlin.math.max
 import kotlin.math.min
 
@@ -38,7 +39,7 @@ internal fun BackdropEffectScope.glassEffect(
     shape: GlassShape,
     alpha: Float,
     tint: Color,
-    ditherCoeff: Float = 0f,
+    foldStackDither: Boolean = false,
 ) {
     val width = size.width
     val height = size.height
@@ -59,6 +60,7 @@ internal fun BackdropEffectScope.glassEffect(
     val wideCollapse = (wideReach / (max(width, height) * 0.5f / scale).coerceAtLeast(1f))
         .coerceIn(0f, 1f)
 
+    val ditherCoeff = if (foldStackDither) inlineStackDitherCoeff() else 0f
     val useDither = ditherCoeff > 0f
     val shaderKey = if (useDither) GLASS_SHADER_DITHER_KEY else GLASS_SHADER_KEY
     val shaderSource = if (useDither) GLASS_SHADER_DITHER else GLASS_SHADER
@@ -96,16 +98,7 @@ internal fun BackdropEffectScope.glassEffect(
             style.inner.bottom,
         )
         setFloatUniform(
-            "in_lightDir",
-            style.light.directionX,
-            style.light.directionY,
-            style.light.directionZ,
-            style.light.angleRange * PI.toFloat(),
-        )
-        setFloatUniform(
             "in_lightAmt",
-            style.light.intensity,
-            style.light.oppositeIntensity,
             style.blend.amount,
             GlassDefaults.Overspill * density / scale,
         )
@@ -132,37 +125,17 @@ internal fun BackdropEffectScope.glassEffect(
         )
         if (useDither) setFloatUniform("noise_coeff", ditherCoeff)
     }
+    if (useDither) markInlineStackDitherApplied()
 }
 
-/**
- * Adds color blending to the backdrop effect pipeline.
- *
- * @param material Ordered color layers, nearest the backdrop first.
- * @param alpha Opacity multiplier for each layer.
- */
-internal fun BackdropEffectScope.colorBlendEffect(
-    material: GlassMaterial,
-    alpha: Float,
-    key: String = GLASS_COLOR_BLEND_SHADER_KEY,
-) {
-    val first = material.first
-    val second = material.second
-    val third = material.third
-    val count = 1 + (if (second != null) 1 else 0) + (if (third != null) 1 else 0)
-    val surfaceAlpha = alpha.coerceIn(0f, 1f)
-    runtimeShaderEffect(key, GLASS_COLOR_BLEND_SHADER, "child") {
-        setFloatUniform("in_blend0", first.color.red, first.color.green, first.color.blue, first.color.alpha * surfaceAlpha)
-        setLayerUniform(1, second, surfaceAlpha)
-        setLayerUniform(2, third, surfaceAlpha)
-        setFloatUniform(
-            "in_blendMode",
-            first.mode.id,
-            second?.mode?.id ?: 0f,
-            third?.mode?.id ?: 0f,
-            count.toFloat(),
-        )
-    }
-}
+private val BLEND_UNIFORM_NAMES = arrayOf(
+    "in_blend0",
+    "in_blend1",
+    "in_blend2",
+    "in_blend3",
+    "in_blend4",
+    "in_blend5",
+)
 
 /**
  * Builds a standalone colour-blend [RenderEffect] independent of layout size so [GlassPipeline]
@@ -175,74 +148,110 @@ internal fun BackdropEffectScope.buildColorBlendEffect(
     underlayMaterial: GlassMaterial? = null,
     ditherCoeff: Float = 0f,
 ): RenderEffect? {
-    val layers = arrayOfNulls<GlassColorLayer>(6)
-    val alphas = FloatArray(6)
+    var l0: GlassColorLayer? = null
+    var l1: GlassColorLayer? = null
+    var l2: GlassColorLayer? = null
+    var l3: GlassColorLayer? = null
+    var l4: GlassColorLayer? = null
+    var l5: GlassColorLayer? = null
+    var a0 = 0f
+    var a1 = 0f
+    var a2 = 0f
+    var a3 = 0f
+    var a4 = 0f
+    var a5 = 0f
     var count = 0
-    fun appendMaterial(mat: GlassMaterial?, matAlpha: Float) {
-        if (mat == null) return
-        val a = matAlpha.coerceIn(0f, 1f)
-        layers[count] = mat.first
-        alphas[count++] = a
-        mat.second?.let {
-            layers[count] = it
-            alphas[count++] = a
-        }
-        mat.third?.let {
-            layers[count] = it
-            alphas[count++] = a
+
+    fun push(layer: GlassColorLayer?, layerAlpha: Float) {
+        if (layer == null) return
+        when (count++) {
+            0 -> {
+                l0 = layer
+                a0 = layerAlpha
+            }
+
+            1 -> {
+                l1 = layer
+                a1 = layerAlpha
+            }
+
+            2 -> {
+                l2 = layer
+                a2 = layerAlpha
+            }
+
+            3 -> {
+                l3 = layer
+                a3 = layerAlpha
+            }
+
+            4 -> {
+                l4 = layer
+                a4 = layerAlpha
+            }
+
+            5 -> {
+                l5 = layer
+                a5 = layerAlpha
+            }
         }
     }
-    appendMaterial(underlayMaterial, 1f)
-    appendMaterial(material, alpha)
+
+    if (underlayMaterial != null) {
+        push(underlayMaterial.first, 1f)
+        push(underlayMaterial.second, 1f)
+        push(underlayMaterial.third, 1f)
+    }
+    if (material != null) {
+        val matAlpha = alpha.coerceIn(0f, 1f)
+        push(material.first, matAlpha)
+        push(material.second, matAlpha)
+        push(material.third, matAlpha)
+    }
     if (count == 0) return null
 
     val sixLayers = count > 3
     val useDither = ditherCoeff > 0f
-    val shaderKey = when {
-        sixLayers && useDither -> GLASS_COLOR_BLEND_6_DITHER_SHADER_KEY
-        sixLayers -> GLASS_COLOR_BLEND_6_SHADER_KEY
-        useDither -> GLASS_COLOR_BLEND_DITHER_SHADER_KEY
-        else -> GLASS_COLOR_BLEND_SHADER_KEY
-    }
-    val shaderSource = when {
-        sixLayers && useDither -> GLASS_COLOR_BLEND_6_DITHER_SHADER
-        sixLayers -> GLASS_COLOR_BLEND_6_SHADER
-        useDither -> GLASS_COLOR_BLEND_DITHER_SHADER
-        else -> GLASS_COLOR_BLEND_SHADER
-    }
-    return buildRuntimeShaderEffect(shaderKey, shaderSource, "child") {
-        setLayerUniform(0, layers[0], alphas[0])
-        setLayerUniform(1, layers[1], alphas[1])
-        setLayerUniform(2, layers[2], alphas[2])
-        setFloatUniform(
-            "in_blendMode",
-            layers[0]?.mode?.id ?: 0f,
-            layers[1]?.mode?.id ?: 0f,
-            layers[2]?.mode?.id ?: 0f,
-            count.toFloat(),
-        )
+    val shader = glassColorBlendShader(sixLayers = sixLayers, inlineNoise = useDither)
+    return buildRuntimeShaderEffect(shader.key, shader.source, "child") {
+        setLayerGroup(0, l0, a0, l1, a1, l2, a2, "in_blendMode", count.toFloat())
         if (sixLayers) {
-            setLayerUniform(3, layers[3], alphas[3])
-            setLayerUniform(4, layers[4], alphas[4])
-            setLayerUniform(5, layers[5], alphas[5])
-            setFloatUniform(
-                "in_blendMode2",
-                layers[3]?.mode?.id ?: 0f,
-                layers[4]?.mode?.id ?: 0f,
-                layers[5]?.mode?.id ?: 0f,
-                0f,
-            )
+            setLayerGroup(3, l3, a3, l4, a4, l5, a5, "in_blendMode2", 0f)
         }
         if (useDither) setFloatUniform("noise_coeff", ditherCoeff)
     }
 }
 
+private fun RuntimeShader.setLayerGroup(
+    baseIndex: Int,
+    first: GlassColorLayer?,
+    firstAlpha: Float,
+    second: GlassColorLayer?,
+    secondAlpha: Float,
+    third: GlassColorLayer?,
+    thirdAlpha: Float,
+    modeUniformName: String,
+    modeW: Float,
+) {
+    setLayerUniform(baseIndex, first, firstAlpha)
+    setLayerUniform(baseIndex + 1, second, secondAlpha)
+    setLayerUniform(baseIndex + 2, third, thirdAlpha)
+    setFloatUniform(
+        modeUniformName,
+        first?.mode?.id ?: 0f,
+        second?.mode?.id ?: 0f,
+        third?.mode?.id ?: 0f,
+        modeW,
+    )
+}
+
 /** Writes one optional colour layer, or clears the slot when [layer] is absent. */
 private fun RuntimeShader.setLayerUniform(index: Int, layer: GlassColorLayer?, surfaceAlpha: Float) {
+    val name = BLEND_UNIFORM_NAMES[index]
     if (layer == null) {
-        setFloatUniform("in_blend$index", 0f, 0f, 0f, 0f)
+        setFloatUniform(name, 0f, 0f, 0f, 0f)
     } else {
-        setFloatUniform("in_blend$index", layer.color.red, layer.color.green, layer.color.blue, layer.color.alpha * surfaceAlpha)
+        setFloatUniform(name, layer.color.red, layer.color.green, layer.color.blue, layer.color.alpha * surfaceAlpha)
     }
 }
 

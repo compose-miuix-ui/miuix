@@ -1435,11 +1435,10 @@ private class DrawBackdropNode(
         if (effectScope.progressiveRampActive) {
             finalizeProgressiveRamp()
         } else {
-            stackDitherChained = effectScope.inlineNoiseApplied ||
-                foldedStackDitherCoeff(effectScope.noiseCoefficient) > 0f ||
-                maxOf(effectScope.size.width, effectScope.size.height) > MAX_OFFSCREEN_PX
-            if (!effectScope.inlineNoiseApplied) {
-                chainStackNoiseIfNeeded()
+            val stackDither = effectScope.effectiveStackDitherCoeff()
+            stackDitherChained = effectScope.inlineNoiseApplied || stackDither > 0f
+            if (!effectScope.inlineNoiseApplied && stackDither > 0f) {
+                chainNoisePass(stackDither)
             }
             midSharpOverlay.active = false
             sharpOverlay.active = false
@@ -1560,7 +1559,7 @@ private class DrawBackdropNode(
         val exp = scope.progRecordedExp
         if (gradient == null || rX.isNaN() || rY.isNaN() || exp < 0) {
             stackDitherChained = false
-            chainStackNoiseIfNeeded()
+            chainFullResStackNoiseIfNeeded()
             midSharpOverlay.active = false
             sharpOverlay.active = false
             progPostEffect = null
@@ -1666,7 +1665,7 @@ private class DrawBackdropNode(
         scope.renderEffect = chain
         if (exp == 0) {
             stackDitherChained = false
-            chainStackNoiseIfNeeded()
+            chainFullResStackNoiseIfNeeded()
             midSharpOverlay.active = false
             sharpOverlay.active = false
             return
@@ -1720,20 +1719,13 @@ private class DrawBackdropNode(
     }
 
     /**
-     * Chains noise into the RenderEffect at full resolution, when imperceptible noise is folded
-     * into the downscaled pass, or when the full-resolution noise layer would exceed the texture
-     * budget. Other paths defer it to [drawUpscaledLayer].
+     * Chains noise into the RenderEffect when running at full resolution (`downscaleFactor <= 1f`);
+     * downscaled progressive paths without folded noise defer it to [drawUpscaledLayer].
      */
-    private fun chainStackNoiseIfNeeded() {
+    private fun chainFullResStackNoiseIfNeeded() {
         val noiseCoeff = effectScope.noiseCoefficient
-        if (noiseCoeff <= 0f) return
-        when {
-            effectScope.downscaleFactor <= 1f -> chainNoisePass(noiseCoeff)
-
-            stackDitherChained -> {
-                val folded = foldedStackDitherCoeff(noiseCoeff)
-                chainNoisePass(if (folded > 0f) folded else noiseCoeff)
-            }
+        if (noiseCoeff > 0f && effectScope.downscaleFactor <= 1f) {
+            chainNoisePass(noiseCoeff)
         }
     }
 

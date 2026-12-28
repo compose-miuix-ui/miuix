@@ -42,12 +42,10 @@ import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.BackdropEffectScope
 import top.yukonga.miuix.kmp.blur.BackdropPipeline
 import top.yukonga.miuix.kmp.blur.BlurDefaults
-import top.yukonga.miuix.kmp.blur.blur
-import top.yukonga.miuix.kmp.blur.blurWithFullBackdrop
-import top.yukonga.miuix.kmp.blur.blurWithInlineDither
-import top.yukonga.miuix.kmp.blur.consumeInlineStackDither
+import top.yukonga.miuix.kmp.blur.blurBackdrop
 import top.yukonga.miuix.kmp.blur.drawBackdrop
 import top.yukonga.miuix.kmp.blur.effectShaderCache
+import top.yukonga.miuix.kmp.blur.inlineStackDitherCoeff
 import top.yukonga.miuix.kmp.blur.noiseDither
 import top.yukonga.miuix.kmp.blur.pointwiseEffect
 import top.yukonga.miuix.kmp.glass.internal.buildColorBlendEffect
@@ -78,6 +76,7 @@ import top.yukonga.miuix.kmp.material.internal.graphicsResourceGeneration
 import top.yukonga.miuix.kmp.material.internal.graphicsResourceLifecycle
 import top.yukonga.miuix.kmp.material.internal.observeGraphicsResourceResets
 import top.yukonga.miuix.kmp.material.isOffscreenLayerCached
+import top.yukonga.miuix.kmp.material.isRuntimeShaderBrushImmutable
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled
 import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
@@ -303,8 +302,20 @@ private class GlassPipeline(
     private var cachedBlendDitherCoeff = Float.NaN
     private var cachedBlendEffectGeneration = 0L
     private var cachedBlendShaderCache: RuntimeShaderCache? = null
-    private val edgeBrushCache = ShaderBrushCache()
-    private val rimBrushCache = ShaderBrushCache()
+    private var edgeBrushCache: ShaderBrushCache? = null
+    private var rimBrushCache: ShaderBrushCache? = null
+
+    private fun obtainEdgeBrushCache(): ShaderBrushCache? = if (isRuntimeShaderBrushImmutable()) {
+        edgeBrushCache ?: ShaderBrushCache().also { edgeBrushCache = it }
+    } else {
+        null
+    }
+
+    private fun obtainRimBrushCache(): ShaderBrushCache? = if (isRuntimeShaderBrushImmutable()) {
+        rimBrushCache ?: ShaderBrushCache().also { rimBrushCache = it }
+    } else {
+        null
+    }
 
     override val shape: Shape get() = glassShape
 
@@ -323,16 +334,14 @@ private class GlassPipeline(
             val radiusDp = material?.blurRadius?.value ?: (style.blur.small / GlassDefaults.SourceDensity)
             val radius = radiusDp.fastCoerceIn(0f, BlurDefaults.MaxBlurRadius) * density
             val hasColorBlend = underlayMaterial != null || material != null
-            if (shading) {
-                // Refraction and wide tint taps must see the entire backdrop.
-                blurWithFullBackdrop(radius)
-            } else if (!hasColorBlend) {
-                blurWithInlineDither(radius)
-            } else {
-                blur(radius)
-            }
+            // Refraction and wide tint taps must see the entire backdrop.
+            blurBackdrop(
+                radius = radius,
+                fitFullBackdrop = shading,
+                foldStackDither = !shading && !hasColorBlend,
+            )
             if (hasColorBlend) {
-                val blendDither = if (!shading) consumeInlineStackDither() else 0f
+                val blendDither = if (!shading) inlineStackDitherCoeff() else 0f
                 val blend = if (cachedBlendEffect != null && cachedBlendDitherCoeff == blendDither) {
                     cachedBlendEffect
                 } else {
@@ -346,10 +355,10 @@ private class GlassPipeline(
                         cachedBlendDitherCoeff = blendDither
                     }
                 }
-                if (blend != null) pointwiseEffect(blend)
+                if (blend != null) pointwiseEffect(blend, inlineDitherApplied = blendDither > 0f)
             }
             if (shading) {
-                glassEffect(style, glassShape, alpha, tint, ditherCoeff = consumeInlineStackDither())
+                glassEffect(style, glassShape, alpha, tint, foldStackDither = true)
             }
         }
     }
@@ -369,12 +378,12 @@ private class GlassPipeline(
                     style = style,
                     surface = if (tint.isSpecified) tint else style.inner.tint,
                     alpha = alpha,
-                    brushCache = edgeBrushCache,
+                    brushCache = obtainEdgeBrushCache(),
                 )
             } else {
-                if (current != null) drawEdgeStroke(glassShape, current, alpha, brushCache = edgeBrushCache)
+                if (current != null) drawEdgeStroke(glassShape, current, alpha, brushCache = obtainEdgeBrushCache())
                 if (drawsRim) {
-                    drawGlassRim(glassShape, style, if (tint.isSpecified) tint else style.inner.tint, alpha, brushCache = rimBrushCache)
+                    drawGlassRim(glassShape, style, if (tint.isSpecified) tint else style.inner.tint, alpha, brushCache = obtainRimBrushCache())
                 }
             }
         }
@@ -524,7 +533,6 @@ private class CachedGlassShadowDrawer {
         val clampedAlpha = alpha.fastCoerceIn(0f, 1f)
         val size = scope.size
         if (clampedAlpha <= 0f || size.width <= 0f || size.height <= 0f) return
-        if (!isRuntimeShaderSupported()) return
         // Skiko replays Offscreen layers via saveLayer without FBO caching; draw the cached brush directly.
         @OptIn(InternalGraphicsResourceApi::class)
         if (!isOffscreenLayerCached()) {

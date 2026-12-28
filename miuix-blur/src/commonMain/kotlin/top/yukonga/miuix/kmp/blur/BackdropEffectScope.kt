@@ -120,29 +120,25 @@ fun BackdropEffectScope.effect(effect: RenderEffect) {
 }
 
 /**
- * Consumes the dither coefficient to fold directly into the caller's final runtime shader pass
- * (skipping a separate `NoiseDither` RenderEffect pass). Returns `0f` when no noise is active or
- * when visible grain (`> NOISE_GRAIN_THRESHOLD`) must run at full resolution after upscaling.
+ * Returns the dither coefficient to fold directly into the caller's final runtime shader pass, or
+ * `0f` when no noise is active, inline dither was already applied, or visible grain
+ * (`> NOISE_GRAIN_THRESHOLD`) must run at full resolution after upscaling.
+ *
+ * Callers that fold a positive coefficient into their shader must mark completion via
+ * [markInlineStackDitherApplied] or `pointwiseEffect(..., inlineDitherApplied = true)` once the
+ * effect is chained.
  */
 @InternalGraphicsResourceApi
-fun BackdropEffectScope.consumeInlineStackDither(): Float {
+fun BackdropEffectScope.inlineStackDitherCoeff(): Float {
     val scope = impl
-    val coeff = scope.noiseCoefficient
-    if (coeff <= 0f) return 0f
-    val effective = when {
-        scope.downscaleFactor <= 1f -> coeff
+    if (scope.inlineNoiseApplied) return 0f
+    return scope.effectiveStackDitherCoeff()
+}
 
-        else -> {
-            val folded = foldedStackDitherCoeff(coeff)
-            when {
-                folded > 0f -> folded
-                maxOf(scope.size.width, scope.size.height) > MAX_OFFSCREEN_PX -> coeff
-                else -> 0f
-            }
-        }
-    }
-    if (effective > 0f) scope.inlineNoiseApplied = true
-    return effective
+/** Marks that stack dithering has been folded into an already-chained runtime shader pass. */
+@InternalGraphicsResourceApi
+fun BackdropEffectScope.markInlineStackDitherApplied() {
+    impl.inlineNoiseApplied = true
 }
 
 /**
@@ -151,8 +147,12 @@ fun BackdropEffectScope.consumeInlineStackDither(): Float {
  * when no spatial filter precedes it.
  */
 @InternalGraphicsResourceApi
-fun BackdropEffectScope.pointwiseEffect(effect: RenderEffect) {
+fun BackdropEffectScope.pointwiseEffect(
+    effect: RenderEffect,
+    inlineDitherApplied: Boolean = false,
+) {
     renderEffect = renderEffect.chain(effect)
+    if (inlineDitherApplied) impl.inlineNoiseApplied = true
 }
 
 /**
@@ -353,8 +353,17 @@ internal abstract class BackdropEffectScopeImpl :
         return changed
     }
 
-    fun apply(effects: BackdropEffectScope.() -> Unit) {
-        padding = 0f
+    internal fun effectiveStackDitherCoeff(): Float {
+        val coeff = noiseCoefficient
+        if (coeff <= 0f) return 0f
+        if (downscaleFactor <= 1f) return coeff
+        val folded = foldedStackDitherCoeff(coeff)
+        if (folded > 0f) return folded
+        return if (maxOf(size.width, size.height) > MAX_OFFSCREEN_PX) coeff else 0f
+    }
+
+    private fun resetPassState(initialPadding: Float = 0f) {
+        padding = initialPadding
         renderEffect = null
         downscaleFactor = 1f
         noiseCoefficient = 0f
@@ -368,6 +377,10 @@ internal abstract class BackdropEffectScopeImpl :
         progRecordedRadiusX = Float.NaN
         progRecordedRadiusY = Float.NaN
         progRecordedExp = -1
+    }
+
+    fun apply(effects: BackdropEffectScope.() -> Unit) {
+        resetPassState()
         effects()
         // blur() bakes its sampling clamp from the padding at its call site. If a later effect
         // raised the padding, re-run once (padding only grows, so one pass converges) — otherwise
@@ -378,19 +391,7 @@ internal abstract class BackdropEffectScopeImpl :
             (blurBuiltPaddedW != expectedPaddedW || blurBuiltPaddedH != expectedPaddedH)
         ) {
             val finalPadding = padding
-            renderEffect = null
-            downscaleFactor = 1f
-            noiseCoefficient = 0f
-            needsInputBoundsPreservation = false
-            inlineNoiseApplied = false
-            blurBuiltPaddedW = Float.NaN
-            blurBuiltPaddedH = Float.NaN
-            progressivePreEffect = null
-            progressivePostBlend = null
-            progRecordedRadiusX = Float.NaN
-            progRecordedRadiusY = Float.NaN
-            progRecordedExp = -1
-            padding = finalPadding
+            resetPassState(initialPadding = finalPadding)
             effects()
         }
     }
@@ -400,14 +401,7 @@ internal abstract class BackdropEffectScopeImpl :
         fontScale = 1f
         size = Size.Unspecified
         layoutDirection = LayoutDirection.Ltr
-        padding = 0f
-        renderEffect = null
-        downscaleFactor = 1f
-        noiseCoefficient = 0f
-        needsInputBoundsPreservation = false
-        inlineNoiseApplied = false
-        blurBuiltPaddedW = Float.NaN
-        blurBuiltPaddedH = Float.NaN
+        resetPassState()
         cachedBlurRadiusX = Float.NaN
         cachedBlurRadiusY = Float.NaN
         cachedBlurSizeW = Float.NaN
@@ -445,15 +439,10 @@ internal abstract class BackdropEffectScopeImpl :
         cachedProgTintColor = Color.Unspecified
         cachedProgResult = null
         progressiveRampActive = false
-        progRecordedRadiusX = Float.NaN
-        progRecordedRadiusY = Float.NaN
-        progRecordedExp = -1
         progGradVecX = 0f
         progGradVecY = 0f
         progGradOffset = 0f
         progClampedCurve = 1f
-        progressivePreEffect = null
-        progressivePostBlend = null
         cachedNoiseChainInput = null
         cachedNoiseChainResult = null
         maxPadLeft = Float.POSITIVE_INFINITY

@@ -4,6 +4,7 @@
 package top.yukonga.miuix.kmp.glass.internal
 
 import top.yukonga.miuix.kmp.material.agsl.MaterialAgsl
+import top.yukonga.miuix.kmp.material.internal.InternalGraphicsResourceApi
 
 /** Cache key of the compiled refraction shader. */
 internal const val GLASS_SHADER_KEY = "MiuixGlass"
@@ -23,20 +24,11 @@ internal const val GLASS_COLOR_BLEND_6_SHADER_KEY = "MiuixGlassColorBlend6"
 /** Cache key of the compiled 6-layer merged colour-blend shader with inline anti-banding dither. */
 internal const val GLASS_COLOR_BLEND_6_DITHER_SHADER_KEY = "MiuixGlassColorBlend6Dither"
 
-private const val INLINE_HASH_DITHER = """
-    if (outColor.a > 0.001) {
-        float3 p3 = fract(float3(coord.xyx) * float3(0.1031, 0.1030, 0.0973));
-        p3 += dot(p3, p3.yxz + 33.33);
-        float3 n = (fract((p3.xxy + p3.yzz) * p3.zyx) - 0.5) * noise_coeff * float(outColor.a);
-        outColor.rg += half2(n.x);
-        outColor.rb += half2(n.y);
-        outColor.gb += half2(n.z);
-        outColor.rgb = clamp(outColor.rgb, half3(0.0), half3(outColor.a));
-    }"""
-
+@OptIn(InternalGraphicsResourceApi::class)
 private fun buildGlassShader(inlineNoise: Boolean): String {
     val noiseUniform = if (inlineNoise) "\nuniform float noise_coeff;" else ""
-    val ditherBlock = if (inlineNoise) INLINE_HASH_DITHER else ""
+    val ditherHelper = if (inlineNoise) "\n${MaterialAgsl.HashDither}" else ""
+    val ditherCall = if (inlineNoise) "\n    outColor = applyHashDither(outColor, coord, noise_coeff);" else ""
     return """
 uniform shader child;
 
@@ -47,8 +39,7 @@ uniform float4 in_iorRefl;      // ior, reflect strength, reflect lighten, colou
 uniform float4 in_tint;         // tint rgb, tint strength
 uniform float4 in_whiteMixBg;   // colour white, colour mix, backdrop saturation, backdrop brightness
 uniform float4 in_darker;       // darker start, darker end, darker, inner bottom
-uniform float4 in_lightDir;     // direction xyz, angle range * pi
-uniform float4 in_lightAmt;     // intensity, opposite intensity, luminance amount, overspill
+uniform float2 in_lightAmt;     // luminance amount, overspill
 uniform float4 in_lumCurve;     // cubic coefficients A, B, C, D
 uniform float4 in_satBri;       // saturation, brightness, burn, unshade
 uniform float4 in_edgePow;      // edge pow, wide-sample radius$noiseUniform
@@ -58,7 +49,7 @@ const float3 kShadowTint = float3(0.07874, 0.02848, 0.09278);
 
 // ------------------------------------------------- silhouette and edge profile
 ${MaterialAgsl.GlassSilhouetteSdf}
-${MaterialAgsl.RimLighting}
+${MaterialAgsl.RimLighting}$ditherHelper
 // ------------------------------------------------------------------ sampling
 
 float4 tapLayer(float2 local) {
@@ -141,7 +132,7 @@ float4 luminanceCurve(float4 color) {
     float adjusted = ((in_lumCurve.x * l + in_lumCurve.y) * l + in_lumCurve.z) * l + in_lumCurve.w;
     adjusted = clamp(adjusted, 0.0, 1.0);
     float scale = adjusted / max(l, 0.01) * smoothstep(0.0, 0.1, l);
-    return float4(mix(straight, straight * scale, in_lightAmt.z) * a, color.a);
+    return float4(mix(straight, straight * scale, in_lightAmt.x) * a, color.a);
 }
 
 float4 processColor(float4 color) {
@@ -229,7 +220,7 @@ float4 shadeMaterial(float2 local, float d, float2 gradient, float edge, float4 
 half4 main(float2 coord) {
     float2 local = coord - in_pad;
     float d = silhouetteSdf(local);
-    if (d >= in_lightAmt.w) return half4(0.0);
+    if (d >= in_lightAmt.y) return half4(0.0);
 
     // A fully unshaded style is a flat tinted shape; skip the whole material.
     if ((1.0 - in_satBri.w) <= 0.000001) {
@@ -259,7 +250,7 @@ half4 main(float2 coord) {
     }
 
     float alpha = material.a * in_alphaEdge.x;
-    half4 outColor = half4(half3(material.rgb * alpha), half(alpha));$ditherBlock
+    half4 outColor = half4(half3(material.rgb * alpha), half(alpha));$ditherCall
     return outColor;
 }
 """
@@ -336,6 +327,7 @@ float3 blendLayer(float3 d, float4 layer, float mode) {
 }
 """
 
+@OptIn(InternalGraphicsResourceApi::class)
 private fun buildGlassColorBlendShader(sixLayers: Boolean, inlineNoise: Boolean): String {
     val extraUniforms = if (sixLayers) {
         """
@@ -347,6 +339,7 @@ uniform float4 in_blendMode2; // mode of layers 3..5; w unused"""
         ""
     }
     val noiseUniform = if (inlineNoise) "\nuniform float noise_coeff;" else ""
+    val ditherHelper = if (inlineNoise) "\n${MaterialAgsl.HashDither}" else ""
     val extraSteps = if (sixLayers) {
         """
     if (in_blendMode.w > 3.5) d = blendLayer(d, in_blend3, in_blendMode2.x);
@@ -355,7 +348,7 @@ uniform float4 in_blendMode2; // mode of layers 3..5; w unused"""
     } else {
         ""
     }
-    val ditherBlock = if (inlineNoise) INLINE_HASH_DITHER else ""
+    val ditherCall = if (inlineNoise) "\n    outColor = applyHashDither(outColor, coord, noise_coeff);" else ""
     return """
 uniform shader child;
 
@@ -363,7 +356,7 @@ uniform float4 in_blend0;     // layer 0 colour, straight; w = amount
 uniform float4 in_blend1;     // layer 1
 uniform float4 in_blend2;     // layer 2
 uniform float4 in_blendMode;  // mode of layers 0..2; w = how many layers are live$extraUniforms$noiseUniform
-$GLASS_COLOR_BLEND_HELPERS
+$GLASS_COLOR_BLEND_HELPERS$ditherHelper
 half4 main(float2 coord) {
     half4 src = child.eval(coord);
     float a = float(src.a);
@@ -372,20 +365,33 @@ half4 main(float2 coord) {
     d = blendLayer(d, in_blend0, in_blendMode.x);
     if (in_blendMode.w > 1.5) d = blendLayer(d, in_blend1, in_blendMode.y);
     if (in_blendMode.w > 2.5) d = blendLayer(d, in_blend2, in_blendMode.z);$extraSteps
-    half4 outColor = half4(half3(d * a), src.a);$ditherBlock
+    half4 outColor = half4(half3(d * a), src.a);$ditherCall
     return outColor;
 }
 """
 }
 
-/** Colour-blend shader applied to the blurred backdrop (up to 3 layers). */
-internal val GLASS_COLOR_BLEND_SHADER: String by lazy { buildGlassColorBlendShader(sixLayers = false, inlineNoise = false) }
+internal class GlassColorBlendShader(
+    val key: String,
+    val source: String,
+)
 
-/** Colour-blend shader (up to 3 layers) with inline anti-banding dither. */
-internal val GLASS_COLOR_BLEND_DITHER_SHADER: String by lazy { buildGlassColorBlendShader(sixLayers = false, inlineNoise = true) }
+private val GLASS_COLOR_BLEND_3 by lazy {
+    GlassColorBlendShader(GLASS_COLOR_BLEND_SHADER_KEY, buildGlassColorBlendShader(sixLayers = false, inlineNoise = false))
+}
+private val GLASS_COLOR_BLEND_3_DITHER by lazy {
+    GlassColorBlendShader(GLASS_COLOR_BLEND_DITHER_SHADER_KEY, buildGlassColorBlendShader(sixLayers = false, inlineNoise = true))
+}
+private val GLASS_COLOR_BLEND_6 by lazy {
+    GlassColorBlendShader(GLASS_COLOR_BLEND_6_SHADER_KEY, buildGlassColorBlendShader(sixLayers = true, inlineNoise = false))
+}
+private val GLASS_COLOR_BLEND_6_DITHER by lazy {
+    GlassColorBlendShader(GLASS_COLOR_BLEND_6_DITHER_SHADER_KEY, buildGlassColorBlendShader(sixLayers = true, inlineNoise = true))
+}
 
-/** Merged colour-blend shader (up to 6 layers) for underlay + material in one pass. */
-internal val GLASS_COLOR_BLEND_6_SHADER: String by lazy { buildGlassColorBlendShader(sixLayers = true, inlineNoise = false) }
-
-/** Merged colour-blend shader (up to 6 layers) with inline anti-banding dither. */
-internal val GLASS_COLOR_BLEND_6_DITHER_SHADER: String by lazy { buildGlassColorBlendShader(sixLayers = true, inlineNoise = true) }
+internal fun glassColorBlendShader(sixLayers: Boolean, inlineNoise: Boolean): GlassColorBlendShader = when {
+    sixLayers && inlineNoise -> GLASS_COLOR_BLEND_6_DITHER
+    sixLayers -> GLASS_COLOR_BLEND_6
+    inlineNoise -> GLASS_COLOR_BLEND_3_DITHER
+    else -> GLASS_COLOR_BLEND_3
+}

@@ -46,32 +46,35 @@ internal const val MAX_BLEND_LAYERS = 8
  * @param radiusX Horizontal blur radius in pixels.
  * @param radiusY Vertical blur radius in pixels. Defaults to [radiusX].
  */
-fun BackdropEffectScope.blur(radiusX: Float, radiusY: Float = radiusX) = blur(
-    radiusX = radiusX,
-    radiusY = radiusY,
-    fitFullBackdrop = false,
-    inlineTint = Color.Unspecified,
-    foldStackDither = false,
-)
+fun BackdropEffectScope.blur(radiusX: Float, radiusY: Float = radiusX) {
+    blur(
+        radiusX = radiusX,
+        radiusY = radiusY,
+        fitFullBackdrop = false,
+        inlineTint = Color.Unspecified,
+        foldStackDither = false,
+    )
+}
 
-/** Keeps the full input in one texture for shaders that read across the surface. */
+/**
+ * Internal blur entry point supporting [fitFullBackdrop] (keeps the full input in one texture for
+ * shaders that sample across the surface) and [foldStackDither] (folds eligible stack dithering
+ * into the final blur pass).
+ */
 @InternalGraphicsResourceApi
-fun BackdropEffectScope.blurWithFullBackdrop(radius: Float) = blur(
-    radiusX = radius,
-    radiusY = radius,
-    fitFullBackdrop = true,
-    inlineTint = Color.Unspecified,
-    foldStackDither = false,
-)
-
-@InternalGraphicsResourceApi
-fun BackdropEffectScope.blurWithInlineDither(radius: Float) = blur(
-    radiusX = radius,
-    radiusY = radius,
-    fitFullBackdrop = false,
-    inlineTint = Color.Unspecified,
-    foldStackDither = true,
-)
+fun BackdropEffectScope.blurBackdrop(
+    radius: Float,
+    fitFullBackdrop: Boolean = false,
+    foldStackDither: Boolean = false,
+) {
+    blur(
+        radiusX = radius,
+        radiusY = radius,
+        fitFullBackdrop = fitFullBackdrop,
+        inlineTint = Color.Unspecified,
+        foldStackDither = foldStackDither,
+    )
+}
 
 @OptIn(InternalGraphicsResourceApi::class)
 private fun BackdropEffectScope.blur(
@@ -125,7 +128,7 @@ private fun BackdropEffectScope.blur(
     scope.blurBuiltPaddedH = paddedH
 
     downscaleFactor = scale
-    val ditherCoeff = if (foldStackDither) consumeInlineStackDither() else 0f
+    val ditherCoeff = if (foldStackDither) inlineStackDitherCoeff() else 0f
 
     val effect = if (scope.cachedBlurResult != null &&
         scope.cachedBlurRadiusX == radiusX &&
@@ -159,11 +162,9 @@ private fun BackdropEffectScope.blur(
             scope.cachedBlurResult = it
         }
     }
-    if (effect == null) {
-        if (ditherCoeff > 0f) scope.inlineNoiseApplied = false
-        return false
-    }
+    if (effect == null) return false
 
+    if (ditherCoeff > 0f) scope.inlineNoiseApplied = true
     scope.needsInputBoundsPreservation = true
     renderEffect = renderEffect?.chain(effect) ?: effect
     return true

@@ -48,25 +48,6 @@ private const val BUCKETS_PER_OCTAVE = 4
 /** Number of levels on the 1/4-octave grid, i.e. log2(16) × [BUCKETS_PER_OCTAVE] + 1. */
 internal const val LEVEL_BUCKETS = 17
 
-/**
- * Gaussian shader-cache keys, `[tapCount][bucket]`: lazily populated so unused combinations do not
- * allocate at startup.
- */
-private val BLUR_H_KEYS = arrayOfNulls<String>((MAX_BLUR_TAPS + 1) * 5)
-private val BLUR_V_KEYS = arrayOfNulls<String>((MAX_BLUR_TAPS + 1) * 5)
-
-private fun blurHShaderKey(tapCount: Int, unpremul: Boolean, inlineTint: Boolean, inlineNoise: Boolean): String {
-    val mode = blurShaderMode(unpremul || inlineTint, inlineTint, inlineNoise)
-    val slot = tapCount * 5 + mode
-    return BLUR_H_KEYS[slot] ?: "LMGauss${tapCount}_H_$mode".also { BLUR_H_KEYS[slot] = it }
-}
-
-private fun blurVShaderKey(tapCount: Int, inlineTint: Boolean, inlineNoise: Boolean): String {
-    val mode = blurShaderMode(true, inlineTint, inlineNoise)
-    val slot = tapCount * 5 + mode
-    return BLUR_V_KEYS[slot] ?: "LMGauss${tapCount}_V_$mode".also { BLUR_V_KEYS[slot] = it }
-}
-
 private val LEVEL_SCALES = FloatArray(LEVEL_BUCKETS) { b ->
     2f.pow(b.toFloat() / BUCKETS_PER_OCTAVE)
 }
