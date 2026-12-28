@@ -5,6 +5,7 @@ package top.yukonga.miuix.kmp.glass
 
 import androidx.compose.foundation.shape.AbsoluteRoundedCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
@@ -14,6 +15,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -38,6 +40,7 @@ import top.yukonga.miuix.kmp.material.drawGlassEdge
 import top.yukonga.miuix.kmp.material.drawGlassFill
 import top.yukonga.miuix.kmp.material.drawGlassMask
 import top.yukonga.miuix.kmp.material.drawGlassRim
+import top.yukonga.miuix.kmp.material.drawGlassShadow
 import top.yukonga.miuix.kmp.material.drawGlassShadowForSize
 import top.yukonga.miuix.kmp.material.internal.InternalGraphicsResourceApi
 import top.yukonga.miuix.kmp.material.setGlassSilhouetteUniforms
@@ -358,6 +361,114 @@ class GlassOverlaysTest {
         val absoluteGlass = logicalGlass.withAbsoluteCorners()
         assertTrue(renderRtl(logicalGlass, cache)[1, 1].alpha > 0.9f)
         assertTrue(renderRtl(absoluteGlass, cache)[1, 1].alpha < 0.1f)
+    }
+
+    @Test
+    fun cachedShadowAndRimMatchUncachedAcrossAlphaChanges() = runComposeUiTest {
+        val density = Density(2f)
+        val direction = LayoutDirection.Ltr
+        val shadow = GlassShadow(Color.Black, 0f, 6f, 24f * GlassDefaults.SourceDensity, 0.5f)
+        val shadowCache = ShaderBrushCache()
+        val rimCache = ShaderBrushCache()
+        val shapes = listOf(
+            GlassShape(20.dp),
+            GlassShape(24.dp, 24.dp, 0.dp, 0.dp),
+            GlassCapsule,
+        )
+        for (shape in shapes) {
+            for (alpha in listOf(0.25f, 0.6f, 1f)) {
+                fun renderShadow(cache: ShaderBrushCache?) = ImageBitmap(260, 180).also {
+                    CanvasDrawScope().draw(density, direction, Canvas(it), Size(260f, 180f)) {
+                        translate(40f, 30f) {
+                            drawContext.size = Size(180f, 110f)
+                            drawGlassShadow(shape, shadow, alpha, cache)
+                        }
+                    }
+                }.toPixelMap()
+
+                val expectedShadow = renderShadow(null)
+                val cachedShadow = renderShadow(shadowCache)
+                for (y in 0 until expectedShadow.height step 2) {
+                    for (x in 0 until expectedShadow.width step 2) {
+                        assertEquals(
+                            expectedShadow[x, y].alpha,
+                            cachedShadow[x, y].alpha,
+                            1.5f / 255f,
+                            "Shadow alpha mismatch for $shape alpha=$alpha at ($x,$y)",
+                        )
+                    }
+                }
+
+                fun renderRim(cache: ShaderBrushCache?) = ImageBitmap(180, 110).also {
+                    CanvasDrawScope().draw(density, direction, Canvas(it), Size(180f, 110f)) {
+                        drawRect(Color(0xFF303030))
+                        drawGlassRim(shape, GlassDefaults.Style, Color.White, alpha, cache)
+                    }
+                }.toPixelMap()
+
+                val expectedRim = renderRim(null)
+                val cachedRim = renderRim(rimCache)
+                for (y in 0 until expectedRim.height step 2) {
+                    for (x in 0 until expectedRim.width step 2) {
+                        val e = expectedRim[x, y]
+                        val a = cachedRim[x, y]
+                        assertEquals(e.red, a.red, 1.5f / 255f, "Rim red mismatch for $shape alpha=$alpha at ($x,$y)")
+                        assertEquals(e.green, a.green, 1.5f / 255f, "Rim green mismatch for $shape alpha=$alpha at ($x,$y)")
+                        assertEquals(e.blue, a.blue, 1.5f / 255f, "Rim blue mismatch for $shape alpha=$alpha at ($x,$y)")
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun shadowInteriorHasNoSeamUnderFractionalOffsetAndScale() = runComposeUiTest {
+        val density = Density(2.625f)
+        val direction = LayoutDirection.Ltr
+        // Opaque black shadow maximizes visibility of any AA seam along interior split boundaries.
+        val shadow = GlassShadow(Color.Black, 1.5f, 6f, 24f * GlassDefaults.SourceDensity, 0.5f)
+        val cache = ShaderBrushCache()
+        val shape = GlassShape(20.dp)
+        val bitmap = ImageBitmap(420, 280)
+        CanvasDrawScope().draw(density, direction, Canvas(bitmap), Size(420f, 280f)) {
+            scale(0.87f, 0.87f, pivot = Offset.Zero) {
+                translate(40.37f, 30.63f) {
+                    drawContext.size = Size(320f, 180f)
+                    drawGlassShadow(shape, shadow, 1f, cache)
+                }
+            }
+        }
+        val pixels = bitmap.toPixelMap()
+        // With pivot=Zero: shadow silhouette spans x ≈ [36.3..314.7], y ≈ [31.2..187.8].
+        // Check well inside the silhouette across all four solid/shader seam lines (solidL ≈ 87, solidR ≈ 263, solidT ≈ 31.2, solidB ≈ 187.8).
+        for (y in 34..185) {
+            for (x in 80..270) {
+                assertEquals(
+                    1f,
+                    pixels[x, y].alpha,
+                    1f / 255f,
+                    "Shadow hairline seam at ($x, $y): alpha=${pixels[x, y].alpha}",
+                )
+            }
+        }
+    }
+
+    @Test
+    fun asymmetricOversizedRoundedCornerStrokeCoversBottomLeftCorner() = runComposeUiTest {
+        val density = Density(1f)
+        val direction = LayoutDirection.Ltr
+        // Non-GlassShape clamps corners independently (tl=50, bl=40); pair-scaling would wrongly shrink bl to 33.3.
+        val round = RoundedCornerShape(80.dp, 0.dp, 0.dp, 40.dp)
+        val wideStroke = stroke.copy(width = 3.dp, bevel = 3.dp)
+        val bitmap = ImageBitmap(300, 100)
+        CanvasDrawScope().draw(density, direction, Canvas(bitmap), Size(300f, 100f)) {
+            drawEdgeStroke(round, wideStroke, 1f, ShaderBrushCache())
+        }
+        val pixels = bitmap.toPixelMap()
+        // At x=38, y=99 (inside the 40px bottom-left circular arc tangent, beyond 33.3px), stroke must be present.
+        assertTrue(pixels[38, 99].alpha > 0.5f, "Bottom-left corner tangent clipped at (38, 99): ${pixels[38, 99]}")
+        // Flat center must remain completely unlit.
+        assertEquals(0f, pixels[150, 50].alpha, "Center should be unlit")
     }
 
     private fun forEachSize(draw: DrawScope.() -> Unit) {

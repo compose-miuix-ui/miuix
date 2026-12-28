@@ -448,7 +448,7 @@ fun GlassTabRow(
                                     if (stroke != null) {
                                         drawGlassEdge(shape, stroke, style, containerColor(), restingRim, brushCache = edgeBrushCache)
                                     } else {
-                                        drawGlassRim(shape, style, containerColor(), restingRim)
+                                        drawGlassRim(shape, style, containerColor(), restingRim, brushCache = edgeBrushCache)
                                     }
                                 }
                             }
@@ -667,7 +667,7 @@ fun GlassScrollableTabRow(
                                         if (stroke != null) {
                                             drawGlassEdge(shape, stroke, style, containerColor(), restingRim, brushCache = edgeBrushCache)
                                         } else {
-                                            drawGlassRim(shape, style, containerColor(), restingRim)
+                                            drawGlassRim(shape, style, containerColor(), restingRim, brushCache = edgeBrushCache)
                                         }
                                     }
                                 }

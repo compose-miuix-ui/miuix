@@ -83,21 +83,25 @@ ${edgeStrokeNormalSource()}
 ${edgeStrokeLightsSource(peak)}
 
 half4 main(float2 coord) {
-    float d = silhouetteSdf(coord);
-    float cov = clamp(0.5 - d, 0.0, 1.0);
-
     float2 half2d = in_size * 0.5;
     float2 folded = abs(coord - half2d);
     float radius = pickRadius(coord, half2d);
     float inner = max(in_strokeBand.y, 0.5);
     float bevel = max(radius, inner);
     float edge = max(in_rimEdge.x * kRimBandFraction, 1.0);
+    float rimMargin = edge * 0.85;
 
     // The stroke lights the band and a ring outside it, the rim a hairline of the band; everything
-    // else is the flat interior.
+    // else is the flat interior. Reject the conservative interior box before evaluating the SDF.
     bool strokeInterior = folded.x < half2d.x - bevel && folded.y < half2d.y - bevel;
-    bool rimInterior = d > 0.5 || -d >= edge * 0.85;
+    float2 edgeDist = half2d - folded;
+    float safeRim = max(radius * 2.0, rimMargin);
+    if (strokeInterior && edgeDist.x >= safeRim && edgeDist.y >= safeRim) return half4(0.0);
+
+    float d = silhouetteSdf(coord);
+    bool rimInterior = d > 0.5 || -d >= rimMargin;
     if (strokeInterior && rimInterior) return half4(0.0);
+    float cov = clamp(0.5 - d, 0.0, 1.0);
 
     float3 rgb = float3(0.0);
     float alpha = 0.0;
@@ -156,7 +160,12 @@ uniform float4 in_shadowColor;   // rgb, strength
 half4 main(float2 coord) {
     float d = silhouetteSdf(coord - in_shadowOffset);
     float reach = max(in_shadowShape.x, 0.5);
-    float t = clamp(1.0 - d / reach, 0.0, 1.0);
+    if (d >= reach) return half4(0.0);
+    if (d <= 0.0) {
+        float a = in_shadowColor.a;
+        return half4(half3(in_shadowColor.rgb * a), half(a));
+    }
+    float t = 1.0 - d / reach;
     // Dispersion reshapes the falloff: below a half it hugs the edge, above it spreads and thins.
     float falloff = pow(t, 1.0 / max(in_shadowShape.y, 0.05));
     float a = falloff * in_shadowColor.a;

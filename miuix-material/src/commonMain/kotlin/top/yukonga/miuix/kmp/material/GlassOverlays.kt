@@ -10,9 +10,12 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.util.fastCoerceAtLeast
@@ -26,12 +29,14 @@ import top.yukonga.miuix.kmp.material.internal.GLASS_RIM_SHADER_KEY
 import top.yukonga.miuix.kmp.material.internal.GLASS_SHADOW_SHADER
 import top.yukonga.miuix.kmp.material.internal.GLASS_SHADOW_SHADER_KEY
 import top.yukonga.miuix.kmp.material.internal.InternalGraphicsResourceApi
+import top.yukonga.miuix.kmp.material.internal.drawPerimeterShaderRects
 import top.yukonga.miuix.kmp.material.internal.glassEdgeShader
 import top.yukonga.miuix.kmp.material.internal.setEdgeStrokeUniforms
 import top.yukonga.miuix.kmp.material.internal.sharedShaderCache
 import top.yukonga.miuix.kmp.material.internal.squircleSmoothingForExtension
 import top.yukonga.miuix.kmp.material.internal.withSquircleCorner
 import kotlin.math.PI
+import kotlin.math.ceil
 import kotlin.math.min
 
 /**
@@ -56,6 +61,37 @@ class ShaderBrushCache {
     private var shadow: GlassShadow? = null
     private var fused = false
     private var brush: ShaderBrush? = null
+    private var outlineWidth = Float.NaN
+    private var outlineHeight = Float.NaN
+    private var outlineDensity = Float.NaN
+    private var outlineDirection: LayoutDirection? = null
+    private var outlineShape: GlassShape? = null
+    private var cachedOutline: Outline? = null
+    internal var shadowSolidPaint: Paint? = null
+    internal var shadowShaderPaint: Paint? = null
+
+    internal fun obtainOutline(scope: DrawScope, shape: GlassShape): Outline {
+        val size = scope.size
+        val direction = shape.cornerDirection(scope.layoutDirection)
+        val cached = cachedOutline
+        if (cached != null &&
+            outlineWidth == size.width &&
+            outlineHeight == size.height &&
+            outlineDensity == scope.density &&
+            outlineDirection == direction &&
+            outlineShape == shape
+        ) {
+            return cached
+        }
+        return shape.createOutline(size, scope.layoutDirection, scope).also {
+            outlineWidth = size.width
+            outlineHeight = size.height
+            outlineDensity = scope.density
+            outlineDirection = direction
+            outlineShape = shape
+            cachedOutline = it
+        }
+    }
 
     internal inline fun obtain(
         scope: DrawScope,
@@ -73,8 +109,42 @@ class ShaderBrushCache {
         val topEnd = shape.topEnd.toPx(size, scope)
         val bottomEnd = shape.bottomEnd.toPx(size, scope)
         val bottomStart = shape.bottomStart.toPx(size, scope)
+        return obtainResolved(
+            scope = scope,
+            shape = shape,
+            topStart = topStart,
+            topEnd = topEnd,
+            bottomEnd = bottomEnd,
+            bottomStart = bottomStart,
+            alpha = alpha,
+            surface = surface,
+            stroke = stroke,
+            style = style,
+            shadow = shadow,
+            fused = fused,
+        ) {
+            build(topStart, topEnd, bottomEnd, bottomStart)
+        }
+    }
+
+    internal inline fun obtainResolved(
+        scope: DrawScope,
+        shape: CornerBasedShape,
+        topStart: Float,
+        topEnd: Float,
+        bottomEnd: Float,
+        bottomStart: Float,
+        alpha: Float,
+        surface: Color = Color.Unspecified,
+        stroke: EdgeStroke? = null,
+        style: GlassStyle? = null,
+        shadow: GlassShadow? = null,
+        fused: Boolean = false,
+        build: () -> ShaderBrush,
+    ): ShaderBrush {
+        val size = scope.size
         if (!isRuntimeShaderBrushImmutable()) {
-            return build(topStart, topEnd, bottomEnd, bottomStart)
+            return build()
         }
         val direction = when (shape) {
             is GlassShape -> shape.cornerDirection(scope.layoutDirection)
@@ -102,7 +172,7 @@ class ShaderBrushCache {
         ) {
             return cached
         }
-        return build(topStart, topEnd, bottomEnd, bottomStart).also {
+        return build().also {
             width = size.width
             height = size.height
             density = scope.density
@@ -146,23 +216,36 @@ fun DrawScope.drawGlassRim(
     if (style.background.unShade >= 0.999f) return
     if (!isRuntimeShaderSupported()) return
 
+    val ts = shape.topStart.toPx(size, this)
+    val te = shape.topEnd.toPx(size, this)
+    val be = shape.bottomEnd.toPx(size, this)
+    val bs = shape.bottomStart.toPx(size, this)
+    // On Skiko, keep shader alpha at 1f so alpha animations reuse the cached immutable ShaderBrush.
+    val decoupleAlpha = isRuntimeShaderBrushImmutable() && brushCache != null && alpha <= 1f
+    val shaderAlpha = if (decoupleAlpha) 1f else alpha
+    val paintAlpha = if (decoupleAlpha) alpha else 1f
     val brush = if (brushCache != null) {
-        brushCache.obtain(this, shape, alpha, surface = surface, style = style) { ts, te, be, bs ->
-            buildGlassRimBrush(shape, ts, te, be, bs, style, surface, alpha)
+        brushCache.obtainResolved(this, shape, ts, te, be, bs, shaderAlpha, surface = surface, style = style) {
+            buildGlassRimBrush(shape, ts, te, be, bs, style, surface, shaderAlpha)
         }
     } else {
-        buildGlassRimBrush(
-            shape,
-            shape.topStart.toPx(size, this),
-            shape.topEnd.toPx(size, this),
-            shape.bottomEnd.toPx(size, this),
-            shape.bottomStart.toPx(size, this),
-            style,
-            surface,
-            alpha,
-        )
+        buildGlassRimBrush(shape, ts, te, be, bs, style, surface, shaderAlpha)
     }
-    drawRect(brush = brush, blendMode = BlendMode.Plus)
+    val edge = (style.edge.width * density / GlassDefaults.SourceDensity)
+        .fastCoerceAtLeast(1f)
+        .fastCoerceAtMost(size.minDimension * 0.5f)
+    val rimBand = maxOf(edge * 0.33f, 1f) * 0.85f
+    drawPerimeterShaderRects(
+        brush = brush,
+        blendMode = BlendMode.Plus,
+        shape = shape,
+        topStart = ts,
+        topEnd = te,
+        bottomEnd = be,
+        bottomStart = bs,
+        straightBandPx = rimBand,
+        alpha = paintAlpha,
+    )
 }
 
 private fun DrawScope.buildGlassRimBrush(
@@ -210,24 +293,35 @@ fun DrawScope.drawGlassEdge(
     if (alpha <= 0f || !(size.width > 0f && size.height > 0f)) return
     if (!isRuntimeShaderSupported()) return
 
+    val ts = shape.topStart.toPx(size, this)
+    val te = shape.topEnd.toPx(size, this)
+    val be = shape.bottomEnd.toPx(size, this)
+    val bs = shape.bottomStart.toPx(size, this)
     val brush = if (brushCache != null) {
-        brushCache.obtain(this, shape, alpha, surface = surface, stroke = stroke, style = style, fused = true) { ts, te, be, bs ->
+        brushCache.obtainResolved(this, shape, ts, te, be, bs, alpha, surface = surface, stroke = stroke, style = style, fused = true) {
             buildGlassEdgeBrush(shape, ts, te, be, bs, stroke, style, surface, alpha)
         }
     } else {
-        buildGlassEdgeBrush(
-            shape,
-            shape.topStart.toPx(size, this),
-            shape.topEnd.toPx(size, this),
-            shape.bottomEnd.toPx(size, this),
-            shape.bottomStart.toPx(size, this),
-            stroke,
-            style,
-            surface,
-            alpha,
-        )
+        buildGlassEdgeBrush(shape, ts, te, be, bs, stroke, style, surface, alpha)
     }
-    drawRect(brush = brush, blendMode = BlendMode.Plus)
+    val edge = (style.edge.width * density / GlassDefaults.SourceDensity)
+        .fastCoerceAtLeast(1f)
+        .fastCoerceAtMost(size.minDimension * 0.5f)
+    val rimBand = maxOf(edge * 0.33f, 1f) * 0.85f
+    val strokeBand = maxOf(
+        (stroke.width.toPx() + 0.5f).fastCoerceAtMost(size.minDimension * 0.5f),
+        stroke.bevel.toPx() + 0.5f,
+    )
+    drawPerimeterShaderRects(
+        brush = brush,
+        blendMode = BlendMode.Plus,
+        shape = shape,
+        topStart = ts,
+        topEnd = te,
+        bottomEnd = be,
+        bottomStart = bs,
+        straightBandPx = maxOf(rimBand, strokeBand),
+    )
 }
 
 private fun DrawScope.buildGlassEdgeBrush(
@@ -296,12 +390,12 @@ fun DrawScope.drawGlassMask(shape: GlassShape, brushCache: ShaderBrushCache?) {
     drawRect(brush = brush, blendMode = BlendMode.DstIn)
 }
 
-/** Fills [shape] with [color] using the silhouette shader, without a path or a clip. */
+/** Fills [shape] with [color] using the silhouette shader on Android, or a cached convex outline on Skiko. */
 @InternalGraphicsResourceApi
 fun DrawScope.drawGlassFill(shape: GlassShape, color: Color, brushCache: ShaderBrushCache) {
     if (color.alpha <= 0f || !(size.width > 0f && size.height > 0f)) return
-    if (!isRuntimeShaderSupported() || !shape.requiresContinuousMask(size, this)) {
-        drawOutline(shape.createOutline(size, layoutDirection, this), color)
+    if (!isRuntimeShaderSupported() || !isOffscreenLayerCached() || !shape.requiresContinuousMask(size, this)) {
+        drawOutline(brushCache.obtainOutline(this, shape), color)
         return
     }
     drawRect(brush = obtainGlassMaskBrush(shape, brushCache), colorFilter = ColorFilter.tint(color))
@@ -354,30 +448,135 @@ fun DrawScope.drawGlassShadow(
     val reach = (shadow.radius * sourceScale).fastCoerceAtLeast(1f)
     val offsetX = shadow.offsetX * sourceScale
     val offsetY = shadow.offsetY * sourceScale
+    val ts = shape.topStart.toPx(size, this)
+    val te = shape.topEnd.toPx(size, this)
+    val be = shape.bottomEnd.toPx(size, this)
+    val bs = shape.bottomStart.toPx(size, this)
+    // On Skiko, bake alpha = 1f into the immutable ShaderBrush and modulate via Paint.alpha so
+    // fade animations reuse the cached shader without reallocating.
+    val immutable = isRuntimeShaderBrushImmutable()
+    val clampedAlpha = alpha.fastCoerceIn(0f, 1f)
+    val shaderAlpha = if (immutable && brushCache != null) 1f else clampedAlpha
+    val paintAlpha = if (immutable && brushCache != null) clampedAlpha else 1f
     val brush = if (brushCache != null) {
-        brushCache.obtain(this, shape, alpha, shadow = shadow) { ts, te, be, bs ->
-            buildGlassShadowBrush(shape, ts, te, be, bs, shadow, alpha, reach, offsetX, offsetY)
+        brushCache.obtainResolved(this, shape, ts, te, be, bs, shaderAlpha, shadow = shadow) {
+            buildGlassShadowBrush(shape, ts, te, be, bs, shadow, shaderAlpha, reach, offsetX, offsetY)
         }
     } else {
-        buildGlassShadowBrush(
-            shape,
-            shape.topStart.toPx(size, this),
-            shape.topEnd.toPx(size, this),
-            shape.bottomEnd.toPx(size, this),
-            shape.bottomStart.toPx(size, this),
-            shadow,
-            alpha,
-            reach,
-            offsetX,
-            offsetY,
-        )
+        buildGlassShadowBrush(shape, ts, te, be, bs, shadow, shaderAlpha, reach, offsetX, offsetY)
     }
 
-    drawRect(
+    drawShadowWithSolidInterior(
         brush = brush,
-        topLeft = Offset(-reach + offsetX, -reach + offsetY),
-        size = Size(size.width + reach * 2f, size.height + reach * 2f),
+        paintAlpha = paintAlpha,
+        shadowColor = shadow.color,
+        effectiveAlpha = clampedAlpha,
+        shape = shape,
+        topStart = ts,
+        topEnd = te,
+        bottomEnd = be,
+        bottomStart = bs,
+        componentSize = size,
+        reach = reach,
+        offsetX = offsetX,
+        offsetY = offsetY,
+        brushCache = brushCache,
     )
+}
+
+/**
+ * Splits a shadow into its constant-color interior (`d <= 0`, drawn as a plain solid rect) and
+ * four non-overlapping outer shader strips, avoiding per-pixel SDF + pow() inside the silhouette.
+ * Draws with `isAntiAlias = false` so shared interior boundaries stay seam-free under fractional
+ * offsets, scroll translations, or scales; outer edges already reach `alpha == 0` in the shader.
+ */
+private fun DrawScope.drawShadowWithSolidInterior(
+    brush: ShaderBrush,
+    paintAlpha: Float,
+    shadowColor: Color,
+    effectiveAlpha: Float,
+    shape: GlassShape,
+    topStart: Float,
+    topEnd: Float,
+    bottomEnd: Float,
+    bottomStart: Float,
+    componentSize: Size,
+    reach: Float,
+    offsetX: Float,
+    offsetY: Float,
+    brushCache: ShaderBrushCache? = null,
+) {
+    val w = componentSize.width
+    val h = componentSize.height
+    val left = -reach + offsetX
+    val top = -reach + offsetY
+    val right = w + reach + offsetX
+    val bottom = h + reach + offsetY
+
+    val isLtr = shape.cornerDirection(layoutDirection) == LayoutDirection.Ltr
+    val halfW = w * 0.5f
+    val halfH = h * 0.5f
+    var tl = 0f
+    var tr = 0f
+    var br = 0f
+    var bl = 0f
+    withNormalizedGlassRadii(componentSize, topStart, topEnd, bottomEnd, bottomStart) { r0, r1, r2, r3 ->
+        tl = if (isLtr) r0 else r1
+        tr = if (isLtr) r1 else r0
+        br = if (isLtr) r2 else r3
+        bl = if (isLtr) r3 else r2
+    }
+    val ext = shape.extension
+    fun cornerSpan(radius: Float, halfAxis: Float): Float {
+        if (radius <= 0f) return 0f
+        val span = if (ext > 1f) minOf(radius * ext, radius + (halfAxis - radius) * 0.5f) else radius
+        return ceil(span).fastCoerceAtMost(halfAxis)
+    }
+    val leftInset = maxOf(cornerSpan(tl, halfW), cornerSpan(bl, halfW))
+    val rightInset = maxOf(cornerSpan(tr, halfW), cornerSpan(br, halfW))
+    val topInset = maxOf(cornerSpan(tl, halfH), cornerSpan(tr, halfH))
+    val botInset = maxOf(cornerSpan(bl, halfH), cornerSpan(br, halfH))
+
+    val hSpanW = (w - leftInset - rightInset).fastCoerceAtLeast(0f)
+    val vSpanH = (h - topInset - botInset).fastCoerceAtLeast(0f)
+    val hArea = hSpanW * h
+    val vArea = w * vSpanH
+    val solidL: Float
+    val solidT: Float
+    val solidR: Float
+    val solidB: Float
+    if (hArea >= vArea && hArea > 0f) {
+        solidL = offsetX + leftInset
+        solidT = offsetY
+        solidR = offsetX + w - rightInset
+        solidB = offsetY + h
+    } else if (vArea > 0f) {
+        solidL = offsetX
+        solidT = offsetY + topInset
+        solidR = offsetX + w
+        solidB = offsetY + h - botInset
+    } else {
+        drawRect(
+            brush = brush,
+            topLeft = Offset(left, top),
+            size = Size(right - left, bottom - top),
+            alpha = paintAlpha,
+        )
+        return
+    }
+
+    val solidPaint = (brushCache?.shadowSolidPaint ?: Paint().apply { isAntiAlias = false }.also { brushCache?.shadowSolidPaint = it }).apply {
+        color = shadowColor.copy(alpha = shadowColor.alpha * effectiveAlpha)
+    }
+    val shaderPaint = (brushCache?.shadowShaderPaint ?: Paint().apply { isAntiAlias = false }.also { brushCache?.shadowShaderPaint = it })
+    brush.applyTo(Size(right - left, bottom - top), shaderPaint, paintAlpha)
+    drawIntoCanvas { canvas ->
+        canvas.drawRect(solidL, solidT, solidR, solidB, solidPaint)
+        if (left < right && top < solidT) canvas.drawRect(left, top, right, solidT, shaderPaint)
+        if (left < right && solidB < bottom) canvas.drawRect(left, solidB, right, bottom, shaderPaint)
+        if (left < solidL && solidT < solidB) canvas.drawRect(left, solidT, solidL, solidB, shaderPaint)
+        if (solidR < right && solidT < solidB) canvas.drawRect(solidR, solidT, right, solidB, shaderPaint)
+    }
 }
 
 /**
@@ -401,28 +600,43 @@ fun DrawScope.drawGlassShadowForSize(
     if (alpha <= 0f || !(componentSize.width > 0f && componentSize.height > 0f)) return
     if (!isRuntimeShaderSupported()) return
 
+    val clampedAlpha = alpha.fastCoerceIn(0f, 1f)
     val sourceScale = density / GlassDefaults.SourceDensity
     val reach = (shadow.radius * sourceScale).fastCoerceAtLeast(1f)
     val offsetX = shadow.offsetX * sourceScale
     val offsetY = shadow.offsetY * sourceScale
+    val ts = shape.topStart.toPx(componentSize, this)
+    val te = shape.topEnd.toPx(componentSize, this)
+    val be = shape.bottomEnd.toPx(componentSize, this)
+    val bs = shape.bottomStart.toPx(componentSize, this)
     val brush = buildGlassShadowBrush(
         shape = shape,
         componentSize = componentSize,
-        topStart = shape.topStart.toPx(componentSize, this),
-        topEnd = shape.topEnd.toPx(componentSize, this),
-        bottomEnd = shape.bottomEnd.toPx(componentSize, this),
-        bottomStart = shape.bottomStart.toPx(componentSize, this),
+        topStart = ts,
+        topEnd = te,
+        bottomEnd = be,
+        bottomStart = bs,
         shadow = shadow,
-        alpha = alpha,
+        alpha = clampedAlpha,
         reach = reach,
         offsetX = offsetX,
         offsetY = offsetY,
         shader = shader,
     )
-    drawRect(
+    drawShadowWithSolidInterior(
         brush = brush,
-        topLeft = Offset(-reach + offsetX, -reach + offsetY),
-        size = Size(componentSize.width + reach * 2f, componentSize.height + reach * 2f),
+        paintAlpha = 1f,
+        shadowColor = shadow.color,
+        effectiveAlpha = clampedAlpha,
+        shape = shape,
+        topStart = ts,
+        topEnd = te,
+        bottomEnd = be,
+        bottomStart = bs,
+        componentSize = componentSize,
+        reach = reach,
+        offsetX = offsetX,
+        offsetY = offsetY,
     )
 }
 
