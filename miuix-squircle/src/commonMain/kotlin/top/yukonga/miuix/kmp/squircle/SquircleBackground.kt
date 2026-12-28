@@ -326,7 +326,7 @@ private val CapsuleLayerBlock: GraphicsLayerScope.() -> Unit = {
     compositingStrategy = CompositingStrategy.Auto
 }
 
-// The layer isolates the mask's DstIn from the surrounding surface.
+// Android isolates the DstIn corner mask in a cached Offscreen layer; Skiko clips the convex Path directly.
 private fun Modifier.squircleShaderMask(
     fillColor: Color?,
     corners: SquircleCorners,
@@ -547,11 +547,13 @@ private class SquircleLayerNode(
         val width = placeable.width.toFloat()
         val height = placeable.height.toFloat()
         val densityPx = density
+        val fits = fitsInOffscreenLayer(width, height)
         return layout(placeable.width, placeable.height) {
             when {
-                !fitsInOffscreenLayer(width, height) -> placeable.place(0, 0)
+                !fits -> placeable.place(0, 0)
                 corners.capsuleRadius(width, height, densityPx) > 0f -> placeable.placeWithLayer(0, 0, layerBlock = CapsuleLayerBlock)
-                else -> placeable.placeWithLayer(0, 0, layerBlock = OffscreenLayerBlock)
+                !isRuntimeShaderBrushImmutable() -> placeable.placeWithLayer(0, 0, layerBlock = OffscreenLayerBlock)
+                else -> placeable.place(0, 0)
             }
         }
     }
@@ -581,7 +583,7 @@ private class SquircleShaderMaskNode(
     DrawModifierNode {
 
     private val geometryCache = SquircleGeometryCache()
-    private val shaderHolder = SquircleShaderHolder()
+    private var shaderHolder: SquircleShaderHolder? = null
 
     fun updateParams(fillColor: Color?, corners: SquircleCorners) {
         if (this.fillColor != fillColor || this.corners != corners) {
@@ -598,8 +600,8 @@ private class SquircleShaderMaskNode(
             drawContent()
             return
         }
-        val offscreen = fitsInOffscreenLayer(width, height)
-        if (offscreen && corners.capsuleRadius(width, height, density) > 0f) {
+        val fits = fitsInOffscreenLayer(width, height)
+        if (fits && corners.capsuleRadius(width, height, density) > 0f) {
             drawSurfaceContent()
             return
         }
@@ -607,11 +609,11 @@ private class SquircleShaderMaskNode(
         when {
             geometry.isEmpty -> drawSurfaceContent()
 
-            offscreen -> {
+            fits && !isRuntimeShaderBrushImmutable() -> {
                 drawSurfaceContent()
                 val cache = currentValueOf(LocalRuntimeShaderCache)
-                val brush = shaderHolder.obtainBrush(geometry, Color.White, cache)
-                maskSquircleCorners(geometry, brush)
+                val holder = shaderHolder ?: SquircleShaderHolder().also { shaderHolder = it }
+                maskSquircleCorners(geometry, holder.obtainBrush(geometry, Color.White, cache))
             }
 
             else -> clipPath(geometryCache.pathFor(geometry)) { this@draw.drawSurfaceContent() }
@@ -625,11 +627,12 @@ private class SquircleShaderMaskNode(
 
     override fun onDetach() {
         super.onDetach()
-        shaderHolder.releaseCache()
+        shaderHolder?.releaseCache()
+        shaderHolder = null
     }
 
     override fun resetGraphicsResources() {
-        shaderHolder.invalidateCache()
+        shaderHolder?.invalidateCache()
         invalidateDraw()
     }
 }
