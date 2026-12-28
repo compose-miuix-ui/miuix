@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.isSpecified
@@ -26,6 +27,8 @@ import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.unit.Dp
+import top.yukonga.miuix.kmp.material.internal.InternalGraphicsResourceApi
+import top.yukonga.miuix.kmp.material.isOffscreenLayerCached
 
 /**
  * Draws a border inside the same outline as [squircleBackground] and [squircleSurface].
@@ -292,8 +295,10 @@ private class SquircleStrokeCache {
             lastExtension = extension
             lastSquircleEnabled = squircleEnabled
         }
+        @OptIn(InternalGraphicsResourceApi::class)
+        val clipInnerStroke = maskStroke && !isOffscreenLayerCached()
         if (geometryChanged || widthChanged) {
-            filledStroke = if (maskStroke) innerStroke(targetPath, strokeWidth) else null
+            filledStroke = if (maskStroke && !clipInnerStroke) innerStroke(targetPath, strokeWidth) else null
             lastWidthPx = widthPx
         }
         val fill = filledStroke
@@ -307,6 +312,11 @@ private class SquircleStrokeCache {
         val stroke = previousStroke?.takeIf { it.width == strokeWidth } ?: Stroke(width = strokeWidth).also { cachedStroke = it }
         if (!maskStroke) {
             scope.translate(widthPx * 0.5f, widthPx * 0.5f) {
+                drawPath(path = targetPath, color = color, style = stroke)
+            }
+        } else if (clipInnerStroke) {
+            outside = null
+            scope.clipPath(targetPath) {
                 drawPath(path = targetPath, color = color, style = stroke)
             }
         } else {

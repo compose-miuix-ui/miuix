@@ -54,6 +54,7 @@ import top.yukonga.miuix.kmp.material.internal.awaitGraphicsResourceRefresh
 import top.yukonga.miuix.kmp.material.internal.graphicsResourceGeneration
 import top.yukonga.miuix.kmp.material.internal.graphicsResourceLifecycle
 import top.yukonga.miuix.kmp.material.internal.observeGraphicsResourceResets
+import top.yukonga.miuix.kmp.material.isOffscreenLayerCached
 import top.yukonga.miuix.kmp.material.isRuntimeShaderBrushImmutable
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -463,7 +464,7 @@ private class SquircleBackgroundNode(
     DrawModifierNode {
 
     private val geometryCache = SquircleGeometryCache()
-    private val shaderHolder = SquircleShaderHolder()
+    private var shaderHolder: SquircleShaderHolder? = null
 
     fun updateParams(color: Color, corners: SquircleCorners) {
         if (this.color != color || this.corners != corners) {
@@ -485,11 +486,12 @@ private class SquircleBackgroundNode(
                 when {
                     geometry.isEmpty -> drawRect(color = color)
 
-                    !fitsInOffscreenLayer(width, height) -> drawPath(geometryCache.pathFor(geometry), color)
+                    !isOffscreenLayerCached() || !fitsInOffscreenLayer(width, height) -> drawPath(geometryCache.pathFor(geometry), color)
 
                     else -> {
                         val cache = currentValueOf(LocalRuntimeShaderCache)
-                        drawRect(brush = shaderHolder.obtainBrush(geometry, color, cache))
+                        val holder = shaderHolder ?: SquircleShaderHolder().also { shaderHolder = it }
+                        drawRect(brush = holder.obtainBrush(geometry, color, cache))
                     }
                 }
             }
@@ -499,11 +501,12 @@ private class SquircleBackgroundNode(
 
     override fun onDetach() {
         super.onDetach()
-        shaderHolder.releaseCache()
+        shaderHolder?.releaseCache()
+        shaderHolder = null
     }
 
     override fun resetGraphicsResources() {
-        shaderHolder.invalidateCache()
+        shaderHolder?.invalidateCache()
         invalidateDraw()
     }
 }
@@ -552,7 +555,7 @@ private class SquircleLayerNode(
             when {
                 !fits -> placeable.place(0, 0)
                 corners.capsuleRadius(width, height, densityPx) > 0f -> placeable.placeWithLayer(0, 0, layerBlock = CapsuleLayerBlock)
-                !isRuntimeShaderBrushImmutable() -> placeable.placeWithLayer(0, 0, layerBlock = OffscreenLayerBlock)
+                isOffscreenLayerCached() -> placeable.placeWithLayer(0, 0, layerBlock = OffscreenLayerBlock)
                 else -> placeable.place(0, 0)
             }
         }
@@ -609,7 +612,7 @@ private class SquircleShaderMaskNode(
         when {
             geometry.isEmpty -> drawSurfaceContent()
 
-            fits && !isRuntimeShaderBrushImmutable() -> {
+            fits && isOffscreenLayerCached() -> {
                 drawSurfaceContent()
                 val cache = currentValueOf(LocalRuntimeShaderCache)
                 val holder = shaderHolder ?: SquircleShaderHolder().also { shaderHolder = it }

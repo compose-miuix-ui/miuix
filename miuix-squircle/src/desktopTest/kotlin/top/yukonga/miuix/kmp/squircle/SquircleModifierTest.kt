@@ -458,10 +458,16 @@ class SquircleModifierTest {
             for (across in 0 until shortSide) {
                 val left = (0 until longSide).first { blue(0, it, across) }
                 val right = (longSide - 1 downTo 0).first { blue(0, it, across) }
+                // At the grazing tangent rows (dy/dx ≈ 0), Skia's AA clip mask and analytic path
+                // rasterizer can cross the 0.5 alpha threshold 2px apart for the exact same Path.
+                val tolerance = if (across == 0 || across == shortSide - 1) 2 else 1
                 for (tile in 1..2) {
                     val otherLeft = (0 until longSide).first { blue(tile, it, across) }
                     val otherRight = (longSide - 1 downTo 0).first { blue(tile, it, across) }
-                    assertTrue(abs(left - otherLeft) <= 1 && abs(right - otherRight) <= 1, "Capsule edges differ at $across")
+                    assertTrue(
+                        abs(left - otherLeft) <= tolerance && abs(right - otherRight) <= tolerance,
+                        "Capsule edges differ at $across (tile=$tile): ($left,$right) vs ($otherLeft,$otherRight)",
+                    )
                 }
             }
         }
