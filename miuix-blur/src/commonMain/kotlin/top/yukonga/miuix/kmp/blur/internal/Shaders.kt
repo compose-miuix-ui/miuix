@@ -6,29 +6,56 @@ package top.yukonga.miuix.kmp.blur.internal
 import androidx.compose.ui.util.fastCoerceIn
 
 /** Builds a 1D separable Blur shader with [tapCount] symmetric tap pairs (1..7) along [axis] (0=X, 1=Y). */
-internal fun buildBlurShader(tapCount: Int, axis: Int, unpremul: Boolean): String {
+internal fun buildBlurShader(
+    tapCount: Int,
+    axis: Int,
+    unpremul: Boolean,
+    inlineTint: Boolean = false,
+    inlineNoise: Boolean = false,
+): String {
     require(tapCount in 1..MAX_BLUR_TAPS)
     val samplePair = if (axis == 0) {
         "child.eval(float2(clamp(clampedXy.x + o, 0.5, in_maxCoord.x), clampedXy.y)) + child.eval(float2(clamp(clampedXy.x - o, 0.5, in_maxCoord.x), clampedXy.y))"
     } else {
         "child.eval(float2(clampedXy.x, clamp(clampedXy.y + o, 0.5, in_maxCoord.y))) + child.eval(float2(clampedXy.x, clamp(clampedXy.y - o, 0.5, in_maxCoord.y)))"
     }
-    val tail = if (unpremul) {
+    val tintUniform = if (inlineTint) "\n    uniform float4 in_tintColor;" else ""
+    val noiseUniform = if (inlineNoise) "\n    uniform float noise_coeff;" else ""
+    val unpremulBlock = if (unpremul) {
         """
         if (color.a > 0.0039 && color.a < 0.996) {
-            return half4(color.rgb / color.a, 1.0);
-        }
-        return color;"""
+            color = half4(color.rgb / color.a, 1.0);
+        }"""
     } else {
+        ""
+    }
+    val tintBlock = if (inlineTint) {
         """
-        return color;"""
+        half4 tint = half4(in_tintColor);
+        color = tint + (half(1.0) - tint.a) * color;"""
+    } else {
+        ""
+    }
+    val noiseBlock = if (inlineNoise) {
+        """
+        if (color.a > 0.001) {
+            float3 p3 = fract(float3(xy.xyx) * float3(0.1031, 0.1030, 0.0973));
+            p3 += dot(p3, p3.yxz + 33.33);
+            float3 n = (fract((p3.xxy + p3.yzz) * p3.zyx) - 0.5) * noise_coeff * float(color.a);
+            color.rg += half2(n.x);
+            color.rb += half2(n.y);
+            color.gb += half2(n.z);
+            color.rgb = clamp(color.rgb, half3(0.0), half3(color.a));
+        }"""
+    } else {
+        ""
     }
     return """
     uniform shader child;
     uniform float in_blurOffset[$tapCount];
     uniform float in_blurWeight[$tapCount];
     uniform float in_centerWeight;
-    uniform float2 in_maxCoord;
+    uniform float2 in_maxCoord;$tintUniform$noiseUniform
 
     half4 main(float2 xy) {
         float2 clampedXy = clamp(xy, float2(0.5), in_maxCoord);
@@ -36,7 +63,8 @@ internal fun buildBlurShader(tapCount: Int, axis: Int, unpremul: Boolean): Strin
         for (int i = 0; i < $tapCount; i++) {
             float o = in_blurOffset[i];
             color += ($samplePair) * half(in_blurWeight[i]);
-        }$tail
+        }$unpremulBlock$tintBlock$noiseBlock
+        return color;
     }
 """
 }
@@ -44,13 +72,37 @@ internal fun buildBlurShader(tapCount: Int, axis: Int, unpremul: Boolean): Strin
 /** Maximum number of tap pairs for the Blur shader. */
 internal const val MAX_BLUR_TAPS = 7
 
-/** Lazy-built per-(tapCount, axis, unpremul) shader sources; tapCount 0 is unused. */
-private val BLUR_SHADER_CACHE = arrayOfNulls<String>((MAX_BLUR_TAPS + 1) * 4)
+private const val BLUR_MODE_COUNT = 5
 
-internal fun blurShaderForTap(tapCount: Int, axis: Int, unpremul: Boolean): String {
-    val slot = (tapCount * 2 + (axis and 1)) * 2 + if (unpremul) 1 else 0
+internal fun blurShaderMode(unpremul: Boolean, inlineTint: Boolean, inlineNoise: Boolean): Int = when {
+    inlineTint && inlineNoise -> 4
+    unpremul && inlineNoise -> 3
+    inlineTint -> 2
+    unpremul -> 1
+    else -> 0
+}
+
+/** Lazy-built per-(tapCount, axis, mode) shader sources; tapCount 0 is unused. */
+private val BLUR_SHADER_CACHE = arrayOfNulls<String>((MAX_BLUR_TAPS + 1) * 2 * BLUR_MODE_COUNT)
+
+internal fun blurShaderForTap(
+    tapCount: Int,
+    axis: Int,
+    unpremul: Boolean,
+    inlineTint: Boolean = false,
+    inlineNoise: Boolean = false,
+): String {
+    val effectiveUnpremul = unpremul || inlineTint
+    val mode = blurShaderMode(effectiveUnpremul, inlineTint, inlineNoise)
+    val slot = (tapCount * 2 + (axis and 1)) * BLUR_MODE_COUNT + mode
     return BLUR_SHADER_CACHE[slot]
-        ?: buildBlurShader(tapCount, axis, unpremul).also { BLUR_SHADER_CACHE[slot] = it }
+        ?: buildBlurShader(
+            tapCount = tapCount,
+            axis = axis,
+            unpremul = effectiveUnpremul,
+            inlineTint = inlineTint,
+            inlineNoise = inlineNoise,
+        ).also { BLUR_SHADER_CACHE[slot] = it }
 }
 
 /** Loop bound (± taps) for the progressive Blur shader; covers the max downscaled kernel radius. */

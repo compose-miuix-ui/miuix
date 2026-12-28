@@ -52,15 +52,20 @@ internal const val LEVEL_BUCKETS = 17
  * Gaussian shader-cache keys, `[tapCount][bucket]`: lazily populated so unused combinations do not
  * allocate at startup.
  */
-private val BLUR_H_KEYS = arrayOfNulls<String>((MAX_BLUR_TAPS + 1) * 2)
-private val BLUR_V_KEYS = arrayOfNulls<String>(MAX_BLUR_TAPS + 1)
+private val BLUR_H_KEYS = arrayOfNulls<String>((MAX_BLUR_TAPS + 1) * 5)
+private val BLUR_V_KEYS = arrayOfNulls<String>((MAX_BLUR_TAPS + 1) * 5)
 
-private fun blurHShaderKey(tapCount: Int, unpremul: Boolean): String {
-    val slot = tapCount * 2 + if (unpremul) 1 else 0
-    return BLUR_H_KEYS[slot] ?: (if (unpremul) "LMGauss${tapCount}_H_u" else "LMGauss${tapCount}_H").also { BLUR_H_KEYS[slot] = it }
+private fun blurHShaderKey(tapCount: Int, unpremul: Boolean, inlineTint: Boolean, inlineNoise: Boolean): String {
+    val mode = blurShaderMode(unpremul || inlineTint, inlineTint, inlineNoise)
+    val slot = tapCount * 5 + mode
+    return BLUR_H_KEYS[slot] ?: "LMGauss${tapCount}_H_$mode".also { BLUR_H_KEYS[slot] = it }
 }
 
-private fun blurVShaderKey(tapCount: Int): String = BLUR_V_KEYS[tapCount] ?: "LMGauss${tapCount}_V".also { BLUR_V_KEYS[tapCount] = it }
+private fun blurVShaderKey(tapCount: Int, inlineTint: Boolean, inlineNoise: Boolean): String {
+    val mode = blurShaderMode(true, inlineTint, inlineNoise)
+    val slot = tapCount * 5 + mode
+    return BLUR_V_KEYS[slot] ?: "LMGauss${tapCount}_V_$mode".also { BLUR_V_KEYS[slot] = it }
+}
 
 private val LEVEL_SCALES = FloatArray(LEVEL_BUCKETS) { b ->
     2f.pow(b.toFloat() / BUCKETS_PER_OCTAVE)
@@ -81,6 +86,8 @@ internal fun createBlurEffect(
     adjustedVarianceY: Float,
     size: Size,
     scope: BackdropEffectScopeImpl,
+    tintColor: Color = Color.Unspecified,
+    ditherCoeff: Float = 0f,
 ): RenderEffect? {
     if (radiusX <= 0f && radiusY <= 0f) return null
 
@@ -119,16 +126,23 @@ internal fun createBlurEffect(
         else -> computeBlurParamsInto(adjustedVarianceY, rawScratch, paramOffsets, paramWeights)
     }
 
+    val hasInlineTint = tintColor != Color.Unspecified && tintColor.alpha > 0f
+    val hasInlineNoise = ditherCoeff > 0f
+
     if (hN > 0) {
-        val hUnpremul = vN <= 0
+        val hFinal = vN <= 0
+        val hInlineTint = hasInlineTint && hFinal
+        val hInlineNoise = hasInlineNoise && hFinal
         val hShader = scope.obtainRuntimeShader(
-            blurHShaderKey(hN, hUnpremul),
-            blurShaderForTap(hN, axis = 0, unpremul = hUnpremul),
+            blurHShaderKey(hN, hFinal, hInlineTint, hInlineNoise),
+            blurShaderForTap(hN, axis = 0, unpremul = hFinal, inlineTint = hInlineTint, inlineNoise = hInlineNoise),
         ).apply {
             setFloatUniform("in_blurOffset", hOffsets!!)
             setFloatUniform("in_blurWeight", hWeights!!)
             setFloatUniform("in_centerWeight", (1f - 2f * hPairWeightSum).fastCoerceAtLeast(0f))
             setFloatUniform("in_maxCoord", texW - 0.5f, texH - 0.5f)
+            if (hInlineTint) setPremulTintUniform(tintColor)
+            if (hInlineNoise) setFloatUniform("noise_coeff", ditherCoeff)
         }
         effect = runtimeShaderEffect(hShader, "child")
     }
@@ -152,13 +166,15 @@ internal fun createBlurEffect(
             }
         }
         val vShader = scope.obtainRuntimeShader(
-            blurVShaderKey(vN),
-            blurShaderForTap(vN, axis = 1, unpremul = true),
+            blurVShaderKey(vN, hasInlineTint, hasInlineNoise),
+            blurShaderForTap(vN, axis = 1, unpremul = true, inlineTint = hasInlineTint, inlineNoise = hasInlineNoise),
         ).apply {
             setFloatUniform("in_blurOffset", shaderOffsets)
             setFloatUniform("in_blurWeight", shaderWeights)
             setFloatUniform("in_centerWeight", (1f - 2f * pairWeightSum).fastCoerceAtLeast(0f))
             setFloatUniform("in_maxCoord", texW - 0.5f, texH - 0.5f)
+            if (hasInlineTint) setPremulTintUniform(tintColor)
+            if (hasInlineNoise) setFloatUniform("noise_coeff", ditherCoeff)
         }
         effect = effect?.chain(runtimeShaderEffect(vShader, "child"))
             ?: runtimeShaderEffect(vShader, "child")

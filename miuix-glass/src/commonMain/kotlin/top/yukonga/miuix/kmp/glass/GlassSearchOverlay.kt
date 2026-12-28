@@ -85,7 +85,7 @@ import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
 import top.yukonga.miuix.kmp.blur.BlurDefaults
 import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.blur.progressiveTextureBlur
+import top.yukonga.miuix.kmp.blur.progressiveTextureBlurBand
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Close1
@@ -98,6 +98,7 @@ import top.yukonga.miuix.kmp.material.GlassShadow
 import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.GlassStyle
+import top.yukonga.miuix.kmp.material.internal.InternalGraphicsResourceApi
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
 import top.yukonga.miuix.kmp.symbol.toImageVector
@@ -332,7 +333,8 @@ fun GlassSearchOverlay(
                                 listOf(BlendColorEntry(colors.surface.copy(alpha = 0.3f)))
                             }
                             val bandActive by remember { computedStateOf { bandProgress.value > 0.001f } }
-                            Modifier.progressiveTextureBlur(
+                            @OptIn(InternalGraphicsResourceApi::class)
+                            Modifier.progressiveTextureBlurBand(
                                 backdrop = contentBackdrop,
                                 shape = RectangleShape,
                                 blurRadius = GlassTopAppBarDefaults.ProgressiveBlurRadius.value,

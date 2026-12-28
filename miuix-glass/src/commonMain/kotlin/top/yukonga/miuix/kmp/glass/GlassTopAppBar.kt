@@ -73,7 +73,7 @@ import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.ProgressiveBlur
 import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.blur.progressiveTextureBlur
+import top.yukonga.miuix.kmp.blur.progressiveTextureBlurBand
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.glass.internal.GlassHeaderContext
 import top.yukonga.miuix.kmp.glass.internal.LocalGlassHeaderContext
@@ -87,6 +87,7 @@ import top.yukonga.miuix.kmp.material.GlassShadow
 import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.GlassStyle
+import top.yukonga.miuix.kmp.material.internal.InternalGraphicsResourceApi
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.material.withUnderlayBlur
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -628,6 +629,7 @@ private fun GlassTopAppBarButtonVisibility(visible: Boolean, alignEnd: Boolean, 
     }
 }
 
+@OptIn(InternalGraphicsResourceApi::class)
 @Composable
 private fun ProgressiveTopAppBarBand(
     rawBackdrop: Backdrop,
@@ -672,7 +674,7 @@ private fun ProgressiveTopAppBarBand(
             .graphicsLayer {
                 this.alpha = bandProgress() * backgroundAlpha().fastCoerceIn(0f, 1f)
             }
-            .progressiveTextureBlur(
+            .progressiveTextureBlurBand(
                 backdrop = rawBackdrop,
                 shape = RectangleShape,
                 gradient = progressiveGradient,

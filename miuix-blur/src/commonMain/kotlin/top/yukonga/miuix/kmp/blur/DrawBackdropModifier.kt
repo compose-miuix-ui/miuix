@@ -87,6 +87,7 @@ import top.yukonga.miuix.kmp.material.internal.InternalGraphicsResourceApi
 import top.yukonga.miuix.kmp.material.internal.awaitGraphicsResourceRefresh
 import top.yukonga.miuix.kmp.material.internal.graphicsResourceLifecycle
 import top.yukonga.miuix.kmp.material.internal.observeGraphicsResourceResets
+import top.yukonga.miuix.kmp.material.isOffscreenLayerCached
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -921,10 +922,12 @@ private class DrawBackdropNode(
         }
 
         // Step 0: record the backdrop at half size (GPU bilinear, no shader).
+        // Only cache the 2x layer Offscreen on HWUI where the FBO is shared with midSharpOverlay;
+        // on Skiko Offscreen does not cache an FBO and would add redundant saveLayer round-trips.
         target.cascadeFirstStepScale = 2f
         var source = target.obtainCascade(0)
         var sourceSize = recordedSize(2f)
-        source.compositingStrategy = if (midSharpOverlay.active) {
+        source.compositingStrategy = if (midSharpOverlay.active && isOffscreenLayerCached()) {
             LayerCompositingStrategy.Offscreen
         } else {
             LayerCompositingStrategy.Auto
@@ -1432,9 +1435,12 @@ private class DrawBackdropNode(
         if (effectScope.progressiveRampActive) {
             finalizeProgressiveRamp()
         } else {
-            stackDitherChained = foldedStackDitherCoeff(effectScope.noiseCoefficient) > 0f ||
+            stackDitherChained = effectScope.inlineNoiseApplied ||
+                foldedStackDitherCoeff(effectScope.noiseCoefficient) > 0f ||
                 maxOf(effectScope.size.width, effectScope.size.height) > MAX_OFFSCREEN_PX
-            chainStackNoiseIfNeeded()
+            if (!effectScope.inlineNoiseApplied) {
+                chainStackNoiseIfNeeded()
+            }
             midSharpOverlay.active = false
             sharpOverlay.active = false
             blurBasePadding = effectScope.padding
@@ -1890,13 +1896,13 @@ private class DrawBackdropNode(
     }
 }
 
-private fun foldedStackDitherCoeff(noiseCoeff: Float): Float = if (noiseCoeff > 0f && noiseCoeff <= NOISE_GRAIN_THRESHOLD) {
+internal fun foldedStackDitherCoeff(noiseCoeff: Float): Float = if (noiseCoeff > 0f && noiseCoeff <= NOISE_GRAIN_THRESHOLD) {
     minOf(noiseCoeff * 2f, STACK_DITHER_MAX)
 } else {
     0f
 }
 
-private fun BlurColors?.singleSrcOverColorOrUnspecified(): Color {
+internal fun BlurColors?.singleSrcOverColorOrUnspecified(): Color {
     if (this == null || blendColors.size != 1) return Color.Unspecified
     val entry = blendColors[0]
     if (entry.mode != BlurBlendMode.SrcOver) return Color.Unspecified

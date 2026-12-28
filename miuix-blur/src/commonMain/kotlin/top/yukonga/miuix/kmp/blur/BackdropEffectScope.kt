@@ -120,6 +120,42 @@ fun BackdropEffectScope.effect(effect: RenderEffect) {
 }
 
 /**
+ * Consumes the dither coefficient to fold directly into the caller's final runtime shader pass
+ * (skipping a separate `NoiseDither` RenderEffect pass). Returns `0f` when no noise is active or
+ * when visible grain (`> NOISE_GRAIN_THRESHOLD`) must run at full resolution after upscaling.
+ */
+@InternalGraphicsResourceApi
+fun BackdropEffectScope.consumeInlineStackDither(): Float {
+    val scope = impl
+    val coeff = scope.noiseCoefficient
+    if (coeff <= 0f) return 0f
+    val effective = when {
+        scope.downscaleFactor <= 1f -> coeff
+
+        else -> {
+            val folded = foldedStackDitherCoeff(coeff)
+            when {
+                folded > 0f -> folded
+                maxOf(scope.size.width, scope.size.height) > MAX_OFFSCREEN_PX -> coeff
+                else -> 0f
+            }
+        }
+    }
+    if (effective > 0f) scope.inlineNoiseApplied = true
+    return effective
+}
+
+/**
+ * Chains a pointwise [RenderEffect] (zero sample radius, reading only `coord`) without flagging
+ * [BackdropEffectScopeImpl.needsInputBoundsPreservation], avoiding an unnecessary Skiko tile wrapper
+ * when no spatial filter precedes it.
+ */
+@InternalGraphicsResourceApi
+fun BackdropEffectScope.pointwiseEffect(effect: RenderEffect) {
+    renderEffect = renderEffect.chain(effect)
+}
+
+/**
  * Applies a custom runtime shader effect.
  *
  * **Pixel-space uniforms must be divided by [BackdropEffectScope.downscaleFactor].** After [blur]
@@ -209,6 +245,8 @@ internal abstract class BackdropEffectScopeImpl :
     internal var cachedBlurSizeW: Float = Float.NaN
     internal var cachedBlurSizeH: Float = Float.NaN
     internal var cachedBlurScale: Float = -1f
+    internal var cachedBlurTintColor: Color = Color.Unspecified
+    internal var cachedBlurDitherCoeff: Float = Float.NaN
     internal var cachedBlurResult: RenderEffect? = null
 
     // blendColors()/colorControls() don't depend on the animating radius, so cache them: a fixed
@@ -246,6 +284,9 @@ internal abstract class BackdropEffectScopeImpl :
 
     /** True when the accumulated [renderEffect] includes a spatial shader that samples neighbours. */
     internal var needsInputBoundsPreservation: Boolean = false
+
+    /** True when the final shader pass already folded stack dither inline. */
+    internal var inlineNoiseApplied: Boolean = false
 
     /** True while the draw path runs the single-layer progressive ramp with folded post blend/fade. */
     internal var progressiveRampActive: Boolean = false
@@ -318,6 +359,7 @@ internal abstract class BackdropEffectScopeImpl :
         downscaleFactor = 1f
         noiseCoefficient = 0f
         needsInputBoundsPreservation = false
+        inlineNoiseApplied = false
         blurBuiltPaddedW = Float.NaN
         blurBuiltPaddedH = Float.NaN
         // Stale pre-blur stash must not survive an effects block that stops calling progressiveBlur.
@@ -340,6 +382,7 @@ internal abstract class BackdropEffectScopeImpl :
             downscaleFactor = 1f
             noiseCoefficient = 0f
             needsInputBoundsPreservation = false
+            inlineNoiseApplied = false
             blurBuiltPaddedW = Float.NaN
             blurBuiltPaddedH = Float.NaN
             progressivePreEffect = null
@@ -362,6 +405,7 @@ internal abstract class BackdropEffectScopeImpl :
         downscaleFactor = 1f
         noiseCoefficient = 0f
         needsInputBoundsPreservation = false
+        inlineNoiseApplied = false
         blurBuiltPaddedW = Float.NaN
         blurBuiltPaddedH = Float.NaN
         cachedBlurRadiusX = Float.NaN
@@ -369,6 +413,8 @@ internal abstract class BackdropEffectScopeImpl :
         cachedBlurSizeW = Float.NaN
         cachedBlurSizeH = Float.NaN
         cachedBlurScale = -1f
+        cachedBlurTintColor = Color.Unspecified
+        cachedBlurDitherCoeff = Float.NaN
         cachedBlurResult = null
         cachedBlendColors = null
         cachedBlendResult = null

@@ -37,7 +37,7 @@ import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
 import top.yukonga.miuix.kmp.blur.BlurDefaults
 import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.blur.progressiveTextureBlur
+import top.yukonga.miuix.kmp.blur.progressiveTextureBlurBand
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.glass.internal.GlassHeaderContext
 import top.yukonga.miuix.kmp.glass.internal.LocalGlassHeaderContext
@@ -50,6 +50,7 @@ import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassMaterial
 import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.material.GlassShape
+import top.yukonga.miuix.kmp.material.internal.InternalGraphicsResourceApi
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -317,8 +318,9 @@ fun GlassBottomSheet(
                         }
                         .then(
                             if (sheetSceneBackdrop != null) {
+                                @OptIn(InternalGraphicsResourceApi::class)
                                 Modifier
-                                    .progressiveTextureBlur(
+                                    .progressiveTextureBlurBand(
                                         backdrop = sheetSceneBackdrop,
                                         shape = RectangleShape,
                                         blurRadius = GlassBottomSheetDefaults.ProgressiveBlurRadius.value,

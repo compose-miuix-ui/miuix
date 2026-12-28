@@ -5,6 +5,7 @@ package top.yukonga.miuix.kmp.blur
 
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
+import top.yukonga.miuix.kmp.material.internal.InternalGraphicsResourceApi
 import androidx.compose.ui.graphics.BlendMode as ComposeBlendMode
 
 /**
@@ -248,6 +249,34 @@ fun Modifier.progressiveTextureBlur(
     enabled = enabled,
 )
 
+/**
+ * Unisolated variant of [progressiveTextureBlur] for leaf background bands (such as bar scrims)
+ * whose children do not use destination-modifying blend modes, skipping the host Offscreen layer.
+ */
+@InternalGraphicsResourceApi
+fun Modifier.progressiveTextureBlurBand(
+    backdrop: Backdrop,
+    shape: Shape,
+    blurRadius: Float = BlurDefaults.BlurRadius,
+    gradient: ProgressiveBlur = ProgressiveBlur.Top,
+    noiseCoefficient: Float = BlurDefaults.ProgressiveNoiseCoefficient,
+    colors: BlurColors = BlurColors(),
+    enabled: Boolean = true,
+): Modifier = this.drawBackdrop(
+    backdrop = backdrop,
+    pipeline = ProgressiveTextureBlurPipeline(
+        shape = shape,
+        blurRadiusX = blurRadius,
+        blurRadiusY = blurRadius,
+        progressiveGradient = gradient,
+        noiseCoefficient = noiseCoefficient,
+        colors = colors,
+        requiresOffscreenCompositing = false,
+    ),
+    contentBlendMode = ComposeBlendMode.SrcOver,
+    enabled = enabled,
+)
+
 private data class ProgressiveTextureBlurPipeline(
     override val shape: Shape,
     val blurRadiusX: Float,
@@ -255,6 +284,7 @@ private data class ProgressiveTextureBlurPipeline(
     override val progressiveGradient: ProgressiveBlur,
     val noiseCoefficient: Float,
     val colors: BlurColors,
+    override val requiresOffscreenCompositing: Boolean = true,
 ) : BackdropPipeline {
     override fun configureEffects(scope: BackdropEffectScope) {
         scope.progressiveTextureBlurEffect(
