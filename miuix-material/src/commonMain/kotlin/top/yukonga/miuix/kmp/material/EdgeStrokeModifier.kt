@@ -88,7 +88,7 @@ private class EdgeStrokeNode(
 ) : Modifier.Node(),
     DrawModifierNode {
 
-    private val brushCache = ShaderBrushCache()
+    private val brushCache = if (isRuntimeShaderBrushImmutable()) ShaderBrushCache() else null
 
     override fun ContentDrawScope.draw() {
         drawContent()
@@ -142,7 +142,7 @@ private class DeferredEdgeStrokeNode(
 ) : Modifier.Node(),
     DrawModifierNode {
 
-    private val brushCache = ShaderBrushCache()
+    private val brushCache = if (isRuntimeShaderBrushImmutable()) ShaderBrushCache() else null
 
     override fun ContentDrawScope.draw() {
         drawContent()

@@ -3,7 +3,6 @@
 
 package top.yukonga.miuix.kmp.material
 
-import androidx.compose.foundation.shape.AbsoluteRoundedCornerShape
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -30,9 +29,11 @@ import top.yukonga.miuix.kmp.material.internal.GLASS_SHADOW_SHADER
 import top.yukonga.miuix.kmp.material.internal.GLASS_SHADOW_SHADER_KEY
 import top.yukonga.miuix.kmp.material.internal.InternalGraphicsResourceApi
 import top.yukonga.miuix.kmp.material.internal.drawPerimeterShaderRects
+import top.yukonga.miuix.kmp.material.internal.edgeStrokeBandPx
 import top.yukonga.miuix.kmp.material.internal.glassEdgeShader
 import top.yukonga.miuix.kmp.material.internal.setEdgeStrokeUniforms
 import top.yukonga.miuix.kmp.material.internal.sharedShaderCache
+import top.yukonga.miuix.kmp.material.internal.squircleCornerSpan
 import top.yukonga.miuix.kmp.material.internal.squircleSmoothingForExtension
 import top.yukonga.miuix.kmp.material.internal.withSquircleCorner
 import kotlin.math.PI
@@ -40,9 +41,10 @@ import kotlin.math.ceil
 import kotlin.math.min
 
 /**
- * Single-slot cache for an immutable [ShaderBrush] snapshot produced by [RuntimeShader.asBrush]
- * on Skiko. On Android (`!isRuntimeShaderBrushImmutable()`), shaders mutate in place so caching is
- * skipped and the shared brush is reused directly.
+ * Single-slot cache for glass overlay draw state: immutable Skiko [ShaderBrush] snapshots from
+ * [RuntimeShader.asBrush], resolved [Outline]s for analytic fills, tint [ColorFilter]s, and
+ * reusable shadow [Paint] instances. On Android (`!isRuntimeShaderBrushImmutable()`), shader brush
+ * caching is skipped because shared shaders mutate in place.
  */
 class ShaderBrushCache {
     private var width = Float.NaN
@@ -67,8 +69,19 @@ class ShaderBrushCache {
     private var outlineDirection: LayoutDirection? = null
     private var outlineShape: GlassShape? = null
     private var cachedOutline: Outline? = null
+    private var tintColor = Color.Unspecified
+    private var cachedTintFilter: ColorFilter? = null
     internal var shadowSolidPaint: Paint? = null
     internal var shadowShaderPaint: Paint? = null
+
+    internal fun obtainTintFilter(color: Color): ColorFilter {
+        val cached = cachedTintFilter
+        if (cached != null && tintColor == color) return cached
+        return ColorFilter.tint(color).also {
+            tintColor = color
+            cachedTintFilter = it
+        }
+    }
 
     internal fun obtainOutline(scope: DrawScope, shape: GlassShape): Outline {
         val size = scope.size
@@ -96,40 +109,6 @@ class ShaderBrushCache {
     internal inline fun obtain(
         scope: DrawScope,
         shape: CornerBasedShape,
-        alpha: Float,
-        surface: Color = Color.Unspecified,
-        stroke: EdgeStroke? = null,
-        style: GlassStyle? = null,
-        shadow: GlassShadow? = null,
-        fused: Boolean = false,
-        build: (topStart: Float, topEnd: Float, bottomEnd: Float, bottomStart: Float) -> ShaderBrush,
-    ): ShaderBrush {
-        val size = scope.size
-        val topStart = shape.topStart.toPx(size, scope)
-        val topEnd = shape.topEnd.toPx(size, scope)
-        val bottomEnd = shape.bottomEnd.toPx(size, scope)
-        val bottomStart = shape.bottomStart.toPx(size, scope)
-        return obtainResolved(
-            scope = scope,
-            shape = shape,
-            topStart = topStart,
-            topEnd = topEnd,
-            bottomEnd = bottomEnd,
-            bottomStart = bottomStart,
-            alpha = alpha,
-            surface = surface,
-            stroke = stroke,
-            style = style,
-            shadow = shadow,
-            fused = fused,
-        ) {
-            build(topStart, topEnd, bottomEnd, bottomStart)
-        }
-    }
-
-    internal inline fun obtainResolved(
-        scope: DrawScope,
-        shape: CornerBasedShape,
         topStart: Float,
         topEnd: Float,
         bottomEnd: Float,
@@ -146,11 +125,7 @@ class ShaderBrushCache {
         if (!isRuntimeShaderBrushImmutable()) {
             return build()
         }
-        val direction = when (shape) {
-            is GlassShape -> shape.cornerDirection(scope.layoutDirection)
-            is AbsoluteRoundedCornerShape -> LayoutDirection.Ltr
-            else -> scope.layoutDirection
-        }
+        val direction = shape.effectiveCornerDirection(scope.layoutDirection)
         val extension = (shape as? GlassShape)?.extension ?: 0f
         val cached = brush
         if (cached != null &&
@@ -220,21 +195,18 @@ fun DrawScope.drawGlassRim(
     val te = shape.topEnd.toPx(size, this)
     val be = shape.bottomEnd.toPx(size, this)
     val bs = shape.bottomStart.toPx(size, this)
+    val edge = rimEdgePx(style)
     // On Skiko, keep shader alpha at 1f so alpha animations reuse the cached immutable ShaderBrush.
     val decoupleAlpha = isRuntimeShaderBrushImmutable() && brushCache != null && alpha <= 1f
     val shaderAlpha = if (decoupleAlpha) 1f else alpha
     val paintAlpha = if (decoupleAlpha) alpha else 1f
     val brush = if (brushCache != null) {
-        brushCache.obtainResolved(this, shape, ts, te, be, bs, shaderAlpha, surface = surface, style = style) {
-            buildGlassRimBrush(shape, ts, te, be, bs, style, surface, shaderAlpha)
+        brushCache.obtain(this, shape, ts, te, be, bs, shaderAlpha, surface = surface, style = style) {
+            buildGlassRimBrush(shape, ts, te, be, bs, style, surface, shaderAlpha, edge)
         }
     } else {
-        buildGlassRimBrush(shape, ts, te, be, bs, style, surface, shaderAlpha)
+        buildGlassRimBrush(shape, ts, te, be, bs, style, surface, shaderAlpha, edge)
     }
-    val edge = (style.edge.width * density / GlassDefaults.SourceDensity)
-        .fastCoerceAtLeast(1f)
-        .fastCoerceAtMost(size.minDimension * 0.5f)
-    val rimBand = maxOf(edge * 0.33f, 1f) * 0.85f
     drawPerimeterShaderRects(
         brush = brush,
         blendMode = BlendMode.Plus,
@@ -243,10 +215,16 @@ fun DrawScope.drawGlassRim(
         topEnd = te,
         bottomEnd = be,
         bottomStart = bs,
-        straightBandPx = rimBand,
+        straightBandPx = rimBandPx(edge),
         alpha = paintAlpha,
     )
 }
+
+private fun DrawScope.rimEdgePx(style: GlassStyle): Float = (style.edge.width * density / GlassDefaults.SourceDensity)
+    .fastCoerceAtLeast(1f)
+    .fastCoerceAtMost(size.minDimension * 0.5f)
+
+private fun rimBandPx(edge: Float): Float = maxOf(edge * 0.33f, 1f) * 0.85f
 
 private fun DrawScope.buildGlassRimBrush(
     shape: GlassShape,
@@ -257,13 +235,9 @@ private fun DrawScope.buildGlassRimBrush(
     style: GlassStyle,
     surface: Color,
     alpha: Float,
+    edge: Float,
 ): ShaderBrush {
     val shader = sharedShaderCache.obtainRuntimeShader(GLASS_RIM_SHADER_KEY, GLASS_RIM_SHADER)
-    // Tiny surfaces take precedence over the nominal minimum band width.
-    val edge = (style.edge.width * density / GlassDefaults.SourceDensity)
-        .fastCoerceAtLeast(1f)
-        .fastCoerceAtMost(size.minDimension * 0.5f)
-
     shader.setGlassSilhouetteRadiiUniforms(shape.cornerDirection(layoutDirection), size, topStart, topEnd, bottomEnd, bottomStart, shape.extension)
     shader.setRimUniforms(style, surface, alpha, edge)
     return shader.asBrush()
@@ -297,21 +271,14 @@ fun DrawScope.drawGlassEdge(
     val te = shape.topEnd.toPx(size, this)
     val be = shape.bottomEnd.toPx(size, this)
     val bs = shape.bottomStart.toPx(size, this)
+    val edge = rimEdgePx(style)
     val brush = if (brushCache != null) {
-        brushCache.obtainResolved(this, shape, ts, te, be, bs, alpha, surface = surface, stroke = stroke, style = style, fused = true) {
-            buildGlassEdgeBrush(shape, ts, te, be, bs, stroke, style, surface, alpha)
+        brushCache.obtain(this, shape, ts, te, be, bs, alpha, surface = surface, stroke = stroke, style = style, fused = true) {
+            buildGlassEdgeBrush(shape, ts, te, be, bs, stroke, style, surface, alpha, edge)
         }
     } else {
-        buildGlassEdgeBrush(shape, ts, te, be, bs, stroke, style, surface, alpha)
+        buildGlassEdgeBrush(shape, ts, te, be, bs, stroke, style, surface, alpha, edge)
     }
-    val edge = (style.edge.width * density / GlassDefaults.SourceDensity)
-        .fastCoerceAtLeast(1f)
-        .fastCoerceAtMost(size.minDimension * 0.5f)
-    val rimBand = maxOf(edge * 0.33f, 1f) * 0.85f
-    val strokeBand = maxOf(
-        (stroke.width.toPx() + 0.5f).fastCoerceAtMost(size.minDimension * 0.5f),
-        stroke.bevel.toPx() + 0.5f,
-    )
     drawPerimeterShaderRects(
         brush = brush,
         blendMode = BlendMode.Plus,
@@ -320,7 +287,7 @@ fun DrawScope.drawGlassEdge(
         topEnd = te,
         bottomEnd = be,
         bottomStart = bs,
-        straightBandPx = maxOf(rimBand, strokeBand),
+        straightBandPx = maxOf(rimBandPx(edge), edgeStrokeBandPx(stroke)),
     )
 }
 
@@ -334,6 +301,7 @@ private fun DrawScope.buildGlassEdgeBrush(
     style: GlassStyle,
     surface: Color,
     alpha: Float,
+    edge: Float,
 ): ShaderBrush {
     val source = glassEdgeShader(stroke.peak)
     val shader = sharedShaderCache.obtainRuntimeShader(source.key, source.source)
@@ -346,10 +314,6 @@ private fun DrawScope.buildGlassEdgeBrush(
         widthPx = size.width,
         heightPx = size.height,
     )
-    // Tiny surfaces take precedence over the nominal minimum band width.
-    val edge = (style.edge.width * density / GlassDefaults.SourceDensity)
-        .fastCoerceAtLeast(1f)
-        .fastCoerceAtMost(size.minDimension * 0.5f)
     shader.setRimUniforms(style, surface, alpha, edge)
     return shader.asBrush()
 }
@@ -386,7 +350,11 @@ fun DrawScope.drawGlassMask(shape: GlassShape) = drawGlassMask(shape, brushCache
 fun DrawScope.drawGlassMask(shape: GlassShape, brushCache: ShaderBrushCache?) {
     if (!(size.width > 0f && size.height > 0f)) return
     if (!isRuntimeShaderSupported()) return
-    val brush = obtainGlassMaskBrush(shape, brushCache)
+    val ts = shape.topStart.toPx(size, this)
+    val te = shape.topEnd.toPx(size, this)
+    val be = shape.bottomEnd.toPx(size, this)
+    val bs = shape.bottomStart.toPx(size, this)
+    val brush = obtainGlassMaskBrush(shape, ts, te, be, bs, brushCache)
     drawRect(brush = brush, blendMode = BlendMode.DstIn)
 }
 
@@ -394,25 +362,40 @@ fun DrawScope.drawGlassMask(shape: GlassShape, brushCache: ShaderBrushCache?) {
 @InternalGraphicsResourceApi
 fun DrawScope.drawGlassFill(shape: GlassShape, color: Color, brushCache: ShaderBrushCache) {
     if (color.alpha <= 0f || !(size.width > 0f && size.height > 0f)) return
-    if (!isRuntimeShaderSupported() || !isOffscreenLayerCached() || !shape.requiresContinuousMask(size, this)) {
+    if (!isRuntimeShaderSupported() || prefersAnalyticPathRendering() || shape.extension <= 1f) {
         drawOutline(brushCache.obtainOutline(this, shape), color)
         return
     }
-    drawRect(brush = obtainGlassMaskBrush(shape, brushCache), colorFilter = ColorFilter.tint(color))
+    val ts = shape.topStart.toPx(size, this)
+    val te = shape.topEnd.toPx(size, this)
+    val be = shape.bottomEnd.toPx(size, this)
+    val bs = shape.bottomStart.toPx(size, this)
+    val continuous = withNormalizedGlassRadii(size, ts, te, be, bs) { r0, r1, r2, r3 ->
+        hasExtendedGlassCorners(size, r0, r1, r2, r3)
+    }
+    if (!continuous) {
+        drawOutline(brushCache.obtainOutline(this, shape), color)
+        return
+    }
+    drawRect(
+        brush = obtainGlassMaskBrush(shape, ts, te, be, bs, brushCache),
+        colorFilter = brushCache.obtainTintFilter(color),
+    )
 }
 
-private fun DrawScope.obtainGlassMaskBrush(shape: GlassShape, brushCache: ShaderBrushCache?): ShaderBrush = if (brushCache != null) {
-    brushCache.obtain(this, shape, 1f) { ts, te, be, bs ->
-        buildGlassMaskBrush(shape, ts, te, be, bs)
+private fun DrawScope.obtainGlassMaskBrush(
+    shape: GlassShape,
+    topStart: Float,
+    topEnd: Float,
+    bottomEnd: Float,
+    bottomStart: Float,
+    brushCache: ShaderBrushCache?,
+): ShaderBrush = if (brushCache != null) {
+    brushCache.obtain(this, shape, topStart, topEnd, bottomEnd, bottomStart, 1f) {
+        buildGlassMaskBrush(shape, topStart, topEnd, bottomEnd, bottomStart)
     }
 } else {
-    buildGlassMaskBrush(
-        shape,
-        shape.topStart.toPx(size, this),
-        shape.topEnd.toPx(size, this),
-        shape.bottomEnd.toPx(size, this),
-        shape.bottomStart.toPx(size, this),
-    )
+    buildGlassMaskBrush(shape, topStart, topEnd, bottomEnd, bottomStart)
 }
 
 private fun DrawScope.buildGlassMaskBrush(
@@ -440,49 +423,40 @@ fun DrawScope.drawGlassShadow(
     shadow: GlassShadow,
     alpha: Float,
     brushCache: ShaderBrushCache?,
-) {
-    if (alpha <= 0f || !(size.width > 0f && size.height > 0f)) return
-    if (!isRuntimeShaderSupported()) return
+) = drawGlassShadowImpl(
+    componentSize = size,
+    shape = shape,
+    shadow = shadow,
+    alpha = alpha,
+    brushCache = brushCache,
+    shader = null,
+)
 
-    val sourceScale = density / GlassDefaults.SourceDensity
-    val reach = (shadow.radius * sourceScale).fastCoerceAtLeast(1f)
-    val offsetX = shadow.offsetX * sourceScale
-    val offsetY = shadow.offsetY * sourceScale
-    val ts = shape.topStart.toPx(size, this)
-    val te = shape.topEnd.toPx(size, this)
-    val be = shape.bottomEnd.toPx(size, this)
-    val bs = shape.bottomStart.toPx(size, this)
-    // On Skiko, bake alpha = 1f into the immutable ShaderBrush and modulate via Paint.alpha so
-    // fade animations reuse the cached shader without reallocating.
-    val immutable = isRuntimeShaderBrushImmutable()
-    val clampedAlpha = alpha.fastCoerceIn(0f, 1f)
-    val shaderAlpha = if (immutable && brushCache != null) 1f else clampedAlpha
-    val paintAlpha = if (immutable && brushCache != null) clampedAlpha else 1f
-    val brush = if (brushCache != null) {
-        brushCache.obtainResolved(this, shape, ts, te, be, bs, shaderAlpha, shadow = shadow) {
-            buildGlassShadowBrush(shape, ts, te, be, bs, shadow, shaderAlpha, reach, offsetX, offsetY)
-        }
-    } else {
-        buildGlassShadowBrush(shape, ts, te, be, bs, shadow, shaderAlpha, reach, offsetX, offsetY)
-    }
+/**
+ * Creates an unshared [RuntimeShader] for [drawGlassShadowForSize] so an offscreen cached
+ * [androidx.compose.ui.graphics.layer.GraphicsLayer] owns its own uniform state on platforms with
+ * mutable [RuntimeShader] instances (Android).
+ */
+fun createGlassShadowShader(): RuntimeShader = RuntimeShader(GLASS_SHADOW_SHADER)
 
-    drawShadowWithSolidInterior(
-        brush = brush,
-        paintAlpha = paintAlpha,
-        shadowColor = shadow.color,
-        effectiveAlpha = clampedAlpha,
-        shape = shape,
-        topStart = ts,
-        topEnd = te,
-        bottomEnd = be,
-        bottomStart = bs,
-        componentSize = size,
-        reach = reach,
-        offsetX = offsetX,
-        offsetY = offsetY,
-        brushCache = brushCache,
-    )
-}
+/**
+ * Draws [shadow] for a surface of [componentSize] at [alpha] without reading [DrawScope.size],
+ * enabling callers to record the shadow into an expanded offscreen layer.
+ */
+fun DrawScope.drawGlassShadowForSize(
+    componentSize: Size,
+    shape: GlassShape,
+    shadow: GlassShadow,
+    alpha: Float = 1f,
+    shader: RuntimeShader? = null,
+) = drawGlassShadowImpl(
+    componentSize = componentSize,
+    shape = shape,
+    shadow = shadow,
+    alpha = alpha,
+    brushCache = null,
+    shader = shader,
+)
 
 /**
  * Splits a shadow into its constant-color interior (`d <= 0`, drawn as a plain solid rect) and
@@ -490,47 +464,62 @@ fun DrawScope.drawGlassShadow(
  * Draws with `isAntiAlias = false` so shared interior boundaries stay seam-free under fractional
  * offsets, scroll translations, or scales; outer edges already reach `alpha == 0` in the shader.
  */
-private fun DrawScope.drawShadowWithSolidInterior(
-    brush: ShaderBrush,
-    paintAlpha: Float,
-    shadowColor: Color,
-    effectiveAlpha: Float,
-    shape: GlassShape,
-    topStart: Float,
-    topEnd: Float,
-    bottomEnd: Float,
-    bottomStart: Float,
+private fun DrawScope.drawGlassShadowImpl(
     componentSize: Size,
-    reach: Float,
-    offsetX: Float,
-    offsetY: Float,
-    brushCache: ShaderBrushCache? = null,
+    shape: GlassShape,
+    shadow: GlassShadow,
+    alpha: Float,
+    brushCache: ShaderBrushCache?,
+    shader: RuntimeShader?,
 ) {
     val w = componentSize.width
     val h = componentSize.height
+    if (alpha <= 0f || !(w > 0f && h > 0f)) return
+    if (!isRuntimeShaderSupported()) return
+
+    val sourceScale = density / GlassDefaults.SourceDensity
+    val reach = (shadow.radius * sourceScale).fastCoerceAtLeast(1f)
+    val offsetX = shadow.offsetX * sourceScale
+    val offsetY = shadow.offsetY * sourceScale
+    val ts = shape.topStart.toPx(componentSize, this)
+    val te = shape.topEnd.toPx(componentSize, this)
+    val be = shape.bottomEnd.toPx(componentSize, this)
+    val bs = shape.bottomStart.toPx(componentSize, this)
+    // On Skiko, bake alpha = 1f into the immutable ShaderBrush and modulate via Paint.alpha so
+    // fade animations reuse the cached shader without reallocating.
+    val decoupleAlpha = isRuntimeShaderBrushImmutable() && brushCache != null
+    val clampedAlpha = alpha.fastCoerceIn(0f, 1f)
+    val shaderAlpha = if (decoupleAlpha) 1f else clampedAlpha
+    val paintAlpha = if (decoupleAlpha) clampedAlpha else 1f
+    val brush = if (brushCache != null) {
+        brushCache.obtain(this, shape, ts, te, be, bs, shaderAlpha, shadow = shadow) {
+            buildGlassShadowBrush(shape, ts, te, be, bs, shadow, shaderAlpha, reach, offsetX, offsetY, componentSize, shader)
+        }
+    } else {
+        buildGlassShadowBrush(shape, ts, te, be, bs, shadow, shaderAlpha, reach, offsetX, offsetY, componentSize, shader)
+    }
+
     val left = -reach + offsetX
     val top = -reach + offsetY
     val right = w + reach + offsetX
     val bottom = h + reach + offsetY
 
-    val isLtr = shape.cornerDirection(layoutDirection) == LayoutDirection.Ltr
     val halfW = w * 0.5f
     val halfH = h * 0.5f
     var tl = 0f
     var tr = 0f
     var br = 0f
     var bl = 0f
-    withNormalizedGlassRadii(componentSize, topStart, topEnd, bottomEnd, bottomStart) { r0, r1, r2, r3 ->
-        tl = if (isLtr) r0 else r1
-        tr = if (isLtr) r1 else r0
-        br = if (isLtr) r2 else r3
-        bl = if (isLtr) r3 else r2
+    withPhysicalGlassRadii(componentSize, shape.cornerDirection(layoutDirection), ts, te, be, bs) { r0, r1, r2, r3 ->
+        tl = r0
+        tr = r1
+        br = r2
+        bl = r3
     }
     val ext = shape.extension
     fun cornerSpan(radius: Float, halfAxis: Float): Float {
         if (radius <= 0f) return 0f
-        val span = if (ext > 1f) minOf(radius * ext, radius + (halfAxis - radius) * 0.5f) else radius
-        return ceil(span).fastCoerceAtMost(halfAxis)
+        return ceil(squircleCornerSpan(radius, halfAxis, ext)).fastCoerceAtMost(halfAxis)
     }
     val leftInset = maxOf(cornerSpan(tl, halfW), cornerSpan(bl, halfW))
     val rightInset = maxOf(cornerSpan(tr, halfW), cornerSpan(br, halfW))
@@ -565,79 +554,33 @@ private fun DrawScope.drawShadowWithSolidInterior(
         return
     }
 
-    val solidPaint = (brushCache?.shadowSolidPaint ?: Paint().apply { isAntiAlias = false }.also { brushCache?.shadowSolidPaint = it }).apply {
-        color = shadowColor.copy(alpha = shadowColor.alpha * effectiveAlpha)
-    }
-    val shaderPaint = (brushCache?.shadowShaderPaint ?: Paint().apply { isAntiAlias = false }.also { brushCache?.shadowShaderPaint = it })
-    brush.applyTo(Size(right - left, bottom - top), shaderPaint, paintAlpha)
+    val solidColor = shadow.color.copy(alpha = shadow.color.alpha * clampedAlpha)
+    val brushSize = Size(right - left, bottom - top)
     drawIntoCanvas { canvas ->
-        canvas.drawRect(solidL, solidT, solidR, solidB, solidPaint)
-        if (left < right && top < solidT) canvas.drawRect(left, top, right, solidT, shaderPaint)
-        if (left < right && solidB < bottom) canvas.drawRect(left, solidB, right, bottom, shaderPaint)
-        if (left < solidL && solidT < solidB) canvas.drawRect(left, solidT, solidL, solidB, shaderPaint)
-        if (solidR < right && solidT < solidB) canvas.drawRect(solidR, solidT, right, solidB, shaderPaint)
+        if (brushCache != null) {
+            val solidPaint = (brushCache.shadowSolidPaint ?: Paint().apply { isAntiAlias = false }.also { brushCache.shadowSolidPaint = it }).apply {
+                color = solidColor
+            }
+            val shaderPaint = brushCache.shadowShaderPaint ?: Paint().apply { isAntiAlias = false }.also { brushCache.shadowShaderPaint = it }
+            brush.applyTo(brushSize, shaderPaint, paintAlpha)
+            canvas.drawRect(solidL, solidT, solidR, solidB, solidPaint)
+            canvas.drawRect(left, top, right, solidT, shaderPaint)
+            canvas.drawRect(left, solidB, right, bottom, shaderPaint)
+            canvas.drawRect(left, solidT, solidL, solidB, shaderPaint)
+            canvas.drawRect(solidR, solidT, right, solidB, shaderPaint)
+        } else {
+            val paint = Paint().apply {
+                isAntiAlias = false
+                color = solidColor
+            }
+            canvas.drawRect(solidL, solidT, solidR, solidB, paint)
+            brush.applyTo(brushSize, paint, paintAlpha)
+            canvas.drawRect(left, top, right, solidT, paint)
+            canvas.drawRect(left, solidB, right, bottom, paint)
+            canvas.drawRect(left, solidT, solidL, solidB, paint)
+            canvas.drawRect(solidR, solidT, right, solidB, paint)
+        }
     }
-}
-
-/**
- * Creates an unshared [RuntimeShader] for [drawGlassShadowForSize] so an offscreen cached
- * [androidx.compose.ui.graphics.layer.GraphicsLayer] owns its own uniform state on platforms with
- * mutable [RuntimeShader] instances (Android).
- */
-fun createGlassShadowShader(): RuntimeShader = RuntimeShader(GLASS_SHADOW_SHADER)
-
-/**
- * Draws [shadow] for a surface of [componentSize] at [alpha] without reading [DrawScope.size],
- * enabling callers to record the shadow into an expanded offscreen layer.
- */
-fun DrawScope.drawGlassShadowForSize(
-    componentSize: Size,
-    shape: GlassShape,
-    shadow: GlassShadow,
-    alpha: Float = 1f,
-    shader: RuntimeShader? = null,
-) {
-    if (alpha <= 0f || !(componentSize.width > 0f && componentSize.height > 0f)) return
-    if (!isRuntimeShaderSupported()) return
-
-    val clampedAlpha = alpha.fastCoerceIn(0f, 1f)
-    val sourceScale = density / GlassDefaults.SourceDensity
-    val reach = (shadow.radius * sourceScale).fastCoerceAtLeast(1f)
-    val offsetX = shadow.offsetX * sourceScale
-    val offsetY = shadow.offsetY * sourceScale
-    val ts = shape.topStart.toPx(componentSize, this)
-    val te = shape.topEnd.toPx(componentSize, this)
-    val be = shape.bottomEnd.toPx(componentSize, this)
-    val bs = shape.bottomStart.toPx(componentSize, this)
-    val brush = buildGlassShadowBrush(
-        shape = shape,
-        componentSize = componentSize,
-        topStart = ts,
-        topEnd = te,
-        bottomEnd = be,
-        bottomStart = bs,
-        shadow = shadow,
-        alpha = clampedAlpha,
-        reach = reach,
-        offsetX = offsetX,
-        offsetY = offsetY,
-        shader = shader,
-    )
-    drawShadowWithSolidInterior(
-        brush = brush,
-        paintAlpha = 1f,
-        shadowColor = shadow.color,
-        effectiveAlpha = clampedAlpha,
-        shape = shape,
-        topStart = ts,
-        topEnd = te,
-        bottomEnd = be,
-        bottomStart = bs,
-        componentSize = componentSize,
-        reach = reach,
-        offsetX = offsetX,
-        offsetY = offsetY,
-    )
 }
 
 private fun DrawScope.buildGlassShadowBrush(
@@ -750,16 +693,11 @@ internal fun RuntimeShader.setGlassSilhouetteRadiiUniforms(
         height = if (size.height > 0f) size.height else 0f,
     )
     val safeScale = if (scale > 0f) scale else 1f
-    withNormalizedGlassRadii(safeSize, start, end, bottomEnd, bottomStart) { ts, te, be, bs ->
-        val isLtr = layoutDirection == LayoutDirection.Ltr
-        val topLeft = if (isLtr) ts else te
-        val topRight = if (isLtr) te else ts
-        val bottomRight = if (isLtr) be else bs
-        val bottomLeft = if (isLtr) bs else be
+    withPhysicalGlassRadii(safeSize, layoutDirection, start, end, bottomEnd, bottomStart) { topLeft, topRight, bottomRight, bottomLeft ->
         setFloatUniform("in_size", safeSize.width / safeScale, safeSize.height / safeScale)
         // Stroke culling and bevel normals read these radii even for smooth corners.
         setFloatUniform("in_radii", topLeft / safeScale, topRight / safeScale, bottomRight / safeScale, bottomLeft / safeScale)
-        if (extension <= 1f || !hasExtendedGlassCorners(safeSize, ts, te, be, bs)) {
+        if (extension <= 1f || !hasExtendedGlassCorners(safeSize, topLeft, topRight, bottomRight, bottomLeft)) {
             setFloatUniform("in_smoothing", 0f)
         } else {
             setFloatUniform("in_smoothing", 1f)

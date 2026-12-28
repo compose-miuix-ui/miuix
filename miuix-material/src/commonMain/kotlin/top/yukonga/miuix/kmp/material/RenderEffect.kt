@@ -15,3 +15,11 @@ expect fun isRenderEffectSupported(): Boolean
  */
 @InternalGraphicsResourceApi
 expect fun isOffscreenLayerCached(): Boolean
+
+/**
+ * True when direct analytic path fills and clips outperform per-pixel runtime shaders or
+ * `PathOp.INTERSECT` (Skiko). False on Android HWUI, where runtime shaders and pre-intersected
+ * paths avoid per-frame tessellation and software clipping overhead.
+ */
+@InternalGraphicsResourceApi
+expect fun prefersAnalyticPathRendering(): Boolean

@@ -190,6 +190,13 @@ class SquircleGeometry(
     }
 }
 
+internal fun squircleCornerSpan(radius: Float, halfAxis: Float, extension: Float): Float {
+    if (radius <= 0f) return 0f
+    // Keep half the room between each circular tangent and the middle of its edge.
+    // At a capsule tip the short-axis span reaches the midpoint with a quadratic term.
+    return if (extension > 1f) minOf(radius * extension, radius + (halfAxis - radius) * 0.5f) else radius
+}
+
 internal inline fun <T> withSquircleCorner(
     halfWidth: Float,
     halfHeight: Float,
@@ -200,10 +207,8 @@ internal inline fun <T> withSquircleCorner(
 ): T {
     if (radius == 0f) return block(0f, 0f, 0f, 0f)
     val desiredSpan = radius * extension
-    // Keep half the room between each circular tangent and the middle of its edge.
-    // At a capsule tip the short-axis span reaches the midpoint with a quadratic term.
-    val x = minOf(desiredSpan, radius + (halfWidth - radius) * 0.5f)
-    val y = minOf(desiredSpan, radius + (halfHeight - radius) * 0.5f)
+    val x = squircleCornerSpan(radius, halfWidth, extension)
+    val y = squircleCornerSpan(radius, halfHeight, extension)
     val smoothingX = if (x == desiredSpan) smoothing else smoothingForScale(x / radius)
     val smoothingY = when (y) {
         x -> smoothingX

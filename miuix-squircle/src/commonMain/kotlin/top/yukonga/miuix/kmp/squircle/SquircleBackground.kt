@@ -55,7 +55,7 @@ import top.yukonga.miuix.kmp.material.internal.graphicsResourceGeneration
 import top.yukonga.miuix.kmp.material.internal.graphicsResourceLifecycle
 import top.yukonga.miuix.kmp.material.internal.observeGraphicsResourceResets
 import top.yukonga.miuix.kmp.material.isOffscreenLayerCached
-import top.yukonga.miuix.kmp.material.isRuntimeShaderBrushImmutable
+import top.yukonga.miuix.kmp.material.prefersAnalyticPathRendering
 import kotlin.math.ceil
 import kotlin.math.floor
 
@@ -486,7 +486,7 @@ private class SquircleBackgroundNode(
                 when {
                     geometry.isEmpty -> drawRect(color = color)
 
-                    !isOffscreenLayerCached() || !fitsInOffscreenLayer(width, height) -> drawPath(geometryCache.pathFor(geometry), color)
+                    prefersAnalyticPathRendering() || !fitsInOffscreenLayer(width, height) -> drawPath(geometryCache.pathFor(geometry), color)
 
                     else -> {
                         val cache = currentValueOf(LocalRuntimeShaderCache)
@@ -703,13 +703,8 @@ private class SquircleShaderHolder {
     private var boundGeneration = 0L
     private var boundShader: RuntimeShader? = null
     private var boundUniforms: SquircleUniforms? = null
-    private var cachedBrush: ShaderBrush? = null
-    private var cachedGeometry: SquircleGeometry? = null
-    private var cachedColor: Color = Color.Unspecified
 
     fun invalidateCache() {
-        cachedBrush = null
-        cachedGeometry = null
         boundShader = null
         boundUniforms = null
     }
@@ -731,21 +726,12 @@ private class SquircleShaderHolder {
             boundCache = shaderCache
             graphicsShaderCache = it
         }
-        val cached = cachedBrush
-        if (cached != null && cachedGeometry === geometry && cachedColor == color) return cached
-
         val shader = boundShader ?: effectiveCache.obtainRuntimeShader(SQUIRCLE_SHADER_KEY, SQUIRCLE_SHADER).also {
             boundShader = it
             boundUniforms = it.squircleUniforms()
         }
         shader.updateUniforms(geometry, color, boundUniforms)
-        val brush = shader.asBrush()
-        if (isRuntimeShaderBrushImmutable()) {
-            cachedBrush = brush
-            cachedGeometry = geometry
-            cachedColor = color
-        }
-        return brush
+        return shader.asBrush()
     }
 }
 

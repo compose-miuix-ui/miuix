@@ -4,6 +4,7 @@
 package top.yukonga.miuix.kmp.material.agsl
 
 import top.yukonga.miuix.kmp.material.GlassShape
+import top.yukonga.miuix.kmp.material.internal.InternalGraphicsResourceApi
 import top.yukonga.miuix.kmp.material.setGlassSilhouetteUniforms
 
 /** AGSL fragments shared by the material shaders. */
@@ -226,5 +227,26 @@ float rimLighten(float3 normal, float4 lightDir, float2 amounts, float3 color) {
 // The closed-form slope runs to the thousands at the silhouette, which stands the normal on end and
 // hands both lights everything they can take. The cap keeps the highlight a hairline.
 const float kMaxBevelSlope = 1.7;
+"""
+
+    /**
+     * Three-channel triangular hash dither in premultiplied colour space.
+     *
+     * Provides `applyHashDither(half4 color, float2 xy, float coeff)`.
+     */
+    @InternalGraphicsResourceApi
+    val HashDither: String = """
+half4 applyHashDither(half4 color, float2 xy, float coeff) {
+    if (color.a > 0.001) {
+        float3 p3 = fract(float3(xy.xyx) * float3(0.1031, 0.1030, 0.0973));
+        p3 += dot(p3, p3.yxz + 33.33);
+        float3 n = (fract((p3.xxy + p3.yzz) * p3.zyx) - 0.5) * coeff * float(color.a);
+        color.rg += half2(n.x);
+        color.rb += half2(n.y);
+        color.gb += half2(n.z);
+        color.rgb = clamp(color.rgb, half3(0.0), half3(color.a));
+    }
+    return color;
+}
 """
 }

@@ -9,3 +9,6 @@ actual fun isRenderEffectSupported(): Boolean = true
 
 @InternalGraphicsResourceApi
 actual fun isOffscreenLayerCached(): Boolean = false
+
+@InternalGraphicsResourceApi
+actual fun prefersAnalyticPathRendering(): Boolean = true

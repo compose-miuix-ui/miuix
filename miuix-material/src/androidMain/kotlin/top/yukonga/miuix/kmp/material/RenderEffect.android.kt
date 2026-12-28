@@ -14,3 +14,6 @@ actual fun isRenderEffectSupported(): Boolean = Build.VERSION.SDK_INT >= Build.V
 
 @InternalGraphicsResourceApi
 actual fun isOffscreenLayerCached(): Boolean = true
+
+@InternalGraphicsResourceApi
+actual fun prefersAnalyticPathRendering(): Boolean = false

@@ -3,6 +3,7 @@
 
 package top.yukonga.miuix.kmp.material
 
+import androidx.compose.foundation.shape.AbsoluteRoundedCornerShape
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.runtime.Stable
@@ -130,6 +131,12 @@ class GlassShape internal constructor(
         "bottomStart=$bottomStart, extension=$extension)"
 }
 
+internal fun CornerBasedShape.effectiveCornerDirection(layoutDirection: LayoutDirection): LayoutDirection = when (this) {
+    is GlassShape -> cornerDirection(layoutDirection)
+    is AbsoluteRoundedCornerShape -> LayoutDirection.Ltr
+    else -> layoutDirection
+}
+
 // Match CornerBasedShape's logical pair scaling before applying the glass radius limit.
 internal inline fun <T> withNormalizedGlassRadii(
     size: Size,
@@ -145,6 +152,22 @@ internal inline fun <T> withNormalizedGlassRadii(
         normalizeGlassCornerPair(end, bottomEnd, minDimension, halfMin) { resolvedEnd, resolvedBottomEnd ->
             block(resolvedStart, resolvedEnd, resolvedBottomEnd, resolvedBottomStart)
         }
+    }
+}
+
+internal inline fun <T> withPhysicalGlassRadii(
+    size: Size,
+    layoutDirection: LayoutDirection,
+    start: Float,
+    end: Float,
+    bottomEnd: Float,
+    bottomStart: Float,
+    block: (topLeft: Float, topRight: Float, bottomRight: Float, bottomLeft: Float) -> T,
+): T = withNormalizedGlassRadii(size, start, end, bottomEnd, bottomStart) { ts, te, be, bs ->
+    if (layoutDirection == LayoutDirection.Ltr) {
+        block(ts, te, be, bs)
+    } else {
+        block(te, ts, bs, be)
     }
 }
 
