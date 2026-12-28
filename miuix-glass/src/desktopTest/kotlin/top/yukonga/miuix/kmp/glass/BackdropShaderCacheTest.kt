@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.blur.BackdropEffectScope
 import top.yukonga.miuix.kmp.blur.drawBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
-import top.yukonga.miuix.kmp.glass.internal.GLASS_COLOR_BLEND_SHADER_KEY
+import top.yukonga.miuix.kmp.glass.internal.GLASS_COLOR_BLEND_DITHER_SHADER_KEY
 import top.yukonga.miuix.kmp.material.DefaultRuntimeShaderCache
 import top.yukonga.miuix.kmp.material.GlassColorBlendMode
 import top.yukonga.miuix.kmp.material.GlassColorLayer
@@ -93,14 +93,14 @@ class BackdropShaderCacheTest {
             }
         }
 
-        val blendKeys = setOf(GLASS_COLOR_BLEND_SHADER_KEY, "${GLASS_COLOR_BLEND_SHADER_KEY}ActionBar")
+        val blendKeys = setOf(GLASS_COLOR_BLEND_DITHER_SHADER_KEY)
         onRoot().captureToImage()
         runOnIdle {
-            assertTrue(firstCache.keys.containsAll(blendKeys))
+            assertTrue(firstCache.keys.containsAll(blendKeys), "Expected $blendKeys in firstCache=${firstCache.keys}")
             cache.value = replacement
         }
         onRoot().captureToImage()
-        runOnIdle { assertTrue(replacement.keys.containsAll(blendKeys)) }
+        runOnIdle { assertTrue(replacement.keys.containsAll(blendKeys), "Expected $blendKeys in replacement=${replacement.keys}") }
     }
 
     private class RecordingShaderCache : RuntimeShaderCache {
