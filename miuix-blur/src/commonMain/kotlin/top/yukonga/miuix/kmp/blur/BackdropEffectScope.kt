@@ -116,6 +116,7 @@ fun BackdropEffectScope.colorControls(
 
 /** Chains an arbitrary [RenderEffect] onto [BackdropEffectScope.renderEffect]. */
 fun BackdropEffectScope.effect(effect: RenderEffect) {
+    impl.needsInputBoundsPreservation = true
     renderEffect = renderEffect.chain(effect)
 }
 
@@ -139,6 +140,7 @@ fun BackdropEffectScope.runtimeShaderEffect(
     block: RuntimeShader.() -> Unit,
 ) {
     if (!isRuntimeShaderSupported()) return
+    impl.needsInputBoundsPreservation = true
     val effect = createRuntimeShaderEffect(
         runtimeShader = obtainRuntimeShader(key, shaderString).apply(block),
         uniformShaderName = uniformShaderName,
@@ -243,6 +245,9 @@ internal abstract class BackdropEffectScopeImpl :
     internal var cachedProgTintColor: Color = Color.Unspecified
     internal var cachedProgResult: RenderEffect? = null
 
+    /** True when the accumulated [renderEffect] includes a spatial shader that samples neighbours. */
+    internal var needsInputBoundsPreservation: Boolean = false
+
     /** True while the draw path runs the single-layer progressive ramp with folded post blend/fade. */
     internal var progressiveRampActive: Boolean = false
 
@@ -313,6 +318,7 @@ internal abstract class BackdropEffectScopeImpl :
         renderEffect = null
         downscaleFactor = 1f
         noiseCoefficient = 0f
+        needsInputBoundsPreservation = false
         blurBuiltPaddedW = Float.NaN
         blurBuiltPaddedH = Float.NaN
         // Stale pre-blur stash must not survive an effects block that stops calling progressiveBlur.
@@ -334,6 +340,7 @@ internal abstract class BackdropEffectScopeImpl :
             renderEffect = null
             downscaleFactor = 1f
             noiseCoefficient = 0f
+            needsInputBoundsPreservation = false
             blurBuiltPaddedW = Float.NaN
             blurBuiltPaddedH = Float.NaN
             progressivePreEffect = null
@@ -355,6 +362,7 @@ internal abstract class BackdropEffectScopeImpl :
         renderEffect = null
         downscaleFactor = 1f
         noiseCoefficient = 0f
+        needsInputBoundsPreservation = false
         blurBuiltPaddedW = Float.NaN
         blurBuiltPaddedH = Float.NaN
         cachedBlurRadiusX = Float.NaN

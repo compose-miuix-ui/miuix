@@ -35,3 +35,5 @@ internal actual fun runtimeShaderEffect(
     runtimeShader.asAndroidRuntimeShader(),
     uniformShaderName,
 ).asComposeRenderEffect()
+
+internal actual fun RenderEffect.preserveInputBounds(width: Float, height: Float): RenderEffect = this

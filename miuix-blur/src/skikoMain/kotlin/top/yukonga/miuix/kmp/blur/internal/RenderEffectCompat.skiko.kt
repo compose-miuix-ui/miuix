@@ -41,3 +41,18 @@ internal actual fun runtimeShaderEffect(
     uniformShaderName,
     null,
 ).asComposeRenderEffect()
+
+internal actual fun RenderEffect.preserveInputBounds(width: Float, height: Float): RenderEffect {
+    if (width <= 0f || height <= 0f) return this
+    return ImageFilter.makeTile(
+        srcLeft = 0f,
+        srcTop = 0f,
+        srcRight = width,
+        srcBottom = height,
+        dstLeft = 0f,
+        dstTop = 0f,
+        dstRight = width,
+        dstBottom = height,
+        input = skiaImageFilter,
+    ).asComposeRenderEffect()
+}

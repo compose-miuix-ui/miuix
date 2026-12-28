@@ -69,6 +69,7 @@ import top.yukonga.miuix.kmp.blur.internal.chain
 import top.yukonga.miuix.kmp.blur.internal.computeProgressiveEdgePadding
 import top.yukonga.miuix.kmp.blur.internal.createProgressiveSharpOverlayEffect
 import top.yukonga.miuix.kmp.blur.internal.effectiveProgressiveOverlayTint
+import top.yukonga.miuix.kmp.blur.internal.preserveInputBounds
 import top.yukonga.miuix.kmp.blur.internal.progressiveMidSharpLoopRadius
 import top.yukonga.miuix.kmp.blur.internal.progressiveMidSharpThreshold
 import top.yukonga.miuix.kmp.blur.internal.progressiveSharpBandBounds
@@ -540,6 +541,8 @@ private class DrawBackdropNode(
         val dsKeys = arrayOf("", "")
         val dsW = intArrayOf(-1, -1)
         val dsH = intArrayOf(-1, -1)
+        val dsCoverW = intArrayOf(-1, -1)
+        val dsCoverH = intArrayOf(-1, -1)
         val dsEffects = arrayOfNulls<RenderEffect>(2)
         var noiseEffect: RenderEffect? = null
         var noiseEffectCoeff: Float = Float.NaN
@@ -562,15 +565,29 @@ private class DrawBackdropNode(
             for (i in cascadeLayers.indices) cascadeLayers[i].renderEffect = null
         }
 
-        /** Cached downsample effect for [slot]; rebuilt via [build] when [key]/[w]/[h] change. */
-        inline fun downsampleEffect(slot: Int, key: String, w: Int, h: Int, build: () -> RenderEffect): RenderEffect {
+        /** Cached downsample effect for [slot]; rebuilt via [build] when inputs change. */
+        inline fun downsampleEffect(
+            slot: Int,
+            key: String,
+            w: Int,
+            h: Int,
+            coverW: Int,
+            coverH: Int,
+            build: () -> RenderEffect,
+        ): RenderEffect {
             val cached = dsEffects[slot]
-            if (cached != null && dsKeys[slot] == key && dsW[slot] == w && dsH[slot] == h) return cached
+            if (cached != null && dsKeys[slot] == key && dsW[slot] == w && dsH[slot] == h &&
+                dsCoverW[slot] == coverW && dsCoverH[slot] == coverH
+            ) {
+                return cached
+            }
             return build().also {
                 dsEffects[slot] = it
                 dsKeys[slot] = key
                 dsW[slot] = w
                 dsH[slot] = h
+                dsCoverW[slot] = coverW
+                dsCoverH[slot] = coverH
             }
         }
 
@@ -596,6 +613,8 @@ private class DrawBackdropNode(
             dsKeys.fill("")
             dsW.fill(-1)
             dsH.fill(-1)
+            dsCoverW.fill(-1)
+            dsCoverH.fill(-1)
             noiseEffect = null
             noiseEffectCoeff = Float.NaN
         }
@@ -721,7 +740,9 @@ private class DrawBackdropNode(
                         preEffect = pre,
                         scope = scope,
                         tintColor = effectiveTint,
-                    )
+                    )?.let { base ->
+                        if (isMaskMode && pre == null) base else base.preserveInputBounds(texW.toFloat(), texH.toFloat())
+                    }
                 }
                 cachedGradient = gradient
                 cachedW = sw
@@ -865,7 +886,7 @@ private class DrawBackdropNode(
         val level = target.downscaleFactor
         val fullWidth = backdropPaddedExtent(size.width, padL, target.padRight).toInt()
         val fullHeight = backdropPaddedExtent(size.height, padT, target.padBottom).toInt()
-        val effect = layer.renderEffect
+        val effect = effectScope.renderEffect
         val longestSide = maxOf(fullWidth, fullHeight)
         if (level <= 1f && effect != null && longestSide > MAX_OFFSCREEN_PX) {
             target.cascadeFirstStepScale = 1f
@@ -980,6 +1001,7 @@ private class DrawBackdropNode(
     private class EffectTile(val layer: GraphicsLayer) {
         var sourceEffect: RenderEffect? = null
         var origin = IntOffset.Zero
+        var size = IntSize.Zero
         var lastUsedFrame = 0
     }
 
@@ -1013,12 +1035,18 @@ private class DrawBackdropNode(
                 val origin = IntOffset(sampleLeft, sampleTop)
                 val tile = effectTiles.getOrPut(IntOffset(left, top)) { EffectTile(graphicsContext.createGraphicsLayer()) }
                 tile.lastUsedFrame = frame
-                if (tile.sourceEffect !== effect || tile.origin != origin) {
-                    tile.layer.renderEffect = if (origin == IntOffset.Zero) effect else effect.withTileOrigin(sampleLeft.toFloat(), sampleTop.toFloat())
+                val tileSize = IntSize(sampleRight - sampleLeft, sampleBottom - sampleTop)
+                if (tile.sourceEffect !== effect || tile.origin != origin || tile.size != tileSize) {
+                    val base = if (origin == IntOffset.Zero) effect else effect.withTileOrigin(sampleLeft.toFloat(), sampleTop.toFloat())
+                    tile.layer.renderEffect = if (effectScope.needsInputBoundsPreservation) {
+                        base.preserveInputBounds(tileSize.width.toFloat(), tileSize.height.toFloat())
+                    } else {
+                        base
+                    }
                     tile.sourceEffect = effect
                     tile.origin = origin
+                    tile.size = tileSize
                 }
-                val tileSize = IntSize(sampleRight - sampleLeft, sampleBottom - sampleTop)
                 recordLayer(tile.layer, size = tileSize) {
                     clipRect(0f, 0f, tileSize.width.toFloat(), tileSize.height.toFloat()) {
                         translate(-sampleLeft.toFloat(), -sampleTop.toFloat()) {
@@ -1414,8 +1442,46 @@ private class DrawBackdropNode(
             primary.padRight = effectScope.clippedPadRight
             primary.padBottom = effectScope.clippedPadBottom
         }
-        primary.mainLayer?.renderEffect = effectScope.renderEffect
         primary.downscaleFactor = effectScope.downscaleFactor.fastCoerceAtLeast(1f)
+        applyPrimaryRenderEffect(effectScope.renderEffect)
+    }
+
+    private var primaryWrappedSource: RenderEffect? = null
+    private var primaryWrappedCoverW = Float.NaN
+    private var primaryWrappedCoverH = Float.NaN
+    private var primaryWrappedResult: RenderEffect? = null
+
+    private fun applyPrimaryRenderEffect(effect: RenderEffect?) {
+        val layer = primary.mainLayer ?: return
+        if (effect == null || !effectScope.needsInputBoundsPreservation) {
+            layer.renderEffect = effect
+            return
+        }
+        val level = primary.downscaleFactor
+        val fullW = backdropPaddedExtent(effectScope.size.width, primary.padLeft, primary.padRight)
+        val fullH = backdropPaddedExtent(effectScope.size.height, primary.padTop, primary.padBottom)
+        if (level <= 1f && maxOf(fullW.toInt(), fullH.toInt()) > MAX_OFFSCREEN_PX) {
+            layer.renderEffect = effect
+            return
+        }
+        val texSize = backdropTextureSize(fullW.toInt(), fullH.toInt(), level)
+        val coverW = maxOf(texSize.width.toFloat(), ceil(fullW / level))
+        val coverH = maxOf(texSize.height.toFloat(), ceil(fullH / level))
+        val wrapped = if (primaryWrappedResult != null &&
+            primaryWrappedSource === effect &&
+            primaryWrappedCoverW == coverW &&
+            primaryWrappedCoverH == coverH
+        ) {
+            primaryWrappedResult
+        } else {
+            effect.preserveInputBounds(coverW, coverH).also {
+                primaryWrappedSource = effect
+                primaryWrappedCoverW = coverW
+                primaryWrappedCoverH = coverH
+                primaryWrappedResult = it
+            }
+        }
+        layer.renderEffect = wrapped
     }
 
     private fun rebuildPrimaryProgressiveEffect(
@@ -1472,7 +1538,7 @@ private class DrawBackdropNode(
             chain = chain?.chain(obtainStackDitherEffect(ditherCoeff))
         }
         scope.renderEffect = chain
-        primary.mainLayer?.renderEffect = chain
+        applyPrimaryRenderEffect(chain)
     }
 
     private var progPostEffect: RenderEffect? = null
@@ -1705,13 +1771,15 @@ private class DrawBackdropNode(
         shaderKey: String,
         shaderSrc: String,
     ) {
-        source.renderEffect = target.downsampleEffect(slot, shaderKey, sourceSize.width, sourceSize.height) {
+        val coverW = maxOf(sourceSize.width, ceil(destSize.width / scale).toInt())
+        val coverH = maxOf(sourceSize.height, ceil(destSize.height / scale).toInt())
+        source.renderEffect = target.downsampleEffect(slot, shaderKey, sourceSize.width, sourceSize.height, coverW, coverH) {
             runtimeShaderEffect(
                 runtimeShader = effectScope.obtainRuntimeShader(shaderKey, shaderSrc).apply {
                     setFloatUniform("maxCoord", sourceSize.width - 0.5f, sourceSize.height - 0.5f)
                 },
                 uniformShaderName = "child",
-            )
+            ).preserveInputBounds(coverW.toFloat(), coverH.toFloat())
         }
         target.pendingDownsampleSource = source
         target.pendingDownsampleScale = scale
@@ -1796,6 +1864,10 @@ private class DrawBackdropNode(
         releaseTiledSurfaceLayer()
         releaseEffectTiles()
         primary.release()
+        primaryWrappedSource = null
+        primaryWrappedCoverW = Float.NaN
+        primaryWrappedCoverH = Float.NaN
+        primaryWrappedResult = null
         midSharpOverlay.release()
         sharpOverlay.release()
         stackDitherEffect = null

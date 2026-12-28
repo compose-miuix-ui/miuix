@@ -124,6 +124,7 @@ private fun BackdropEffectScope.blur(radiusX: Float, radiusY: Float, fitFullBack
     } ?: return
 
     downscaleFactor = scale
+    scope.needsInputBoundsPreservation = true
     renderEffect = renderEffect?.chain(effect) ?: effect
 }
 
@@ -189,11 +190,13 @@ fun BackdropEffectScope.progressiveBlur(
         scope.progressivePreEffect = renderEffect
         renderEffect = null
         downscaleFactor = scale
+        if (rX > 0f || rY > 0f) scope.needsInputBoundsPreservation = true
         return
     }
 
     val effect = obtainProgressiveBlurEffect(scope, rX, rY, exp, gradient) ?: return
     downscaleFactor = scale
+    scope.needsInputBoundsPreservation = true
     renderEffect = renderEffect?.chain(effect) ?: effect
 }
 
