@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -131,13 +132,36 @@ fun GlassBottomSheet(
         }
     }
     if (!progressiveBlur) {
+        val buttonSize = GlassBottomSheetDefaults.ButtonSize
+        val buttonShape = remember(buttonSize) { GlassShape(buttonSize / 2) }
+        val buttonMaterial = GlassBottomSheetDefaults.buttonMaterial()
+        val buttonFill = GlassBottomSheetDefaults.buttonFill()
+        val restingHeaderContext = remember(backdrop, buttonMaterial, buttonSize, buttonShape, buttonFill) {
+            GlassHeaderContext(
+                backdrop = backdrop,
+                buttonBackdrop = backdrop,
+                material = buttonMaterial,
+                underlayMaterial = null,
+                buttonUnderlayMaterial = null,
+                floating = false,
+                alpha = 1f,
+                materialProgress = RestingMaterialProgress,
+                keepMaterial = false,
+                style = GlassDefaults.Style,
+                size = buttonSize,
+                shape = buttonShape,
+                fill = buttonFill,
+                stroke = null,
+                shadow = null,
+            )
+        }
         BottomSheetOverlayLayout(
             show = show,
             modifier = modifier,
             title = title,
-            startAction = startAction,
-            endAction = endAction,
-            headerBottomContent = headerBottomContent,
+            startAction = rememberHeaderAction(restingHeaderContext, startAction),
+            endAction = rememberHeaderAction(restingHeaderContext, endAction),
+            headerBottomContent = rememberHeaderContent(restingHeaderContext, headerBottomContent),
             backgroundColor = containerColor,
             enableWindowDim = enableWindowDim,
             cornerRadius = cornerRadius,
@@ -238,31 +262,9 @@ fun GlassBottomSheet(
             shadow = GlassShadows.Regular,
         )
     }
-    val wrappedStartAction: (@Composable () -> Unit)? = remember(startAction, headerContext) {
-        startAction?.let { action ->
-            {
-                CompositionLocalProvider(LocalGlassHeaderContext provides headerContext) {
-                    action()
-                }
-            }
-        }
-    }
-    val wrappedEndAction: (@Composable () -> Unit)? = remember(endAction, headerContext) {
-        endAction?.let { action ->
-            {
-                CompositionLocalProvider(LocalGlassHeaderContext provides headerContext) {
-                    action()
-                }
-            }
-        }
-    }
-    val wrappedHeaderBottomContent: @Composable () -> Unit = remember(headerBottomContent, headerContext) {
-        {
-            CompositionLocalProvider(LocalGlassHeaderContext provides headerContext) {
-                headerBottomContent()
-            }
-        }
-    }
+    val wrappedStartAction = rememberHeaderAction(headerContext, startAction)
+    val wrappedEndAction = rememberHeaderAction(headerContext, endAction)
+    val wrappedHeaderBottomContent = rememberHeaderContent(headerContext, headerBottomContent)
     val panelSurface: @Composable BottomSheetSurfaceScope.() -> Modifier =
         glassBottomSheetPanelSurface(backdrop, material, containerColor)
     val foregroundSurface: @Composable BottomSheetSurfaceScope.() -> Modifier =
@@ -371,4 +373,34 @@ fun GlassBottomSheet(
         scrollOffset = scrollOffset,
         content = sheetContent,
     )
+}
+
+private val RestingMaterialProgress: State<Float> = object : State<Float> {
+    override val value: Float = 0f
+}
+
+@Composable
+private fun rememberHeaderAction(
+    headerContext: GlassHeaderContext,
+    action: (@Composable () -> Unit)?,
+): (@Composable () -> Unit)? = remember(action, headerContext) {
+    action?.let { slot ->
+        {
+            CompositionLocalProvider(LocalGlassHeaderContext provides headerContext) {
+                slot()
+            }
+        }
+    }
+}
+
+@Composable
+private fun rememberHeaderContent(
+    headerContext: GlassHeaderContext,
+    content: @Composable () -> Unit,
+): @Composable () -> Unit = remember(content, headerContext) {
+    {
+        CompositionLocalProvider(LocalGlassHeaderContext provides headerContext) {
+            content()
+        }
+    }
 }
