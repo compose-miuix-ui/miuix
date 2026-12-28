@@ -69,6 +69,7 @@ import top.yukonga.miuix.kmp.material.createGlassShadowShader
 import top.yukonga.miuix.kmp.material.drawEdgeStroke
 import top.yukonga.miuix.kmp.material.drawGlassEdge
 import top.yukonga.miuix.kmp.material.drawGlassRim
+import top.yukonga.miuix.kmp.material.drawGlassShadow
 import top.yukonga.miuix.kmp.material.drawGlassShadowForSize
 import top.yukonga.miuix.kmp.material.internal.InternalGraphicsResourceApi
 import top.yukonga.miuix.kmp.material.internal.awaitGraphicsResourceRefresh
@@ -472,6 +473,7 @@ private class GlassShadowElement(
 }
 
 private class CachedGlassShadowDrawer {
+    private var brushCache: ShaderBrushCache? = null
     private var layer: GraphicsLayer? = null
     private var ownedShader: RuntimeShader? = null
     private var cachedSize = Size.Unspecified
@@ -491,11 +493,7 @@ private class CachedGlassShadowDrawer {
         val shadow = cachedShadow
         val size = cachedSize
         if (shape != null && shadow != null && size != Size.Unspecified) {
-            val shader = if (isRuntimeShaderBrushImmutable()) {
-                null
-            } else {
-                ownedShader ?: createGlassShadowShader().also { ownedShader = it }
-            }
+            val shader = ownedShader ?: createGlassShadowShader().also { ownedShader = it }
             translate(recordTranslateX, recordTranslateY) {
                 drawGlassShadowForSize(
                     componentSize = size,
@@ -519,6 +517,12 @@ private class CachedGlassShadowDrawer {
         val size = scope.size
         if (clampedAlpha <= 0f || size.width <= 0f || size.height <= 0f) return
         if (!isRuntimeShaderSupported()) return
+        // Skiko replays Offscreen layers via saveLayer without FBO caching; draw the cached brush directly.
+        if (isRuntimeShaderBrushImmutable()) {
+            val cache = brushCache ?: ShaderBrushCache().also { brushCache = it }
+            scope.drawGlassShadow(shape, shadow, clampedAlpha, cache)
+            return
+        }
 
         val needsRecord = layer == null ||
             cachedSize != size ||
@@ -557,6 +561,7 @@ private class CachedGlassShadowDrawer {
     }
 
     fun release(node: DelegatableNode) {
+        brushCache = null
         layer?.let { node.requireGraphicsContext().releaseGraphicsLayer(it) }
         layer = null
         ownedShader = null
