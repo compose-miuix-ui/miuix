@@ -34,8 +34,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.blur.BlendColorEntry
-import top.yukonga.miuix.kmp.blur.BlurDefaults
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.progressiveTextureBlurBand
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
@@ -119,11 +117,7 @@ fun GlassBottomSheet(
     dragHandleColor: Color = BottomSheetDefaults.dragHandleColor(),
     material: GlassMaterial = GlassBottomSheetDefaults.material(),
     stroke: EdgeStroke? = GlassBottomSheetDefaults.stroke(),
-    containerColor: Color = if (backdrop != null && isRuntimeShaderSupported()) {
-        MiuixTheme.colorScheme.background
-    } else {
-        GlassBottomSheetDefaults.containerColor()
-    },
+    containerColor: Color = GlassBottomSheetDefaults.containerColor(),
     dimColor: Color = GlassBottomSheetDefaults.ScrimColor,
     onDismissFinished: (() -> Unit)? = null,
     scrollOffset: (() -> Float)? = null,
@@ -182,16 +176,14 @@ fun GlassBottomSheet(
     }
     val density = LocalDensity.current
     val overhangPx = with(density) { GlassBottomSheetDefaults.ProgressiveBlurOverhang.roundToPx().coerceAtLeast(0) }
-    val blendColors = remember(containerColor) {
-        listOf(BlendColorEntry(containerColor.copy(alpha = 0.2f)))
-    }
-    val scrimBrush = remember(containerColor) {
+    val scrimColor = MiuixTheme.colorScheme.surfaceContainer
+    val scrimBrush = remember(scrimColor) {
         Brush.verticalGradient(
-            0f to containerColor.copy(alpha = 0.50f),
-            0.25f to containerColor.copy(alpha = 0.44f),
-            0.5f to containerColor.copy(alpha = 0.32f),
-            0.75f to containerColor.copy(alpha = 0.16f),
-            0.9f to containerColor.copy(alpha = 0.05f),
+            0f to scrimColor.copy(alpha = 0.36f),
+            0.25f to scrimColor.copy(alpha = 0.31f),
+            0.5f to scrimColor.copy(alpha = 0.22f),
+            0.75f to scrimColor.copy(alpha = 0.11f),
+            0.9f to scrimColor.copy(alpha = 0.03f),
             1f to Color.Transparent,
         )
     }
@@ -271,8 +263,6 @@ fun GlassBottomSheet(
             }
         }
     }
-    val blurColors = BlurDefaults.blurColors(blendColors = blendColors)
-
     val panelSurface: @Composable BottomSheetSurfaceScope.() -> Modifier =
         glassBottomSheetPanelSurface(backdrop, material, containerColor)
     val foregroundSurface: @Composable BottomSheetSurfaceScope.() -> Modifier =
@@ -294,7 +284,7 @@ fun GlassBottomSheet(
             }
         }
     val headerBackground: @Composable (scrollOffset: () -> Float, headerHeightPx: () -> Int) -> Unit =
-        remember(sheetSceneBackdrop, maskProgress, overhangPx, blurColors, containerColor, scrimBrush) {
+        remember(sheetSceneBackdrop, maskProgress, overhangPx, containerColor, scrimBrush) {
             { scrollOffset, headerHeightPx ->
                 LaunchedEffect(scrollOffset, headerSession) {
                     snapshotFlow { scrollOffset() > 0.5f }
@@ -324,7 +314,6 @@ fun GlassBottomSheet(
                                         backdrop = sheetSceneBackdrop,
                                         shape = RectangleShape,
                                         blurRadius = GlassBottomSheetDefaults.ProgressiveBlurRadius.value,
-                                        colors = blurColors,
                                         enabled = bandActive,
                                     )
                                     .drawBehind {
