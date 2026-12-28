@@ -106,15 +106,11 @@ private const val EFFECT_TILE_OVERLAP_PX = (MAX_OFFSCREEN_PX - EFFECT_TILE_PX) /
 /** Float tolerance for "a box step lands exactly on the level". */
 private const val LEVEL_EPS = 1e-3f
 
-// The stack dither exists to break quantization staircases, which ~1 LSB (≈ 0.008 peak-to-peak)
-// already does; anything above only adds downscale-texel-sized grain that grows with the radius.
-private const val STACK_DITHER_MAX = 0.009f
-
 // Above this coefficient the noise is deliberate visible grain, which must land per screen pixel
-// to stay radius-independent — the full-resolution noise pass runs. At or below it the grain is
-// imperceptible and the capped stack dither alone covers anti-banding, so the round-trip is
-// skipped.
-private const val NOISE_GRAIN_THRESHOLD = 0.005f
+// to stay radius-independent — the full-resolution noise pass runs. At or below it the noise is
+// subtle anti-banding: it is inlined when running at 1x full resolution, and skipped on downscaled
+// passes to avoid both the full-resolution noiseLayer FBO round-trip and upscaled texel blotches.
+internal const val NOISE_GRAIN_THRESHOLD = 0.005f
 
 /**
  * Applies a backdrop effect to this composable.
@@ -1118,8 +1114,9 @@ private class DrawBackdropNode(
     private var stackDitherEffect: RenderEffect? = null
     private var stackDitherCoeff = Float.NaN
 
-    // True while the downscaled dither covers the noise duty (coefficient ≤ [NOISE_GRAIN_THRESHOLD]):
-    // the full-resolution noise round-trip is skipped.
+    // True when drawUpscaledLayer should skip its full-resolution noiseLayer pass (either because
+    // dither was already applied in the stack or because subtle anti-banding <= NOISE_GRAIN_THRESHOLD
+    // is omitted on downscaled passes to avoid both an extra FBO and magnified texel blotches).
     private var stackDitherChained = false
 
     private fun obtainStackDitherEffect(coeff: Float): RenderEffect {
@@ -1436,7 +1433,8 @@ private class DrawBackdropNode(
             finalizeProgressiveRamp()
         } else {
             val stackDither = effectScope.effectiveStackDitherCoeff()
-            stackDitherChained = effectScope.inlineNoiseApplied || stackDither > 0f
+            val skipFullResNoise = effectScope.noiseCoefficient <= NOISE_GRAIN_THRESHOLD
+            stackDitherChained = effectScope.inlineNoiseApplied || stackDither > 0f || skipFullResNoise
             if (!effectScope.inlineNoiseApplied && stackDither > 0f) {
                 chainNoisePass(stackDither)
             }
@@ -1506,7 +1504,7 @@ private class DrawBackdropNode(
         val post = progPostEffect
         val postBlend = progRampBlend
         val inlineTint = postBlend.singleSrcOverColorOrUnspecified()
-        val ditherCoeff = if (exp > 0) foldedStackDitherCoeff(scope.noiseCoefficient) else 0f
+        val ditherCoeff = if (exp == 0) scope.noiseCoefficient else 0f
         val inlineDitherCoeff = if (post == null && (postBlend == null || inlineTint != Color.Unspecified)) ditherCoeff else 0f
         val blurEffect = obtainProgressiveBlurEffect(
             scope = scope,
@@ -1633,7 +1631,7 @@ private class DrawBackdropNode(
         primary.padBottom = padB
 
         val inlineTint = postBlend.singleSrcOverColorOrUnspecified()
-        val ditherCoeff = if (exp > 0) foldedStackDitherCoeff(scope.noiseCoefficient) else 0f
+        val ditherCoeff = if (exp == 0) scope.noiseCoefficient else 0f
         val inlineDitherCoeff = if (post == null && (postBlend == null || inlineTint != Color.Unspecified)) ditherCoeff else 0f
         val blurEffect = obtainProgressiveBlurEffect(
             scope = scope,
@@ -1664,20 +1662,16 @@ private class DrawBackdropNode(
         }
         scope.renderEffect = chain
         if (exp == 0) {
-            stackDitherChained = false
-            chainFullResStackNoiseIfNeeded()
+            stackDitherChained = inlineDitherCoeff > 0f && blurEffect != null
+            if (!stackDitherChained) {
+                chainFullResStackNoiseIfNeeded()
+            }
             midSharpOverlay.active = false
             sharpOverlay.active = false
             return
         }
-        if (ditherCoeff > 0f) {
-            if (blurEffect == null || inlineDitherCoeff == 0f) {
-                scope.renderEffect = scope.renderEffect?.chain(obtainStackDitherEffect(ditherCoeff))
-            }
-            stackDitherChained = true
-        } else {
-            stackDitherChained = false
-        }
+        stackDitherChained = scope.noiseCoefficient <= NOISE_GRAIN_THRESHOLD ||
+            maxOf(scope.size.width, scope.size.height) > MAX_OFFSCREEN_PX
 
         if (post != null || contentBlendMode != BlendMode.SrcOver) {
             midSharpOverlay.active = false
@@ -1886,12 +1880,6 @@ private class DrawBackdropNode(
         lastPositionInWindow = Offset.Unspecified
         providedShaderCache = null
     }
-}
-
-internal fun foldedStackDitherCoeff(noiseCoeff: Float): Float = if (noiseCoeff > 0f && noiseCoeff <= NOISE_GRAIN_THRESHOLD) {
-    minOf(noiseCoeff * 2f, STACK_DITHER_MAX)
-} else {
-    0f
 }
 
 internal fun BlurColors?.singleSrcOverColorOrUnspecified(): Color {

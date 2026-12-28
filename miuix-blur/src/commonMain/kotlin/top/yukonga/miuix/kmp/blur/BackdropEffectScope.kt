@@ -356,10 +356,13 @@ internal abstract class BackdropEffectScopeImpl :
     internal fun effectiveStackDitherCoeff(): Float {
         val coeff = noiseCoefficient
         if (coeff <= 0f) return 0f
+        // Only apply dither inside the stack at full resolution (1 texel == 1 screen pixel), or
+        // as a budget fallback when a full-resolution noise layer would exceed MAX_OFFSCREEN_PX.
+        // Injecting dither into a downscaled buffer (2x..16x) magnifies every noisy texel into
+        // visible multi-pixel blotches on bilinear upscale.
         if (downscaleFactor <= 1f) return coeff
-        val folded = foldedStackDitherCoeff(coeff)
-        if (folded > 0f) return folded
-        return if (maxOf(size.width, size.height) > MAX_OFFSCREEN_PX) coeff else 0f
+        if (coeff > NOISE_GRAIN_THRESHOLD && maxOf(size.width, size.height) > MAX_OFFSCREEN_PX) return coeff
+        return 0f
     }
 
     private fun resetPassState(initialPadding: Float = 0f) {
