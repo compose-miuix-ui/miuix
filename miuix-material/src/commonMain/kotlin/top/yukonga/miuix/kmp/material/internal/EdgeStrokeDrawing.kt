@@ -23,6 +23,7 @@ import top.yukonga.miuix.kmp.material.ShaderBrushCache
 import top.yukonga.miuix.kmp.material.asBrush
 import top.yukonga.miuix.kmp.material.effectiveCornerDirection
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.material.prefersAnalyticPathRendering
 import top.yukonga.miuix.kmp.material.setGlassSilhouetteRadiiUniforms
 import top.yukonga.miuix.kmp.material.setSilhouetteRadiiUniforms
 import top.yukonga.miuix.kmp.material.withPhysicalGlassRadii
@@ -86,9 +87,10 @@ internal fun DrawScope.edgeStrokeBandPx(stroke: EdgeStroke): Float = maxOf(
 
 /**
  * Draws [brush] over the non-overlapping perimeter strips and corner tiles where an edge/rim
- * shader can emit non-zero alpha, skipping the unlit flat interior. Falls back to a single
- * full-size rect when [blendMode] is not [BlendMode.Plus] or when the corners cover the full
- * surface.
+ * shader can emit non-zero alpha on Skiko, skipping the unlit flat interior. Falls back to a
+ * single full-size rect on Android HWUI (where issuing 4–8 separate RuntimeShader draw calls per
+ * bar adds RT/GPU overhead that outweighs the shader's built-in interior early-out), when
+ * [blendMode] is not [BlendMode.Plus], or when the corners cover the full surface.
  */
 internal fun DrawScope.drawPerimeterShaderRects(
     brush: ShaderBrush,
@@ -104,8 +106,10 @@ internal fun DrawScope.drawPerimeterShaderRects(
     val w = size.width
     val h = size.height
     // Only additive Plus is guaranteed seam-free along AA-shared strip boundaries under fractional
-    // sizes, scroll translations, or scales (0.37*src + 0.63*src == 1.0*src).
-    if (blendMode != BlendMode.Plus) {
+    // sizes, scroll translations, or scales (0.37*src + 0.63*src == 1.0*src). Keep Android on a
+    // single drawRect to avoid multiplying RuntimeShader draw calls on tiled mobile GPUs.
+    @OptIn(InternalGraphicsResourceApi::class)
+    if (blendMode != BlendMode.Plus || !prefersAnalyticPathRendering()) {
         drawRect(brush = brush, alpha = alpha, blendMode = blendMode)
         return
     }

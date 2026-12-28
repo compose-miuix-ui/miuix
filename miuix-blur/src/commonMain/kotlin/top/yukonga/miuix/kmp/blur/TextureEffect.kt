@@ -6,6 +6,7 @@ package top.yukonga.miuix.kmp.blur
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import top.yukonga.miuix.kmp.material.internal.InternalGraphicsResourceApi
+import top.yukonga.miuix.kmp.material.isOffscreenLayerCached
 import androidx.compose.ui.graphics.BlendMode as ComposeBlendMode
 
 /**
@@ -250,8 +251,10 @@ fun Modifier.progressiveTextureBlur(
 )
 
 /**
- * Unisolated variant of [progressiveTextureBlur] for leaf background bands (such as bar scrims)
- * whose children do not use destination-modifying blend modes, skipping the host Offscreen layer.
+ * Leaf-band variant of [progressiveTextureBlur] for bar scrims whose children do not use
+ * destination-modifying blend modes. Skips the host Offscreen layer on Skiko (where Offscreen does
+ * not cache an FBO and adds a per-frame `saveLayer` copy), while keeping it on Android HWUI where
+ * persistent Offscreen caching outperforms unisolated multi-tier progressive overlays.
  */
 @InternalGraphicsResourceApi
 fun Modifier.progressiveTextureBlurBand(
@@ -271,7 +274,7 @@ fun Modifier.progressiveTextureBlurBand(
         progressiveGradient = gradient,
         noiseCoefficient = noiseCoefficient,
         colors = colors,
-        requiresOffscreenCompositing = false,
+        requiresOffscreenCompositing = isOffscreenLayerCached(),
     ),
     contentBlendMode = ComposeBlendMode.SrcOver,
     enabled = enabled,
