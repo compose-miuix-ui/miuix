@@ -1432,8 +1432,9 @@ private class DrawBackdropNode(
         if (effectScope.progressiveRampActive) {
             finalizeProgressiveRamp()
         } else {
-            stackDitherChained = maxOf(effectScope.size.width, effectScope.size.height) > MAX_OFFSCREEN_PX
-            chainFullResNoiseIfNeeded()
+            stackDitherChained = foldedStackDitherCoeff(effectScope.noiseCoefficient) > 0f ||
+                maxOf(effectScope.size.width, effectScope.size.height) > MAX_OFFSCREEN_PX
+            chainStackNoiseIfNeeded()
             midSharpOverlay.active = false
             sharpOverlay.active = false
             blurBasePadding = effectScope.padding
@@ -1500,12 +1501,7 @@ private class DrawBackdropNode(
         val post = progPostEffect
         val postBlend = progRampBlend
         val inlineTint = postBlend.singleSrcOverColorOrUnspecified()
-        val noiseCoeff = scope.noiseCoefficient
-        val ditherCoeff = if (exp > 0 && noiseCoeff > 0f && noiseCoeff <= NOISE_GRAIN_THRESHOLD) {
-            minOf(noiseCoeff * 2f, STACK_DITHER_MAX)
-        } else {
-            0f
-        }
+        val ditherCoeff = if (exp > 0) foldedStackDitherCoeff(scope.noiseCoefficient) else 0f
         val inlineDitherCoeff = if (post == null && (postBlend == null || inlineTint != Color.Unspecified)) ditherCoeff else 0f
         val blurEffect = obtainProgressiveBlurEffect(
             scope = scope,
@@ -1557,10 +1553,10 @@ private class DrawBackdropNode(
         val rY = scope.progRecordedRadiusY
         val exp = scope.progRecordedExp
         if (gradient == null || rX.isNaN() || rY.isNaN() || exp < 0) {
-            chainFullResNoiseIfNeeded()
+            stackDitherChained = false
+            chainStackNoiseIfNeeded()
             midSharpOverlay.active = false
             sharpOverlay.active = false
-            stackDitherChained = false
             progPostEffect = null
             progRampBlend = null
             primary.padLeft = scope.padding
@@ -1632,12 +1628,7 @@ private class DrawBackdropNode(
         primary.padBottom = padB
 
         val inlineTint = postBlend.singleSrcOverColorOrUnspecified()
-        val noiseCoeff = scope.noiseCoefficient
-        val ditherCoeff = if (exp > 0 && noiseCoeff > 0f && noiseCoeff <= NOISE_GRAIN_THRESHOLD) {
-            minOf(noiseCoeff * 2f, STACK_DITHER_MAX)
-        } else {
-            0f
-        }
+        val ditherCoeff = if (exp > 0) foldedStackDitherCoeff(scope.noiseCoefficient) else 0f
         val inlineDitherCoeff = if (post == null && (postBlend == null || inlineTint != Color.Unspecified)) ditherCoeff else 0f
         val blurEffect = obtainProgressiveBlurEffect(
             scope = scope,
@@ -1668,8 +1659,8 @@ private class DrawBackdropNode(
         }
         scope.renderEffect = chain
         if (exp == 0) {
-            chainFullResNoiseIfNeeded()
             stackDitherChained = false
+            chainStackNoiseIfNeeded()
             midSharpOverlay.active = false
             sharpOverlay.active = false
             return
@@ -1723,14 +1714,20 @@ private class DrawBackdropNode(
     }
 
     /**
-     * Chains noise into the RenderEffect at full resolution or when the full-resolution noise
-     * layer would exceed the texture budget. Other paths defer it to [drawUpscaledLayer].
-     * Cached on input identity + coefficient, so repeated [updateEffects] runs don't allocate.
+     * Chains noise into the RenderEffect at full resolution, when imperceptible noise is folded
+     * into the downscaled pass, or when the full-resolution noise layer would exceed the texture
+     * budget. Other paths defer it to [drawUpscaledLayer].
      */
-    private fun chainFullResNoiseIfNeeded() {
+    private fun chainStackNoiseIfNeeded() {
         val noiseCoeff = effectScope.noiseCoefficient
-        if (noiseCoeff > 0f && (effectScope.downscaleFactor <= 1f || stackDitherChained)) {
-            chainNoisePass(noiseCoeff)
+        if (noiseCoeff <= 0f) return
+        when {
+            effectScope.downscaleFactor <= 1f -> chainNoisePass(noiseCoeff)
+
+            stackDitherChained -> {
+                val folded = foldedStackDitherCoeff(noiseCoeff)
+                chainNoisePass(if (folded > 0f) folded else noiseCoeff)
+            }
         }
     }
 
@@ -1891,6 +1888,12 @@ private class DrawBackdropNode(
         lastPositionInWindow = Offset.Unspecified
         providedShaderCache = null
     }
+}
+
+private fun foldedStackDitherCoeff(noiseCoeff: Float): Float = if (noiseCoeff > 0f && noiseCoeff <= NOISE_GRAIN_THRESHOLD) {
+    minOf(noiseCoeff * 2f, STACK_DITHER_MAX)
+} else {
+    0f
 }
 
 private fun BlurColors?.singleSrcOverColorOrUnspecified(): Color {

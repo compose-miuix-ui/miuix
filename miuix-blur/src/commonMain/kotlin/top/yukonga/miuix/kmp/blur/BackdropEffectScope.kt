@@ -49,10 +49,9 @@ sealed interface BackdropEffectScope :
     var downscaleFactor: Float
 
     /**
-     * Noise dithering coefficient. When [downscaleFactor] > 1 the noise is applied at full
-     * resolution after upscaling, so each screen pixel dithers independently. The progressive
-     * composite folds its own dither into the downscaled stack and skips that pass while the
-     * coefficient is low enough for the grain to be imperceptible.
+     * Noise dithering coefficient. While at or below the grain threshold, anti-banding dither is
+     * folded into the downscaled pass and the full-resolution round-trip is skipped; above it,
+     * noise runs at full resolution after upscaling so visible grain stays per screen pixel.
      */
     var noiseCoefficient: Float
 }
