@@ -12,6 +12,7 @@
 | [RadioButtonPreference](./radiobuttonpreference)   | Radio button component based on BasicComponent                                           | Exclusive choices, option selection    |
 | [SliderPreference](./sliderpreference)             | Slider component based on BasicComponent                                                 | Value adjustment, volume/brightness    |
 | [RangeSliderPreference](./rangesliderpreference)   | Range slider component based on BasicComponent                                           | Range selection, price filter          |
+| [TextFieldPreference](./textfieldpreference)       | Text input component with a title                                                        | Text input, network settings           |
 | [OverlayDropdownPreference](./overlaydropdownpreference) | Dropdown selector based on BasicComponent (uses MiuixPopupUtils; requires `Scaffold`)    | Option selection, feature list         |
 | [OverlaySpinnerPreference](./overlayspinnerpreference) | Advanced selector based on BasicComponent (uses MiuixPopupUtils; requires `Scaffold`)    | Advanced options, feature list         |
 | [OverlayDropdownMenu](./overlaydropdownmenu)       | Action menu based on BasicComponent (uses MiuixPopupUtils; requires `Scaffold`)          | Action menus, multi-select choices     |

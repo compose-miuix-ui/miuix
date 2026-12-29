@@ -109,6 +109,7 @@ export default defineConfig({
                         { text: "RadioButtonPreference", link: "/components/extended/radiobuttonpreference" },
                         { text: "SliderPreference", link: "/components/extended/sliderpreference" },
                         { text: "RangeSliderPreference", link: "/components/extended/rangesliderpreference" },
+                        { text: "TextFieldPreference", link: "/components/extended/textfieldpreference" },
                         { text: "OverlayDropdownPreference", link: "/components/extended/overlaydropdownpreference" },
                         { text: "OverlaySpinnerPreference", link: "/components/extended/overlayspinnerpreference" },
                         { text: "OverlayDropdownMenu", link: "/components/extended/overlaydropdownmenu" },

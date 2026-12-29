@@ -64,6 +64,7 @@ Preference and dropdown-menu components provided by `miuix-preference`. See the 
 | [RadioButtonPreference](./extended/radiobuttonpreference)   | Radio button component based on BasicComponent                                           | Exclusive choices, option selection    |
 | [SliderPreference](./extended/sliderpreference)             | Slider component based on BasicComponent                                                 | Value adjustment, volume/brightness    |
 | [RangeSliderPreference](./extended/rangesliderpreference)   | Range slider component based on BasicComponent                                           | Range selection, price filter          |
+| [TextFieldPreference](./extended/textfieldpreference)       | Text input component with a title                                                        | Text input, network settings           |
 | [OverlayDropdownPreference](./extended/overlaydropdownpreference) | Dropdown selector based on BasicComponent (uses MiuixPopupUtils; requires `Scaffold`)    | Option selection, feature list         |
 | [OverlaySpinnerPreference](./extended/overlayspinnerpreference) | Advanced selector based on BasicComponent (uses MiuixPopupUtils; requires `Scaffold`)    | Advanced options, feature list         |
 | [OverlayDropdownMenu](./extended/overlaydropdownmenu)       | Action menu based on BasicComponent (uses MiuixPopupUtils; requires `Scaffold`)          | Action menus, multi-select choices     |

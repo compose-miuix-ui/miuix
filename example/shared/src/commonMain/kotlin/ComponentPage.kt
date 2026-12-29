@@ -41,6 +41,7 @@ import component.sliderSection
 import component.snackbarSection
 import component.spinnerSection
 import component.switchPreferenceSection
+import component.textFieldPreferenceSection
 import component.textMenuSection
 import component.textureBlurSection
 import component.verticalSliderSection
@@ -118,6 +119,7 @@ fun ComponentPage(
                     sliderSection()
                     rangeSliderSection()
                     arrowSection()
+                    textFieldPreferenceSection()
                     dropdownSection()
                     spinnerSection()
                     textMenuSection()

@@ -75,6 +75,7 @@ private val availableComponents = listOf(
     AvailableComponent("SwitchPreference", "switchPreference") { SwitchPreferenceDemo() },
     AvailableComponent("CheckboxPreference", "checkboxPreference") { CheckboxPreferenceDemo() },
     AvailableComponent("RadioButtonPreference", "radioButtonPreference") { RadioButtonPreferenceDemo() },
+    AvailableComponent("TextFieldPreference", "textFieldPreference") { TextFieldPreferenceDemo() },
     AvailableComponent("OverlayListPopup", "overlayListPopup") { OverlayListPopupDemo() },
     AvailableComponent("OverlayCascadingListPopup", "overlayCascadingListPopup") { OverlayCascadingListPopupDemo() },
     AvailableComponent("OverlayDropdownPreference", "overlayDropdownPreference") { OverlayDropdownPreferenceDemo() },
