@@ -68,7 +68,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close
 import top.yukonga.miuix.kmp.internal.squircleDropShadow
 import top.yukonga.miuix.kmp.squircle.squircleBackground
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
@@ -459,7 +459,7 @@ fun Snackbar(
                 if (visuals.withDismissAction) {
                     val onDismiss by rememberUpdatedState(data::dismiss)
                     Icon(
-                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Close1),
+                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Close),
                         contentDescription = "Dismiss",
                         tint = colors.dismissActionContentColor,
                         modifier = Modifier

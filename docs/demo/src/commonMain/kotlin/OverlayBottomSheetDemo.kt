@@ -23,7 +23,7 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.preference.SwitchPreference
@@ -63,7 +63,7 @@ fun OverlayBottomSheetDemo() {
                         startAction = {
                             IconButton(onClick = { showBottomSheet = false }) {
                                 Icon(
-                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Close1),
+                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Close),
                                     contentDescription = "Cancel",
                                     tint = MiuixTheme.colorScheme.onBackground,
                                 )

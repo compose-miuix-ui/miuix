@@ -110,7 +110,7 @@ GlassSearchOverlay(
 | stroke | EdgeStroke? | GlassSearchOverlayDefaults.stroke() | 玻璃胶囊边缘描边 |
 | shadow | GlassShadow? | GlassSearchOverlayDefaults.shadow() | 玻璃胶囊外阴影 |
 | searchIcon | ImageVector | MiuixIcons.Symbol.Search.toImageVector(defaultSize = 20.dp) | 搜索框前置图标 |
-| closeIcon | ImageVector | MiuixIcons.Symbol.Close1.toImageVector() | 输入框旁的取消图标 |
+| closeIcon | ImageVector | MiuixIcons.Symbol.Close.toImageVector() | 输入框旁的取消图标 |
 | queryState | TextFieldState | rememberTextFieldState() | 搜索输入框的文本状态。提升到外部后可读取或设置查询内容（例如填入最近搜索）；`expanded` 变化时浮层会清空它 |
 | content | @Composable ColumnScope.(String) -> Unit | `{}` | 搜索结果内容，接收当前输入文本 |
 

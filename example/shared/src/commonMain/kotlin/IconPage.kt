@@ -92,7 +92,7 @@ import top.yukonga.miuix.kmp.glass.GlassSearchOverlayDefaults
 import top.yukonga.miuix.kmp.glass.glassSearchBarTransition
 import top.yukonga.miuix.kmp.glass.rememberGlassSearchBarAlpha
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close
 import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
@@ -633,7 +633,7 @@ fun IconsPage(
                 blurEnabled = appState.enableBlur,
                 horizontalInsetsModifier = Modifier.appPageHorizontalInsets(),
                 searchIcon = MiuixIcons.Symbol.Search.toImageVector(),
-                closeIcon = MiuixIcons.Symbol.Close1.toImageVector(),
+                closeIcon = MiuixIcons.Symbol.Close.toImageVector(),
                 queryState = queryState,
             ) { query ->
                 LaunchedEffect(query) {

@@ -91,10 +91,10 @@ import top.yukonga.miuix.kmp.glass.rememberGlassSearchBarAlpha
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
-import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close
 import top.yukonga.miuix.kmp.icon.symbol.Delete
-import top.yukonga.miuix.kmp.icon.symbol.Desktop
 import top.yukonga.miuix.kmp.icon.symbol.Edit
+import top.yukonga.miuix.kmp.icon.symbol.Home
 import top.yukonga.miuix.kmp.icon.symbol.Image
 import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.icon.symbol.MoveFile
@@ -128,7 +128,7 @@ import utils.pageScrollModifiers
 import kotlin.time.Duration.Companion.milliseconds
 
 private val NavItems: List<GlassNavigationItem> = listOf(
-    GlassNavigationItem(MiuixIcons.Symbol.Desktop.toImageVector(), "Home"),
+    GlassNavigationItem(MiuixIcons.Symbol.Home.toImageVector(), "Home"),
     GlassNavigationItem(MiuixIcons.Symbol.Add.toImageVector(), "Add"),
     GlassNavigationItem(MiuixIcons.Symbol.Image.toImageVector(), "Image"),
     GlassNavigationItem(MiuixIcons.Symbol.Settings.toImageVector(), "Settings"),
@@ -425,7 +425,7 @@ fun GlassPage(padding: PaddingValues) {
                     alternateNavigationIcon = {
                         GlassIconButton(onClick = { showTopAppBarCloseButton = false }) {
                             Icon(
-                                imageVector = MiuixIcons.Symbol.Close1.toImageVector(),
+                                imageVector = MiuixIcons.Symbol.Close.toImageVector(),
                                 contentDescription = "Close action mode",
                                 modifier = Modifier.size(28.dp),
                                 tint = MiuixTheme.colorScheme.onSurface,
@@ -907,7 +907,7 @@ fun GlassPage(padding: PaddingValues) {
             blurEnabled = appState.enableBlur,
             horizontalInsetsModifier = Modifier.appPageHorizontalInsets(),
             searchIcon = MiuixIcons.Symbol.Search.toImageVector(),
-            closeIcon = MiuixIcons.Symbol.Close1.toImageVector(),
+            closeIcon = MiuixIcons.Symbol.Close.toImageVector(),
         )
     }
 }

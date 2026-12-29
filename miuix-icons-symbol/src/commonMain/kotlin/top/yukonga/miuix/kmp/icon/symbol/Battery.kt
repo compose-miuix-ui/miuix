@@ -11,7 +11,7 @@ val MiuixIcons.Symbol.Battery: VariableSymbol
     get() = _battery ?: VariableSymbol(
         name = "Battery",
         category = SymbolCategory.Content,
-        encodedData = "2m4S.1l49@:@.@a]U9R:0#aJlTjtj^^,3HOG!!u'Rg;!s'g:0#!K9Z>eR%W,Y'0#7#RgB#6{)!0mc6NReIkmb,MJV.=!5M&!l+ZN3m0m}He0iIBnq't8mr9r!!0N%~Q,57zQ(!5!Iz!!rD~~#!?!v97'cUP#L+*P#P1!<(#Pa&gJ8T#SR:~(hd&~U3xG&=bGn!c#x*l/?/L+SgK!:4oR?5x9d&KCM~j#gNosN+}dC;Z-(VjQN+u(-%t3,Pe!U2UEW-T?]SkBiyyZF?@0{-Dpjj*=`?{T8P)%s2J_1<]2J#0/u,srM~5&E1;;R+a:x1?n=X<f.F)1]9Q#P7T45S+47;e0c6Sg6%hb2VtKS/A/n6lg,!EBz<T>)KJTN5't}(}Akg-%t3#Po%0PN%jG0<F<cP8*d`i#)1U[9Qs,jr%~D)L4!V21Chb)6_+;b/[9e!(!7!^EA)dUv~h*A[v~}.7!",
+        encodedData = "-_I#n1!l!G#czW^|AmC:@#Y-Mv!!5`#PW%:.b~^%;[^!O`2!MvoRA.`!X%#Pi&ua1!Ns^(2!:o#!/Orza90P)#S+19](N!19K+oDS![|jDG#6{8E-%3m+P/2;[4~/%04!!c!I90Le(9E&~'!Z8#PsD%~(~r%l[A)K.Wh](0m#!`!Xu7!9#DT;tT&K.p'K+;~0':D[xDVc+#h?'eB2VC<@]K+wg-%='wD~~8'':b#8*YQd/n.)4)1;'(#)#h9<P`X/&)<m66i_ES)}Q04Wt'0D1T;}3n!0'gBp?@U:Br%=;k6egu!H)h?SS&4BRq@Y^V3TMg%o%cPc,IM<i)1W.)jK7XmV~K>'KdYnNfQ(#?[sgBchEx0;85ut>@YQka0&<87C8>v5?BPz'Rc<]W&7>o:G)*V_Rq8%)fV|d1%Y3tME@A[l98!8!x!5=/?TJ@RxD(#N+fX5%",
     ).also { _battery = it }
 
 private var _battery: VariableSymbol? = null

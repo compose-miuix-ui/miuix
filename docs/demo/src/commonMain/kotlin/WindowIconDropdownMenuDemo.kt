@@ -33,7 +33,7 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Edit
 import top.yukonga.miuix.kmp.icon.symbol.MoreCircle
 import top.yukonga.miuix.kmp.icon.symbol.SelectAll
-import top.yukonga.miuix.kmp.icon.symbol.Sort1
+import top.yukonga.miuix.kmp.icon.symbol.Sort
 import top.yukonga.miuix.kmp.menu.WindowIconDropdownMenu
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -97,7 +97,7 @@ fun WindowIconDropdownMenuDemo() {
                             }
                             WindowIconDropdownMenu(entry = sortEntry) {
                                 Icon(
-                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Sort1),
+                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Sort),
                                     tint = MiuixTheme.colorScheme.onBackground,
                                     contentDescription = "Sort",
                                 )

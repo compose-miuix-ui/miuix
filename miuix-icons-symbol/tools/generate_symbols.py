@@ -190,6 +190,173 @@ EXCLUDED_BASE_NAMES: set[str] = {
     "AddWithCircleBottom",
 }
 
+EXCLUDED_FINAL_NAMES: set[str] = {
+    "Recent",
+}
+
+FINAL_NAME_FIXES: dict[str, str] = {
+    # Visual mismatches, inverted directions/states, and pairing fixes
+    "MusicAudio": "LocationCheck",
+    "JumpNext": "JumpPrevious",
+    "JumpPrevious": "JumpNext",
+    "OrientationLock": "OrientationLockOff",
+    "OrientationLockOff": "OrientationLock",
+    "NoNetwork1": "WifiOff",
+    "NoNetwork2": "BluetoothSignal",
+    "PauseWithCircle": "PauseCircle",
+    "PauseWithCircleBottom": "StopCircle",
+    "Starred": "Star",
+    "Unstar": "StarFill",
+    "BlacklistFill": "BlocklistFill",
+    "RecordingFill": "RecordingTapeFill",
+    "ScreenRecording": "ScreenCaptureSquare",
+    "ScreenshotScreenRecording": "ScreenRecording",
+    "ScreenCaptureRecording": "Viewfinder",
+    "Close2": "Power",
+    "Power": "PowerBold",
+    "SystemUpdate": "ArrowUp",
+    "Toolbox": "VoiceToolbox",
+    "Universal": "QuillEdit",
+    "IcVerticalDomainNavigation": "Walk",
+    "Carrier": "StoreFill",
+    "MoreContent": "TextT",
+    # Repeated words and spelling fixes
+    "CloudCloudDrive": "Cloud",
+    "NewPhoneNewDevice": "NewDevice",
+    "SnowSnowing": "Snow",
+    "ClippingBoard": "Clipboard",
+    # Numbered disambiguators replaced with descriptive / paired names
+    "Close1": "Close",
+    "Close3": "CloseSquare",
+    "Camera1": "CameraLens",
+    "Camera2": "CameraFill",
+    "TakePhoto": "Camera",
+    "Music1": "Music",
+    "Music2": "MusicNote",
+    "Album1": "SmartAlbum",
+    "Album2": "Album",
+    "Feedback1": "FeedbackFill",
+    "Feedback2": "Feedback",
+    "Repair1": "RepairFill",
+    "Repair2": "Repair",
+    "Remove1": "Export",
+    "Remove2": "RemoveCircle",
+    "Security1": "SecurityBolt",
+    "Security2": "SecurityCheck",
+    "SecurityStatus": "SecurityCheckFill",
+    "Sort1": "Sort",
+    "Sort2": "SwapVertical",
+    "Log1": "Log",
+    "Log2": "LogProfile",
+    "Error1": "ErrorBold",
+    "Error2": "Error",
+    "ExpandMore1": "ExpandMore",
+    "ExpandMore2": "UnfoldMore",
+    "TopSplitScreen1": "TopSplitScreenFill",
+    "TopSplitScreen2": "TopSplitScreen",
+    "BottomSplitScreen1": "BottomSplitScreenFill",
+    "BottomSplitScreen2": "BottomSplitScreen",
+    "LeftSplitScreen1": "LeftSplitScreenFill",
+    "LeftSplitScreen2": "LeftSplitScreen",
+    "RightSplitScreen1": "RightSplitScreenFill",
+    "RightSplitScreen2": "RightSplitScreen",
+    # SIM card and calendar date numbering
+    "Card12": "SimCard1",
+    "Card22": "SimCard2",
+    "Card1SelectedPlus": "SimCard1Plus",
+    "Card2SelectedPlus": "SimCard2Plus",
+    "NoCardSelected": "SimCardUnknown",
+    **{f"Th{day}": f"Calendar{day}" for day in range(1, 32)},
+    # Internal prefixes/suffixes cleanup
+    "MultiSplitScreen": "MultiSplitScreenFill",
+    "IcMultiSplitScreen": "MultiSplitScreen",
+    "IcReference": "ReferenceArrow",
+    "IcSmallWindow": "SmallWindowPortrait",
+    "IcSmallWindowLandscape": "SmallWindowLandscape",
+    "IcSplitScreenHorizontal": "SplitScreenHorizontal",
+    "IcSplitScreenVertical": "SplitScreenVertical",
+    "NaturalGasSensorCategory": "NaturalGasSensor",
+    "SmartLockCategory": "SmartLock",
+    "SmokeSensorCategory": "SmokeSensor",
+    "WaterLeakSensorCategory": "WaterLeakSensor",
+    "PhoneIcon": "PhoneApps",
+    "CheckmarkWithCircleBottom": "CheckCircle",
+    "CreditSelection": "CheckCircleFill",
+    "AddSetCircleBottom": "AddSmall",
+    "CloseSetCircleBottom": "CloseSmall",
+    "ExpandSetCircleBottom": "ExpandSmall",
+    "NextSetCircleBottom": "NextSmall",
+    "SubtractSetCircleBottom": "SubtractSmall",
+    **{f"BatteryNew{pct}Normal": f"Battery{pct}" for pct in range(10, 101, 10)},
+    **{f"BatteryNew{pct}Charging": f"Battery{pct}Charging" for pct in range(10, 101, 10)},
+    # Fill / Line / Selected unification
+    "Battery": "BatteryFill",
+    "BatteryLine": "Battery",
+    "FifthGenerationLine": "Network5G",
+    "FifthGenerationFill": "Network5GFill",
+    "NextLine": "SkipNext",
+    "NextFill": "SkipNextFill",
+    "PreviousLine": "SkipPrevious",
+    "PreviousFill": "SkipPreviousFill",
+    "LikeSelected": "LikeFill",
+    "DislikeSelected": "DislikeFill",
+    "DoNotDisturbModeMoon": "DoNotDisturb",
+    # Casing unification
+    "WiFiAnomaly": "WifiAnomaly",
+    "DualWiFiAcceleration": "DualWifiAcceleration",
+    "Volte": "VoLte",
+    "VolteNoService": "VoLteNoService",
+    "Whatsapp": "WhatsApp",
+    "Xiaoai": "XiaoAi",
+    "XiaoaiMemory": "XiaoAiMemory",
+    "SuperXiaoai": "SuperXiaoAi",
+    "SuperXiaoaiMuted": "SuperXiaoAiMuted",
+    # Concise semantic names
+    "SmallPrecipitationOccurring": "PrecipitationLight",
+    "MainPrecipitationOccurring": "PrecipitationModerate",
+    "MiddlePrecipitationOccurring": "PrecipitationHeavy",
+    "HeavyPrecipitationOccurring": "PrecipitationExtreme",
+    "EvenNumberLicensePlateRestriction": "EvenPlateRestriction",
+    "OddNumberLicensePlateRestriction": "OddPlateRestriction",
+    "PresentPersonalMedicalIdCard": "ShowMedicalIdCard",
+    "InsufficientCloudStorageSpace": "CloudStorageFull",
+    # Outline / Fill pairs unified under X / XFill
+    "UsbDrive": "UsbDriveFill",
+    "UsbDriveBackupRestore": "UsbDrive",
+    "SunProtectionAdvised": "Sun",
+    "DisplayBrightness": "SunFill",
+    "Messages": "MessagesFill",
+    "Reply": "Messages",
+    "AccountsSync": "ContactsFill",
+    "Privacy": "ShowFill",
+    "AppSettings": "SettingsFill",
+    "NotificationReminders": "NotificationsFill",
+    "UsageHelp": "HelpFill",
+    "Waiting": "Clock",
+    "WorldClock": "ClockFill",
+    "MoreSettings": "MoreCircleFill",
+    "SendActivation": "UpdateFill",
+    "FaceId": "SmileFill",
+    "JumpToRecording": "VoiceMessage",
+    "Talkback": "VoiceMessageFill",
+    "FrequentlyUsed": "PinFill",
+    "DeletedApps": "DeleteFill",
+    "Microphone": "MicFill",
+    "Tasks": "TasksFill",
+    "ToDo": "Tasks",
+    "LockScreen": "LockFill",
+    "MyFeedback": "AnnotationFill",
+    "Discount": "TagsFill",
+    "RiskComplaint": "ReportFill",
+    "Printer": "PrintFill",
+    "PrivacyProtectionWatermark": "Shield",
+    "HarassmentBlocking": "ShieldFill",
+    "ContactsCircle": "ContactsCircleFill",
+    "ContactsBook": "ContactsCircle",
+    "Desktop": "Home",
+    "HomeScreen": "HomeFill",
+}
+
 
 def to_base_name(
     raw_name: str,
@@ -267,6 +434,22 @@ def resolve_secondary_symbol_names(records: list[GlyphRecord], existing_names: s
                 idx += 1
         used.add(final_name)
         rec.kotlin_name = final_name
+
+
+def apply_final_name_fixes(records: list[GlyphRecord]) -> list[GlyphRecord]:
+    """Apply post-resolution symbol renames and exclusions, asserting uniqueness."""
+    filtered: list[GlyphRecord] = []
+    seen: set[str] = set()
+    for rec in records:
+        if rec.kotlin_name in EXCLUDED_FINAL_NAMES:
+            continue
+        new_name = FINAL_NAME_FIXES.get(rec.kotlin_name, rec.kotlin_name)
+        if new_name in seen:
+            raise ValueError(f"Duplicate final symbol name '{new_name}' (from '{rec.kotlin_name}')")
+        seen.add(new_name)
+        rec.kotlin_name = new_name
+        filtered.append(rec)
+    return filtered
 
 
 def lower_camel_field(kotlin_name: str) -> str:
@@ -817,6 +1000,7 @@ def main() -> None:
         {rec.kotlin_name for rec in all_records},
     )
     all_records.extend(secondary_records)
+    all_records = apply_final_name_fixes(all_records)
     expected_files = {f"{rec.kotlin_name}.kt" for rec in all_records}
     for existing in out_dir.glob("*.kt"):
         if existing.name not in expected_files:
