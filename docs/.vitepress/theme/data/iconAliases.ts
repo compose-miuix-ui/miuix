@@ -302,6 +302,7 @@ export const iconAliases: Record<string, string[]> = {
   HtmlViewer: ["browser", "web page"],
   GoogleLens: ["lens", "image search"],
   Translate: ["translation", "language"],
+  Font: ["text", "typeface", "typography", "字体", "文字", "字号"],
   Scan: ["scanner", "qr code"],
   Rocket: ["launch", "rocket"],
   Maintenance: ["wrench", "tools", "repair"],
