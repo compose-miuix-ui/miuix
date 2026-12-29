@@ -27,7 +27,9 @@ internal expect fun runtimeShaderEffect(
 /**
  * Preserves the full `[0, 0, width, height]` filter input bounds on Skia/Skiko, where
  * `ImageFilter.makeRuntimeShader` reports a zero sample radius and ancestor clips would
- * otherwise truncate spatial shader kernels (blur, downsample, refraction). No-op on Android.
+ * otherwise truncate spatial shader kernels (blur, downsample, refraction). No-op on Android,
+ * where `android.graphics.RenderEffect` lacks a tile wrapper and `DrawBackdropNode` instead bakes
+ * spatial primary layers into a downscaled `Offscreen` hardware layer.
  *
  * Replace with per-shader `sampleRadius` / `maxSampleRadius` once Skiko exposes those overloads.
  */

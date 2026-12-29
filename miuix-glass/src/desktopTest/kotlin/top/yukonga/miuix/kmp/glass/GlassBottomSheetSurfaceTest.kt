@@ -3,16 +3,20 @@
 
 package top.yukonga.miuix.kmp.glass
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -27,6 +31,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.test.v2.runSkikoComposeUiTest
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.Text
@@ -44,6 +50,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeController
 import top.yukonga.miuix.kmp.theme.darkColorScheme
 import top.yukonga.miuix.kmp.theme.lightColorScheme
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -341,5 +348,84 @@ class GlassBottomSheetSurfaceTest {
             overscrollPixel.green > 0.67f,
             "Expected overscroll strip to blur with backdrop above, got $overscrollPixel",
         )
+    }
+
+    @Test
+    fun progressiveHeaderClearEndMatchesSheetBackgroundAcrossHighContrastBand() = runSkikoComposeUiTest(
+        size = Size(393f * 3f, 700f * 3f),
+        density = Density(3f),
+    ) {
+        val scrollState = ScrollState(0)
+        setContent {
+            MiuixTheme(colors = lightColorScheme()) {
+                DialogTestHost {
+                    val backdrop = rememberLayerBackdrop()
+                    // High-contrast orange strip positioned directly across the progressive
+                    // header band's bottom edge, sandwiched between pure white page cards.
+                    Box(
+                        Modifier.fillMaxSize().layerBackdrop(backdrop).drawBehind {
+                            drawRect(Color.White)
+                            drawRect(
+                                color = Color(0xFFB43C04),
+                                topLeft = Offset(0f, 120.dp.toPx()),
+                                size = Size(size.width, 48.dp.toPx()),
+                            )
+                        },
+                    )
+                    GlassBottomSheet(
+                        onDismissRequest = {},
+                        show = true,
+                        backdrop = backdrop,
+                        progressiveBlur = true,
+                        scrollOffset = { scrollState.value.toFloat() },
+                        title = "Glass BottomSheet",
+                        headerBottomContent = {
+                            Box(Modifier.fillMaxWidth().height(52.dp))
+                        },
+                        insideMargin = DpSize(0.dp, 0.dp),
+                        modifier = Modifier.testTag("sheet"),
+                    ) { padding ->
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .verticalScroll(scrollState)
+                                .padding(padding)
+                                .padding(horizontal = 12.dp),
+                        ) {
+                            GlassCard(Modifier.fillMaxWidth()) {
+                                Box(Modifier.fillMaxWidth().height(900.dp))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        waitForIdle()
+        runOnIdle { scrollState.dispatchRawDelta(500f) }
+        mainClock.advanceTimeBy(1000)
+        waitForIdle()
+
+        val sheet = onNodeWithTag("sheet").captureToImage().toPixelMap()
+        // Scan vertical steps along the bare sheet margin (outside GlassCard) and inside GlassCard
+        // across the progressive header band + overhang zone; a clipped panel blur creates a sharp
+        // >0.05 channel jump right at the bottom edge of the header band.
+        for (x in listOf(10, sheet.width / 2)) {
+            var maxStep = 0f
+            var worstY = -1
+            for (y in 200 until 620 step 2) {
+                val a = sheet[x, y]
+                val b = sheet[x, y + 6]
+                val step = maxOf(abs(a.red - b.red), abs(a.green - b.green), abs(a.blue - b.blue))
+                if (step > maxStep) {
+                    maxStep = step
+                    worstY = y
+                }
+            }
+            assertTrue(
+                maxStep < 0.03f,
+                "Unexpected horizontal seam at x=$x y=$worstY: step=$maxStep " +
+                    "a=${sheet[x, worstY]} b=${sheet[x, worstY + 6]}",
+            )
+        }
     }
 }

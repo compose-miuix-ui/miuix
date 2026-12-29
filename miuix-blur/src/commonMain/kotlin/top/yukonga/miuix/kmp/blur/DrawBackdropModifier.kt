@@ -463,7 +463,7 @@ private class DrawBackdropNode(
     var contentBlendMode by mutableStateOf(contentBlendMode)
 
     private fun needsOffscreenCompositing(size: Size, density: Density): Boolean = contentBlendMode != BlendMode.SrcOver ||
-        (pipelineRef?.requiresOffscreenCompositing(size, density) ?: hasDrawFront)
+        (pipelineRef?.requiresOffscreenCompositing(size, density) ?: (hasDrawFront || (progressiveGradient != null && isOffscreenLayerCached())))
 
     private val pipelineShape: () -> Shape = { pipelineRef!!.shape }
     private val pipelineEffects: BackdropEffectScope.() -> Unit = {
@@ -498,6 +498,7 @@ private class DrawBackdropNode(
     /** Layers + level parameters for rendering one downscale level. */
     private inner class LevelTarget {
         var mainLayer: GraphicsLayer? = null
+        var filteredLayer: GraphicsLayer? = null
         val cascadeLayers: MutableList<GraphicsLayer> = mutableListOf()
         var noiseLayer: GraphicsLayer? = null
         var downscaleFactor: Float = 1f
@@ -514,6 +515,13 @@ private class DrawBackdropNode(
         var pendingNoiseTy: Float = 0f
 
         val recordBackdropBlock: DrawScope.() -> Unit = { recordBackdrop(this@LevelTarget) }
+        val recordFilteredBlock: DrawScope.() -> Unit = {
+            val src = mainLayer
+            if (src != null) {
+                src.topLeft = IntOffset.Zero
+                drawLayer(src)
+            }
+        }
         val recordDownsampleBlock: DrawScope.() -> Unit = {
             val src = pendingDownsampleSource
             if (src != null) {
@@ -598,10 +606,16 @@ private class DrawBackdropNode(
             }
         }
 
+        fun releaseFiltered() {
+            filteredLayer?.let { graphicsContext.releaseGraphicsLayer(it) }
+            filteredLayer = null
+        }
+
         fun release() {
             val ctx = graphicsContext
             mainLayer?.let { ctx.releaseGraphicsLayer(it) }
             mainLayer = null
+            releaseFiltered()
             for (cascade in cascadeLayers) ctx.releaseGraphicsLayer(cascade)
             cascadeLayers.clear()
             noiseLayer?.let { ctx.releaseGraphicsLayer(it) }
@@ -886,6 +900,7 @@ private class DrawBackdropNode(
         val effect = effectScope.renderEffect
         val longestSide = maxOf(fullWidth, fullHeight)
         if (level <= 1f && effect != null && longestSide > MAX_OFFSCREEN_PX) {
+            target.releaseFiltered()
             target.cascadeFirstStepScale = 1f
             drawFullResolutionTiles(target, effect, backdropTextureSize(fullWidth, fullHeight, 1f))
             return
@@ -901,10 +916,13 @@ private class DrawBackdropNode(
         if (level <= 1f) {
             target.cascadeFirstStepScale = 1f
             if (layer.renderEffect == null && padL == 0f && padT == 0f && target.padRight == 0f && target.padBottom == 0f) {
+                target.releaseFiltered()
                 recordBackdrop(target)
             } else {
-                recordLayer(layer, size = recordedSize(1f), block = target.recordBackdropBlock)
-                drawShiftedLayer(layer, padL, padT, 1f)
+                val texSize = recordedSize(1f)
+                recordLayer(layer, size = texSize, block = target.recordBackdropBlock)
+                val presented = presentFilteredLayer(target, layer, texSize)
+                drawShiftedLayer(presented, padL, padT, 1f)
             }
             return
         }
@@ -912,8 +930,10 @@ private class DrawBackdropNode(
         if (level <= 2.001f || longestSide > 2 * MAX_OFFSCREEN_PX) {
             // Record directly if the half-size cascade input would exceed the texture budget.
             target.cascadeFirstStepScale = level
-            recordLayer(layer, size = recordedSize(level), block = target.recordBackdropBlock)
-            drawUpscaledLayer(target, layer, level, padL, padT)
+            val texSize = recordedSize(level)
+            recordLayer(layer, size = texSize, block = target.recordBackdropBlock)
+            val presented = presentFilteredLayer(target, layer, texSize)
+            drawUpscaledLayer(target, presented, level, padL, padT)
             return
         }
 
@@ -994,7 +1014,37 @@ private class DrawBackdropNode(
             )
         }
 
-        drawUpscaledLayer(target, layer, level, padL, padT)
+        val presented = presentFilteredLayer(target, layer, recordedSize(level))
+        drawUpscaledLayer(target, presented, level, padL, padT)
+    }
+
+    /**
+     * Bakes [layer] into an unclipped `Offscreen` hardware layer at [texSize] on Android HWUI when
+     * the host layer is not already `Offscreen`, so spatial `RuntimeShader` effects (which report
+     * zero sample radius and lack a tile wrapper) evaluate over their full padded input even under
+     * ancestor clips or repeated backdrop reads.
+     */
+    private fun DrawScope.presentFilteredLayer(
+        target: LevelTarget,
+        layer: GraphicsLayer,
+        texSize: IntSize,
+    ): GraphicsLayer {
+        val hostUsesOffscreen = maxOf(size.width, size.height) <= MAX_OFFSCREEN_PX && needsOffscreenCompositing(size, this)
+        val needsCache = isOffscreenLayerCached() &&
+            !hostUsesOffscreen &&
+            effectScope.needsInputBoundsPreservation &&
+            layer.renderEffect != null &&
+            maxOf(texSize.width, texSize.height) <= MAX_OFFSCREEN_PX
+        if (!needsCache) {
+            target.releaseFiltered()
+            return layer
+        }
+        val cached = target.filteredLayer ?: graphicsContext.createGraphicsLayer().also {
+            it.compositingStrategy = LayerCompositingStrategy.Offscreen
+            target.filteredLayer = it
+        }
+        recordLayer(cached, size = texSize, block = target.recordFilteredBlock)
+        return cached
     }
 
     private class EffectTile(val layer: GraphicsLayer) {
