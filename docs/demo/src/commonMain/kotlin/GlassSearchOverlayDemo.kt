@@ -43,7 +43,7 @@ import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.glass.glassSearchBarTransition
 import top.yukonga.miuix.kmp.glass.rememberGlassSearchBarAlpha
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close
 import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -172,7 +172,7 @@ fun GlassSearchOverlayDemo() {
                         label = "Search items",
                         topInsets = topInsets,
                         searchIcon = MiuixIcons.Symbol.Search.toImageVector(),
-                        closeIcon = MiuixIcons.Symbol.Close1.toImageVector(),
+                        closeIcon = MiuixIcons.Symbol.Close.toImageVector(),
                         scrollOffset = {
                             when {
                                 searchListState.layoutInfo.totalItemsCount == 0 -> 0f

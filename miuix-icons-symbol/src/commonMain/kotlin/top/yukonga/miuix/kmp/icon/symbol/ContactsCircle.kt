@@ -11,7 +11,7 @@ val MiuixIcons.Symbol.ContactsCircle: VariableSymbol
     get() = _contactsCircle ?: VariableSymbol(
         name = "ContactsCircle",
         category = SymbolCategory.Core,
-        encodedData = "D<y:@.DP!;r/n4!)#S+!O'S(LyK+WgM~`%jrK!:.zaM~`%B8[;>5-!l;#!B8K;O2D.A#5M7!XTkDf9`%D8K;d6-!4@u3W9Z!u%%i&/C/rRW#e(.R](m4`p|o;PD#3-#PT%iD'#M(ZFYbw38#7'qD%~o%Y(U~3&|:]~^G*!gk!!x1mX/'h7?p_U:!Dq#!x7`p_U;P)%I-cw!!M-%~)%G-Bwxh.!Rw!!K-2wxhE.&#3(iL!!o4W!U!Y?b4!!M!j5Fj,8*P!A*_Tg+#d56j!!s#Y1E;)!=PGB<[>5=4QTvFt3AR9WAE+~|6ii(00HW'WG)Ed)7m#PfOQ&ng5*vhV*jk,]x&94wR!6iJm(IQR.**jg]P3%5n[[h(Th7%t?++q,Jx7P1&Tu[Av{2A9aFJySD~NP(!e2y#>.JBs&zA8!k%]Add_P&/wJ/RV+;/}(n6P#{.m(4SnD)~)##4n~I#2!Js[+JTM^Y4^U)#I<V.(~<,}4DV041%84X+Y<PE](WP(!L.X#b/5E7'FJd!i*trf~K#C!2F:.qrn~Z'rGV::'9!.:e!,!HPs&|AZgv3Diy-7Ec&T@%s5(K^t3-TKwCG5+w!_&k7FeF**_%bpRrDQ~u!)!yDTP'!;1,iN+Q!S;43^xCS!IiD&",
+        encodedData = ")PJ#,1E~{.c<-;e<!/!)7kdG9~B#8*a]O`*!%^!!<*i]*_{3a!n#S1#P]&iDB#9*y]E^*!-^!!9*a]E^pDbP[&4@%~:%f56ZkD}Yqu4,/?va+~<!t3&!*_9A=.Gmxh&Iy~VI)!+|ZuwDzR%!X4!!b%<8.Rw3A~`!b%Rg`!K+wD`!a%ZJ%~a%jrV~B-sDgH<'1I!dnD@PL%:.[!2FF[^~/%&6.R@.BP2#d;|n!!5%Yb[_@.X!kTjD1~A%-IV_#!C'nEI=1P2#b;*PImprG5Jb'~)![jk&H5W!=%9Ao[O*sFt3#Y!A#G+~OxvQm7-pSgd-XVaR@!>#F-v]Hu-8jrI#`@sg&!B335QU+0Uj-+`!^%/8^bD@:TcPF-~vrEr7<pSg!-2]?%A!@#V-@_1j-8jrV%q_c(*PJ!>#E-~vrrQ#;N/?NCF#+.[|x[t2E{SgI.1ty*L8n%Q9VJ('(P!!&inBFybRB!F#x*2;n%Q93!UiV93!#!b%UcNs,~q9ZRN1rM<(5Msgi*Ox#PC(ZBGkH.>#FZV`00j7{oj#RJ*:L#7;gs*~l@pt')7:aTJ0(#K+y%.%w3#P1#e;dx&Pf2@0C/+H/'(D{J][Q9g9K!;!?/K+p%#!-#A<E~S&dG(#E)D4G'2FD.%&YC3t2,R[P#T&'!4PuYt!Y'bG*:0%c2s.(~I5D]w&@EPTyF#@=[i6Sg,",
     ).also { _contactsCircle = it }
 
 private var _contactsCircle: VariableSymbol? = null

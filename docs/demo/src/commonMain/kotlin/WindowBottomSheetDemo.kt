@@ -22,7 +22,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
@@ -62,7 +62,7 @@ fun WindowBottomSheetDemo() {
                         val dismiss = LocalDismissState.current
                         IconButton(onClick = { dismiss?.invoke() }) {
                             Icon(
-                                painter = rememberSymbolPainter(MiuixIcons.Symbol.Close1),
+                                painter = rememberSymbolPainter(MiuixIcons.Symbol.Close),
                                 contentDescription = "Cancel",
                                 tint = MiuixTheme.colorScheme.onBackground,
                             )

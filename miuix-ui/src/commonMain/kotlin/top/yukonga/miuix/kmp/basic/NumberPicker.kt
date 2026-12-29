@@ -4,6 +4,7 @@
 package top.yukonga.miuix.kmp.basic
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.calculateTargetValue
 import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.Orientation
@@ -93,6 +94,11 @@ fun NumberPicker(
     val itemCount = range.last - range.first + 1
     val coercedValue = value.coerceIn(range)
     val currentIndex = coercedValue - range.first
+    val currentRange by rememberUpdatedState(range)
+    val currentItemCount by rememberUpdatedState(itemCount)
+    val currentWrapAround by rememberUpdatedState(wrapAround)
+    val currentCoercedValue by rememberUpdatedState(coercedValue)
+    val currentIndexState by rememberUpdatedState(currentIndex)
     val halfVisibleCount = visibleItemCount / 2
     val hapticFeedback = LocalHapticFeedback.current
     val density = LocalDensity.current
@@ -101,34 +107,43 @@ fun NumberPicker(
     var measuredHeightPx by remember { mutableIntStateOf(-1) }
     val itemHeightPx = with(density) { itemHeight.toPx() } *
         if (measuredHeightPx >= 0 && totalHeightPx > 0) measuredHeightPx.toFloat() / totalHeightPx else 1f
+    val currentItemHeightPx by rememberUpdatedState(itemHeightPx)
 
-    // Drag offset (updated synchronously, no coroutine needed)
-    var dragOffset by remember { mutableFloatStateOf(0f) }
-    // Fling/snap animated offset
-    val flingAnimatable = remember { Animatable(0f) }
+    // Continuous scroll position in item-index coordinates: scrollAnimatable.value + dragDelta
+    val scrollAnimatable = remember { Animatable(currentIndex.toFloat()) }
+    var dragDelta by remember { mutableFloatStateOf(0f) }
     var isDragging by remember { mutableStateOf(false) }
     var isUserScrolling by remember { mutableStateOf(false) }
-    // Total offset combines drag + fling
-    val totalOffset by remember {
-        computedStateOf { dragOffset + flingAnimatable.value }
+    var flingGeneration by remember { mutableIntStateOf(0) }
+    var lastEmittedValue by remember { mutableIntStateOf(coercedValue) }
+    var lastSyncedRange by remember { mutableStateOf(range) }
+    val pendingEmittedValues = remember { ArrayDeque<Int>() }
+    val scrollPosition by remember {
+        computedStateOf {
+            if (isUserScrolling) {
+                scrollAnimatable.value + dragDelta
+            } else {
+                currentIndexState.toFloat()
+            }
+        }
     }
 
-    // Sync offset when value changes externally
-    LaunchedEffect(coercedValue) {
-        if (!isDragging && dragOffset == 0f) {
-            flingAnimatable.snapTo(0f)
+    fun emitValueIfChanged(newValue: Int) {
+        if (newValue != lastEmittedValue) {
+            lastEmittedValue = newValue
+            pendingEmittedValues.addLast(newValue)
+            currentOnValueChange(newValue)
         }
     }
 
     // Haptic feedback when crossing item boundaries during scroll
-    val effectiveIndex by remember(currentIndex, itemCount, wrapAround) {
+    val effectiveIndex by remember {
         computedStateOf {
-            val rawIndex = currentIndex + totalOffset.fastRoundToInt()
-            if (wrapAround) {
-                ((rawIndex % itemCount) + itemCount) % itemCount
-            } else {
-                rawIndex.coerceIn(0, itemCount - 1)
-            }
+            normalizePickerIndex(
+                rawIndex = scrollPosition.fastRoundToInt(),
+                itemCount = currentItemCount,
+                wrapAround = currentWrapAround,
+            )
         }
     }
 
@@ -146,17 +161,74 @@ fun NumberPicker(
             }
     }
 
+    // Sync scroll position when value or range changes externally, and normalize/reconcile once idle
+    LaunchedEffect(isUserScrolling, coercedValue, range) {
+        val rangeChanged = range != lastSyncedRange
+        lastSyncedRange = range
+        if (!isUserScrolling) {
+            pendingEmittedValues.clear()
+            dragDelta = 0f
+            lastEmittedValue = coercedValue
+            lastHapticIndex = currentIndex
+            if (scrollAnimatable.value != currentIndex.toFloat()) {
+                scrollAnimatable.updateBounds(Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY)
+                scrollAnimatable.snapTo(currentIndex.toFloat())
+            }
+        } else {
+            val matchedIndex = pendingEmittedValues.indexOf(coercedValue)
+            if (matchedIndex >= 0) {
+                repeat(matchedIndex + 1) { pendingEmittedValues.removeFirst() }
+            }
+            if (!isDragging && (rangeChanged || (matchedIndex < 0 && coercedValue != lastEmittedValue))) {
+                flingGeneration++
+                isUserScrolling = false
+                pendingEmittedValues.clear()
+                dragDelta = 0f
+                lastEmittedValue = coercedValue
+                lastHapticIndex = currentIndex
+                scrollAnimatable.updateBounds(Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY)
+                scrollAnimatable.snapTo(currentIndex.toFloat())
+            }
+        }
+    }
+
+    LaunchedEffect(enabled) {
+        if (!enabled && (isDragging || isUserScrolling)) {
+            flingGeneration++
+            isDragging = false
+            isUserScrolling = false
+            pendingEmittedValues.clear()
+            dragDelta = 0f
+            lastEmittedValue = currentCoercedValue
+            lastHapticIndex = currentIndexState
+            scrollAnimatable.updateBounds(Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY)
+            scrollAnimatable.snapTo(currentIndexState.toFloat())
+        }
+    }
+
     val draggableState = rememberDraggableState { delta ->
         if (itemHeightPx > 0) {
-            val newOffset = dragOffset - delta / itemHeightPx
-            dragOffset = if (wrapAround) {
-                newOffset
+            val currentPosition = if (isUserScrolling) {
+                scrollAnimatable.value + dragDelta
             } else {
-                newOffset.coerceIn(
-                    -(currentIndex.toFloat()),
-                    (itemCount - 1 - currentIndex).toFloat(),
-                )
+                lastEmittedValue = coercedValue
+                currentIndex.toFloat()
             }
+            isDragging = true
+            isUserScrolling = true
+            val newPosition = currentPosition - delta / itemHeightPx
+            val clampedPosition = if (wrapAround) {
+                newPosition
+            } else {
+                newPosition.coerceIn(0f, (itemCount - 1).toFloat())
+            }
+            dragDelta = clampedPosition - scrollAnimatable.value
+            val newIndex = normalizePickerIndex(
+                rawIndex = clampedPosition.fastRoundToInt(),
+                itemCount = itemCount,
+                wrapAround = wrapAround,
+            )
+            emitValueIfChanged(range.first + newIndex)
         }
     }
 
@@ -170,72 +242,88 @@ fun NumberPicker(
                 contentDescription = "$displayValue, ${range.first} - ${range.last}"
             }
             .onSizeChanged { measuredHeightPx = it.height }
-            .then(
-                if (enabled) {
-                    Modifier.draggable(
-                        orientation = Orientation.Vertical,
-                        state = draggableState,
-                        onDragStarted = {
-                            // Stop any ongoing fling animation
-                            flingAnimatable.stop()
-                            // Absorb fling remainder into drag
-                            dragOffset += flingAnimatable.value
-                            flingAnimatable.snapTo(0f)
-                            isDragging = true
-                            isUserScrolling = true
-                        },
-                        onDragStopped = { velocity ->
-                            isDragging = false
-                            if (itemHeightPx > 0) {
-                                // Transfer drag offset to fling animatable
-                                val currentDragOffset = dragOffset
-                                dragOffset = 0f
-                                flingAnimatable.snapTo(currentDragOffset)
-
-                                val velocityInItems = -velocity / itemHeightPx
-                                val decay = exponentialDecay<Float>(frictionMultiplier = 2f)
-                                // Set bounds for non-wrap mode
-                                if (!wrapAround) {
-                                    val min = -(currentIndex.toFloat())
-                                    val max = (itemCount - 1 - currentIndex).toFloat()
-                                    flingAnimatable.updateBounds(min, max)
-                                }
-                                // Fling with real decay for natural inertia
-                                flingAnimatable.animateDecay(velocityInItems, decay)
-                                // Reset bounds
-                                flingAnimatable.updateBounds(Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY)
-                                // Snap to nearest item
-                                val snappedTarget = flingAnimatable.value.fastRoundToInt().toFloat()
-                                flingAnimatable.animateTo(
-                                    targetValue = snappedTarget,
-                                    animationSpec = spring(dampingRatio = 1f, stiffness = 400f),
-                                )
-                                val offsetInt = flingAnimatable.value.fastRoundToInt()
-                                val newIndex = if (wrapAround) {
-                                    ((currentIndex + offsetInt) % itemCount + itemCount) % itemCount
-                                } else {
-                                    (currentIndex + offsetInt).coerceIn(0, itemCount - 1)
-                                }
-                                val newValue = range.first + newIndex
-                                if (newValue != coercedValue) {
-                                    currentOnValueChange(newValue)
-                                }
-                                isUserScrolling = false
-                                flingAnimatable.snapTo(0f)
-                            }
-                        },
+            .draggable(
+                orientation = Orientation.Vertical,
+                state = draggableState,
+                enabled = enabled,
+                onDragStarted = {
+                    val wasUserScrolling = isUserScrolling
+                    flingGeneration++
+                    isDragging = true
+                    isUserScrolling = true
+                    scrollAnimatable.stop()
+                    scrollAnimatable.updateBounds(Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY)
+                    if (!wasUserScrolling) {
+                        dragDelta = 0f
+                        lastEmittedValue = currentCoercedValue
+                        scrollAnimatable.snapTo(currentIndexState.toFloat())
+                    }
+                    val caughtPosition = scrollAnimatable.value + dragDelta
+                    val caughtIndex = normalizePickerIndex(
+                        rawIndex = caughtPosition.fastRoundToInt(),
+                        itemCount = currentItemCount,
+                        wrapAround = currentWrapAround,
                     )
-                } else {
-                    Modifier
+                    emitValueIfChanged(currentRange.first + caughtIndex)
+                },
+                onDragStopped = { velocity ->
+                    val generation = ++flingGeneration
+                    isDragging = false
+                    val currentHeightPx = currentItemHeightPx
+                    if (currentHeightPx > 0) {
+                        val startPosition = scrollAnimatable.value + dragDelta
+                        dragDelta = 0f
+                        scrollAnimatable.updateBounds(Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY)
+                        scrollAnimatable.snapTo(startPosition)
+
+                        val rangeSnapshot = currentRange
+                        val countSnapshot = currentItemCount
+                        val wrapSnapshot = currentWrapAround
+                        val velocityInItems = -velocity / currentHeightPx
+                        val decay = exponentialDecay<Float>(frictionMultiplier = 2f)
+
+                        val rawDecayTarget = decay.calculateTargetValue(startPosition, velocityInItems)
+                        val clampedDecayTarget = if (wrapSnapshot) {
+                            rawDecayTarget
+                        } else {
+                            rawDecayTarget.coerceIn(0f, (countSnapshot - 1).toFloat())
+                        }
+                        val targetPosition = clampedDecayTarget.fastRoundToInt().toFloat()
+                        val targetIndex = normalizePickerIndex(
+                            rawIndex = targetPosition.fastRoundToInt(),
+                            itemCount = countSnapshot,
+                            wrapAround = wrapSnapshot,
+                        )
+                        emitValueIfChanged(rangeSnapshot.first + targetIndex)
+
+                        try {
+                            if (!wrapSnapshot) {
+                                scrollAnimatable.updateBounds(0f, (countSnapshot - 1).toFloat())
+                            }
+                            scrollAnimatable.animateDecay(velocityInItems, decay)
+                            scrollAnimatable.updateBounds(Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY)
+                            scrollAnimatable.animateTo(
+                                targetValue = targetPosition,
+                                animationSpec = spring(dampingRatio = 1f, stiffness = 400f),
+                            )
+                        } finally {
+                            if (flingGeneration == generation) {
+                                scrollAnimatable.updateBounds(Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY)
+                                isUserScrolling = false
+                            }
+                        }
+                    } else if (flingGeneration == generation) {
+                        isUserScrolling = false
+                    }
                 },
             ),
         contentAlignment = Alignment.Center,
     ) {
         if (itemHeightPx > 0) {
-            val roundedOffsetState = remember {
-                computedStateOf { totalOffset.fastRoundToInt() }
+            val roundedPositionState = remember {
+                computedStateOf { scrollPosition.fastRoundToInt() }
             }
-            val roundedOffset by roundedOffsetState
+            val roundedPosition by roundedPositionState
             val selectedColor = colors.selectedTextColor(enabled)
             val unselectedColor = colors.unselectedTextColor(enabled)
             val resolvedTextStyle = remember(textStyle) {
@@ -245,7 +333,7 @@ fun NumberPicker(
 
             for (i in -halfVisibleCount - 1..halfVisibleCount + 1) {
                 key(i) {
-                    val rawItemIndex = currentIndex + i + roundedOffset
+                    val rawItemIndex = roundedPosition + i
                     val itemIndex = if (wrapAround) {
                         ((rawItemIndex % itemCount) + itemCount) % itemCount
                     } else {
@@ -254,7 +342,7 @@ fun NumberPicker(
                     if (wrapAround || itemIndex in 0..<itemCount) {
                         val textColor = remember(i, halfSpan, selectedColor, unselectedColor) {
                             ColorProducer {
-                                val distanceFromCenter = i.toFloat() - (totalOffset - roundedOffsetState.value)
+                                val distanceFromCenter = i.toFloat() - (scrollPosition - roundedPositionState.value)
                                 val normalizedDistance = (abs(distanceFromCenter) / halfSpan).coerceIn(0f, 1f)
                                 Color(
                                     red = lerp(selectedColor.red, unselectedColor.red, normalizedDistance),
@@ -267,7 +355,7 @@ fun NumberPicker(
 
                         val itemGraphicsModifier = remember(i, halfSpan, itemHeightPx) {
                             Modifier.graphicsLayer {
-                                val distanceFromCenter = i.toFloat() - (totalOffset - roundedOffsetState.value)
+                                val distanceFromCenter = i.toFloat() - (scrollPosition - roundedPositionState.value)
                                 val normalizedDistance = (abs(distanceFromCenter) / halfSpan).coerceIn(0f, 1f)
                                 this.alpha = (1f - normalizedDistance) * (1f - normalizedDistance * 0.5f)
                                 val scale = 1f - 0.2f * normalizedDistance
@@ -291,6 +379,12 @@ fun NumberPicker(
             }
         }
     }
+}
+
+private fun normalizePickerIndex(rawIndex: Int, itemCount: Int, wrapAround: Boolean): Int = if (wrapAround) {
+    ((rawIndex % itemCount) + itemCount) % itemCount
+} else {
+    rawIndex.coerceIn(0, itemCount - 1)
 }
 
 /**

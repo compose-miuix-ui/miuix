@@ -10,8 +10,8 @@ import top.yukonga.miuix.kmp.symbol.VariableSymbol
 val MiuixIcons.Symbol.Power: VariableSymbol
     get() = _power ?: VariableSymbol(
         name = "Power",
-        category = SymbolCategory.Content,
-        encodedData = "2mJQVXQTgVh/.;0m8?-hX9Rg&~['Rg^(VJ#PT!FJ!!N(}H:.?%{o9j)6ua;!O`b(T#@(`?8T1?A!^U%!19StGJpg8#d+''W`2s,+*=r:c(sP_%6%LTZ~u&jrY!`/A._~!''CFkA<1!bj#!'CgkA<2P!%;[?!lK>[?~y#p+=5^9E~`%3*KwL+X?S;2RaU<P`%LL%~h%jru!X&YMAj}A7!v!Xu%=,6S)f@i]J]x0>88tK6)N5lI:~/w0`qj13?HPs#uI.cWSn#)v*>NM/=KHgmaRM<WhQ2G?VP{=8ia(o#Y1f60hY)hWGbfYk2sEN~ZMT#2#%`%n#BBP4SBMPie5W7E@RX]g7!<19Qv&I!)z<X1;~Qp2cG-ilDA~}!l/(#5&g2.Ru3oU_k*Ddx0R*SL#y&S!tt{Ac[y%!+f)_Uydx!8*y=8GD'ANkj.!<EwRo*(#K+Xg!;x30P#!k0216lv;7zXWYC6F~4]+chS:qc>X5fjrx&3&Ph.!R!",
+        category = SymbolCategory.Core,
+        encodedData = "2md&bUM)CFSj!G7hdG9P`%A1[;*12!|;#!..<yAjH.]!2%Ch94E<#i?A|U*Q~Dj~>P&yA[##zA1!IrYuag+%j3swZN*!7x!!j3'xlK+P'#%~*!.s*_*P!#S'6Z/1sg`%hN{F'*C43;EVw3=PW%pK%~g%;[u!X&YM&k}A7!v!jreqU-?!0#!d+!nEX-@!I%l+Xuf%j1/?S#2F2F3,RgSg8MMhG-*wiDz&j{tl.D5KnUf='hK+W[=U'WYEX-Qx#PC(JByh1!qMdlCAcyE-~v^E&6,P~!i4qmi#h=k.733sGRh;{VU-GxePS2zr&~+0{o5iX>m:G-{Yvr)#^+rj5M{gD)4ZGGb/#PQ9'!/pGk?Mqg&!Z+O/<.9_dt{.~Dq#_;lU~XJ#@tm70pSgH.Mh`%A!@#V-/b^%.8jrA#2DRJ}T.SHPp%f9TP@A8y;T.SZRi7{oqhCA7b'P*E=Q4%(yk>7MW[m+AjQ91+QpihO))tF-FC<#5-Xu!",
     ).also { _power = it }
 
 private var _power: VariableSymbol? = null

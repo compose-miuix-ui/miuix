@@ -30,7 +30,7 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -160,7 +160,7 @@ private fun SuperBottomSheetDemo(
         dimColor = MiuixTheme.colorScheme.windowDimming.copy(alpha = 0.2f),
         onDismissRequest = onDismissRequest,
         startAction = {
-            BottomSheetActionButton(MiuixIcons.Symbol.Close1, "Cancel", onClick = onDismissRequest)
+            BottomSheetActionButton(MiuixIcons.Symbol.Close, "Cancel", onClick = onDismissRequest)
         },
         endAction = {
             BottomSheetActionButton(MiuixIcons.Symbol.Ok, "Confirm", onClick = onDismissRequest)
@@ -204,7 +204,7 @@ private fun WindowBottomSheetDemo(
         onDismissRequest = onDismissRequest,
         startAction = {
             val dismissState = LocalDismissState.current
-            BottomSheetActionButton(MiuixIcons.Symbol.Close1, "Cancel", onClick = { dismissState?.invoke() })
+            BottomSheetActionButton(MiuixIcons.Symbol.Close, "Cancel", onClick = { dismissState?.invoke() })
         },
         endAction = {
             val dismissState = LocalDismissState.current

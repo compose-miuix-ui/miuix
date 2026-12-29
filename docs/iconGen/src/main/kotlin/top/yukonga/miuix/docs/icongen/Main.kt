@@ -88,18 +88,15 @@ private val FORCED_FILLED_STYLES = setOf(
     "Child",
     "ChildSafetyMode",
     "Custom",
-    "DisplayBrightness",
-    "Flashlight",
     "Iphone",
-    "Unstar",
     "TopDownloads",
 )
 
 /** Conservative: leave ambiguous icons unclassified instead of guessing. */
 private fun classifyStyle(name: String, metrics: StyleMetrics): String? = when {
     name in FORCED_FILLED_STYLES -> "filled"
-    name.startsWith("Battery") -> null
     name.contains("Fill") -> "filled"
+    name.startsWith("Battery") && name != "Battery" -> null
     metrics.coverage >= 0.32f && metrics.holeRatio < 0.18f -> "filled"
     metrics.coverage < 0.24f || metrics.holeRatio >= 0.50f -> "outlined"
     else -> null
