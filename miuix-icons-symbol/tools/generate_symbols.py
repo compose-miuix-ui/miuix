@@ -190,6 +190,11 @@ EXCLUDED_BASE_NAMES: set[str] = {
     "AddWithCircleBottom",
 }
 
+# Hand-authored symbol files not generated from the official TTFs.
+CUSTOM_SYMBOL_FILES: set[str] = {
+    "Font.kt",
+}
+
 
 def to_base_name(
     raw_name: str,
@@ -818,8 +823,14 @@ def main() -> None:
     )
     all_records.extend(secondary_records)
     expected_files = {f"{rec.kotlin_name}.kt" for rec in all_records}
+    conflicts = sorted(expected_files & CUSTOM_SYMBOL_FILES)
+    if conflicts:
+        raise ValueError(
+            "Official fonts now contain symbols that conflict with CUSTOM_SYMBOL_FILES: "
+            + ", ".join(conflicts)
+        )
     for existing in out_dir.glob("*.kt"):
-        if existing.name not in expected_files:
+        if existing.name not in expected_files and existing.name not in CUSTOM_SYMBOL_FILES:
             existing.unlink()
 
     total_encoded_chars = 0
