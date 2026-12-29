@@ -28,6 +28,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -411,7 +412,11 @@ class MiuixPopupUtils {
                     exit = dialogState.exitTransition ?: rememberDefaultDialogExitTransition(effectiveLargeScreen),
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
-                        dialogState.content()
+                        // The overlay and its caller may recompose in different Scaffold slots.
+                        // Insert the content after both slots have recomposed, so an update on
+                        // the first visible frame can't leave the host with a stale capture.
+                        val content = remember(dialogState) { movableContentOf { dialogState.content() } }
+                        content()
                     }
                     DisposableEffect(dialogState.showState) {
                         onDispose {
@@ -492,7 +497,8 @@ class MiuixPopupUtils {
                     exit = popupState.exitTransition ?: rememberDefaultPopupExitTransition(),
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
-                        popupState.content()
+                        val content = remember(popupState) { movableContentOf { popupState.content() } }
+                        content()
                     }
                     DisposableEffect(popupState.showState) {
                         onDispose {
