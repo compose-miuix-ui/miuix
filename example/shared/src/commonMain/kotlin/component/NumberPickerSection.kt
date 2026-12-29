@@ -17,7 +17,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.NumberPicker
@@ -48,6 +50,11 @@ fun LazyListScope.numberPickerSection(glassBackdrop: Backdrop?) {
 
         val weekdayDemo = demoIndex == 2
         var weekday by rememberSaveable { mutableIntStateOf(1) }
+        val selectedValue = when (demoIndex) {
+            0 -> "${label(hourValue)}∶${label(minuteValue)}"
+            2 -> WeekdayLabels[weekday - 1]
+            else -> "$year/${label(month)}/${label(day)}"
+        }
         Card(
             modifier = Modifier
                 .padding(horizontal = 12.dp)
@@ -142,6 +149,26 @@ fun LazyListScope.numberPickerSection(glassBackdrop: Backdrop?) {
                     )
                 }
             }
+        }
+
+        SmallTitle(text = "Value")
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp)
+                .padding(bottom = 12.dp),
+        ) {
+            BasicComponent(
+                title = "Selected",
+                endActions = {
+                    Text(
+                        text = selectedValue,
+                        textAlign = TextAlign.End,
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                    )
+                },
+            )
         }
 
         SmallTitle(text = "Settings")
