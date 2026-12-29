@@ -3,37 +3,32 @@
 
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
-import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.Input
-import org.gradle.api.tasks.InputDirectory
+import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.Internal
-import org.gradle.api.tasks.OutputFile
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URI
 import java.nio.file.Files
 import java.util.Base64
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
 
 /**
- * Packages a staged Maven Central repository directory into a single bundle ZIP
- * and uploads it to the Central Publisher API.
+ * Uploads a pre-packaged Maven Central bundle ZIP to the Central Publisher API.
  *
  * Token inputs are marked `@Internal` to keep secrets out of build cache fingerprints.
  */
 abstract class CentralPublisherUploadTask : DefaultTask() {
-    @get:InputDirectory
-    abstract val sonatypeRepoDir: DirectoryProperty
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val bundleFile: RegularFileProperty
 
     @get:Input
     abstract val bundleFileName: Property<String>
-
-    @get:OutputFile
-    abstract val bundleFile: RegularFileProperty
 
     @get:Internal
     abstract val centralTokenId: Property<String>
@@ -44,19 +39,9 @@ abstract class CentralPublisherUploadTask : DefaultTask() {
     @TaskAction
     @Suppress("NewApi")
     fun publish() {
-        val sourceDir = sonatypeRepoDir.get().asFile.toPath()
         val zipPath = bundleFile.get().asFile.toPath()
-        Files.createDirectories(zipPath.parent)
-
-        ZipOutputStream(Files.newOutputStream(zipPath)).use { zos ->
-            Files.walk(sourceDir).use { paths ->
-                paths.filter { Files.isRegularFile(it) }.forEach { path ->
-                    val entryName = sourceDir.relativize(path).toString().replace('\\', '/')
-                    zos.putNextEntry(ZipEntry(entryName))
-                    Files.newInputStream(path).use { it.copyTo(zos) }
-                    zos.closeEntry()
-                }
-            }
+        if (!Files.isRegularFile(zipPath)) {
+            throw GradleException("Maven Central bundle ZIP does not exist: $zipPath")
         }
 
         val tokenId = centralTokenId.orNull
@@ -66,29 +51,33 @@ abstract class CentralPublisherUploadTask : DefaultTask() {
         }
 
         val zipSize = Files.size(zipPath)
+        val bundleName = bundleFileName.get()
         logger.lifecycle("Uploading archive to Maven Central: $zipPath (size=$zipSize bytes)")
 
         val auth = Base64.getEncoder().encodeToString("$tokenId:$tokenSecret".toByteArray(Charsets.UTF_8))
         val url = URI("https://central.sonatype.com/api/v1/publisher/upload?publishingType=AUTOMATIC").toURL()
         val connection = url.openConnection() as HttpURLConnection
+        val boundary = "------------------------" + System.currentTimeMillis().toString(16)
+        val headerBytes = buildString {
+            append("--").append(boundary).append("\r\n")
+            append("Content-Disposition: form-data; name=\"bundle\"; filename=\"").append(bundleName).append("\"\r\n")
+            append("Content-Type: application/zip\r\n\r\n")
+        }.toByteArray(Charsets.UTF_8)
+        val footerBytes = "\r\n--$boundary--\r\n".toByteArray(Charsets.UTF_8)
+        val contentLength = headerBytes.size.toLong() + zipSize + footerBytes.size.toLong()
+
         connection.requestMethod = "POST"
         connection.doOutput = true
-        val boundary = "------------------------" + System.currentTimeMillis().toString(16)
-        val bundleName = bundleFileName.get()
+        connection.setFixedLengthStreamingMode(contentLength)
         connection.setRequestProperty("Authorization", "Bearer $auth")
         connection.setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
         connection.setRequestProperty("Accept", "text/plain")
         try {
             zipPath.toFile().inputStream().use { input ->
                 connection.outputStream.use { output ->
-                    output.write("--$boundary\r\n".toByteArray(Charsets.UTF_8))
-                    output.write(
-                        "Content-Disposition: form-data; name=\"bundle\"; filename=\"$bundleName\"\r\n"
-                            .toByteArray(Charsets.UTF_8),
-                    )
-                    output.write("Content-Type: application/zip\r\n\r\n".toByteArray(Charsets.UTF_8))
+                    output.write(headerBytes)
                     input.copyTo(output)
-                    output.write("\r\n--$boundary--\r\n".toByteArray(Charsets.UTF_8))
+                    output.write(footerBytes)
                     output.flush()
                 }
             }
@@ -111,6 +100,12 @@ abstract class CentralPublisherUploadTask : DefaultTask() {
             val errorStream = connection.errorStream ?: connection.inputStream
             val message = errorStream.bufferedReader().use { it.readText() }
             throw GradleException("Central publisher API request failed: $responseCode $message")
+        }
+        val deploymentId = runCatching {
+            connection.inputStream?.bufferedReader()?.use { it.readText().trim() }
+        }.getOrNull()
+        if (!deploymentId.isNullOrBlank()) {
+            logger.lifecycle("Uploaded Maven Central bundle successfully (deploymentId=$deploymentId)")
         }
     }
 }

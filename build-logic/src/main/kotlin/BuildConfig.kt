@@ -27,3 +27,26 @@ fun org.gradle.api.Project.getGitHashShort(): String {
         commandLine("git", "rev-parse", "--short", "HEAD")
     }.standardOutput.asText.get().trim()
 }
+
+fun org.gradle.api.Project.resolveMiuixVersion(): String {
+    val suffix = when {
+        hasProperty("release") -> ""
+        hasProperty("alpha") -> {
+            val v = property("alpha")?.toString()
+            if (v.isNullOrBlank()) "-alpha" else "-alpha$v"
+        }
+
+        hasProperty("beta") -> {
+            val v = property("beta")?.toString()
+            if (v.isNullOrBlank()) "-beta" else "-beta$v"
+        }
+
+        hasProperty("rc") -> {
+            val v = property("rc")?.toString()
+            if (v.isNullOrBlank()) "-rc" else "-rc$v"
+        }
+
+        else -> "-${getGitHashShort()}-SNAPSHOT"
+    }
+    return "${BuildConfig.LIBRARY_VERSION}$suffix"
+}

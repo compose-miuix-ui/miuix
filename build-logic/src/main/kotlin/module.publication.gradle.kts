@@ -9,28 +9,8 @@ plugins {
     signing
 }
 
-val versionSuffix = when {
-    project.hasProperty("release") -> ""
-    project.hasProperty("alpha") -> {
-        val v = project.property("alpha")?.toString()
-        if (v.isNullOrBlank()) "-alpha" else "-alpha$v"
-    }
-
-    project.hasProperty("beta") -> {
-        val v = project.property("beta")?.toString()
-        if (v.isNullOrBlank()) "-beta" else "-beta$v"
-    }
-
-    project.hasProperty("rc") -> {
-        val v = project.property("rc")?.toString()
-        if (v.isNullOrBlank()) "-rc" else "-rc$v"
-    }
-
-    else -> "-${getGitHashShort()}-SNAPSHOT"
-}
-
 group = BuildConfig.LIBRARY_ID
-version = "${BuildConfig.LIBRARY_VERSION}$versionSuffix"
+version = resolveMiuixVersion()
 
 val publicationExt = extensions.create<MiuixPublicationExtension>("miuixPublication")
 
@@ -100,26 +80,24 @@ publishing {
     }
 }
 
-tasks.register<CentralPublisherUploadTask>("publishToMavenCentralUsingCentralApi") {
-    description = "Upload the staged Maven Central bundle via the Central Publisher API"
-    dependsOn("publishAllPublicationsToSonatypeRepository")
-    sonatypeRepoDir.set(sonatypePackageUrl)
-    bundleFileName.set(provider { "${project.name}-${project.version}.zip" })
-    bundleFile.set(
-        layout.buildDirectory.file(
-            provider { "publishing/${project.name}-${project.version}.zip" },
-        ),
-    )
-    centralTokenId.set(
-        provider {
-            System.getenv("CENTRAL_TOKEN_ID") ?: localProperties.getProperty("CENTRAL_TOKEN_ID")
-        },
-    )
-    centralTokenSecret.set(
-        provider {
-            System.getenv("CENTRAL_TOKEN_SECRET") ?: localProperties.getProperty("CENTRAL_TOKEN_SECRET")
-        },
-    )
+val cleanSonatypeRepository = tasks.register<Delete>("cleanSonatypeRepository") {
+    description = "Clean staged Maven Central artifacts before re-staging"
+    delete(sonatypePackageUrl)
+}
+
+tasks.withType<PublishToMavenRepository>().configureEach {
+    if (name.endsWith("ToSonatypeRepository")) {
+        dependsOn(cleanSonatypeRepository)
+    }
+}
+
+configurations.consumable("mavenCentralStaging") {
+    attributes {
+        attribute(Category.CATEGORY_ATTRIBUTE, objects.named("maven-central-staging"))
+    }
+    outgoing.artifact(sonatypePackageUrl) {
+        builtBy(tasks.named("publishAllPublicationsToSonatypeRepository"))
+    }
 }
 
 val signingKey = System.getenv("GPG_SIGNING_KEY") ?: localProperties.getProperty("GPG_SIGNING_KEY")

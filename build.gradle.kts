@@ -7,21 +7,30 @@ import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnRootExtension
 
 plugins {
     alias(libs.plugins.dokka)
+    id("module.central-publish")
     id("module.spotless")
 }
 
-// One documentation site covering every published Miuix module.
+val publishedModules =
+    listOf(
+        ":miuix-core",
+        ":miuix-ui",
+        ":miuix-preference",
+        ":miuix-icons-symbol",
+        ":miuix-material",
+        ":miuix-blur",
+        ":miuix-squircle",
+        ":miuix-glass",
+        ":miuix-nav",
+        ":miuix-window",
+    )
+
+// One documentation site and one Maven Central release bundle covering every published Miuix module.
 dependencies {
-    dokka(project(":miuix-core"))
-    dokka(project(":miuix-ui"))
-    dokka(project(":miuix-preference"))
-    dokka(project(":miuix-icons-symbol"))
-    dokka(project(":miuix-material"))
-    dokka(project(":miuix-blur"))
-    dokka(project(":miuix-squircle"))
-    dokka(project(":miuix-glass"))
-    dokka(project(":miuix-nav"))
-    dokka(project(":miuix-window"))
+    publishedModules.forEach { modulePath ->
+        dokka(project(modulePath))
+        mavenCentralBundle(project(modulePath))
+    }
 }
 
 plugins.withType<YarnPlugin> {
