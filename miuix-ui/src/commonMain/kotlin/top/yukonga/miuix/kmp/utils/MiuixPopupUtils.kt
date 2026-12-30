@@ -17,9 +17,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.ime
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -39,8 +37,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
@@ -344,9 +342,8 @@ class MiuixPopupUtils {
             var pendingOpen by remember { mutableStateOf(false) }
             var lastTarget by remember { mutableStateOf(false) }
             val contentMounted = remember { booleanArrayOf(false) }
+            val hasFocus = remember { booleanArrayOf(false) }
             val keyboardController = LocalSoftwareKeyboardController.current
-            val density = LocalDensity.current
-            val imeInsets = WindowInsets.ime
             val dialogStates = LocalDialogStates.current
 
             LaunchedEffect(dialogState.showState.value) {
@@ -358,7 +355,7 @@ class MiuixPopupUtils {
                         visibleState.targetState = true
                     }
                 } else {
-                    if (imeInsets.getBottom(density) > 0) {
+                    if (hasFocus[0]) {
                         keyboardController?.hide()
                     }
                     pendingOpen = false
@@ -420,7 +417,11 @@ class MiuixPopupUtils {
                     enter = dialogState.enterTransition ?: rememberDefaultDialogEnterTransition(effectiveLargeScreen),
                     exit = dialogState.exitTransition ?: rememberDefaultDialogExitTransition(effectiveLargeScreen),
                 ) {
-                    Box(modifier = Modifier.fillMaxSize()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .onFocusChanged { hasFocus[0] = it.hasFocus },
+                    ) {
                         // Defer insertion via movableContentOf until caller slots finish recomposing,
                         // preventing stale lambda captures on the opening frame.
                         val content = remember(dialogState) { movableContentOf { dialogState.content() } }
@@ -430,6 +431,7 @@ class MiuixPopupUtils {
                         contentMounted[0] = true
                         onDispose {
                             contentMounted[0] = false
+                            hasFocus[0] = false
                             if (!dialogState.showState.value) {
                                 dialogState.onDismissFinished?.invoke()
                                 dialogStates.removeAll { it.showState === dialogState.showState }

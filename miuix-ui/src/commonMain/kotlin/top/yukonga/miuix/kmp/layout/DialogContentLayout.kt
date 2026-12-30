@@ -40,6 +40,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -146,6 +147,7 @@ internal fun DialogContentLayout(
     val imeInsets = WindowInsets.ime
     val keyboardController = LocalSoftwareKeyboardController.current
     val isLargeScreen = largeScreen ?: DialogDefaults.isLargeScreen()
+    val hasFocus = remember { booleanArrayOf(false) }
 
     LaunchedEffect(show) {
         // Snapshot at launch so a window-resize crossing the breakpoint mid-animation does not
@@ -170,7 +172,7 @@ internal fun DialogContentLayout(
             enterSettled.value = true
         } else {
             if (!internalVisible.value) return@LaunchedEffect
-            if (imeInsets.getBottom(density) > 0) {
+            if (hasFocus[0]) {
                 keyboardController?.hide()
             }
             val exitSpec = motionAtStart.exitSpec(largeScreen = largeAtStart, interrupted = !enterSettled.value)
@@ -226,6 +228,7 @@ internal fun DialogContentLayout(
             alphaProgress.snapTo(0f)
             backProgress.snapTo(0f)
             dimAlpha.floatValue = 1f
+            hasFocus[0] = false
             internalVisible.value = false
             currentOnDismissFinished?.invoke()
         }
@@ -258,6 +261,9 @@ internal fun DialogContentLayout(
 
     val requestDismiss: () -> Unit = remember {
         { currentOnDismissRequest?.invoke() }
+    }
+    val onDialogFocusChanged: (Boolean) -> Unit = remember {
+        { focused -> hasFocus[0] = focused }
     }
 
     val resetGesture: suspend () -> Unit = remember {
@@ -329,6 +335,7 @@ internal fun DialogContentLayout(
             dialogHeightPx = dialogHeightPx,
             dialogWidthPx = dialogWidthPx,
             onDismissRequest = requestDismiss,
+            onFocusChanged = onDialogFocusChanged,
             isLargeScreen = isLargeScreen,
             modifier = modifier,
             maxWidth = maxWidth,
@@ -361,6 +368,7 @@ private fun DialogContent(
     dialogHeightPx: MutableIntState,
     dialogWidthPx: MutableIntState,
     onDismissRequest: () -> Unit,
+    onFocusChanged: (Boolean) -> Unit,
     isLargeScreen: Boolean,
     surfaceScope: DialogSurfaceScope,
     modifier: Modifier = Modifier,
@@ -444,6 +452,7 @@ private fun DialogContent(
 
     Box(
         modifier = Modifier
+            .onFocusChanged { onFocusChanged(it.hasFocus) }
             .then(
                 if (defaultWindowInsetsPadding) {
                     Modifier
