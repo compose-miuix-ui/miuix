@@ -256,6 +256,7 @@ fun TabRowWithContour(
             .height(height)
             .squircleBackground(color = colors.backgroundColor(false), cornerRadius = outerCornerRadius)
             .padding(contourPadding)
+            .squircleClip(config.cornerRadius)
             .then(config.availableWidthModifier)
             .nestedScroll(nestedScrollConnection)
             .overScrollHorizontal(
