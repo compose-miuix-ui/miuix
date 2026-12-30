@@ -1,7 +1,7 @@
 // Copyright 2026, compose-miuix-ui contributors
 // SPDX-License-Identifier: Apache-2.0
 
-@file:OptIn(InternalGraphicsResourceApi::class)
+@file:OptIn(InternalGraphicsResourceApi::class, InternalNavigationBarApi::class)
 
 package top.yukonga.miuix.kmp.glass
 
@@ -85,7 +85,9 @@ import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.BadgedBox
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.badgeBounds
 import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.internal.InternalNavigationBarApi
 import top.yukonga.miuix.kmp.material.EdgeStroke
 import top.yukonga.miuix.kmp.material.GlassCapsule
 import top.yukonga.miuix.kmp.material.GlassDefaults
@@ -621,6 +623,7 @@ private fun androidx.compose.foundation.layout.RowScope.GlassNavigationBarItemCo
         modifier = Modifier
             .weight(1f)
             .heightIn(min = height)
+            .then(if (item.badge != null) Modifier.badgeBounds() else Modifier)
             .graphicsLayer { this.alpha = pressAlpha.value }
             .padding(
                 horizontal = GlassNavigationBarDefaults.IndicatorOverhang,

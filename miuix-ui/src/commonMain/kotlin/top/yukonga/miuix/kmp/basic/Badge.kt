@@ -26,12 +26,14 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.VerticalRuler
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.layoutId
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.util.fastFirst
+import top.yukonga.miuix.kmp.internal.InternalNavigationBarApi
 import top.yukonga.miuix.kmp.material.GlassCapsule
 import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
 import top.yukonga.miuix.kmp.theme.LocalContentColor
@@ -98,9 +100,10 @@ fun BadgedBox(
             // calculations from including by any badge content.
             alignmentLines = alignmentLines,
         ) {
-            // Use the width of the badge to infer whether it has any content (based on radius used
-            // in [Badge]) and determine its horizontal offset.
-            val hasContent = badgePlaceable.width > (BadgeDefaults.Size.roundToPx())
+            // Use the size of the badge to infer whether it has any content (based on radius used
+            // in [Badge]) and determine its offset.
+            val dotSizePx = BadgeDefaults.Size.roundToPx()
+            val hasContent = badgePlaceable.width > dotSizePx || badgePlaceable.height > dotSizePx
             val badgeHorizontalOffset =
                 if (hasContent) BadgeWithContentHorizontalOffset else BadgeOffset
             val badgeVerticalOffset =
@@ -148,31 +151,32 @@ fun Badge(
 ) {
     val size = if (content != null) BadgeDefaults.LargeSize else BadgeDefaults.Size
 
-    // Draw badge container.
+    // Draw badge container. Keep width >= height when content is present so single-character or
+    // tall badges stay at least circular and only expand horizontally for wider labels.
     Row(
         modifier =
         modifier
             .defaultMinSize(minWidth = size, minHeight = size)
             .background(containerColor, rememberSquircleShape(GlassCapsule))
-            .then(
-                if (content != null) {
-                    Modifier.padding(horizontal = BadgeWithContentHorizontalPadding)
-                } else {
-                    Modifier
-                },
-            ),
+            .then(if (content != null) BadgeContentModifier else Modifier),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
         if (content != null) {
             // Not using Surface composable because it blocks touch propagation behind it.
-            // Center the single-line label within an explicit line height so the digits are
-            // vertically centered consistently across platforms (footnote2 alone carries no
-            // line-height style, leaving placement to platform-dependent font metrics).
+            // Cap font scaling so badges stay proportional to fixed-size icons and bars at large
+            // system font scales, and use an em line height so custom caller font sizes never clip.
+            val fontScale = LocalDensity.current.fontScale
             val baseStyle = MiuixTheme.textStyles.footnote2
-            val style = remember(baseStyle) {
+            val style = remember(baseStyle, fontScale) {
+                val fontSize = if (baseStyle.fontSize.isSp && fontScale > BADGE_MAX_FONT_SCALE) {
+                    baseStyle.fontSize * (BADGE_MAX_FONT_SCALE / fontScale)
+                } else {
+                    baseStyle.fontSize
+                }
                 baseStyle.copy(
-                    lineHeight = 16.sp,
+                    fontSize = fontSize,
+                    lineHeight = BadgeLineHeight,
                     lineHeightStyle = BadgeLineHeightStyle,
                 )
             }
@@ -249,7 +253,10 @@ internal val BadgeOffset = 6.dp
 internal val BadgeTopRuler = HorizontalRuler()
 internal val BadgeEndRuler = VerticalRuler()
 
-internal fun Modifier.badgeBounds() = this.layout { measurable, constraints ->
+@InternalNavigationBarApi
+fun Modifier.badgeBounds(): Modifier = this then BadgeBoundsModifier
+
+private val BadgeBoundsModifier: Modifier = Modifier.layout { measurable, constraints ->
     val placeable = measurable.measure(constraints)
     layout(
         width = placeable.width,
@@ -264,6 +271,20 @@ internal fun Modifier.badgeBounds() = this.layout { measurable, constraints ->
         placeable.place(0, 0)
     }
 }
+
+private val BadgeContentModifier: Modifier = Modifier
+    .layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        val width = maxOf(placeable.width, placeable.height)
+            .coerceIn(constraints.minWidth, constraints.maxWidth)
+        layout(width, placeable.height) {
+            placeable.placeRelative((width - placeable.width) / 2, 0)
+        }
+    }
+    .padding(horizontal = BadgeWithContentHorizontalPadding)
+
+private const val BADGE_MAX_FONT_SCALE = 1.2f
+private val BadgeLineHeight = 1.3f.em
 
 private val BadgeLineHeightStyle = LineHeightStyle(
     alignment = LineHeightStyle.Alignment.Center,

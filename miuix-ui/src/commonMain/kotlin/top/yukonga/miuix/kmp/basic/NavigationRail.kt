@@ -68,6 +68,7 @@ import androidx.compose.ui.util.lerp
 import top.yukonga.miuix.kmp.anim.folmeSpring
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Sidebar
+import top.yukonga.miuix.kmp.internal.InternalNavigationBarApi
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
 import top.yukonga.miuix.kmp.squircle.squircleBackground
@@ -327,6 +328,7 @@ private fun NavigationRailExpandToggle(
  * @param enabled Whether the item is enabled.
  * @param badge The optional badge shown on the item's icon, typically a [Badge].
  */
+@OptIn(InternalNavigationBarApi::class)
 @Composable
 fun NavigationRailItem(
     selected: Boolean,
@@ -426,6 +428,7 @@ fun NavigationRailItem(
  * (coincident at the default dimensions), and the selection indicator hugs the icon while
  * collapsed, growing to the full pill once expanded.
  */
+@OptIn(InternalNavigationBarApi::class)
 @Composable
 private fun NavigationRailItemExpandable(
     info: NavigationRailExpandInfo,

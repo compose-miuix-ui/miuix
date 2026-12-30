@@ -1030,7 +1030,8 @@ private fun NavigationRailRow(
                 val badgeSpace = badgeWidth + badgeGap
                 val labelShift = -badgeSpace / 2 * (1f - fraction)
                 label?.placeRelative((icon.width + labelShift).fastRoundToInt(), (constraints.maxHeight - label.height) / 2)
-                val hasContent = badge.width > BadgeDefaults.Size.roundToPx()
+                val dotSizePx = BadgeDefaults.Size.roundToPx()
+                val hasContent = badge.width > dotSizePx || badge.height > dotSizePx
                 val horizontalOverlap = if (hasContent) 12.dp.roundToPx() else 6.dp.roundToPx()
                 val verticalOverlap = if (hasContent) 14.dp.roundToPx() else 6.dp.roundToPx()
                 val anchorEnd = RailSideIconSize.toPx()

@@ -158,6 +158,7 @@ fun NavigationBar(
  * @param colors The icon and label colors, with state opacity applied to their alpha.
  * @param badge The optional badge shown on the item's icon, typically a [Badge].
  */
+@OptIn(InternalNavigationBarApi::class)
 @Composable
 fun RowScope.NavigationBarItem(
     selected: Boolean,
@@ -379,6 +380,7 @@ fun FloatingNavigationBar(
  * @param colors The icon and label colors, with state opacity applied to their alpha.
  * @param badge The optional badge shown on the item's icon, typically a [Badge].
  */
+@OptIn(InternalNavigationBarApi::class)
 @Composable
 fun FloatingNavigationBarItem(
     selected: Boolean,
