@@ -41,6 +41,9 @@ private const val ANCHOR_COUNT = HALF_CORNER_SEGMENTS * 2 + 1
 private const val FLOAT_ULP_SCALE = 1.1920929e-7f
 private const val FLOAT_MIN_NORMAL = 1.1754944e-38f
 
+@OptIn(InternalGraphicsResourceApi::class)
+private val defaultSquircleSmoothing = smoothingForScale(DEFAULT_SQUIRCLE_EXTENSION)
+
 private class UnitCorner(
     val x: FloatArray,
     val y: FloatArray,
@@ -251,9 +254,6 @@ internal inline fun <T> withSquircleCorner(
     }
     return block(x, y, smoothingX, smoothingY)
 }
-
-@OptIn(InternalGraphicsResourceApi::class)
-private val defaultSquircleSmoothing = smoothingForScale(DEFAULT_SQUIRCLE_EXTENSION)
 
 @OptIn(InternalGraphicsResourceApi::class)
 internal fun squircleSmoothingForExtension(extension: Float): Float = if (extension == DEFAULT_SQUIRCLE_EXTENSION) {

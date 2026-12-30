@@ -338,6 +338,7 @@ private fun Modifier.squircleShaderMask(
     this then SquircleShaderMaskElement(fillColor, corners)
 }
 
+/*@VisibleForTesting*/
 internal fun fitsInOffscreenLayer(width: Float, height: Float): Boolean {
     if (!(width > 0f && height > 0f) || !width.isFinite() || !height.isFinite()) return false
     // Android HWUI rounds hardware RenderNode layers up to LAYER_SIZE (64 px) in
@@ -473,6 +474,8 @@ private class SquircleBackgroundNode(
 ) : SquircleGraphicsNode(),
     DrawModifierNode {
 
+    override val shouldAutoInvalidate: Boolean = false
+
     private val geometryCache = SquircleGeometryCache()
     private var shaderHolder: SquircleShaderHolder? = null
 
@@ -521,13 +524,23 @@ private class SquircleBackgroundNode(
     }
 }
 
+/*@VisibleForTesting*/
+internal fun Modifier.squircleLayerForTest(
+    cornerRadius: Dp,
+    offscreenCached: Boolean = isOffscreenLayerCached(),
+): Modifier = this then SquircleLayerElement(
+    corners = SquircleCorners(cornerRadius, cornerRadius, cornerRadius, cornerRadius, SquircleDefaults.Extension, layoutDirectionAware = true),
+    offscreenCached = offscreenCached,
+)
+
 private data class SquircleLayerElement(
     val corners: SquircleCorners,
+    val offscreenCached: Boolean = isOffscreenLayerCached(),
 ) : ModifierNodeElement<SquircleLayerNode>() {
-    override fun create(): SquircleLayerNode = SquircleLayerNode(corners)
+    override fun create(): SquircleLayerNode = SquircleLayerNode(corners, offscreenCached)
 
     override fun update(node: SquircleLayerNode) {
-        node.updateParams(corners)
+        node.updateParams(corners, offscreenCached)
     }
 
     override fun InspectorInfo.inspectableProperties() {
@@ -537,12 +550,16 @@ private data class SquircleLayerElement(
 
 private class SquircleLayerNode(
     private var corners: SquircleCorners,
+    private var offscreenCached: Boolean,
 ) : SquircleGraphicsNode(),
     LayoutModifierNode {
+
+    override val shouldAutoInvalidate: Boolean = false
 
     private var lastWidth = Float.NaN
     private var lastHeight = Float.NaN
     private var lastDensity = Float.NaN
+    private var lastFitsOffscreen = false
     private var lastLayerMode = LAYER_MODE_UNSET
 
     override fun onDetach() {
@@ -556,11 +573,12 @@ private class SquircleLayerNode(
         invalidatePlacement()
     }
 
-    fun updateParams(corners: SquircleCorners) {
-        if (this.corners != corners) {
+    fun updateParams(corners: SquircleCorners, offscreenCached: Boolean) {
+        if (this.corners != corners || this.offscreenCached != offscreenCached) {
             this.corners = corners
+            this.offscreenCached = offscreenCached
             if (lastLayerMode == LAYER_MODE_UNSET ||
-                resolveLayerMode(corners, lastWidth, lastHeight, lastDensity) != lastLayerMode
+                resolveLayerMode(corners, lastWidth, lastHeight, lastDensity, lastFitsOffscreen, offscreenCached) != lastLayerMode
             ) {
                 invalidatePlacement()
             }
@@ -575,14 +593,16 @@ private class SquircleLayerNode(
         val width = placeable.width.toFloat()
         val height = placeable.height.toFloat()
         val densityPx = density
+        val fitsOffscreen = fitsInOffscreenLayer(width, height)
         val lookingAhead = isLookingAhead
         if (!lookingAhead) {
             lastWidth = width
             lastHeight = height
             lastDensity = densityPx
+            lastFitsOffscreen = fitsOffscreen
         }
         return layout(placeable.width, placeable.height) {
-            val mode = resolveLayerMode(corners, width, height, densityPx)
+            val mode = resolveLayerMode(corners, width, height, densityPx, fitsOffscreen, offscreenCached)
             if (!lookingAhead) {
                 lastLayerMode = mode
             }
@@ -595,10 +615,17 @@ private class SquircleLayerNode(
     }
 }
 
-private fun resolveLayerMode(corners: SquircleCorners, width: Float, height: Float, density: Float): Int = when {
-    !fitsInOffscreenLayer(width, height) -> LAYER_MODE_NONE
+private fun resolveLayerMode(
+    corners: SquircleCorners,
+    width: Float,
+    height: Float,
+    density: Float,
+    fitsOffscreen: Boolean,
+    offscreenCached: Boolean,
+): Int = when {
+    !fitsOffscreen -> LAYER_MODE_NONE
     corners.capsuleRadius(width, height, density) > 0f -> LAYER_MODE_CAPSULE
-    isOffscreenLayerCached() -> LAYER_MODE_OFFSCREEN
+    offscreenCached -> LAYER_MODE_OFFSCREEN
     else -> LAYER_MODE_NONE
 }
 
@@ -629,6 +656,8 @@ private class SquircleShaderMaskNode(
     private var corners: SquircleCorners,
 ) : SquircleGraphicsNode(),
     DrawModifierNode {
+
+    override val shouldAutoInvalidate: Boolean = false
 
     private val geometryCache = SquircleGeometryCache()
     private var shaderHolder: SquircleShaderHolder? = null

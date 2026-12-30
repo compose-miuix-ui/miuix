@@ -122,6 +122,8 @@ private class SquircleBorderNode(
 ) : Modifier.Node(),
     DrawModifierNode {
 
+    override val shouldAutoInvalidate: Boolean = false
+
     private val strokeCache = SquircleStrokeCache()
 
     fun updateParams(
@@ -194,6 +196,8 @@ private class DeferredSquircleBorderNode(
     private var squircleEnabled: Boolean,
 ) : Modifier.Node(),
     DrawModifierNode {
+
+    override val shouldAutoInvalidate: Boolean = false
 
     private val strokeCache = SquircleStrokeCache()
 
