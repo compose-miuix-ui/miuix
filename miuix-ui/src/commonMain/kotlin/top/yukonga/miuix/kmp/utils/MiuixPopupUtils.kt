@@ -28,6 +28,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -411,7 +412,10 @@ class MiuixPopupUtils {
                     exit = dialogState.exitTransition ?: rememberDefaultDialogExitTransition(effectiveLargeScreen),
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
-                        dialogState.content()
+                        // Defer insertion via movableContentOf until caller slots finish recomposing,
+                        // preventing stale lambda captures on the opening frame.
+                        val content = remember(dialogState) { movableContentOf { dialogState.content() } }
+                        content()
                     }
                     DisposableEffect(dialogState.showState) {
                         onDispose {
@@ -492,7 +496,9 @@ class MiuixPopupUtils {
                     exit = popupState.exitTransition ?: rememberDefaultPopupExitTransition(),
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
-                        popupState.content()
+                        // Defer insertion until caller slots finish recomposing; see DialogEntry.
+                        val content = remember(popupState) { movableContentOf { popupState.content() } }
+                        content()
                     }
                     DisposableEffect(popupState.showState) {
                         onDispose {
