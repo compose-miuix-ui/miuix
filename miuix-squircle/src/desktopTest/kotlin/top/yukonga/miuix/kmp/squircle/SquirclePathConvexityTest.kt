@@ -186,6 +186,29 @@ class SquirclePathConvexityTest {
         }
     }
 
+    @Test
+    fun canonicalUnitCornerCacheMatchesAlternatingCardsAndCapsules() = runComposeUiTest {
+        val specs = listOf(
+            floatArrayOf(360f, 200f, 24f, SquircleDefaults.Extension),
+            floatArrayOf(300f, 64f, 32f, SquircleDefaults.Extension),
+            floatArrayOf(64f, 300f, 32f, SquircleDefaults.Extension),
+            floatArrayOf(360f, 200f, 24f, 1.5f),
+            floatArrayOf(300f, 64f, 32f, 1.5f),
+        )
+        val baseline = specs.map { spec ->
+            val path = Path().apply { addSquircleRect(spec[0], spec[1], spec[2], extension = spec[3]) }
+            assertTrue(path.isConvex, "Baseline path must be convex for ${spec.toList()}")
+            collectCubicEnds(path)
+        }
+        repeat(4) {
+            for ((index, spec) in specs.withIndex()) {
+                val path = Path().apply { addSquircleRect(spec[0], spec[1], spec[2], extension = spec[3]) }
+                assertTrue(path.isConvex, "Alternating path must be convex for ${spec.toList()}")
+                assertEquals(baseline[index], collectCubicEnds(path), "Cached unit corner drifted for ${spec.toList()}")
+            }
+        }
+    }
+
     /** Verifies convexity, 45° diagonal anchor accuracy, and 4-corner anchor symmetry without snapping distortion. */
     private fun assertConvexAndSymmetricAnchors(
         width: Float,

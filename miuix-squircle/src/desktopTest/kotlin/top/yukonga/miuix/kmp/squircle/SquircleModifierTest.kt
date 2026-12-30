@@ -43,6 +43,7 @@ import top.yukonga.miuix.kmp.material.GlassCapsule
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
@@ -470,6 +471,50 @@ class SquircleModifierTest {
                     )
                 }
             }
+        }
+    }
+
+    @Test
+    fun fitsInOffscreenLayerRespectsHwui64PxAlignmentAndNonFiniteSizes() {
+        assertTrue(fitsInOffscreenLayer(1080f, 2400f))
+        assertTrue(fitsInOffscreenLayer(4096f, 2112f))
+        // 2160 rounds up to 2176 under HWUI LAYER_SIZE=64, exceeding 4096*2160 backing-store area.
+        assertFalse(fitsInOffscreenLayer(4096f, 2160f))
+        assertFalse(fitsInOffscreenLayer(4096f, 2113f))
+        assertFalse(fitsInOffscreenLayer(4097f, 100f))
+        assertFalse(fitsInOffscreenLayer(0f, 100f))
+        assertFalse(fitsInOffscreenLayer(-10f, 100f))
+        assertFalse(fitsInOffscreenLayer(Float.NaN, 100f))
+        assertFalse(fitsInOffscreenLayer(Float.POSITIVE_INFINITY, 100f))
+    }
+
+    @Test
+    fun dynamicCornerTransitionAcrossCapsuleAndSquircleMaintainsClipping() = runComposeUiTest {
+        val cornerRadius = mutableStateOf(40.dp)
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                Box(
+                    modifier = Modifier
+                        .size(80.dp)
+                        .background(Color.White),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .squircleSurface(color = Color.Blue, cornerRadius = cornerRadius.value),
+                    ) {
+                        Box(Modifier.size(32.dp).background(Color.Red))
+                    }
+                }
+            }
+        }
+
+        for (target in listOf(40.dp, 20.dp, 16.dp, 40.dp)) {
+            runOnIdle { cornerRadius.value = target }
+            val pixels = onRoot().captureToImage().toPixelMap()
+            assertEquals(Color.White, pixels[1, 1], "Outer corner must stay clipped at radius=$target")
+            assertEquals(Color.Red, pixels[20, 20], "Interior child must stay visible at radius=$target")
+            assertEquals(Color.Blue, pixels[60, 60], "Surface fill must stay visible at radius=$target")
         }
     }
 }
