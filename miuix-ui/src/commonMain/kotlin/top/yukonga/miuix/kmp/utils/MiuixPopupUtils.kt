@@ -412,9 +412,8 @@ class MiuixPopupUtils {
                     exit = dialogState.exitTransition ?: rememberDefaultDialogExitTransition(effectiveLargeScreen),
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
-                        // The overlay and its caller may recompose in different Scaffold slots.
-                        // Insert the content after both slots have recomposed, so an update on
-                        // the first visible frame can't leave the host with a stale capture.
+                        // Defer insertion via movableContentOf until caller slots finish recomposing,
+                        // preventing stale lambda captures on the opening frame.
                         val content = remember(dialogState) { movableContentOf { dialogState.content() } }
                         content()
                     }
@@ -497,6 +496,7 @@ class MiuixPopupUtils {
                     exit = popupState.exitTransition ?: rememberDefaultPopupExitTransition(),
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
+                        // Defer insertion until caller slots finish recomposing; see DialogEntry.
                         val content = remember(popupState) { movableContentOf { popupState.content() } }
                         content()
                     }

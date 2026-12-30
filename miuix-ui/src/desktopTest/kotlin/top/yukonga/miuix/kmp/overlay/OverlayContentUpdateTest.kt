@@ -62,7 +62,6 @@ class OverlayContentUpdateTest {
             CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides owner) {
                 MiuixTheme {
                     Scaffold {
-                        // Read the label here so the overlay captures a value.
                         overlay(show, label)
                     }
                 }
@@ -71,9 +70,11 @@ class OverlayContentUpdateTest {
         waitForIdle()
         mainClock.autoAdvance = false
         show = true
-        // Update on the frame that first composes the content. The list popup takes one extra frame.
         repeat(framesBeforeUpdate) { mainClock.advanceTimeByFrame() }
+        onNodeWithText("Loading").assertDoesNotExist()
         label = "Ready"
+        mainClock.advanceTimeByFrame()
+        onNodeWithText("Ready").assertExists()
         mainClock.autoAdvance = true
         waitForIdle()
         onNodeWithText("Ready").assertExists()
