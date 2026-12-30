@@ -58,7 +58,7 @@ Modifier.squircleSurface(
 Modifier.squircleClip(cornerRadius = 16.dp)
 ```
 
-`squircleSurface` 和 `squircleClip`（含 `absolute*` 变体）通常使用离屏层。普通圆弧胶囊（`extension = 1.0f`）会跳过离屏层；任一边超过 4096 px 或面积超过 4096 × 2160 px² 时，改用路径裁剪。
+在 Android API 33+ 上，`squircleSurface` 和 `squircleClip`（含 `absolute*`）使用缓存离屏层；正圆、普通圆弧胶囊（`extension = 1.0f`）或按 64 px 对齐后超出 4096 px / 4096 × 2160 px² 时会跳过离屏层。在 Skiko 平台上直接用缓存凸 `Path` 裁剪，不分配离屏层。
 
 ### `squircleBorder` — 仅描边
 
@@ -130,6 +130,15 @@ import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
 
 val pillShape = rememberSquircleShape(GlassCapsule)
 ```
+
+## 场景选型
+
+| 场景 | 推荐 API | 原因 |
+| --- | --- | --- |
+| 仅填充背景，或不裁剪子内容的圆角动画 | `squircleBackground` | 无离屏层；Android API 33+ 仅更新着色器参数 |
+| 静态卡片、滚动列表项、贴边叠层内容 | `squircleSurface` / `squircleClip` | Android 跨帧复用离屏缓存且无贴边毛边；Skiko 自动走凸路径裁剪 |
+| 子内容每帧重绘的裁剪容器（视频、实时画布） | `Modifier.clip(rememberSquircleShape(...))` | 避开 Android 离屏层每帧失效开销，直接凸路径裁剪 |
+| 自定义绘制，或 Android API 33 以下 | `Path.addSquircleRect` | 全平台可用；传入 `isSquircleEnabled()` 即可跟随 `LocalSquircleEnabled` |
 
 ## API 参考
 

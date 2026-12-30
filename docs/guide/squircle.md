@@ -58,7 +58,7 @@ Clips child content without drawing a background.
 Modifier.squircleClip(cornerRadius = 16.dp)
 ```
 
-`squircleSurface` and `squircleClip` normally use an offscreen layer, including their `absolute*` variants. They skip it for circular capsules (`extension = 1.0f`) and use path clipping when either side exceeds 4096 px or the area exceeds 4096 × 2160 px².
+On Android API 33+, `squircleSurface` and `squircleClip` (including `absolute*`) use a cached offscreen layer, skipping it for circles, circular capsules (`extension = 1.0f`), or 64 px-aligned sizes above 4096 px or 4096 × 2160 px². On Skiko platforms, they clip directly with a cached convex `Path`.
 
 ### `squircleBorder` — stroke only
 
@@ -130,6 +130,15 @@ import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
 
 val pillShape = rememberSquircleShape(GlassCapsule)
 ```
+
+## Choosing an Approach
+
+| Scenario | API | Why |
+| --- | --- | --- |
+| Fill only, or animating corners without clipping | `squircleBackground` | No offscreen layer; updates shader uniforms on Android API 33+ |
+| Static cards, list items, or edge-to-edge children | `squircleSurface` / `squircleClip` | Caches the offscreen layer across scroll frames on Android and avoids edge fringe on layered content; clips directly on Skiko |
+| Clipped content redrawing every frame (video, live canvas) | `Modifier.clip(rememberSquircleShape(...))` | Avoids per-frame offscreen cache misses on Android while keeping convex path clipping |
+| Custom drawing, or smooth corners on Android < API 33 | `Path.addSquircleRect` | Works on all platforms; pass `isSquircleEnabled()` to follow `LocalSquircleEnabled` |
 
 ## API Reference
 
