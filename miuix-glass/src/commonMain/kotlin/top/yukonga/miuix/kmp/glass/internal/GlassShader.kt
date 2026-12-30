@@ -3,6 +3,9 @@
 
 package top.yukonga.miuix.kmp.glass.internal
 
+import top.yukonga.miuix.kmp.material.GlassColorLayer
+import top.yukonga.miuix.kmp.material.GlassMaterial
+import top.yukonga.miuix.kmp.material.GlassMaterials
 import top.yukonga.miuix.kmp.material.agsl.MaterialAgsl
 import top.yukonga.miuix.kmp.material.internal.InternalGraphicsResourceApi
 
@@ -327,16 +330,55 @@ float3 blendLayer(float3 d, float4 layer, float mode) {
 }
 """
 
+// The two common stacks differ only by their optional action-bar mask. Keep its presence
+// dynamic so the first scroll can reuse the pipeline already built for the floating bar.
+private class GlassBlendPreset(dark: Boolean) {
+    val material = GlassMaterials.puredThinGlass(dark)
+    val underlay = GlassMaterials.actionBarMask(dark)
+    private val key = if (dark) "MiuixGlassColorBlendDark" else "MiuixGlassColorBlendLight"
+    private val plain by lazy { GlassColorBlendShader(key, buildGlassColorBlendShader(false, false, this)) }
+    private val dither by lazy { GlassColorBlendShader("${key}Dither", buildGlassColorBlendShader(false, true, this)) }
+
+    fun shader(inlineNoise: Boolean): GlassColorBlendShader = if (inlineNoise) dither else plain
+}
+
+private val lightBlendPreset = GlassBlendPreset(dark = false)
+private val darkBlendPreset = GlassBlendPreset(dark = true)
+
+private fun GlassMaterial.hasSameModes(other: GlassMaterial): Boolean = first.mode == other.first.mode &&
+    second?.mode == other.second?.mode && third?.mode == other.third?.mode
+
+// Match modes only. Colours, opacity and blur radius can still be customized or animated.
+internal fun GlassMaterial.presetBlendShader(underlay: GlassMaterial?, inlineNoise: Boolean): GlassColorBlendShader? {
+    val preset = when {
+        hasSameModes(lightBlendPreset.material) -> lightBlendPreset
+        hasSameModes(darkBlendPreset.material) -> darkBlendPreset
+        else -> return null
+    }
+    if (underlay != null && !underlay.hasSameModes(preset.underlay)) return null
+    return preset.shader(inlineNoise)
+}
+
+private val GlassColorLayer.modeLiteral: String get() = "${mode.id.toInt()}.0"
+
 @OptIn(InternalGraphicsResourceApi::class)
-private fun buildGlassColorBlendShader(sixLayers: Boolean, inlineNoise: Boolean): String {
-    val extraUniforms = if (sixLayers) {
-        """
+private fun buildGlassColorBlendShader(sixLayers: Boolean, inlineNoise: Boolean, preset: GlassBlendPreset? = null): String {
+    val uniforms = when {
+        preset != null ->
+            """
+uniform float4 in_blend3;
+uniform float4 in_blend4;
+uniform float in_hasUnderlay;"""
+
+        sixLayers ->
+            """
+uniform float4 in_blendMode;
 uniform float4 in_blend3;
 uniform float4 in_blend4;
 uniform float4 in_blend5;
-uniform float4 in_blendMode2; // mode of layers 3..5; w unused"""
-    } else {
-        ""
+uniform float4 in_blendMode2;"""
+
+        else -> "uniform float4 in_blendMode;"
     }
     val noiseUniform = if (inlineNoise) "\nuniform float noise_coeff;" else ""
     val ditherHelper = if (inlineNoise) "\n${MaterialAgsl.HashDither}" else ""
@@ -348,6 +390,21 @@ uniform float4 in_blendMode2; // mode of layers 3..5; w unused"""
     } else {
         ""
     }
+    val steps = if (preset != null) {
+        """
+    if (in_hasUnderlay > 0.5) {
+        d = blendLayer(d, in_blend3, ${preset.underlay.first.modeLiteral});
+        d = blendLayer(d, in_blend4, ${preset.underlay.second!!.modeLiteral});
+    }
+    d = blendLayer(d, in_blend0, ${preset.material.first.modeLiteral});
+    d = blendLayer(d, in_blend1, ${preset.material.second!!.modeLiteral});
+    d = blendLayer(d, in_blend2, ${preset.material.third!!.modeLiteral});"""
+    } else {
+        """
+    d = blendLayer(d, in_blend0, in_blendMode.x);
+    if (in_blendMode.w > 1.5) d = blendLayer(d, in_blend1, in_blendMode.y);
+    if (in_blendMode.w > 2.5) d = blendLayer(d, in_blend2, in_blendMode.z);$extraSteps"""
+    }
     val ditherCall = if (inlineNoise) "\n    outColor = applyHashDither(outColor, coord, noise_coeff);" else ""
     return """
 uniform shader child;
@@ -355,16 +412,13 @@ uniform shader child;
 uniform float4 in_blend0;     // layer 0 colour, straight; w = amount
 uniform float4 in_blend1;     // layer 1
 uniform float4 in_blend2;     // layer 2
-uniform float4 in_blendMode;  // mode of layers 0..2; w = how many layers are live$extraUniforms$noiseUniform
+$uniforms$noiseUniform
 $GLASS_COLOR_BLEND_HELPERS$ditherHelper
 half4 main(float2 coord) {
     half4 src = child.eval(coord);
     float a = float(src.a);
     if (a <= 0.0) return src;
-    float3 d = float3(src.rgb) / a;
-    d = blendLayer(d, in_blend0, in_blendMode.x);
-    if (in_blendMode.w > 1.5) d = blendLayer(d, in_blend1, in_blendMode.y);
-    if (in_blendMode.w > 2.5) d = blendLayer(d, in_blend2, in_blendMode.z);$extraSteps
+    float3 d = float3(src.rgb) / a;$steps
     half4 outColor = half4(half3(d * a), src.a);$ditherCall
     return outColor;
 }

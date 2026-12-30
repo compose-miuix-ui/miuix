@@ -148,6 +148,20 @@ internal fun BackdropEffectScope.buildColorBlendEffect(
     underlayMaterial: GlassMaterial? = null,
     ditherCoeff: Float = 0f,
 ): RenderEffect? {
+    val useDither = ditherCoeff > 0f
+    material?.presetBlendShader(underlayMaterial, useDither)?.let { shader ->
+        val matAlpha = alpha.coerceIn(0f, 1f)
+        return buildRuntimeShaderEffect(shader.key, shader.source, "child") {
+            setLayerUniform(0, material.first, matAlpha)
+            setLayerUniform(1, material.second, matAlpha)
+            setLayerUniform(2, material.third, matAlpha)
+            setLayerUniform(3, underlayMaterial?.first, 1f)
+            setLayerUniform(4, underlayMaterial?.second, 1f)
+            setFloatUniform("in_hasUnderlay", if (underlayMaterial != null) 1f else 0f)
+            if (useDither) setFloatUniform("noise_coeff", ditherCoeff)
+        }
+    }
+
     var l0: GlassColorLayer? = null
     var l1: GlassColorLayer? = null
     var l2: GlassColorLayer? = null
@@ -211,7 +225,6 @@ internal fun BackdropEffectScope.buildColorBlendEffect(
     if (count == 0) return null
 
     val sixLayers = count > 3
-    val useDither = ditherCoeff > 0f
     val shader = glassColorBlendShader(sixLayers = sixLayers, inlineNoise = useDither)
     return buildRuntimeShaderEffect(shader.key, shader.source, "child") {
         setLayerGroup(0, l0, a0, l1, a1, l2, a2, "in_blendMode", count.toFloat())
@@ -255,8 +268,8 @@ private fun RuntimeShader.setLayerUniform(index: Int, layer: GlassColorLayer?, s
     }
 }
 
-/** Blend-mode ID; must match the switch in `GLASS_COLOR_BLEND_SHADER`. */
-private val GlassColorBlendMode.id: Float
+/** Blend-mode ID used by blendLayer in the colour shader. */
+internal val GlassColorBlendMode.id: Float
     get() = when (this) {
         GlassColorBlendMode.SrcOver -> 0f
         GlassColorBlendMode.PlusDarker -> 1f
