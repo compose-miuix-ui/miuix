@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -26,6 +27,7 @@ import top.yukonga.miuix.kmp.material.GlassColorBlendMode
 import top.yukonga.miuix.kmp.material.GlassColorLayer
 import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassMaterial
+import top.yukonga.miuix.kmp.material.GlassMaterials
 import top.yukonga.miuix.kmp.material.GlassShadow
 import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.material.GlassShape
@@ -42,7 +44,7 @@ object GlassFloatingActionButtonDefaults {
     /** Glass material with a translucent primary colour layer. */
     @Composable
     fun material(): GlassMaterial {
-        val base = GlassTopAppBarDefaults.buttonMaterial()
+        val base = GlassMaterials.puredThinGlass(MiuixTheme.colorScheme.background.luminance() < 0.5f)
         val primary = MiuixTheme.colorScheme.primary
         return remember(base, primary) {
             base.copy(third = GlassColorLayer(primary.copy(alpha = 0.92f), GlassColorBlendMode.SrcOver))

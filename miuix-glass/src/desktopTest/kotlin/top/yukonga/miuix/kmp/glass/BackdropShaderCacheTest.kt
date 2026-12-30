@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.blur.BackdropEffectScope
 import top.yukonga.miuix.kmp.blur.drawBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
-import top.yukonga.miuix.kmp.glass.internal.GLASS_COLOR_BLEND_DITHER_SHADER_KEY
+import top.yukonga.miuix.kmp.glass.internal.BlendProgram
 import top.yukonga.miuix.kmp.material.DefaultRuntimeShaderCache
 import top.yukonga.miuix.kmp.material.GlassColorBlendMode
 import top.yukonga.miuix.kmp.material.GlassColorLayer
@@ -93,7 +93,7 @@ class BackdropShaderCacheTest {
             }
         }
 
-        val blendKeys = setOf(GLASS_COLOR_BLEND_DITHER_SHADER_KEY)
+        val blendKeys = setOf(BlendProgram.Three.ditherKey)
         onRoot().captureToImage()
         runOnIdle {
             assertTrue(firstCache.keys.containsAll(blendKeys), "Expected $blendKeys in firstCache=${firstCache.keys}")

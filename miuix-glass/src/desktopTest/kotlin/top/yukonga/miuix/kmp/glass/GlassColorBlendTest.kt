@@ -15,6 +15,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
@@ -49,7 +50,7 @@ class GlassColorBlendTest {
         var underlay by mutableStateOf<GlassMaterial?>(null)
         var opacity by mutableFloatStateOf(1f)
         var noise by mutableFloatStateOf(0f)
-        val background = Brush.horizontalGradient(listOf(Color.Black, Color.Red, Color.Cyan, Color.White, Color.White))
+        val background = Brush.horizontalGradient(listOf(Color.Black, Color.Red, Color.Cyan.copy(alpha = 0.25f), Color.White, Color.White))
         setContent {
             val backdrop = rememberLayerBackdrop()
             Box(Modifier.fillMaxSize()) {
@@ -67,7 +68,9 @@ class GlassColorBlendTest {
         val dark = GlassMaterials.PuredThinGlassDark
         val lightMask = GlassMaterials.ActionBarMaskLight
         val darkMask = GlassMaterials.ActionBarMaskDark
-        val tinted = light.copy(third = GlassColorLayer(Color(0x99A193DB), GlassColorBlendMode.SrcOver))
+        val tint = GlassColorLayer(Color(0x99A193DB), GlassColorBlendMode.SrcOver)
+        val tinted = light.copy(third = tint)
+        val extended = tint.copy(color = Color(1.5f, -0.25f, 0.5f, 1f, ColorSpaces.ExtendedSrgb))
         val surfaces = listOf(
             light to null,
             dark to null,
@@ -75,17 +78,20 @@ class GlassColorBlendTest {
             dark.withUnderlayBlur(darkMask) to darkMask,
             GlassMaterials.PopupViewGlassLight to null,
             GlassMaterials.DialogGlassDark to null,
-            // Reusing the dark shader must reset SoftLight back to Overlay.
+            GlassMaterials.DialogGlassDark.copy(third = tint) to null,
+            dark.copy(third = tint) to darkMask,
+            // Reusing the dark shader must reset the finish mode back to Overlay.
             dark to null,
             tinted to null,
             tinted.withUnderlayBlur(lightMask) to lightMask,
+            light.copy(third = extended) to null,
             light.copy(third = GlassColorLayer(Color(0xEB1875FF), GlassColorBlendMode.SrcOver)) to null,
         )
         for ((surface, mask) in surfaces) {
             // An extra transparent layer selects the generic, unfused reference.
             val referenceMask = mask?.copy(third = transparent) ?: GlassMaterial(0.dp, transparent)
             for (alpha in listOf(0f, 0.63f, 1f)) {
-                for (dither in listOf(0f, 0.004f)) {
+                for (dither in listOf(0f, 0.004f, 0.05f)) {
                     runOnIdle {
                         material = surface
                         underlay = mask
@@ -106,6 +112,49 @@ class GlassColorBlendTest {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    @Test
+    fun customStacksKeepUnderlayOpacityAcrossTheThreeLayerBoundary() = runSkikoComposeUiTest(
+        size = Size(8f, 8f),
+        density = Density(1f),
+    ) {
+        var material by mutableStateOf<GlassMaterial?>(null)
+        var underlay by mutableStateOf<GlassMaterial?>(null)
+        setContent {
+            val backdrop = rememberLayerBackdrop()
+            Box(Modifier.fillMaxSize()) {
+                Box(Modifier.fillMaxSize().layerBackdrop(backdrop).background(Color.Black))
+                Box(
+                    Modifier.fillMaxSize().drawBackdrop(backdrop, { RectangleShape }, {
+                        renderEffect = buildColorBlendEffect(material, 0.5f, underlay)
+                    }),
+                )
+            }
+        }
+
+        val red = GlassColorLayer(Color(0x40FF0000), GlassColorBlendMode.PlusLighter)
+        val green = GlassColorLayer(Color.Green, GlassColorBlendMode.SrcOver)
+        fun stack(layer: GlassColorLayer, n: Int) = when (n) {
+            0 -> null
+            1 -> GlassMaterial(0.dp, layer)
+            2 -> GlassMaterial(0.dp, layer, layer)
+            else -> GlassMaterial(0.dp, layer, layer, layer)
+        }
+
+        for (bottom in 0..3) {
+            for (top in 3 downTo 0) {
+                runOnIdle {
+                    underlay = stack(red, bottom)
+                    material = stack(green, top)
+                }
+                val pixel = onRoot().captureToImage().toPixelMap()[4, 4]
+                // Each surface layer covers half the red already accumulated underneath it.
+                val transmission = 1f / (1 shl top)
+                val expected = Color(bottom * 64f / 255f * transmission, 1f - transmission, 0f)
+                assertEquals(expected, pixel, "underlay=$bottom material=$top")
             }
         }
     }
@@ -138,18 +187,19 @@ class GlassColorBlendTest {
             )
             val mask = GlassMaterials.actionBarMask(dark)
             for (dither in listOf(0f, 0.004f)) {
-                var maskedPixel: Color? = null
-                for (useMask in listOf(true, false)) {
+                var unmaskedPixel: Color? = null
+                for (useMask in listOf(false, true, false)) {
                     runOnIdle {
                         noise = dither
                         material = surface
                         underlay = if (useMask) mask else null
                     }
                     val actual = onRoot().captureToImage().toPixelMap()
-                    if (useMask) {
-                        maskedPixel = actual[32, 8]
-                    } else {
-                        assertNotEquals(maskedPixel, actual[32, 8])
+                    val pixel = actual[32, 8]
+                    when {
+                        useMask -> assertNotEquals(unmaskedPixel, pixel)
+                        unmaskedPixel == null -> unmaskedPixel = pixel
+                        else -> assertEquals(unmaskedPixel, pixel)
                     }
                     // A transparent extra layer forces the arbitrary four/six-layer path.
                     runOnIdle {

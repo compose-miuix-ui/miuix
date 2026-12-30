@@ -12,7 +12,6 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -61,7 +60,6 @@ import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.material.GlassStyle
 import top.yukonga.miuix.kmp.material.internal.InternalGraphicsResourceApi
 import top.yukonga.miuix.kmp.material.internal.rememberGraphicsResourceGeneration
-import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -168,11 +166,7 @@ fun GlassActionBar(
                         stroke = stroke,
                         shadow = shadow,
                         shading = false,
-                        fallback = if (backdrop == null || !isRuntimeShaderSupported()) {
-                            Modifier.background(MiuixTheme.colorScheme.surfaceContainer)
-                        } else {
-                            null
-                        },
+                        fallback = glassBarFallback(backdrop),
                     ),
             ) {
                 Row(

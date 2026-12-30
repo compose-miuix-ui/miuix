@@ -3,8 +3,11 @@
 
 package top.yukonga.miuix.kmp.glass
 
+import androidx.compose.foundation.background
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import top.yukonga.miuix.kmp.blur.Backdrop
@@ -17,6 +20,14 @@ import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.GlassStyle
 import top.yukonga.miuix.kmp.material.edgeStroke
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+@Composable
+internal fun glassBarFallback(backdrop: Backdrop?, fill: Color? = null): Modifier? = if (backdrop == null || !isRuntimeShaderSupported()) {
+    Modifier.background(fill ?: MiuixTheme.colorScheme.surfaceContainer)
+} else {
+    null
+}
 
 /**
  * Applies a glass surface and shadow over [backdrop].

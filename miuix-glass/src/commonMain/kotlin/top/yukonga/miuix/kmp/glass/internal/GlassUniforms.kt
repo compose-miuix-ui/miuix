@@ -4,22 +4,16 @@
 package top.yukonga.miuix.kmp.glass.internal
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.isSpecified
 import top.yukonga.miuix.kmp.blur.BackdropEffectScope
 import top.yukonga.miuix.kmp.blur.backdropInputTextureSize
 import top.yukonga.miuix.kmp.blur.backdropTextureOrigin
-import top.yukonga.miuix.kmp.blur.buildRuntimeShaderEffect
 import top.yukonga.miuix.kmp.blur.inlineStackDitherCoeff
 import top.yukonga.miuix.kmp.blur.markInlineStackDitherApplied
 import top.yukonga.miuix.kmp.blur.runtimeShaderEffect
-import top.yukonga.miuix.kmp.material.GlassColorBlendMode
-import top.yukonga.miuix.kmp.material.GlassColorLayer
 import top.yukonga.miuix.kmp.material.GlassDefaults
-import top.yukonga.miuix.kmp.material.GlassMaterial
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.GlassStyle
-import top.yukonga.miuix.kmp.material.RuntimeShader
 import top.yukonga.miuix.kmp.material.internal.InternalGraphicsResourceApi
 import top.yukonga.miuix.kmp.material.setGlassSilhouetteUniforms
 import kotlin.math.max
@@ -127,161 +121,3 @@ internal fun BackdropEffectScope.glassEffect(
     }
     if (useDither) markInlineStackDitherApplied()
 }
-
-private val BLEND_UNIFORM_NAMES = arrayOf(
-    "in_blend0",
-    "in_blend1",
-    "in_blend2",
-    "in_blend3",
-    "in_blend4",
-    "in_blend5",
-)
-
-/**
- * Builds a standalone colour-blend [RenderEffect] independent of layout size so [GlassPipeline]
- * can cache it across resize/morph frames. Optionally merges [underlayMaterial] before [material]
- * and folds [ditherCoeff] into the same pass to eliminate intermediate FBO switches.
- */
-internal fun BackdropEffectScope.buildColorBlendEffect(
-    material: GlassMaterial?,
-    alpha: Float,
-    underlayMaterial: GlassMaterial? = null,
-    ditherCoeff: Float = 0f,
-): RenderEffect? {
-    val useDither = ditherCoeff > 0f
-    material?.presetBlendShader(underlayMaterial, useDither)?.let { shader ->
-        val matAlpha = alpha.coerceIn(0f, 1f)
-        return buildRuntimeShaderEffect(shader.key, shader.source, "child") {
-            setLayerUniform(0, material.first, matAlpha)
-            setLayerUniform(1, material.second, matAlpha)
-            setLayerUniform(2, material.third, matAlpha)
-            if (shader.preset == GlassBlendPreset.Dark) {
-                setFloatUniform("in_isSoftLight", if (material.third?.mode == GlassColorBlendMode.SoftLight) 1f else 0f)
-            } else if (shader.preset?.foldedMask == false) {
-                setLayerUniform(3, underlayMaterial?.first, 1f)
-                setLayerUniform(4, underlayMaterial?.second, 1f)
-            }
-            setFloatUniform("in_hasUnderlay", if (underlayMaterial != null) 1f else 0f)
-            if (useDither) setFloatUniform("noise_coeff", ditherCoeff)
-        }
-    }
-
-    var l0: GlassColorLayer? = null
-    var l1: GlassColorLayer? = null
-    var l2: GlassColorLayer? = null
-    var l3: GlassColorLayer? = null
-    var l4: GlassColorLayer? = null
-    var l5: GlassColorLayer? = null
-    var a0 = 0f
-    var a1 = 0f
-    var a2 = 0f
-    var a3 = 0f
-    var a4 = 0f
-    var a5 = 0f
-    var count = 0
-
-    fun push(layer: GlassColorLayer?, layerAlpha: Float) {
-        if (layer == null) return
-        when (count++) {
-            0 -> {
-                l0 = layer
-                a0 = layerAlpha
-            }
-
-            1 -> {
-                l1 = layer
-                a1 = layerAlpha
-            }
-
-            2 -> {
-                l2 = layer
-                a2 = layerAlpha
-            }
-
-            3 -> {
-                l3 = layer
-                a3 = layerAlpha
-            }
-
-            4 -> {
-                l4 = layer
-                a4 = layerAlpha
-            }
-
-            5 -> {
-                l5 = layer
-                a5 = layerAlpha
-            }
-        }
-    }
-
-    if (underlayMaterial != null) {
-        push(underlayMaterial.first, 1f)
-        push(underlayMaterial.second, 1f)
-        push(underlayMaterial.third, 1f)
-    }
-    if (material != null) {
-        val matAlpha = alpha.coerceIn(0f, 1f)
-        push(material.first, matAlpha)
-        push(material.second, matAlpha)
-        push(material.third, matAlpha)
-    }
-    if (count == 0) return null
-
-    val sixLayers = count > 3
-    val shader = glassColorBlendShader(sixLayers = sixLayers, inlineNoise = useDither)
-    return buildRuntimeShaderEffect(shader.key, shader.source, "child") {
-        setLayerGroup(0, l0, a0, l1, a1, l2, a2, "in_blendMode", count.toFloat())
-        if (sixLayers) {
-            setLayerGroup(3, l3, a3, l4, a4, l5, a5, "in_blendMode2", 0f)
-        }
-        if (useDither) setFloatUniform("noise_coeff", ditherCoeff)
-    }
-}
-
-private fun RuntimeShader.setLayerGroup(
-    baseIndex: Int,
-    first: GlassColorLayer?,
-    firstAlpha: Float,
-    second: GlassColorLayer?,
-    secondAlpha: Float,
-    third: GlassColorLayer?,
-    thirdAlpha: Float,
-    modeUniformName: String,
-    modeW: Float,
-) {
-    setLayerUniform(baseIndex, first, firstAlpha)
-    setLayerUniform(baseIndex + 1, second, secondAlpha)
-    setLayerUniform(baseIndex + 2, third, thirdAlpha)
-    setFloatUniform(
-        modeUniformName,
-        first?.mode?.id ?: 0f,
-        second?.mode?.id ?: 0f,
-        third?.mode?.id ?: 0f,
-        modeW,
-    )
-}
-
-/** Writes one optional colour layer, or clears the slot when [layer] is absent. */
-private fun RuntimeShader.setLayerUniform(index: Int, layer: GlassColorLayer?, surfaceAlpha: Float) {
-    val name = BLEND_UNIFORM_NAMES[index]
-    if (layer == null) {
-        setFloatUniform(name, 0f, 0f, 0f, 0f)
-    } else {
-        setFloatUniform(name, layer.color.red, layer.color.green, layer.color.blue, layer.color.alpha * surfaceAlpha)
-    }
-}
-
-/** Blend-mode ID used by blendLayer in the colour shader. */
-internal val GlassColorBlendMode.id: Float
-    get() = when (this) {
-        GlassColorBlendMode.SrcOver -> 0f
-        GlassColorBlendMode.PlusDarker -> 1f
-        GlassColorBlendMode.PlusLighter -> 2f
-        GlassColorBlendMode.SoftLight -> 3f
-        GlassColorBlendMode.HardLight -> 4f
-        GlassColorBlendMode.Overlay -> 5f
-        GlassColorBlendMode.Luminosity -> 6f
-        GlassColorBlendMode.ColorDodge -> 7f
-        GlassColorBlendMode.ColorBurn -> 8f
-    }

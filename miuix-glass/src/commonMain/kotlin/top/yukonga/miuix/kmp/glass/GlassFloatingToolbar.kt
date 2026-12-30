@@ -3,7 +3,6 @@
 
 package top.yukonga.miuix.kmp.glass
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -27,7 +26,6 @@ import top.yukonga.miuix.kmp.material.GlassShadow
 import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.GlassStyle
-import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -104,11 +102,7 @@ fun GlassFloatingToolbar(
                 stroke = stroke,
                 shadow = shadow,
                 shading = false,
-                fallback = if (backdrop == null || !isRuntimeShaderSupported()) {
-                    Modifier.background(fill)
-                } else {
-                    null
-                },
+                fallback = glassBarFallback(backdrop, fill),
             )
             .pointerInput(Unit) {
                 detectTapGestures { /* Consume click */ }
