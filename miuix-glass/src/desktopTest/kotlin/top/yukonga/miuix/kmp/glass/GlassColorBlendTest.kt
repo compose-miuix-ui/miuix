@@ -30,12 +30,67 @@ import top.yukonga.miuix.kmp.material.GlassColorBlendMode
 import top.yukonga.miuix.kmp.material.GlassColorLayer
 import top.yukonga.miuix.kmp.material.GlassMaterial
 import top.yukonga.miuix.kmp.material.GlassMaterials
+import top.yukonga.miuix.kmp.material.withUnderlayBlur
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class GlassColorBlendTest {
+    @Test
+    fun actionBarMaskPreservesHighlightsAndAnimatedMaterialOpacity() = runSkikoComposeUiTest(
+        size = Size(256f, 8f),
+        density = Density(1f),
+    ) {
+        var material by mutableStateOf(GlassMaterials.PuredThinGlassLight)
+        var underlay by mutableStateOf(GlassMaterials.ActionBarMaskLight)
+        var opacity by mutableFloatStateOf(1f)
+        var noise by mutableFloatStateOf(0f)
+        val background = Brush.horizontalGradient(listOf(Color.Black, Color.Red, Color.Cyan, Color.White, Color.White))
+        setContent {
+            val backdrop = rememberLayerBackdrop()
+            Box(Modifier.fillMaxSize()) {
+                Box(Modifier.fillMaxSize().layerBackdrop(backdrop).background(background))
+                Box(
+                    Modifier.fillMaxSize().drawBackdrop(backdrop, { RectangleShape }, {
+                        renderEffect = buildColorBlendEffect(material, opacity, underlay, noise)
+                    }),
+                )
+            }
+        }
+
+        val transparent = GlassColorLayer(Color.Transparent, GlassColorBlendMode.SrcOver)
+        for (dark in listOf(false, true)) {
+            val mask = GlassMaterials.actionBarMask(dark)
+            val surface = GlassMaterials.puredThinGlass(dark).withUnderlayBlur(mask)
+            for (alpha in listOf(0f, 0.63f, 1f)) {
+                for (dither in listOf(0f, 0.004f)) {
+                    runOnIdle {
+                        material = surface
+                        underlay = mask
+                        opacity = alpha
+                        noise = dither
+                    }
+                    val actual = onRoot().captureToImage().toPixelMap()
+                    // A transparent third mask layer selects the generic, unfused reference.
+                    runOnIdle { underlay = mask.copy(third = transparent) }
+                    val reference = onRoot().captureToImage().toPixelMap()
+                    for (y in 0 until actual.height) {
+                        for (x in 0 until actual.width) {
+                            val a = actual[x, y]
+                            val b = reference[x, y]
+                            val delta = maxOf(abs(a.red - b.red), abs(a.green - b.green), abs(a.blue - b.blue))
+                            assertTrue((delta * 255).roundToInt() <= 1 && a.alpha == b.alpha, "($x,$y) dark=$dark alpha=$alpha noise=$dither: $a vs $b")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     @Test
     fun switchingUnderlaysPreservesCustomColorsAndLayerOrder() = runSkikoComposeUiTest(
         size = Size(64f, 16f),
