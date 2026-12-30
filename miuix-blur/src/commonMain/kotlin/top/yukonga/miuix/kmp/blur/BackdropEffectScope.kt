@@ -155,6 +155,10 @@ fun BackdropEffectScope.pointwiseEffect(
     if (inlineDitherApplied) impl.inlineNoiseApplied = true
 }
 
+/** Chains [other] after this [RenderEffect] so this effect runs first and [other] consumes its output. */
+@InternalGraphicsResourceApi
+fun RenderEffect.chainWith(other: RenderEffect): RenderEffect = chain(other)
+
 /**
  * Applies a custom runtime shader effect.
  *

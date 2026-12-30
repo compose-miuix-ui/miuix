@@ -103,6 +103,46 @@ class BackdropShaderCacheTest {
         runOnIdle { assertTrue(replacement.keys.containsAll(blendKeys), "Expected $blendKeys in replacement=${replacement.keys}") }
     }
 
+    @Test
+    fun customStackAboveThreeLayersSplitsIntoThreeLayerPasses() = runComposeUiTest {
+        val cache = RecordingShaderCache()
+        val material = GlassMaterial(
+            0.dp,
+            GlassColorLayer(Color(0x40FF0000), GlassColorBlendMode.PlusLighter),
+            GlassColorLayer(Color(0x4000FF00), GlassColorBlendMode.SoftLight),
+            GlassColorLayer(Color(0x400000FF), GlassColorBlendMode.SrcOver),
+        )
+        val underlay = GlassMaterial(
+            0.dp,
+            GlassColorLayer(Color(0x40FFFF00), GlassColorBlendMode.Overlay),
+            GlassColorLayer(Color(0x4000FFFF), GlassColorBlendMode.HardLight),
+        )
+
+        setContent {
+            val backdrop = rememberLayerBackdrop()
+            CompositionLocalProvider(LocalRuntimeShaderCache provides cache) {
+                Box(
+                    Modifier.size(96.dp).glassOnActionBar(
+                        backdrop = backdrop,
+                        shape = GlassShape(16.dp),
+                        style = GlassDefaults.Style,
+                        alpha = 1f,
+                        material = material,
+                        underlayMaterial = underlay,
+                        stroke = null,
+                    ),
+                )
+            }
+        }
+
+        onRoot().captureToImage()
+        runOnIdle {
+            val expected = setOf(BlendProgram.Three.key, BlendProgram.Three.ditherKey)
+            assertTrue(cache.keys.containsAll(expected), "Expected $expected in cache=${cache.keys}")
+            assertTrue(cache.keys.none { it.contains("Blend6") || it.contains("Custom") }, "Unexpected shader keys: ${cache.keys}")
+        }
+    }
+
     private class RecordingShaderCache : RuntimeShaderCache {
         private val cache = DefaultRuntimeShaderCache()
         val keys = mutableSetOf<String>()

@@ -105,8 +105,15 @@ class GlassColorBlendTest {
                         for (x in 0 until actual.width) {
                             val a = actual[x, y]
                             val b = reference[x, y]
-                            val delta = maxOf(abs(a.red - b.red), abs(a.green - b.green), abs(a.blue - b.blue))
-                            if ((delta * 255).roundToInt() > 1 || a.alpha != b.alpha) {
+                            // The split fallback round-trips through an 8-bit premultiplied buffer;
+                            // compare premultiplied 8-bit channels so low-alpha unpremultiply does
+                            // not amplify a 1-LSB intermediate rounding difference.
+                            val delta = maxOf(
+                                abs((a.red * a.alpha * 255).roundToInt() - (b.red * b.alpha * 255).roundToInt()),
+                                abs((a.green * a.alpha * 255).roundToInt() - (b.green * b.alpha * 255).roundToInt()),
+                                abs((a.blue * a.alpha * 255).roundToInt() - (b.blue * b.alpha * 255).roundToInt()),
+                            )
+                            if (delta > 1 || a.alpha != b.alpha) {
                                 fail("($x,$y) surface=$surface mask=$mask alpha=$alpha noise=$dither: $a vs $b")
                             }
                         }

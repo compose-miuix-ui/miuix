@@ -6,6 +6,7 @@ package top.yukonga.miuix.kmp.glass.internal
 import androidx.compose.ui.graphics.RenderEffect
 import top.yukonga.miuix.kmp.blur.BackdropEffectScope
 import top.yukonga.miuix.kmp.blur.buildRuntimeShaderEffect
+import top.yukonga.miuix.kmp.blur.chainWith
 import top.yukonga.miuix.kmp.material.GlassColorBlendMode
 import top.yukonga.miuix.kmp.material.GlassColorLayer
 import top.yukonga.miuix.kmp.material.GlassMaterial
@@ -86,19 +87,13 @@ float3 blendLayer(float3 d, float4 layer, float mode) {
 internal enum class BlendProgram(val key: String) {
     Light("MiuixGlassColorBlendLight"),
     Dark("MiuixGlassColorBlendDark"),
-    CustomLight("MiuixGlassColorBlendCustomLight"),
-    CustomDark("MiuixGlassColorBlendCustomDark"),
     Three("MiuixGlassColorBlend"),
-    Six("MiuixGlassColorBlend6"),
     ;
 
     val ditherKey = "${key}Dither"
     val plain by lazy { source(dither = false) }
     val dithered by lazy { source(dither = true) }
 }
-
-private fun GlassMaterial.hasSameModes(other: GlassMaterial): Boolean = first.mode == other.first.mode &&
-    second?.mode == other.second?.mode && third?.mode == other.third?.mode
 
 // Match layers, not blur radius: the top bar combines the two radii before blending.
 private fun GlassMaterial.preset(underlay: GlassMaterial?): BlendProgram? {
@@ -115,10 +110,6 @@ private fun GlassMaterial.preset(underlay: GlassMaterial?): BlendProgram? {
             (underlay == null || underlay == GlassMaterials.ActionBarMaskDark) -> BlendProgram.Dark
 
         underlay == null && first == popup.first && second == popup.second && (tint || third == popup.third) -> BlendProgram.Dark
-
-        hasSameModes(light) && (underlay == null || underlay.hasSameModes(GlassMaterials.ActionBarMaskLight)) -> BlendProgram.CustomLight
-
-        hasSameModes(dark) && (underlay == null || underlay.hasSameModes(GlassMaterials.ActionBarMaskDark)) -> BlendProgram.CustomDark
 
         else -> null
     }
@@ -155,61 +146,27 @@ private const val DARK_STEPS = """
         d -= in_blend2.a * (1.0 - 2.0 * in_blend2.r) * contrast;
     }"""
 
-private val GlassColorLayer.modeLiteral: String get() = "${mode.id.toInt()}.0"
-
-private fun customSteps(dark: Boolean): String {
-    val mask = GlassMaterials.actionBarMask(dark)
-    val surface = GlassMaterials.puredThinGlass(dark)
-    return """
-    if (in_hasUnderlay > 0.5) {
-        d = blendLayer(d, in_blend3, ${mask.first.modeLiteral});
-        d = blendLayer(d, in_blend4, ${mask.second!!.modeLiteral});
-    }
-    d = blendLayer(d, in_blend0, ${surface.first.modeLiteral});
-    d = blendLayer(d, in_blend1, ${surface.second!!.modeLiteral});
-    d = blendLayer(d, in_blend2, ${surface.third!!.modeLiteral});"""
-}
-
 private const val THREE_STEPS = """
     d = blendLayer(d, in_blend0, in_blendMode.x);
     if (in_blendMode.w > 1.5) d = blendLayer(d, in_blend1, in_blendMode.y);
     if (in_blendMode.w > 2.5) d = blendLayer(d, in_blend2, in_blendMode.z);"""
 
-private const val SIX_STEPS = THREE_STEPS + """
-    if (in_blendMode.w > 3.5) d = blendLayer(d, in_blend3, in_blendMode2.x);
-    if (in_blendMode.w > 4.5) d = blendLayer(d, in_blend4, in_blendMode2.y);
-    if (in_blendMode.w > 5.5) d = blendLayer(d, in_blend5, in_blendMode2.z);"""
-
 @OptIn(InternalGraphicsResourceApi::class)
 private fun BlendProgram.source(dither: Boolean): String {
     val uniforms = when (this) {
         BlendProgram.Light -> "uniform float in_hasUnderlay;"
-
         BlendProgram.Dark -> "uniform float in_hasUnderlay;\nuniform float in_finishMode;"
-
-        BlendProgram.CustomLight, BlendProgram.CustomDark -> "uniform float in_hasUnderlay;\nuniform float4 in_blend3;\nuniform float4 in_blend4;"
-
         BlendProgram.Three -> "uniform float4 in_blendMode;"
-
-        BlendProgram.Six ->
-            """
-uniform float4 in_blendMode;
-uniform float4 in_blend3;
-uniform float4 in_blend4;
-uniform float4 in_blend5;
-uniform float4 in_blendMode2;"""
     }
     val helpers = when (this) {
         BlendProgram.Light -> ""
         BlendProgram.Dark -> LUMINANCE
-        else -> BLEND_HELPERS
+        BlendProgram.Three -> BLEND_HELPERS
     }
     val steps = when (this) {
         BlendProgram.Light -> LIGHT_STEPS
         BlendProgram.Dark -> DARK_STEPS
-        BlendProgram.CustomLight, BlendProgram.CustomDark -> customSteps(this == BlendProgram.CustomDark)
         BlendProgram.Three -> THREE_STEPS
-        BlendProgram.Six -> SIX_STEPS
     }
     val noiseUniform = if (dither) "\nuniform float noise_coeff;" else ""
     val ditherHelper = if (dither) "\n${MaterialAgsl.HashDither}" else ""
@@ -232,7 +189,7 @@ half4 main(float2 coord) {
 """
 }
 
-private val layerNames = Array(6) { "in_blend$it" }
+private val layerNames = Array(3) { "in_blend$it" }
 
 private val GlassMaterial?.layerCount: Int
     get() = when {
@@ -259,7 +216,31 @@ private fun RuntimeShader.bindLayer(index: Int, layer: GlassColorLayer?, alpha: 
     return layer.mode.id
 }
 
+private fun BackdropEffectScope.buildThreeLayerEffect(
+    underlayMaterial: GlassMaterial?,
+    material: GlassMaterial?,
+    opacity: Float,
+    ditherCoeff: Float,
+): RenderEffect? {
+    val offset = underlayMaterial.layerCount
+    val count = offset + material.layerCount
+    if (count == 0) return null
+    val noise = ditherCoeff > 0f
+    val key = if (noise) BlendProgram.Three.ditherKey else BlendProgram.Three.key
+    val source = if (noise) BlendProgram.Three.dithered else BlendProgram.Three.plain
+    return buildRuntimeShaderEffect(key, source, "child") {
+        fun bind(i: Int): Float = if (i < offset) {
+            bindLayer(i, underlayMaterial.layer(i), 1f)
+        } else {
+            bindLayer(i, material.layer(i - offset), opacity)
+        }
+        setFloatUniform("in_blendMode", bind(0), bind(1), bind(2), count.toFloat())
+        if (noise) setFloatUniform("noise_coeff", ditherCoeff)
+    }
+}
+
 /** A size-independent effect. Surface opacity never attenuates the underlay. */
+@OptIn(InternalGraphicsResourceApi::class)
 internal fun BackdropEffectScope.buildColorBlendEffect(
     material: GlassMaterial?,
     alpha: Float,
@@ -269,35 +250,28 @@ internal fun BackdropEffectScope.buildColorBlendEffect(
     val offset = underlayMaterial.layerCount
     val count = offset + material.layerCount
     if (count == 0) return null
-    val preset = material?.preset(underlayMaterial)
-    val program = preset ?: if (count > 3) BlendProgram.Six else BlendProgram.Three
-    val noise = ditherCoeff > 0f
     val opacity = alpha.coerceIn(0f, 1f)
-    val key = if (noise) program.ditherKey else program.key
-    val source = if (noise) program.dithered else program.plain
-    return buildRuntimeShaderEffect(key, source, "child") {
-        if (preset == null) {
-            // Pack the two contiguous stacks directly into the mode vectors, underlay first.
-            fun bind(i: Int): Float = if (i < offset) {
-                bindLayer(i, underlayMaterial.layer(i), 1f)
-            } else {
-                bindLayer(i, material.layer(i - offset), opacity)
-            }
-            setFloatUniform("in_blendMode", bind(0), bind(1), bind(2), count.toFloat())
-            if (count > 3) setFloatUniform("in_blendMode2", bind(3), bind(4), bind(5), 0f)
-        } else {
+    val preset = material?.preset(underlayMaterial)
+    if (preset != null) {
+        val noise = ditherCoeff > 0f
+        val key = if (noise) preset.ditherKey else preset.key
+        val source = if (noise) preset.dithered else preset.plain
+        return buildRuntimeShaderEffect(key, source, "child") {
             bindLayer(0, material.first, opacity)
             bindLayer(1, material.second, opacity)
             val finish = bindLayer(2, material.third, opacity)
             setFloatUniform("in_hasUnderlay", if (offset > 0) 1f else 0f)
             if (preset == BlendProgram.Dark) setFloatUniform("in_finishMode", finish)
-            if (underlayMaterial != null && (preset == BlendProgram.CustomLight || preset == BlendProgram.CustomDark)) {
-                bindLayer(3, underlayMaterial.first, 1f)
-                bindLayer(4, underlayMaterial.second, 1f)
-            }
+            if (noise) setFloatUniform("noise_coeff", ditherCoeff)
         }
-        if (noise) setFloatUniform("noise_coeff", ditherCoeff)
     }
+    if (count <= 3) {
+        return buildThreeLayerEffect(underlayMaterial, material, opacity, ditherCoeff)
+    }
+    // Keep generic fallback passes at <=3 layers to avoid oversized multi-branch fragment shaders.
+    val bottom = buildThreeLayerEffect(underlayMaterial, null, 1f, 0f) ?: return null
+    val top = buildThreeLayerEffect(null, material, opacity, ditherCoeff) ?: return bottom
+    return bottom.chainWith(top)
 }
 
 /** Blend-mode ID used by blendLayer in the colour shader. */
