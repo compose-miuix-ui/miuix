@@ -155,7 +155,9 @@ internal fun BackdropEffectScope.buildColorBlendEffect(
             setLayerUniform(0, material.first, matAlpha)
             setLayerUniform(1, material.second, matAlpha)
             setLayerUniform(2, material.third, matAlpha)
-            if (!shader.foldedMask) {
+            if (shader.preset == GlassBlendPreset.Dark) {
+                setFloatUniform("in_isSoftLight", if (material.third?.mode == GlassColorBlendMode.SoftLight) 1f else 0f)
+            } else if (shader.preset?.foldedMask == false) {
                 setLayerUniform(3, underlayMaterial?.first, 1f)
                 setLayerUniform(4, underlayMaterial?.second, 1f)
             }

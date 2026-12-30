@@ -36,17 +36,17 @@ import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
-import kotlin.test.assertTrue
+import kotlin.test.fail
 
 @OptIn(ExperimentalTestApi::class)
 class GlassColorBlendTest {
     @Test
-    fun actionBarMaskPreservesHighlightsAndAnimatedMaterialOpacity() = runSkikoComposeUiTest(
+    fun glassPresetsPreserveHighlightsTintsAndAnimatedOpacity() = runSkikoComposeUiTest(
         size = Size(256f, 8f),
         density = Density(1f),
     ) {
         var material by mutableStateOf(GlassMaterials.PuredThinGlassLight)
-        var underlay by mutableStateOf(GlassMaterials.ActionBarMaskLight)
+        var underlay by mutableStateOf<GlassMaterial?>(null)
         var opacity by mutableFloatStateOf(1f)
         var noise by mutableFloatStateOf(0f)
         val background = Brush.horizontalGradient(listOf(Color.Black, Color.Red, Color.Cyan, Color.White, Color.White))
@@ -63,9 +63,27 @@ class GlassColorBlendTest {
         }
 
         val transparent = GlassColorLayer(Color.Transparent, GlassColorBlendMode.SrcOver)
-        for (dark in listOf(false, true)) {
-            val mask = GlassMaterials.actionBarMask(dark)
-            val surface = GlassMaterials.puredThinGlass(dark).withUnderlayBlur(mask)
+        val light = GlassMaterials.PuredThinGlassLight
+        val dark = GlassMaterials.PuredThinGlassDark
+        val lightMask = GlassMaterials.ActionBarMaskLight
+        val darkMask = GlassMaterials.ActionBarMaskDark
+        val tinted = light.copy(third = GlassColorLayer(Color(0x99A193DB), GlassColorBlendMode.SrcOver))
+        val surfaces = listOf(
+            light to null,
+            dark to null,
+            light.withUnderlayBlur(lightMask) to lightMask,
+            dark.withUnderlayBlur(darkMask) to darkMask,
+            GlassMaterials.PopupViewGlassLight to null,
+            GlassMaterials.DialogGlassDark to null,
+            // Reusing the dark shader must reset SoftLight back to Overlay.
+            dark to null,
+            tinted to null,
+            tinted.withUnderlayBlur(lightMask) to lightMask,
+            light.copy(third = GlassColorLayer(Color(0xEB1875FF), GlassColorBlendMode.SrcOver)) to null,
+        )
+        for ((surface, mask) in surfaces) {
+            // An extra transparent layer selects the generic, unfused reference.
+            val referenceMask = mask?.copy(third = transparent) ?: GlassMaterial(0.dp, transparent)
             for (alpha in listOf(0f, 0.63f, 1f)) {
                 for (dither in listOf(0f, 0.004f)) {
                     runOnIdle {
@@ -75,15 +93,16 @@ class GlassColorBlendTest {
                         noise = dither
                     }
                     val actual = onRoot().captureToImage().toPixelMap()
-                    // A transparent third mask layer selects the generic, unfused reference.
-                    runOnIdle { underlay = mask.copy(third = transparent) }
+                    runOnIdle { underlay = referenceMask }
                     val reference = onRoot().captureToImage().toPixelMap()
                     for (y in 0 until actual.height) {
                         for (x in 0 until actual.width) {
                             val a = actual[x, y]
                             val b = reference[x, y]
                             val delta = maxOf(abs(a.red - b.red), abs(a.green - b.green), abs(a.blue - b.blue))
-                            assertTrue((delta * 255).roundToInt() <= 1 && a.alpha == b.alpha, "($x,$y) dark=$dark alpha=$alpha noise=$dither: $a vs $b")
+                            if ((delta * 255).roundToInt() > 1 || a.alpha != b.alpha) {
+                                fail("($x,$y) surface=$surface mask=$mask alpha=$alpha noise=$dither: $a vs $b")
+                            }
                         }
                     }
                 }

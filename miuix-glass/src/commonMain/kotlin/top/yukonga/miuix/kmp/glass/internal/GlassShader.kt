@@ -3,6 +3,7 @@
 
 package top.yukonga.miuix.kmp.glass.internal
 
+import top.yukonga.miuix.kmp.material.GlassColorBlendMode
 import top.yukonga.miuix.kmp.material.GlassColorLayer
 import top.yukonga.miuix.kmp.material.GlassMaterial
 import top.yukonga.miuix.kmp.material.GlassMaterials
@@ -330,60 +331,103 @@ float3 blendLayer(float3 d, float4 layer, float mode) {
 }
 """
 
-// The two common stacks differ only by their optional action-bar mask. Keep its presence
-// dynamic so the first scroll can reuse the pipeline already built for the floating bar.
-private class GlassBlendPreset(val dark: Boolean) {
-    val material = GlassMaterials.puredThinGlass(dark)
-    val underlay = GlassMaterials.actionBarMask(dark)
-    private val key = if (dark) "MiuixGlassColorBlendDark" else "MiuixGlassColorBlendLight"
-    private val plain by lazy { build(inlineNoise = false, foldedMask = true) }
-    private val dither by lazy { build(inlineNoise = true, foldedMask = true) }
-    private val customPlain by lazy { build(inlineNoise = false, foldedMask = false) }
-    private val customDither by lazy { build(inlineNoise = true, foldedMask = false) }
+// Keep the mask dynamic so scrolling can reuse the pipeline built for the floating bar.
+internal enum class GlassBlendPreset(val foldedMask: Boolean) {
+    Light(true),
+    Dark(true),
+    CustomLight(false),
+    CustomDark(false),
+    ;
 
-    private fun build(inlineNoise: Boolean, foldedMask: Boolean): GlassColorBlendShader = GlassColorBlendShader(
-        key = key + (if (foldedMask) "Folded" else "") + (if (inlineNoise) "Dither" else ""),
-        source = buildGlassColorBlendShader(false, inlineNoise, this, foldedMask),
-        foldedMask = foldedMask,
+    private val plain by lazy { build(inlineNoise = false) }
+    private val dither by lazy { build(inlineNoise = true) }
+
+    private fun build(inlineNoise: Boolean) = GlassColorBlendShader(
+        key = "MiuixGlassColorBlend$name" + if (inlineNoise) "Dither" else "",
+        source = buildGlassColorBlendShader(false, inlineNoise, this),
+        preset = this,
     )
 
-    fun shader(inlineNoise: Boolean, foldedMask: Boolean): GlassColorBlendShader = when {
-        foldedMask -> if (inlineNoise) dither else plain
-        inlineNoise -> customDither
-        else -> customPlain
-    }
+    fun shader(inlineNoise: Boolean): GlassColorBlendShader = if (inlineNoise) dither else plain
 }
 
-private val lightBlendPreset = GlassBlendPreset(dark = false)
-private val darkBlendPreset = GlassBlendPreset(dark = true)
+private fun GlassMaterial.hasSameLayers(other: GlassMaterial): Boolean = first == other.first && second == other.second && third == other.third
 
 private fun GlassMaterial.hasSameModes(other: GlassMaterial): Boolean = first.mode == other.first.mode &&
     second?.mode == other.second?.mode && third?.mode == other.third?.mode
 
-// The merged blur radius can differ even when the three colour layers are unchanged.
+// Blur radius doesn't affect blending. White HardLight and SrcOver with a white tint coincide.
 internal fun GlassMaterial.presetBlendShader(underlay: GlassMaterial?, inlineNoise: Boolean): GlassColorBlendShader? {
+    val light = GlassMaterials.PuredThinGlassLight
+    val dark = GlassMaterials.PuredThinGlassDark
     val preset = when {
-        hasSameModes(lightBlendPreset.material) -> lightBlendPreset
-        hasSameModes(darkBlendPreset.material) -> darkBlendPreset
+        first == light.first && second == light.second &&
+            (third == light.third || third == GlassMaterials.PopupViewGlassLight.third || third?.mode == GlassColorBlendMode.SrcOver) &&
+            (underlay == null || underlay == GlassMaterials.ActionBarMaskLight) -> GlassBlendPreset.Light
+
+        hasSameLayers(dark) && (underlay == null || underlay == GlassMaterials.ActionBarMaskDark) -> GlassBlendPreset.Dark
+
+        underlay == null && hasSameLayers(GlassMaterials.PopupViewGlassDark) -> GlassBlendPreset.Dark
+
+        hasSameModes(light) && (underlay == null || underlay.hasSameModes(GlassMaterials.ActionBarMaskLight)) -> GlassBlendPreset.CustomLight
+
+        hasSameModes(dark) && (underlay == null || underlay.hasSameModes(GlassMaterials.ActionBarMaskDark)) -> GlassBlendPreset.CustomDark
+
         else -> return null
     }
-    if (underlay != null && !underlay.hasSameModes(preset.underlay)) return null
-    val foldedMask = (underlay == null || underlay == preset.underlay) &&
-        first == preset.material.first && second == preset.material.second && third == preset.material.third
-    return preset.shader(inlineNoise, foldedMask)
+    return preset.shader(inlineNoise)
 }
 
 private val GlassColorLayer.modeLiteral: String get() = "${mode.id.toInt()}.0"
+
+private fun GlassBlendPreset.blendSteps(): String {
+    if (!foldedMask) {
+        val dark = this == GlassBlendPreset.CustomDark
+        val mask = GlassMaterials.actionBarMask(dark)
+        val surface = GlassMaterials.puredThinGlass(dark)
+        return """
+    if (in_hasUnderlay > 0.5) {
+        d = blendLayer(d, in_blend3, ${mask.first.modeLiteral});
+        d = blendLayer(d, in_blend4, ${mask.second!!.modeLiteral});
+    }
+    d = blendLayer(d, in_blend0, ${surface.first.modeLiteral});
+    d = blendLayer(d, in_blend1, ${surface.second!!.modeLiteral});
+    d = blendLayer(d, in_blend2, ${surface.third!!.modeLiteral});"""
+    }
+    // The light mask keeps even black above the 0.25 SoftLight knee after PlusDarker.
+    if (this == GlassBlendPreset.Light) {
+        return """
+    if (in_hasUnderlay > 0.5) {
+        d = (d + 0.1905882353 * min(d, 1.0 - d)) * (76.0 / 255.0) + (179.0 / 255.0);
+    }
+    d = clamp(d - in_blend0.a, 0.0, 1.0);
+    float3 dd = sqrt(d);
+    if (in_hasUnderlay < 0.5) {
+        dd = mix(dd, ((16.0 * d - 12.0) * d + 4.0) * d, step(d, float3(0.25)));
+    }
+    d = mix(mix(d, dd, in_blend1.a), in_blend2.rgb, in_blend2.a);"""
+    }
+    // Grey Luminosity followed by low-source SoftLight (popup) or grey Overlay (thin glass).
+    return """
+    if (in_hasUnderlay > 0.5) {
+        float3 burn = 1.0 - min(float3(1.0), (1.0 - d) / 0.0001);
+        d = mix(d, burn, 117.0 / 255.0) * (173.0 / 255.0);
+    }
+    d = clamp(d - in_blend0.a, 0.0, 1.0);
+    d = clamp(mix(d, setLum(d, in_blend1.r), in_blend1.a), 0.0, 1.0);
+    d -= in_blend2.a * (1.0 - 2.0 * in_blend2.r) * mix(min(d, 1.0 - d), d * (1.0 - d), in_isSoftLight);"""
+}
 
 @OptIn(InternalGraphicsResourceApi::class)
 private fun buildGlassColorBlendShader(
     sixLayers: Boolean,
     inlineNoise: Boolean,
     preset: GlassBlendPreset? = null,
-    foldedMask: Boolean = false,
 ): String {
     val uniforms = when {
-        foldedMask -> "uniform float in_hasUnderlay;"
+        preset == GlassBlendPreset.Dark -> "uniform float in_hasUnderlay;\nuniform float in_isSoftLight;"
+
+        preset == GlassBlendPreset.Light -> "uniform float in_hasUnderlay;"
 
         preset != null ->
             """
@@ -412,35 +456,7 @@ uniform float4 in_blendMode2;"""
         ""
     }
     val steps = if (preset != null) {
-        val mask = when {
-            !foldedMask ->
-                """
-        d = blendLayer(d, in_blend3, ${preset.underlay.first.modeLiteral});
-        d = blendLayer(d, in_blend4, ${preset.underlay.second!!.modeLiteral});"""
-
-            // Black ColorBurn followed by black SrcOver. Preserve the burn knee near white.
-            preset.dark ->
-                """
-        float3 burn = 1.0 - min(float3(1.0), (1.0 - d) / 0.0001);
-        d = mix(d, burn, 117.0 / 255.0) * (173.0 / 255.0);"""
-
-            // Overlay adds (51/255) * (2 * 249/255 - 1) * min(d, 1 - d); white HardLight targets 1.
-            else ->
-                """
-        d = (d + 0.1905882353 * min(d, 1.0 - d)) * (76.0 / 255.0) + (179.0 / 255.0);"""
-        }
-        // Only the black PlusDarker amount follows the surface opacity, never the mask.
-        val first = if (foldedMask) {
-            "clamp(d - in_blend0.a, 0.0, 1.0)"
-        } else {
-            "blendLayer(d, in_blend0, ${preset.material.first.modeLiteral})"
-        }
-        """
-    if (in_hasUnderlay > 0.5) {$mask
-    }
-    d = $first;
-    d = blendLayer(d, in_blend1, ${preset.material.second!!.modeLiteral});
-    d = blendLayer(d, in_blend2, ${preset.material.third!!.modeLiteral});"""
+        preset.blendSteps()
     } else {
         """
     d = blendLayer(d, in_blend0, in_blendMode.x);
@@ -470,7 +486,7 @@ half4 main(float2 coord) {
 internal class GlassColorBlendShader(
     val key: String,
     val source: String,
-    val foldedMask: Boolean = false,
+    val preset: GlassBlendPreset? = null,
 )
 
 private val GLASS_COLOR_BLEND_3 by lazy {
