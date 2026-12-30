@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -91,10 +92,11 @@ fun BoxScope.GlassSecondaryPopup(
     }
     val onFinished by rememberUpdatedState(onDismissFinished)
     var hasOpened by remember { mutableStateOf(false) }
+    SideEffect {
+        if (show) hasOpened = true
+    }
     LaunchedEffect(show) {
-        if (show) {
-            hasOpened = true
-        } else if (hasOpened) {
+        if (!show && hasOpened) {
             snapshotFlow { state.isIdle }.first { it }
             hasOpened = false
             onFinished?.invoke()

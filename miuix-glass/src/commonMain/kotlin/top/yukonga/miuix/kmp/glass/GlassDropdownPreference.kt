@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -291,7 +292,8 @@ private fun GlassDropdownPreferenceImpl(
 ) {
     val nonEmptyEntries = remember(entries) { entries.filter { it.items.isNotEmpty() } }
     var expanded by remember { mutableStateOf(false) }
-    val mounted = remember { mutableStateOf(false) }
+    var mounted by remember { mutableStateOf(false) }
+    val popupOpened = remember { booleanArrayOf(false) }
     val anchor = rememberGlassPopupAnchor()
     val actualEnabled = enabled && nonEmptyEntries.isNotEmpty()
     val currentOnExpandedChange by rememberUpdatedState(onExpandedChange)
@@ -299,7 +301,11 @@ private fun GlassDropdownPreferenceImpl(
         { next ->
             if (expanded != next) {
                 expanded = next
-                if (next) mounted.value = true
+                if (next) {
+                    mounted = true
+                } else if (!popupOpened[0]) {
+                    mounted = false
+                }
                 currentOnExpandedChange?.invoke(next)
             }
         }
@@ -323,7 +329,7 @@ private fun GlassDropdownPreferenceImpl(
         startAction = startAction,
         endActions = {
             Row(
-                modifier = Modifier.glassPopupAnchorValue(anchor, trackBounds = mounted.value),
+                modifier = Modifier.glassPopupAnchorValue(anchor, trackBounds = mounted),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (showValue && !selectedValueText.isNullOrEmpty()) {
@@ -345,18 +351,29 @@ private fun GlassDropdownPreferenceImpl(
             if (expanded) hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
         },
         role = Role.DropdownList,
-        holdDownState = mounted.value,
+        holdDownState = mounted,
         enabled = actualEnabled,
     )
 
-    if (!mounted.value) return
+    if (!mounted) return
     DisposableEffect(anchor) {
-        onDispose { anchor.dropdownValueBounds = null }
+        onDispose {
+            anchor.dropdownValueBounds = null
+            popupOpened[0] = false
+        }
     }
 
     val show = expanded && actualEnabled
+    LaunchedEffect(show) {
+        if (!show && !popupOpened[0]) {
+            mounted = false
+        }
+    }
+
+    // Allocate a fresh host visibility state per mount so rapid reopen never collides with a closing entry.
+    val visibleState = remember { mutableStateOf(true) }
     PopupLayout(
-        visible = mounted,
+        visible = visibleState,
         enableWindowDim = false,
         enableBackHandler = false,
         enterTransition = EnterTransition.None,
@@ -367,6 +384,9 @@ private fun GlassDropdownPreferenceImpl(
         // Wait for fresh anchor bounds before opening.
         val bounds = anchor.dropdownValueBounds
         if (show && bounds == null) return@PopupLayout
+        SideEffect {
+            if (show) popupOpened[0] = true
+        }
         // Full-page dismiss area.
         Box(modifier = Modifier.fillMaxSize()) {
             GlassDropdownPopup(
@@ -379,7 +399,12 @@ private fun GlassDropdownPreferenceImpl(
                 sizing = sizing,
                 visuals = visuals,
                 collapseOnSelection = collapseOnSelection,
-                onDismissFinished = { mounted.value = false },
+                onDismissFinished = {
+                    popupOpened[0] = false
+                    if (!(expanded && actualEnabled)) {
+                        mounted = false
+                    }
+                },
             )
         }
     }

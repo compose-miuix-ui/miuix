@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -258,14 +259,15 @@ internal fun BoxScope.GlassDropdownPopupContent(
         label = "glassDropdownBlur",
     ) { if (it) 1f else 0f }
     val active by remember(show, size) {
-        computedStateOf { show || size.value > 0.0001f }
+        computedStateOf { show || size.value > 0.001f }
     }
     val currentOnDismissFinished by rememberUpdatedState(onDismissFinished)
     var hasOpened by remember { mutableStateOf(false) }
+    SideEffect {
+        if (show) hasOpened = true
+    }
     LaunchedEffect(show, active) {
-        if (show) {
-            hasOpened = true
-        } else if (hasOpened && !active) {
+        if (!show && hasOpened && !active) {
             hasOpened = false
             currentOnDismissFinished?.invoke()
         }

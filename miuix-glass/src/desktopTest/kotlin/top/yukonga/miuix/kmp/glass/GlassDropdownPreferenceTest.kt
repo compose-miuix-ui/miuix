@@ -20,11 +20,14 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
@@ -383,5 +386,98 @@ class GlassDropdownPreferenceTest {
         runOnIdle { includeItems.value = false }
         waitForIdle()
         onNodeWithText("Collapsing").assertHasNoClickAction()
+    }
+
+    @Test
+    fun rapidClickingAcrossOpenAndExitTransitionsNeverSticksOpenState() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        var lastExpanded = false
+        setContent {
+            DialogTestHost {
+                GlassDropdownPreference(
+                    onSelectedIndexChange = {},
+                    items = listOf("Debug", "Warn", "Error"),
+                    selectedIndex = 0,
+                    title = "Log level",
+                    backdrop = null,
+                    onExpandedChange = { lastExpanded = it },
+                )
+            }
+        }
+        val rowCenter = onNodeWithText("Log level").fetchSemanticsNode().boundsInRoot.center
+
+        for (stepMs in listOf(16L, 32L, 48L, 64L, 96L, 128L, 160L, 192L, 224L)) {
+            repeat(6) {
+                onRoot().performTouchInput { click(rowCenter) }
+                mainClock.advanceTimeBy(stepMs)
+                waitForIdle()
+            }
+            mainClock.advanceTimeBy(1000)
+            waitForIdle()
+
+            val popupVisible = onAllNodesWithText("Warn").fetchSemanticsNodes().isNotEmpty()
+            assertEquals(
+                lastExpanded,
+                popupVisible,
+                "Expanded state ($lastExpanded) diverged from popup visibility ($popupVisible) at ${stepMs}ms cadence",
+            )
+            if (lastExpanded) {
+                onNodeWithText("Warn").assertIsDisplayed()
+                onRoot().performTouchInput { click(rowCenter) }
+                mainClock.advanceTimeBy(1000)
+                waitForIdle()
+                assertEquals(false, lastExpanded, "Should dismiss after ${stepMs}ms cadence")
+                onNodeWithText("Warn").assertDoesNotExist()
+            }
+
+            // Must still be able to reopen cleanly after every rapid-click burst.
+            onRoot().performTouchInput { click(rowCenter) }
+            mainClock.advanceTimeBy(1000)
+            waitForIdle()
+            assertEquals(true, lastExpanded, "Must reopen after ${stepMs}ms cadence")
+            onNodeWithText("Warn").assertIsDisplayed()
+
+            // Close cleanly before the next cadence.
+            onRoot().performTouchInput { click(rowCenter) }
+            mainClock.advanceTimeBy(1000)
+            waitForIdle()
+            assertEquals(false, lastExpanded)
+            onNodeWithText("Warn").assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun immediateDoubleTapBeforePopupOpensCanStillReopen() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        var lastExpanded = false
+        setContent {
+            DialogTestHost {
+                GlassDropdownPreference(
+                    onSelectedIndexChange = {},
+                    items = listOf("Debug", "Warn", "Error"),
+                    selectedIndex = 0,
+                    title = "Log level",
+                    backdrop = null,
+                    onExpandedChange = { lastExpanded = it },
+                )
+            }
+        }
+        val rowCenter = onNodeWithText("Log level").fetchSemanticsNode().boundsInRoot.center
+
+        // Two clicks before the Scaffold popup host finishes mounting the first opening.
+        onRoot().performTouchInput { click(rowCenter) }
+        mainClock.advanceTimeByFrame()
+        onRoot().performTouchInput { click(rowCenter) }
+        mainClock.advanceTimeBy(1000)
+        waitForIdle()
+
+        assertEquals(false, lastExpanded)
+        onNodeWithText("Warn").assertDoesNotExist()
+
+        onRoot().performTouchInput { click(rowCenter) }
+        mainClock.advanceTimeBy(1000)
+        waitForIdle()
+        assertEquals(true, lastExpanded)
+        onNodeWithText("Warn").assertIsDisplayed()
     }
 }

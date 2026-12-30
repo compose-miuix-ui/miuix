@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -234,6 +235,16 @@ fun BoxScope.GlassIconDropdownMenu(
         }
     }
     if (secondaryActive) {
+        val submenuOpened = remember { booleanArrayOf(false) }
+        SideEffect {
+            if (submenuShown) submenuOpened[0] = true
+        }
+        LaunchedEffect(submenuShown) {
+            if (!submenuShown && !submenuOpened[0]) {
+                submenuPresent = false
+                submenuPathState.value = null
+            }
+        }
         // Submenu dismissal collapses to the row; full dismissal also moves toward the toolbar anchor.
         Box(
             Modifier.matchParentSize()
@@ -265,8 +276,11 @@ fun BoxScope.GlassIconDropdownMenu(
                 sizing = sizing.copy(minWidth = primaryWidth),
                 visuals = visuals,
                 onDismissFinished = {
-                    submenuPresent = false
-                    submenuPathState.value = null
+                    submenuOpened[0] = false
+                    if (!submenuShown) {
+                        submenuPresent = false
+                        submenuPathState.value = null
+                    }
                 },
             ) {
                 submenuItem?.let { parent ->

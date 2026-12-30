@@ -34,6 +34,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -203,8 +204,10 @@ class MiuixPopupUtils {
                 LocalDialogStates.current
             }
 
-            val state = remember(visible) {
-                DialogState(showState = visible, zIndex = nextZIndex++)
+            val state = remember(visible, dialogStates) {
+                Snapshot.withoutReadObservation {
+                    dialogStates.firstOrNull { it.showState === visible }
+                } ?: DialogState(showState = visible, zIndex = nextZIndex++)
             }
 
             val latestEnter by rememberUpdatedState(enterTransition)
@@ -288,8 +291,10 @@ class MiuixPopupUtils {
                 LocalPopupStates.current
             }
 
-            val state = remember(visible) {
-                PopupState(showState = visible, zIndex = nextZIndex++)
+            val state = remember(visible, popupStates) {
+                Snapshot.withoutReadObservation {
+                    popupStates.firstOrNull { it.showState === visible }
+                } ?: PopupState(showState = visible, zIndex = nextZIndex++)
             }
 
             val latestEnter by rememberUpdatedState(enterTransition)
@@ -338,9 +343,11 @@ class MiuixPopupUtils {
             val visibleState = remember { MutableTransitionState(false) }
             var pendingOpen by remember { mutableStateOf(false) }
             var lastTarget by remember { mutableStateOf(false) }
+            val contentMounted = remember { booleanArrayOf(false) }
             val keyboardController = LocalSoftwareKeyboardController.current
             val density = LocalDensity.current
             val imeInsets = WindowInsets.ime
+            val dialogStates = LocalDialogStates.current
 
             LaunchedEffect(dialogState.showState.value) {
                 val newTarget = dialogState.showState.value
@@ -356,6 +363,9 @@ class MiuixPopupUtils {
                     }
                     pendingOpen = false
                     visibleState.targetState = false
+                    if (!contentMounted[0] && !visibleState.currentState && visibleState.isIdle) {
+                        dialogStates.removeAll { it.showState === dialogState.showState }
+                    }
                 }
                 lastTarget = newTarget
             }
@@ -365,7 +375,6 @@ class MiuixPopupUtils {
                     visibleState.targetState = true
                 }
             }
-            val dialogStates = LocalDialogStates.current
 
             val effectiveLargeScreen = largeScreen && dialogState.enableAutoLargeScreen
 
@@ -418,7 +427,9 @@ class MiuixPopupUtils {
                         content()
                     }
                     DisposableEffect(dialogState.showState) {
+                        contentMounted[0] = true
                         onDispose {
+                            contentMounted[0] = false
                             if (!dialogState.showState.value) {
                                 dialogState.onDismissFinished?.invoke()
                                 dialogStates.removeAll { it.showState === dialogState.showState }
@@ -437,6 +448,8 @@ class MiuixPopupUtils {
             val visibleState = remember { MutableTransitionState(false) }
             var pendingOpen by remember { mutableStateOf(false) }
             var lastTarget by remember { mutableStateOf(false) }
+            val contentMounted = remember { booleanArrayOf(false) }
+            val popupStates = LocalPopupStates.current
             LaunchedEffect(popupState.showState.value) {
                 val newTarget = popupState.showState.value
                 if (newTarget) {
@@ -448,6 +461,9 @@ class MiuixPopupUtils {
                 } else {
                     pendingOpen = false
                     visibleState.targetState = false
+                    if (!contentMounted[0] && !visibleState.currentState && visibleState.isIdle) {
+                        popupStates.removeAll { it.showState === popupState.showState }
+                    }
                 }
                 lastTarget = newTarget
             }
@@ -457,7 +473,6 @@ class MiuixPopupUtils {
                     visibleState.targetState = true
                 }
             }
-            val popupStates = LocalPopupStates.current
 
             Box(modifier = Modifier.fillMaxSize()) {
                 if (popupState.enableWindowDim) {
@@ -501,7 +516,9 @@ class MiuixPopupUtils {
                         content()
                     }
                     DisposableEffect(popupState.showState) {
+                        contentMounted[0] = true
                         onDispose {
+                            contentMounted[0] = false
                             if (!popupState.showState.value) {
                                 popupStates.removeAll { it.showState === popupState.showState }
                             }
