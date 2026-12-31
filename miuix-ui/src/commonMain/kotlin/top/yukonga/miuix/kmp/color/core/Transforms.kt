@@ -191,8 +191,11 @@ object Transforms {
         )
 
         val c = kotlin.math.sqrt(lab[1] * lab[1] + lab[2] * lab[2])
-        val a = if (c == 0f) 0f else lab[1] / c
-        val b = if (c == 0f) 0f else lab[2] / c
+        // Black and some grays have no chroma, so there is no hue direction to derive s and v from.
+        if (c == 0f) return floatArrayOf(0f, 0f, toe(lab[0]).coerceIn(0f, 1f))
+
+        val a = lab[1] / c
+        val b = lab[2] / c
 
         val l = lab[0]
         val h = 0.5f + (0.5f * atan2(-lab[2], -lab[1])) / PI.toFloat()
@@ -252,7 +255,7 @@ object Transforms {
         val cvt = (cv * lvt) / lv
 
         val lNew = toeInv(l)
-        c = (c * lNew) / l
+        c = if (l == 0f) 0f else (c * lNew) / l
         l = lNew
 
         val rgbScale = oklabToLinearSrgb(lvt, a * cvt, b * cvt)
