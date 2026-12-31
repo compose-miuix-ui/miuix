@@ -42,6 +42,18 @@ ColorPicker(
 )
 ```
 
+### 不带透明度滑块
+
+通过 `showAlpha = false` 隐藏透明度滑块。隐藏后调整其他通道时，会保留传入 `color` 原有的透明度：
+
+```kotlin
+ColorPicker(
+    color = Color.Blue,
+    onColorChanged = { /* 处理颜色变化 */ },
+    showAlpha = false
+)
+```
+
 ## 触觉反馈
 
 ColorPicker 支持触觉反馈，可以通过 `hapticEffect`
@@ -65,6 +77,7 @@ ColorPicker(
 | onColorChanged | (Color) -> Unit                   | 颜色变化时的回调函数 | -                                  | 是    |
 | modifier       | Modifier                          | 应用于组件的修饰符  | Modifier                           | 否    |
 | showPreview    | Boolean                           | 是否显示颜色预览   | true                               | 否    |
+| showAlpha      | Boolean                           | 是否显示透明度滑块  | true                               | 否    |
 | hapticEffect   | SliderDefaults.SliderHapticEffect | 滑块的触觉反馈效果  | SliderDefaults.DefaultHapticEffect | 否    |
 | colorSpace     | ColorSpace                        | 选择使用的颜色空间  | ColorSpace.HSV                     | 否    |
 

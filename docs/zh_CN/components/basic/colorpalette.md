@@ -41,6 +41,20 @@ ColorPalette(
 )
 ```
 
+### 隐藏透明度滑条
+
+通过 `showAlpha = false` 隐藏底部透明度滑条。隐藏后选择色块时，会保留传入 `color` 原有的透明度：
+
+```kotlin
+ColorPalette(
+    color = selectedColor,
+    onColorChanged = { newColor ->
+        selectedColor = newColor
+    },
+    showAlpha = false
+)
+```
+
 ### 自定义网格密度
 
 可调整行数、色相列数，并控制是否显示右侧灰度列：
@@ -71,8 +85,6 @@ ColorPalette(
 )
 ```
 
-> 说明：组件内置透明度滑条，目前不可单独关闭。
-
 ## 属性
 
 | 属性                | 类型              | 说明                  | 默认       | 必填 |
@@ -84,6 +96,7 @@ ColorPalette(
 | hueColumns        | Int             | 色相列数                | 12       | 否  |
 | includeGrayColumn | Boolean         | 是否显示右侧灰度列           | true     | 否  |
 | showPreview       | Boolean         | 是否显示顶部颜色预览面板        | true     | 否  |
+| showAlpha         | Boolean         | 是否显示底部透明度滑条         | true     | 否  |
 | cornerRadius      | Dp              | 容器圆角                | 16.dp    | 否  |
 
 ## 进阶用法

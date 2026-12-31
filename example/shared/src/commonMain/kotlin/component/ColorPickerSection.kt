@@ -60,6 +60,7 @@ fun LazyListScope.colorPaletteSection() {
         var hueColumns by remember { mutableIntStateOf(12) }
         var includeGrayColumn by remember { mutableStateOf(true) }
         var showPreview by remember { mutableStateOf(false) }
+        var showAlpha by remember { mutableStateOf(true) }
         var cornerRadius by remember { mutableIntStateOf(16) }
 
         Card(
@@ -76,6 +77,7 @@ fun LazyListScope.colorPaletteSection() {
                 hueColumns = hueColumns,
                 includeGrayColumn = includeGrayColumn,
                 showPreview = showPreview,
+                showAlpha = showAlpha,
                 cornerRadius = cornerRadius.dp,
             )
         }
@@ -96,6 +98,11 @@ fun LazyListScope.colorPaletteSection() {
                 title = "Color Preview",
                 checked = showPreview,
                 onCheckedChange = { showPreview = it },
+            )
+            SwitchPreference(
+                title = "Alpha Slider",
+                checked = showAlpha,
+                onCheckedChange = { showAlpha = it },
             )
 
             HorizontalDivider(Modifier.fillMaxWidth().padding(horizontal = 16.dp))
@@ -140,6 +147,7 @@ private fun ColorPickerDemo(glassBackdrop: Backdrop?) = Column {
     var selectedColor by remember { mutableStateOf(miuixColor) }
     var colorSpaceIndex by remember { mutableIntStateOf(0) }
     var showPreview by remember { mutableStateOf(false) }
+    var showAlpha by remember { mutableStateOf(true) }
     val colorSpaceNames = remember { ColorSpace.entries.map { it.name } }
 
     Card(
@@ -154,6 +162,7 @@ private fun ColorPickerDemo(glassBackdrop: Backdrop?) = Column {
             onColorChanged = { selectedColor = it },
             colorSpace = ColorSpace.entries[colorSpaceIndex],
             showPreview = showPreview,
+            showAlpha = showAlpha,
         )
     }
     ColorCodeSection(selectedColor)
@@ -175,6 +184,11 @@ private fun ColorPickerDemo(glassBackdrop: Backdrop?) = Column {
             title = "Color Preview",
             checked = showPreview,
             onCheckedChange = { showPreview = it },
+        )
+        SwitchPreference(
+            title = "Alpha Slider",
+            checked = showAlpha,
+            onCheckedChange = { showAlpha = it },
         )
     }
 }

@@ -44,6 +44,19 @@ ColorPicker(
 )
 ```
 
+### Without Alpha Slider
+
+Hide the alpha slider by setting `showAlpha` to `false`. The alpha value of the incoming `color` is
+preserved when other channels are adjusted:
+
+```kotlin
+ColorPicker(
+    color = Color.Blue,
+    onColorChanged = { /* Handle color change */ },
+    showAlpha = false
+)
+```
+
 ## Haptic Feedback
 
 ColorPicker supports haptic feedback, which can be customized using the `hapticEffect` parameter.
@@ -67,6 +80,7 @@ ColorPicker(
 | onColorChanged | (Color) -> Unit                   | Callback for color changes    | -                                  | Yes      |
 | modifier       | Modifier                          | Modifier for the component    | Modifier                           | No       |
 | showPreview    | Boolean                           | Show color preview            | true                               | No       |
+| showAlpha      | Boolean                           | Show alpha slider             | true                               | No       |
 | hapticEffect   | SliderDefaults.SliderHapticEffect | Slider haptic feedback effect | SliderDefaults.DefaultHapticEffect | No       |
 | colorSpace     | ColorSpace                        | Color space to use            | ColorSpace.HSV                     | No       |
 

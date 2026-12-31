@@ -5,11 +5,8 @@ package top.yukonga.miuix.kmp.basic
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -20,7 +17,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -47,13 +43,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import top.yukonga.miuix.kmp.color.api.toHsv
 import top.yukonga.miuix.kmp.color.space.Hsv
-import top.yukonga.miuix.kmp.internal.clipCapsule
 import top.yukonga.miuix.kmp.squircle.addSquircleRect
 import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
 import kotlin.math.roundToInt
 
 /**
- * A palette of color swatches with an optional grayscale column and an alpha slider.
+ * A palette of color swatches with an optional grayscale column, preview, and alpha slider.
  * The grid grows up to 180.dp tall, and the selection ring scales down to fit smaller swatches.
  *
  * @param color The current color.
@@ -63,6 +58,7 @@ import kotlin.math.roundToInt
  * @param hueColumns Number of columns for hue variations.
  * @param includeGrayColumn Whether to include a grayscale column.
  * @param showPreview Whether to show the preview of the selected color.
+ * @param showAlpha Whether to show the alpha slider.
  * @param cornerRadius Radius of the four outer corners of the grid.
  */
 @Composable
@@ -74,6 +70,7 @@ fun ColorPalette(
     hueColumns: Int = 12,
     includeGrayColumn: Boolean = true,
     showPreview: Boolean = true,
+    showAlpha: Boolean = true,
     cornerRadius: Dp = 16.dp,
 ) {
     require(rows > 0)
@@ -121,19 +118,13 @@ fun ColorPalette(
         }
     }
 
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        if (showPreview) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(26.dp)
-                    .clipCapsule()
-                    .drawBehind { drawRect(lastEmittedColor) },
-            )
-        }
+    val selectedColorProvider = remember { { lastEmittedColor } }
+
+    Column(modifier = modifier) {
+        ColorPreviewSection(
+            visible = showPreview,
+            color = selectedColorProvider,
+        )
 
         PaletteGrid(
             rows = rows,
@@ -144,12 +135,14 @@ fun ColorPalette(
             onSelect = onSelect,
         )
 
-        PaletteAlphaSlider(
-            swatches = swatches,
-            selectedIndexProvider = selectedIndexProvider,
-            alphaProvider = alphaProvider,
-            onAlphaChanged = onAlphaChanged,
-        )
+        ColorAlphaSection(visible = showAlpha) {
+            PaletteAlphaSlider(
+                swatches = swatches,
+                selectedIndexProvider = selectedIndexProvider,
+                alphaProvider = alphaProvider,
+                onAlphaChanged = onAlphaChanged,
+            )
+        }
     }
 }
 

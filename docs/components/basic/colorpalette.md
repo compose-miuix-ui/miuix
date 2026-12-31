@@ -41,6 +41,21 @@ ColorPalette(
 )
 ```
 
+### Without Alpha Slider
+
+Hide the alpha slider at the bottom by setting `showAlpha` to `false`. Selecting a swatch preserves
+the alpha value of the incoming `color`:
+
+```kotlin
+ColorPalette(
+    color = selectedColor,
+    onColorChanged = { newColor ->
+        selectedColor = newColor
+    },
+    showAlpha = false
+)
+```
+
 ### Customize Grid Density
 
 You can change the number of rows and hue columns, and toggle the gray column at the right:
@@ -71,8 +86,6 @@ ColorPalette(
 )
 ```
 
-> Note: The alpha slider is built in and currently cannot be hidden.
-
 ## Properties
 
 | Property          | Type            | Description                                                        | Default  | Required |
@@ -84,6 +97,7 @@ ColorPalette(
 | hueColumns        | Int             | Number of hue columns                                              | 12       | No       |
 | includeGrayColumn | Boolean         | Whether to show the gray column at the right                       | true     | No       |
 | showPreview       | Boolean         | Whether to show the color preview panel                            | true     | No       |
+| showAlpha         | Boolean         | Whether to show the alpha slider                                   | true     | No       |
 | cornerRadius      | Dp              | Palette corner radius                                              | 16.dp    | No       |
 
 ## Advanced Usage

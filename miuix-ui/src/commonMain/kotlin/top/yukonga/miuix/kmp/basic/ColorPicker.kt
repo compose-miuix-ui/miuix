@@ -3,7 +3,13 @@
 
 package top.yukonga.miuix.kmp.basic
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -13,9 +19,11 @@ import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -50,11 +58,13 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastCoerceAtLeast
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastRoundToInt
+import top.yukonga.miuix.kmp.anim.folmeSpring
 import top.yukonga.miuix.kmp.color.api.toHsv
 import top.yukonga.miuix.kmp.color.api.toOkLab
 import top.yukonga.miuix.kmp.color.api.toOkLch
@@ -68,15 +78,73 @@ import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.min
 
+private val ColorSectionSizeSpec = folmeSpring(
+    damping = 1f,
+    response = 0.3f,
+    visibilityThreshold = IntSize.VisibilityThreshold,
+)
+
+private val ColorSectionFadeInSpec = folmeSpring<Float>(
+    damping = 1f,
+    response = 0.25f,
+)
+
+private val ColorSectionFadeOutSpec = folmeSpring<Float>(
+    damping = 1f,
+    response = 0.2f,
+)
+
+private val ColorPreviewEnterTransition =
+    expandVertically(animationSpec = ColorSectionSizeSpec, expandFrom = Alignment.Top) +
+        fadeIn(animationSpec = ColorSectionFadeInSpec)
+
+private val ColorPreviewExitTransition =
+    shrinkVertically(animationSpec = ColorSectionSizeSpec, shrinkTowards = Alignment.Top) +
+        fadeOut(animationSpec = ColorSectionFadeOutSpec)
+
+private val ColorAlphaEnterTransition =
+    expandVertically(animationSpec = ColorSectionSizeSpec, expandFrom = Alignment.Bottom) +
+        fadeIn(animationSpec = ColorSectionFadeInSpec)
+
+private val ColorAlphaExitTransition =
+    shrinkVertically(animationSpec = ColorSectionSizeSpec, shrinkTowards = Alignment.Bottom) +
+        fadeOut(animationSpec = ColorSectionFadeOutSpec)
+
 @Composable
-private fun ColorPreview(color: () -> Color) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(26.dp)
-            .clipCapsule()
-            .drawBehind { drawRect(color()) },
-    )
+internal fun ColumnScope.ColorPreviewSection(
+    visible: Boolean,
+    color: () -> Color,
+) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = ColorPreviewEnterTransition,
+        exit = ColorPreviewExitTransition,
+    ) {
+        Box(
+            modifier = Modifier
+                .padding(bottom = 12.dp)
+                .fillMaxWidth()
+                .height(26.dp)
+                .clipCapsule()
+                .drawBehind { drawRect(color()) },
+        )
+    }
+}
+
+@Composable
+internal fun ColumnScope.ColorAlphaSection(
+    visible: Boolean,
+    content: @Composable () -> Unit,
+) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = ColorAlphaEnterTransition,
+        exit = ColorAlphaExitTransition,
+    ) {
+        Box(modifier = Modifier.padding(top = 12.dp)) {
+            content()
+        }
+    }
 }
 
 /**
@@ -86,6 +154,7 @@ private fun ColorPreview(color: () -> Color) {
  * @param onColorChanged The callback to be called when the color changes.
  * @param modifier The modifier to be applied to the color picker.
  * @param showPreview Whether to show a preview of the selected color.
+ * @param showAlpha Whether to show the alpha slider.
  * @param hapticEffect The haptic effect of the [ColorSlider].
  * @param colorSpace The color space to use for the picker.
  */
@@ -95,6 +164,7 @@ fun ColorPicker(
     onColorChanged: (Color) -> Unit,
     modifier: Modifier = Modifier,
     showPreview: Boolean = true,
+    showAlpha: Boolean = true,
     hapticEffect: SliderDefaults.SliderHapticEffect = SliderDefaults.DefaultHapticEffect,
     colorSpace: ColorSpace = ColorSpace.HSV,
 ) {
@@ -105,6 +175,7 @@ fun ColorPicker(
                 color = color,
                 onColorChanged = currentOnColorChanged,
                 showPreview = showPreview,
+                showAlpha = showAlpha,
                 hapticEffect = hapticEffect,
                 modifier = modifier,
             )
@@ -115,6 +186,7 @@ fun ColorPicker(
                 color = color,
                 onColorChanged = currentOnColorChanged,
                 showPreview = showPreview,
+                showAlpha = showAlpha,
                 hapticEffect = hapticEffect,
                 modifier = modifier,
             )
@@ -125,6 +197,7 @@ fun ColorPicker(
                 color = color,
                 onColorChanged = currentOnColorChanged,
                 showPreview = showPreview,
+                showAlpha = showAlpha,
                 hapticEffect = hapticEffect,
                 modifier = modifier,
             )
@@ -135,6 +208,7 @@ fun ColorPicker(
                 color = color,
                 onColorChanged = currentOnColorChanged,
                 showPreview = showPreview,
+                showAlpha = showAlpha,
                 hapticEffect = hapticEffect,
                 modifier = modifier,
             )
@@ -149,6 +223,7 @@ fun ColorPicker(
  * @param onColorChanged The callback to be called when the color changes.
  * @param modifier The modifier to be applied to the color picker.
  * @param showPreview Whether to show a preview of the selected color.
+ * @param showAlpha Whether to show the alpha slider.
  * @param hapticEffect The haptic effect of the [ColorSlider].
  */
 @Composable
@@ -157,6 +232,7 @@ fun HsvColorPicker(
     onColorChanged: (Color) -> Unit,
     modifier: Modifier = Modifier,
     showPreview: Boolean = true,
+    showAlpha: Boolean = true,
     hapticEffect: SliderDefaults.SliderHapticEffect = SliderDefaults.DefaultHapticEffect,
 ) {
     val currentOnColorChanged by rememberUpdatedState(onColorChanged)
@@ -236,45 +312,51 @@ fun HsvColorPicker(
         }
     }
 
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        if (showPreview) ColorPreview { selectedColorState.value }
+    val selectedColorProvider = remember { { selectedColorState.value } }
 
-        // Hue selection
-        HsvHueSliderImpl(
-            hueNormalizedProvider = hueProvider,
-            onHueChanged = onHueChanged,
-            hapticEffect = hapticEffect,
+    Column(modifier = modifier) {
+        ColorPreviewSection(
+            visible = showPreview,
+            color = selectedColorProvider,
         )
 
-        // Saturation selection
-        HsvSaturationSliderImpl(
-            currentHue = currentHue,
-            saturationProvider = saturationProvider,
-            onSaturationChanged = onSaturationChanged,
-            hapticEffect = hapticEffect,
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Hue selection
+            HsvHueSliderImpl(
+                hueNormalizedProvider = hueProvider,
+                onHueChanged = onHueChanged,
+                hapticEffect = hapticEffect,
+            )
 
-        // Value selection
-        HsvValueSliderImpl(
-            currentHue = currentHue,
-            currentSaturation = currentSaturation,
-            valueProvider = valueProvider,
-            onValueChanged = onValueChanged,
-            hapticEffect = hapticEffect,
-        )
+            // Saturation selection
+            HsvSaturationSliderImpl(
+                currentHue = currentHue,
+                saturationProvider = saturationProvider,
+                onSaturationChanged = onSaturationChanged,
+                hapticEffect = hapticEffect,
+            )
+
+            // Value selection
+            HsvValueSliderImpl(
+                currentHue = currentHue,
+                currentSaturation = currentSaturation,
+                valueProvider = valueProvider,
+                onValueChanged = onValueChanged,
+                hapticEffect = hapticEffect,
+            )
+        }
 
         // Alpha selection
-        HsvAlphaSliderImpl(
-            currentHue = currentHue,
-            currentSaturation = currentSaturation,
-            currentValue = currentValue,
-            alphaProvider = alphaProvider,
-            onAlphaChanged = onAlphaChanged,
-            hapticEffect = hapticEffect,
-        )
+        ColorAlphaSection(visible = showAlpha) {
+            HsvAlphaSliderImpl(
+                currentHue = currentHue,
+                currentSaturation = currentSaturation,
+                currentValue = currentValue,
+                alphaProvider = alphaProvider,
+                onAlphaChanged = onAlphaChanged,
+                hapticEffect = hapticEffect,
+            )
+        }
     }
 }
 
@@ -489,6 +571,7 @@ internal fun ColorAlphaSlider(
  * @param onColorChanged The callback to be called when the color changes.
  * @param modifier The modifier to be applied to the color picker.
  * @param showPreview Whether to show a preview of the selected color.
+ * @param showAlpha Whether to show the alpha slider.
  * @param hapticEffect The haptic effect of the [ColorSlider].
  */
 @Composable
@@ -497,6 +580,7 @@ fun OkHsvColorPicker(
     onColorChanged: (Color) -> Unit,
     modifier: Modifier = Modifier,
     showPreview: Boolean = true,
+    showAlpha: Boolean = true,
     hapticEffect: SliderDefaults.SliderHapticEffect = SliderDefaults.DefaultHapticEffect,
 ) {
     val currentOnColorChanged by rememberUpdatedState(onColorChanged)
@@ -576,45 +660,51 @@ fun OkHsvColorPicker(
         }
     }
 
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        if (showPreview) ColorPreview { selectedColorState.value }
+    val selectedColorProvider = remember { { selectedColorState.value } }
 
-        // Hue selection (OkHSV)
-        OkHsvHueSliderImpl(
-            hueProvider = hueProvider,
-            onHueChanged = onHueChanged,
-            hapticEffect = hapticEffect,
+    Column(modifier = modifier) {
+        ColorPreviewSection(
+            visible = showPreview,
+            color = selectedColorProvider,
         )
 
-        // Saturation selection (OkHSV)
-        OkHsvSaturationSliderImpl(
-            currentH = currentH,
-            saturationProvider = saturationProvider,
-            onSaturationChanged = onSaturationChanged,
-            hapticEffect = hapticEffect,
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Hue selection (OkHSV)
+            OkHsvHueSliderImpl(
+                hueProvider = hueProvider,
+                onHueChanged = onHueChanged,
+                hapticEffect = hapticEffect,
+            )
 
-        // Value selection (OkHSV)
-        OkHsvValueSliderImpl(
-            currentH = currentH,
-            currentS = currentS,
-            valueProvider = valueProvider,
-            onValueChanged = onValueChanged,
-            hapticEffect = hapticEffect,
-        )
+            // Saturation selection (OkHSV)
+            OkHsvSaturationSliderImpl(
+                currentH = currentH,
+                saturationProvider = saturationProvider,
+                onSaturationChanged = onSaturationChanged,
+                hapticEffect = hapticEffect,
+            )
+
+            // Value selection (OkHSV)
+            OkHsvValueSliderImpl(
+                currentH = currentH,
+                currentS = currentS,
+                valueProvider = valueProvider,
+                onValueChanged = onValueChanged,
+                hapticEffect = hapticEffect,
+            )
+        }
 
         // Alpha selection (OkHSV)
-        OkHsvAlphaSliderImpl(
-            currentH = currentH,
-            currentS = currentS,
-            currentV = currentV,
-            alphaProvider = alphaProvider,
-            onAlphaChanged = onAlphaChanged,
-            hapticEffect = hapticEffect,
-        )
+        ColorAlphaSection(visible = showAlpha) {
+            OkHsvAlphaSliderImpl(
+                currentH = currentH,
+                currentS = currentS,
+                currentV = currentV,
+                alphaProvider = alphaProvider,
+                onAlphaChanged = onAlphaChanged,
+                hapticEffect = hapticEffect,
+            )
+        }
     }
 }
 
@@ -822,6 +912,7 @@ private fun OkHsvAlphaSliderImpl(
  * @param onColorChanged The callback to be called when the color changes.
  * @param modifier The modifier to be applied to the color picker.
  * @param showPreview Whether to show a preview of the selected color.
+ * @param showAlpha Whether to show the alpha slider.
  * @param hapticEffect The haptic effect of the [ColorSlider].
  */
 @Composable
@@ -830,6 +921,7 @@ fun OkLabColorPicker(
     onColorChanged: (Color) -> Unit,
     modifier: Modifier = Modifier,
     showPreview: Boolean = true,
+    showAlpha: Boolean = true,
     hapticEffect: SliderDefaults.SliderHapticEffect = SliderDefaults.DefaultHapticEffect,
 ) {
     val currentOnColorChanged by rememberUpdatedState(onColorChanged)
@@ -909,48 +1001,54 @@ fun OkLabColorPicker(
         }
     }
 
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        if (showPreview) ColorPreview { selectedColorState.value }
+    val selectedColorProvider = remember { { selectedColorState.value } }
 
-        // Lightness selection
-        OkLabLightnessSliderImpl(
-            currentA = currentA,
-            currentB = currentB,
-            lProvider = lProvider,
-            onLightnessChanged = onLChanged,
-            hapticEffect = hapticEffect,
+    Column(modifier = modifier) {
+        ColorPreviewSection(
+            visible = showPreview,
+            color = selectedColorProvider,
         )
 
-        // A channel selection (green-red axis)
-        OkLabAChannelSliderImpl(
-            currentL = currentL,
-            currentB = currentB,
-            aNormalizedProvider = aNormalizedProvider,
-            onAChanged = onAChanged,
-            hapticEffect = hapticEffect,
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Lightness selection
+            OkLabLightnessSliderImpl(
+                currentA = currentA,
+                currentB = currentB,
+                lProvider = lProvider,
+                onLightnessChanged = onLChanged,
+                hapticEffect = hapticEffect,
+            )
 
-        // B channel selection (blue-yellow axis)
-        OkLabBChannelSliderImpl(
-            currentL = currentL,
-            currentA = currentA,
-            bNormalizedProvider = bNormalizedProvider,
-            onBChanged = onBChanged,
-            hapticEffect = hapticEffect,
-        )
+            // A channel selection (green-red axis)
+            OkLabAChannelSliderImpl(
+                currentL = currentL,
+                currentB = currentB,
+                aNormalizedProvider = aNormalizedProvider,
+                onAChanged = onAChanged,
+                hapticEffect = hapticEffect,
+            )
+
+            // B channel selection (blue-yellow axis)
+            OkLabBChannelSliderImpl(
+                currentL = currentL,
+                currentA = currentA,
+                bNormalizedProvider = bNormalizedProvider,
+                onBChanged = onBChanged,
+                hapticEffect = hapticEffect,
+            )
+        }
 
         // Alpha selection
-        OkLabAlphaSliderImpl(
-            currentL = currentL,
-            currentA = currentA,
-            currentB = currentB,
-            alphaProvider = alphaProvider,
-            onAlphaChanged = onAlphaChanged,
-            hapticEffect = hapticEffect,
-        )
+        ColorAlphaSection(visible = showAlpha) {
+            OkLabAlphaSliderImpl(
+                currentL = currentL,
+                currentA = currentA,
+                currentB = currentB,
+                alphaProvider = alphaProvider,
+                onAlphaChanged = onAlphaChanged,
+                hapticEffect = hapticEffect,
+            )
+        }
     }
 }
 
@@ -961,6 +1059,7 @@ fun OkLabColorPicker(
  * @param onColorChanged The callback to be called when the color changes.
  * @param modifier The modifier to be applied to the color picker.
  * @param showPreview Whether to show a preview of the selected color.
+ * @param showAlpha Whether to show the alpha slider.
  * @param hapticEffect The haptic effect of the [ColorSlider].
  */
 @Composable
@@ -969,6 +1068,7 @@ fun OkLchColorPicker(
     onColorChanged: (Color) -> Unit,
     modifier: Modifier = Modifier,
     showPreview: Boolean = true,
+    showAlpha: Boolean = true,
     hapticEffect: SliderDefaults.SliderHapticEffect = SliderDefaults.DefaultHapticEffect,
 ) {
     val currentOnColorChanged by rememberUpdatedState(onColorChanged)
@@ -1048,48 +1148,54 @@ fun OkLchColorPicker(
         }
     }
 
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        if (showPreview) ColorPreview { selectedColorState.value }
+    val selectedColorProvider = remember { { selectedColorState.value } }
 
-        // Hue selection
-        OkLchHueSliderImpl(
-            currentL = currentL,
-            currentC = currentC,
-            hueProvider = hueProvider,
-            onHueChanged = onHueChanged,
-            hapticEffect = hapticEffect,
+    Column(modifier = modifier) {
+        ColorPreviewSection(
+            visible = showPreview,
+            color = selectedColorProvider,
         )
 
-        // Lightness selection
-        OkLchLightnessSliderImpl(
-            currentC = currentC,
-            currentH = currentH,
-            lightnessProvider = lightnessProvider,
-            onLightnessChanged = onLightnessChanged,
-            hapticEffect = hapticEffect,
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Hue selection
+            OkLchHueSliderImpl(
+                currentL = currentL,
+                currentC = currentC,
+                hueProvider = hueProvider,
+                onHueChanged = onHueChanged,
+                hapticEffect = hapticEffect,
+            )
 
-        // Chroma selection
-        OkLchChromaSliderImpl(
-            currentL = currentL,
-            currentH = currentH,
-            chromaProvider = chromaProvider,
-            onChromaChanged = onChromaChanged,
-            hapticEffect = hapticEffect,
-        )
+            // Lightness selection
+            OkLchLightnessSliderImpl(
+                currentC = currentC,
+                currentH = currentH,
+                lightnessProvider = lightnessProvider,
+                onLightnessChanged = onLightnessChanged,
+                hapticEffect = hapticEffect,
+            )
+
+            // Chroma selection
+            OkLchChromaSliderImpl(
+                currentL = currentL,
+                currentH = currentH,
+                chromaProvider = chromaProvider,
+                onChromaChanged = onChromaChanged,
+                hapticEffect = hapticEffect,
+            )
+        }
 
         // Alpha selection
-        OkLchAlphaSliderImpl(
-            currentL = currentL,
-            currentC = currentC,
-            currentH = currentH,
-            alphaProvider = alphaProvider,
-            onAlphaChanged = onAlphaChanged,
-            hapticEffect = hapticEffect,
-        )
+        ColorAlphaSection(visible = showAlpha) {
+            OkLchAlphaSliderImpl(
+                currentL = currentL,
+                currentC = currentC,
+                currentH = currentH,
+                alphaProvider = alphaProvider,
+                onAlphaChanged = onAlphaChanged,
+                hapticEffect = hapticEffect,
+            )
+        }
     }
 }
 
