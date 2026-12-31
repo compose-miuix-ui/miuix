@@ -9,6 +9,8 @@
 | [GlassIconButton](./glassiconbutton) | Round glass icon action | Toolbar and floating actions |
 | [GlassFloatingActionButton](./glassfloatingactionbutton) | Round glass floating action button | Primary floating actions |
 | [GlassFloatingToolbar](./glassfloatingtoolbar) | Floating glass toolbar container | Floating action groups |
+| [GlassTextField](./glasstextfield) | Text input field for translucent glass surfaces | Dialog and sheet input |
+| [GlassSecureTextField](./glasstextfield#password-input) | Password field for translucent glass surfaces | Password prompts in dialogs |
 | [GlassTopAppBar](./glasstopappbar) | Collapsing glass top bar | Page titles and actions |
 | [GlassActionBar](./glassnavigationbar#glassactionbar) | Floating glass action bar | Contextual actions |
 | [GlassNavigationBar](./glassnavigationbar) | Floating glass navigation bar | Top-level destinations |

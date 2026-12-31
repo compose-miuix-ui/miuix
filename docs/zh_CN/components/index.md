@@ -22,6 +22,7 @@ Miuix 提供了丰富的 UI 组件，严格遵循 Xiaomi HyperOS 设计规范。
 | [Text](./basic/text)                                 | 展示各种样式的文字内容 | 标题、正文、描述文本 |
 | [SmallTitle](./basic/smalltitle)                     | 小型标题组件           | 辅助标题、分类标识   |
 | [TextField](./basic/textfield)                       | 接收用户文本输入       | 表单填写、搜索框     |
+| [SecureTextField](./basic/textfield#密码输入框)      | 隐藏内容的密码输入框   | 登录、填写密码       |
 | [Switch](./basic/switch)                             | 双态切换控件           | 设置项开关、功能启用 |
 | [Checkbox](./basic/checkbox)                         | 多选控件               | 多项选择、条款同意   |
 | [RadioButton](./basic/radiobutton)                   | 单选控件               | 单项选择、选项切换   |
@@ -65,6 +66,7 @@ Scaffold 组件为跨平台提供了一个合适的弹出窗口的容器。`Over
 | [SliderPreference](./extended/sliderpreference)             | 基于 BasicComponent 的滑块组件                                                     | 数值调节、音量/亮度    |
 | [RangeSliderPreference](./extended/rangesliderpreference)   | 基于 BasicComponent 的范围滑块组件                                                 | 范围选择、价格筛选     |
 | [TextFieldPreference](./extended/textfieldpreference)       | 带标题的文本输入组件                                                               | 文本输入、网络设置     |
+| [SecureTextFieldPreference](./extended/textfieldpreference#密码输入) | 带标题的密码输入组件                                                               | Wi-Fi 密码、账户设置   |
 | [OverlayDropdownPreference](./extended/overlaydropdownpreference) | 基于 BasicComponent 的下拉选择器组件（使用 MiuixPopupUtils，需在 `Scaffold` 中使用） | 选项选择、功能列表     |
 | [OverlaySpinnerPreference](./extended/overlayspinnerpreference) | 基于 BasicComponent 的高级选择器组件（使用 MiuixPopupUtils，需在 `Scaffold` 中使用） | 进阶选项选择、功能列表 |
 | [OverlayDropdownMenu](./extended/overlaydropdownmenu)       | 基于 BasicComponent 的动作菜单组件（使用 MiuixPopupUtils，需在 `Scaffold` 中使用） | 动作菜单、多选场景     |
@@ -86,6 +88,7 @@ Scaffold 组件为跨平台提供了一个合适的弹出窗口的容器。`Over
 | [GlassFloatingActionButton](./glass/glassfloatingactionbutton) | 圆形玻璃悬浮操作按钮 | 主要悬浮操作 |
 | [GlassFloatingToolbar](./glass/glassfloatingtoolbar) | 悬浮玻璃工具栏容器 | 悬浮操作组 |
 | [GlassTextField](./glass/glasstextfield) | 适配半透明玻璃表面的文本输入框 | 对话框与抽屉输入 |
+| [GlassSecureTextField](./glass/glasstextfield#密码输入) | 适配半透明玻璃表面的密码输入框 | 对话框中输入密码 |
 | [GlassTopAppBar](./glass/glasstopappbar) | 可折叠玻璃顶栏 | 页面标题与操作 |
 | [GlassNavigationBar](./glass/glassnavigationbar) | 悬浮玻璃导航栏 | 主要页面切换 |
 | [GlassNavigationRail](./glass/glassnavigationrail) | 折叠后并入导航栏的悬浮玻璃侧边栏 | 宽屏下的页面切换 |

@@ -2,7 +2,7 @@
 
 `TextField` is a basic input component in Miuix for receiving text input from users. The component provides rich customization options, supporting label animations, leading and trailing icons, and other features.
 
-<div style="position: relative; height: 340px; border-radius: 10px; overflow: hidden; border: 1px solid #777;">
+<div style="position: relative; height: 412px; border-radius: 10px; overflow: hidden; border: 1px solid #777;">
     <iframe id="demoIframe" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none;" src="../../compose/index.html?id=textField" title="Demo" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin"></iframe>
 </div>
 
@@ -112,10 +112,11 @@ The TextFieldDefaults object provides default values for TextField components.
 
 #### Constants
 
-| Constant Name | Type   | Description                  | Default Value          |
-| ------------- | ------ | ---------------------------- | ---------------------- |
-| CornerRadius  | Dp     | Corner radius of the field   | 16.dp                  |
-| InsideMargin  | DpSize | Internal padding of the field| DpSize(16.dp, 16.dp)  |
+| Constant Name        | Type   | Description                          | Default Value        |
+| -------------------- | ------ | ------------------------------------ | -------------------- |
+| CornerRadius         | Dp     | Corner radius of the field           | 16.dp                |
+| InsideMargin         | DpSize | Internal padding of the field        | DpSize(16.dp, 16.dp) |
+| ObfuscationCharacter | Char   | Character drawn by `SecureTextField` | '\u2022' (•)         |
 
 #### `textFieldColors()` factory
 
@@ -153,15 +154,12 @@ TextField(
 
 ### Password Input Field
 
-For passwords, use Compose Foundation's `BasicSecureTextField`, not a regular `TextField` with visual masking. Keep the password in memory rather than saving it for state restoration.
+Use `SecureTextField` for passwords, not a regular `TextField` with visual masking. It looks the same, obscures its text, does not allow the text to be cut or copied, and is announced to autofill services as a password. Keep the password in memory with `remember { TextFieldState() }`, because `rememberTextFieldState` writes the text to the saved state.
 
 ```kotlin
-import androidx.compose.foundation.text.BasicSecureTextField
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
-import androidx.compose.ui.semantics.hideFromAccessibility
-import androidx.compose.ui.semantics.hintText
-import androidx.compose.ui.semantics.semantics
+import top.yukonga.miuix.kmp.basic.SecureTextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Hide
 import top.yukonga.miuix.kmp.icon.symbol.Show
@@ -169,23 +167,32 @@ import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 val passwordState = remember { TextFieldState() }
 var passwordVisible by remember { mutableStateOf(false) }
-val passwordLabel = "Password"
 
-Text(passwordLabel, modifier = Modifier.semantics { hideFromAccessibility() })
-Row(verticalAlignment = Alignment.CenterVertically) {
-    BasicSecureTextField(
-        state = passwordState,
-        modifier = Modifier.weight(1f).semantics { hintText = passwordLabel },
-        textObfuscationMode = if (passwordVisible) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
-    )
-    IconButton(onClick = { passwordVisible = !passwordVisible }) {
-        Icon(
-            painter = rememberSymbolPainter(if (passwordVisible) MiuixIcons.Symbol.Hide else MiuixIcons.Symbol.Show),
-            contentDescription = if (passwordVisible) "Hide Password" else "Show Password"
-        )
+SecureTextField(
+    state = passwordState,
+    label = "Password",
+    textObfuscationMode = if (passwordVisible) TextObfuscationMode.Visible else TextObfuscationMode.System,
+    trailingIcon = {
+        IconButton(
+            onClick = { passwordVisible = !passwordVisible },
+            modifier = Modifier.padding(end = 8.dp)
+        ) {
+            Icon(
+                painter = rememberSymbolPainter(if (passwordVisible) MiuixIcons.Symbol.Hide else MiuixIcons.Symbol.Show),
+                contentDescription = if (passwordVisible) "Hide Password" else "Show Password"
+            )
+        }
     }
-}
+)
 ```
+
+`SecureTextField` is always a single line. It accepts the same parameters as `TextField` except `lineLimits` and `outputTransformation`, with the following differences:
+
+| Property Name            | Type                | Description                                                                                             | Default Value                          | Required |
+| ------------------------ | ------------------- | ------------------------------------------------------------------------------------------------------- | -------------------------------------- | -------- |
+| keyboardOptions          | KeyboardOptions     | Keyboard options. The type is `KeyboardType.Password` and auto-correction is off unless specified here  | KeyboardOptions.Default                | No       |
+| textObfuscationMode      | TextObfuscationMode | How the text is obscured. `System` lets the platform decide whether the last character is briefly shown | TextObfuscationMode.System             | No       |
+| textObfuscationCharacter | Char                | Character drawn in place of the text                                                                    | TextFieldDefaults.ObfuscationCharacter | No       |
 
 ### Input Field with Validation
 

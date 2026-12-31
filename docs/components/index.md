@@ -22,6 +22,7 @@ Components provided by `miuix-ui`, including Scaffold, basic controls and Overla
 | [Text](./basic/text)                                 | Display text content with various styles   | Titles, body text, descriptive text   |
 | [SmallTitle](./basic/smalltitle)                     | Small title component                      | Auxiliary titles, category labels     |
 | [TextField](./basic/textfield)                       | Receives user text input                   | Form filling, search boxes            |
+| [SecureTextField](./basic/textfield#password-input-field) | Password field that obscures its text      | Sign-in, entering passwords           |
 | [Switch](./basic/switch)                             | Binary state toggle control                | Setting switches, feature enabling    |
 | [Checkbox](./basic/checkbox)                         | Multiple selection control                 | Multiple choices, terms agreement     |
 | [RadioButton](./basic/radiobutton)                   | Single selection control                   | Exclusive choices, option selection   |
@@ -65,6 +66,7 @@ Preference and dropdown-menu components provided by `miuix-preference`. See the 
 | [SliderPreference](./extended/sliderpreference)             | Slider component based on BasicComponent                                                 | Value adjustment, volume/brightness    |
 | [RangeSliderPreference](./extended/rangesliderpreference)   | Range slider component based on BasicComponent                                           | Range selection, price filter          |
 | [TextFieldPreference](./extended/textfieldpreference)       | Text input component with a title                                                        | Text input, network settings           |
+| [SecureTextFieldPreference](./extended/textfieldpreference#password-input) | Password input component with a title                                                    | Wi-Fi passwords, account settings      |
 | [OverlayDropdownPreference](./extended/overlaydropdownpreference) | Dropdown selector based on BasicComponent (uses MiuixPopupUtils; requires `Scaffold`)    | Option selection, feature list         |
 | [OverlaySpinnerPreference](./extended/overlayspinnerpreference) | Advanced selector based on BasicComponent (uses MiuixPopupUtils; requires `Scaffold`)    | Advanced options, feature list         |
 | [OverlayDropdownMenu](./extended/overlaydropdownmenu)       | Action menu based on BasicComponent (uses MiuixPopupUtils; requires `Scaffold`)          | Action menus, multi-select choices     |
@@ -86,6 +88,7 @@ Independent glass components provided by `miuix-glass`. See the [Glass overview]
 | [GlassFloatingActionButton](./glass/glassfloatingactionbutton) | Round glass floating action button | Primary floating actions |
 | [GlassFloatingToolbar](./glass/glassfloatingtoolbar) | Floating glass toolbar container | Floating action groups |
 | [GlassTextField](./glass/glasstextfield) | Text input field for translucent glass surfaces | Dialog and sheet input |
+| [GlassSecureTextField](./glass/glasstextfield#password-input) | Password field for translucent glass surfaces | Password prompts in dialogs |
 | [GlassTopAppBar](./glass/glasstopappbar) | Collapsing glass top bar | Page titles and actions |
 | [GlassNavigationBar](./glass/glassnavigationbar) | Floating glass navigation bar | Top-level destinations |
 | [GlassNavigationRail](./glass/glassnavigationrail) | Floating glass sidebar collapsing into the navigation bar | Wide-layout destination switching |

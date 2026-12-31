@@ -9,6 +9,8 @@
 | [GlassIconButton](./glassiconbutton) | 圆形玻璃图标按钮 | 工具栏与悬浮操作 |
 | [GlassFloatingActionButton](./glassfloatingactionbutton) | 圆形玻璃悬浮操作按钮 | 主要悬浮操作 |
 | [GlassFloatingToolbar](./glassfloatingtoolbar) | 悬浮玻璃工具栏容器 | 悬浮操作组 |
+| [GlassTextField](./glasstextfield) | 适配半透明玻璃表面的文本输入框 | 对话框与抽屉输入 |
+| [GlassSecureTextField](./glasstextfield#密码输入) | 适配半透明玻璃表面的密码输入框 | 对话框中输入密码 |
 | [GlassTopAppBar](./glasstopappbar) | 可折叠玻璃顶栏 | 页面标题与操作 |
 | [GlassActionBar](./glassnavigationbar#glassactionbar) | 悬浮玻璃操作栏 | 上下文操作 |
 | [GlassNavigationBar](./glassnavigationbar) | 悬浮玻璃导航栏 | 主要页面切换 |

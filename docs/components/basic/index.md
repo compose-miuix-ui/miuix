@@ -20,6 +20,7 @@
 | [Text](./text)                                 | Display text content with various styles   | Titles, body text, descriptive text   |
 | [SmallTitle](./smalltitle)                     | Small title component                      | Auxiliary titles, category labels     |
 | [TextField](./textfield)                       | Receives user text input                   | Form filling, search boxes            |
+| [SecureTextField](./textfield#password-input-field) | Password field that obscures its text      | Sign-in, entering passwords           |
 | [Switch](./switch)                             | Binary state toggle control                | Setting switches, feature enabling    |
 | [Checkbox](./checkbox)                         | Multiple selection control                 | Multiple choices, terms agreement     |
 | [RadioButton](./radiobutton)                   | Single selection control                   | Exclusive choices, option selection   |

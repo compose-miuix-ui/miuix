@@ -39,6 +39,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  *
  * Uses a translucent tonal fill and higher-contrast label color from
  * [GlassTextFieldDefaults.textFieldColors] so the input field remains legible over frosted glass.
+ * Use [GlassSecureTextField] for passwords.
  */
 @Composable
 fun GlassTextField(
@@ -100,7 +101,7 @@ fun GlassTextField(
         "it programmatically via state.edit { ... } or state.setTextAndPlaceCursorAtEnd(text); " +
         "observe text changes for side effects via snapshotFlow { state.text }.collect { ... }; " +
         "and replace onValueChange input filtering with InputTransformation, visualTransformation " +
-        "with OutputTransformation, singleLine/maxLines/minLines with TextFieldLineLimits, and " +
+        "with OutputTransformation (use GlassSecureTextField for passwords), singleLine/maxLines/minLines with TextFieldLineLimits, and " +
         "keyboardActions with onKeyboardAction. See " +
         "https://developer.android.com/develop/ui/compose/text/migrate-state-based for full " +
         "migration guidance.",
@@ -168,7 +169,7 @@ fun GlassTextField(
         "it programmatically via state.edit { ... } or state.setTextAndPlaceCursorAtEnd(text); " +
         "observe text changes for side effects via snapshotFlow { state.text }.collect { ... }; " +
         "and replace onValueChange input filtering with InputTransformation, visualTransformation " +
-        "with OutputTransformation, singleLine/maxLines/minLines with TextFieldLineLimits, and " +
+        "with OutputTransformation (use GlassSecureTextField for passwords), singleLine/maxLines/minLines with TextFieldLineLimits, and " +
         "keyboardActions with onKeyboardAction. See " +
         "https://developer.android.com/develop/ui/compose/text/migrate-state-based for full " +
         "migration guidance.",
@@ -225,7 +226,7 @@ fun GlassTextField(
     )
 }
 
-/** Contains default values used by [GlassTextField]. */
+/** Contains default values used by [GlassTextField] and [GlassSecureTextField]. */
 object GlassTextFieldDefaults {
     /** The default corner radius of the [GlassTextField]. */
     val CornerRadius = TextFieldDefaults.CornerRadius

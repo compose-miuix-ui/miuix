@@ -2,7 +2,7 @@
 
 `TextField` 是 Miuix 中的基础输入组件，用于接收用户的文本输入。组件提供了丰富的自定义选项，支持标签动画、前置和后置图标等功能。
 
-<div style="position: relative; height: 340px; border-radius: 10px; overflow: hidden; border: 1px solid #777;">
+<div style="position: relative; height: 412px; border-radius: 10px; overflow: hidden; border: 1px solid #777;">
     <iframe id="demoIframe" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none;" src="../../../compose/index.html?id=textField" title="Demo" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin"></iframe>
 </div>
 
@@ -112,10 +112,11 @@ TextFieldDefaults 对象提供了 TextField 组件的默认值。
 
 #### 常量
 
-| 常量名       | 类型   | 说明           | 默认值                |
-| ------------ | ------ | -------------- | --------------------- |
-| CornerRadius | Dp     | 输入框圆角半径 | 16.dp                 |
-| InsideMargin | DpSize | 输入框内部边距 | DpSize(16.dp, 16.dp) |
+| 常量名               | 类型   | 说明                                 | 默认值               |
+| -------------------- | ------ | ------------------------------------ | -------------------- |
+| CornerRadius         | Dp     | 输入框圆角半径                       | 16.dp                |
+| InsideMargin         | DpSize | 输入框内部边距                       | DpSize(16.dp, 16.dp) |
+| ObfuscationCharacter | Char   | `SecureTextField` 代替内容显示的字符 | '\u2022'（•）        |
 
 #### `textFieldColors()` 工厂
 
@@ -153,15 +154,12 @@ TextField(
 
 ### 密码输入框
 
-密码输入请使用 Compose Foundation 的 `BasicSecureTextField`，不要用普通 `TextField` 加显示遮罩代替。密码只保存在内存中，不参与状态恢复。
+密码输入请使用 `SecureTextField`，不要用普通 `TextField` 加显示遮罩代替。它的外观与 `TextField` 一致，会隐藏内容、禁止剪切和复制，并向自动填充服务标明这是密码。请用 `remember { TextFieldState() }` 将密码只保存在内存中，因为 `rememberTextFieldState` 会把文本写入状态恢复数据。
 
 ```kotlin
-import androidx.compose.foundation.text.BasicSecureTextField
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
-import androidx.compose.ui.semantics.hideFromAccessibility
-import androidx.compose.ui.semantics.hintText
-import androidx.compose.ui.semantics.semantics
+import top.yukonga.miuix.kmp.basic.SecureTextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Hide
 import top.yukonga.miuix.kmp.icon.symbol.Show
@@ -169,23 +167,32 @@ import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 val passwordState = remember { TextFieldState() }
 var passwordVisible by remember { mutableStateOf(false) }
-val passwordLabel = "密码"
 
-Text(passwordLabel, modifier = Modifier.semantics { hideFromAccessibility() })
-Row(verticalAlignment = Alignment.CenterVertically) {
-    BasicSecureTextField(
-        state = passwordState,
-        modifier = Modifier.weight(1f).semantics { hintText = passwordLabel },
-        textObfuscationMode = if (passwordVisible) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
-    )
-    IconButton(onClick = { passwordVisible = !passwordVisible }) {
-        Icon(
-            painter = rememberSymbolPainter(if (passwordVisible) MiuixIcons.Symbol.Hide else MiuixIcons.Symbol.Show),
-            contentDescription = if (passwordVisible) "隐藏密码" else "显示密码"
-        )
+SecureTextField(
+    state = passwordState,
+    label = "密码",
+    textObfuscationMode = if (passwordVisible) TextObfuscationMode.Visible else TextObfuscationMode.System,
+    trailingIcon = {
+        IconButton(
+            onClick = { passwordVisible = !passwordVisible },
+            modifier = Modifier.padding(end = 8.dp)
+        ) {
+            Icon(
+                painter = rememberSymbolPainter(if (passwordVisible) MiuixIcons.Symbol.Hide else MiuixIcons.Symbol.Show),
+                contentDescription = if (passwordVisible) "隐藏密码" else "显示密码"
+            )
+        }
     }
-}
+)
 ```
+
+`SecureTextField` 始终为单行。除 `lineLimits` 和 `outputTransformation` 外，参数与 `TextField` 相同，以下为有差异或新增的参数：
+
+| 属性名                   | 类型                | 说明                                                                   | 默认值                                 | 是否必须 |
+| ------------------------ | ------------------- | ---------------------------------------------------------------------- | -------------------------------------- | -------- |
+| keyboardOptions          | KeyboardOptions     | 键盘选项。未指定时，键盘类型为 `KeyboardType.Password`，并关闭自动更正 | KeyboardOptions.Default                | 否       |
+| textObfuscationMode      | TextObfuscationMode | 内容的隐藏方式。`System` 由平台决定是否短暂显示最后输入的字符          | TextObfuscationMode.System             | 否       |
+| textObfuscationCharacter | Char                | 代替内容显示的字符                                                     | TextFieldDefaults.ObfuscationCharacter | 否       |
 
 ### 带验证的输入框
 

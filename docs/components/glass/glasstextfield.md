@@ -2,7 +2,7 @@
 
 `GlassTextField` is a text input field styled for translucent glass surfaces such as [GlassDialog](./glassdialog) and [GlassBottomSheet](./glassbottomsheet). It delegates to [TextField](../basic/textfield) with `GlassTextFieldDefaults.textFieldColors()` so the input container and label remain legible over frosted glass.
 
-<div style="position: relative; height: 240px; border-radius: 10px; overflow: hidden; border: 1px solid #777;">
+<div style="position: relative; height: 312px; border-radius: 10px; overflow: hidden; border: 1px solid #777;">
     <iframe id="demoIframe" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none;" src="../../compose/index.html?id=glassTextField" title="Demo" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin"></iframe>
 </div>
 
@@ -22,6 +22,22 @@ GlassTextField(
     state = textState,
     label = "Input something...",
     useLabelAsPlaceholder = true,
+)
+```
+
+## Password Input
+
+Use `GlassSecureTextField` for passwords. It delegates to [SecureTextField](../basic/textfield#password-input-field), accepts the same parameters, and uses `GlassTextFieldDefaults` for its colors, corner radius, and padding. See that section for a visibility toggle.
+
+```kotlin
+import androidx.compose.foundation.text.input.TextFieldState
+import top.yukonga.miuix.kmp.glass.GlassSecureTextField
+
+val passwordState = remember { TextFieldState() }
+
+GlassSecureTextField(
+    state = passwordState,
+    label = "Password",
 )
 ```
 

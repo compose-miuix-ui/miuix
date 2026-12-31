@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -38,7 +39,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * A single-line text field with a title.
+ * A single-line text field with a title. Use [SecureTextFieldPreference] for passwords.
  *
  * @param state The [TextFieldState] of the [TextFieldPreference].
  * @param title The title of the [TextFieldPreference].
@@ -70,13 +71,7 @@ fun TextFieldPreference(
     onKeyboardAction: KeyboardActionHandler? = null,
     interactionSource: MutableInteractionSource? = null,
 ) {
-    // TextAlign.End follows the text direction, which some keyboard types override.
-    val textAlign = if (LocalLayoutDirection.current == LayoutDirection.Ltr) TextAlign.Right else TextAlign.Left
-    val textStyle = MiuixTheme.textStyles.headline1.copy(
-        color = colors.textColor(enabled),
-        fontWeight = FontWeight.Medium,
-        textAlign = textAlign,
-    )
+    val textStyle = textFieldPreferenceTextStyle(colors, enabled)
 
     BasicTextField(
         state = state,
@@ -91,29 +86,68 @@ fun TextFieldPreference(
         interactionSource = interactionSource,
         cursorBrush = remember(colors.cursorColor) { SolidColor(colors.cursorColor) },
         decorator = { innerTextField ->
-            TextFieldPreferenceLayout(
+            TextFieldPreferenceRow(
+                isEmpty = state.text.isEmpty(),
+                title = title,
+                titleColor = titleColor,
+                placeholder = placeholder,
+                colors = colors,
+                textStyle = textStyle,
                 insideMargin = insideMargin,
-                title = {
-                    Text(
-                        text = title,
-                        fontSize = MiuixTheme.textStyles.headline1.fontSize,
-                        fontWeight = FontWeight.Medium,
-                        color = if (enabled) titleColor.color else titleColor.disabledColor,
-                    )
-                },
-                textField = {
-                    if (placeholder.isNotEmpty() && state.text.isEmpty()) {
-                        Text(
-                            text = placeholder,
-                            style = textStyle,
-                            color = colors.placeholderColor(enabled),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    innerTextField()
-                },
+                enabled = enabled,
+                innerTextField = innerTextField,
             )
+        },
+    )
+}
+
+@Composable
+internal fun textFieldPreferenceTextStyle(colors: TextFieldPreferenceColors, enabled: Boolean): TextStyle {
+    // TextAlign.End follows the text direction, which some keyboard types override.
+    val textAlign = if (LocalLayoutDirection.current == LayoutDirection.Ltr) TextAlign.Right else TextAlign.Left
+    return MiuixTheme.textStyles.headline1.copy(
+        color = colors.textColor(enabled),
+        fontWeight = FontWeight.Medium,
+        textAlign = textAlign,
+    )
+}
+
+/** The title and placeholder around the inner text field, shared with [SecureTextFieldPreference]. */
+@Composable
+internal fun TextFieldPreferenceRow(
+    isEmpty: Boolean,
+    title: String,
+    titleColor: BasicComponentColors,
+    placeholder: String,
+    colors: TextFieldPreferenceColors,
+    textStyle: TextStyle,
+    insideMargin: PaddingValues,
+    enabled: Boolean,
+    innerTextField: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    TextFieldPreferenceLayout(
+        insideMargin = insideMargin,
+        modifier = modifier,
+        title = {
+            Text(
+                text = title,
+                fontSize = MiuixTheme.textStyles.headline1.fontSize,
+                fontWeight = FontWeight.Medium,
+                color = if (enabled) titleColor.color else titleColor.disabledColor,
+            )
+        },
+        textField = {
+            if (placeholder.isNotEmpty() && isEmpty) {
+                Text(
+                    text = placeholder,
+                    style = textStyle,
+                    color = colors.placeholderColor(enabled),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            innerTextField()
         },
     )
 }
@@ -124,13 +158,14 @@ private fun TextFieldPreferenceLayout(
     insideMargin: PaddingValues,
     title: @Composable () -> Unit,
     textField: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Layout(
         content = {
             Box { title() }
             Box(contentAlignment = Alignment.CenterEnd, propagateMinConstraints = true) { textField() }
         },
-        modifier = Modifier
+        modifier = modifier
             .heightIn(min = 56.dp)
             .padding(insideMargin),
     ) { (titleMeasurable, textFieldMeasurable), constraints ->

@@ -13,6 +13,7 @@
 | [SliderPreference](./sliderpreference)             | Slider component based on BasicComponent                                                 | Value adjustment, volume/brightness    |
 | [RangeSliderPreference](./rangesliderpreference)   | Range slider component based on BasicComponent                                           | Range selection, price filter          |
 | [TextFieldPreference](./textfieldpreference)       | Text input component with a title                                                        | Text input, network settings           |
+| [SecureTextFieldPreference](./textfieldpreference#password-input) | Password input component with a title                                                    | Wi-Fi passwords, account settings      |
 | [OverlayDropdownPreference](./overlaydropdownpreference) | Dropdown selector based on BasicComponent (uses MiuixPopupUtils; requires `Scaffold`)    | Option selection, feature list         |
 | [OverlaySpinnerPreference](./overlayspinnerpreference) | Advanced selector based on BasicComponent (uses MiuixPopupUtils; requires `Scaffold`)    | Advanced options, feature list         |
 | [OverlayDropdownMenu](./overlaydropdownmenu)       | Action menu based on BasicComponent (uses MiuixPopupUtils; requires `Scaffold`)          | Action menus, multi-select choices     |
