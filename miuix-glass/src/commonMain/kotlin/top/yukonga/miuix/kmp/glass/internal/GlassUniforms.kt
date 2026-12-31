@@ -6,6 +6,7 @@ package top.yukonga.miuix.kmp.glass.internal
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.isSpecified
 import top.yukonga.miuix.kmp.blur.BackdropEffectScope
+import top.yukonga.miuix.kmp.blur.backdropInputMaxSampleCoord
 import top.yukonga.miuix.kmp.blur.backdropInputTextureSize
 import top.yukonga.miuix.kmp.blur.backdropTextureOrigin
 import top.yukonga.miuix.kmp.blur.inlineStackDitherCoeff
@@ -42,6 +43,7 @@ internal fun BackdropEffectScope.glassEffect(
     val scale = downscaleFactor
     val textureOrigin = backdropTextureOrigin
     val (textureWidth, textureHeight) = backdropInputTextureSize
+    val maxSampleCoord = backdropInputMaxSampleCoord
 
     val sourceScale = density / GlassDefaults.SourceDensity
     val edgeFullPx = (style.edge.width * sourceScale).coerceAtLeast(1f)
@@ -61,7 +63,7 @@ internal fun BackdropEffectScope.glassEffect(
     runtimeShaderEffect(shaderKey, shaderSource, "child") {
         setGlassSilhouetteUniforms(shape, layoutDirection, size, this@glassEffect, scale)
         setFloatUniform("in_pad", textureOrigin.x, textureOrigin.y)
-        setFloatUniform("in_maxCoord", textureWidth - 0.5f, textureHeight - 0.5f)
+        setFloatUniform("in_maxCoord", maxSampleCoord.x, maxSampleCoord.y)
         setFloatUniform(
             "in_alphaEdge",
             (style.inner.alpha * alpha).coerceIn(0f, 1f),

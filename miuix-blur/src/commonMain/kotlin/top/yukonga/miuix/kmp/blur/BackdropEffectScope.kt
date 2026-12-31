@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import top.yukonga.miuix.kmp.blur.internal.COLOR_CONTROLS_SHADER
 import top.yukonga.miuix.kmp.blur.internal.MAX_BLUR_TAPS
+import top.yukonga.miuix.kmp.blur.internal.backdropCoveredTexels
 import top.yukonga.miuix.kmp.blur.internal.backdropPaddedExtent
 import top.yukonga.miuix.kmp.blur.internal.backdropTextureSize
 import top.yukonga.miuix.kmp.blur.internal.chain
@@ -64,7 +65,18 @@ val BackdropEffectScope.backdropTextureOrigin: Offset
 /** Recorded dimensions of the clipped backdrop when the effect uses a single input layer. */
 @InternalGraphicsResourceApi
 val BackdropEffectScope.backdropInputTextureSize: IntSize
-    get() = backdropTextureSize(impl.paddedWidth.toInt(), impl.paddedHeight.toInt(), downscaleFactor)
+    get() = backdropTextureSize(impl.paddedWidth, impl.paddedHeight, downscaleFactor)
+
+/** Maximum safe sample coordinate (in texels) inside the recorded backdrop input. */
+@InternalGraphicsResourceApi
+val BackdropEffectScope.backdropInputMaxSampleCoord: Offset
+    get() {
+        val texSize = backdropInputTextureSize
+        return Offset(
+            backdropCoveredTexels(impl.paddedWidth, downscaleFactor, texSize.width) - 0.5f,
+            backdropCoveredTexels(impl.paddedHeight, downscaleFactor, texSize.height) - 0.5f,
+        )
+    }
 
 /** Effective shader cache used by this scope. Compare by identity when caching shader effects. */
 @InternalGraphicsResourceApi

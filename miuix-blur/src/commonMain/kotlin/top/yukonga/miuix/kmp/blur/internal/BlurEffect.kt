@@ -72,7 +72,9 @@ internal fun createBlurEffect(
 ): RenderEffect? {
     if (radiusX <= 0f && radiusY <= 0f) return null
 
-    val (texW, texH) = backdropTextureSize(size.width.toInt(), size.height.toInt(), downScale)
+    val (texW, texH) = backdropTextureSize(size.width, size.height, downScale)
+    val maxCoordX = backdropCoveredTexels(size.width, downScale, texW) - 0.5f
+    val maxCoordY = backdropCoveredTexels(size.height, downScale, texH) - 0.5f
 
     val rawScratch = scope.blurRawWeights
     val paramOffsets = scope.blurParamOffsets
@@ -121,7 +123,7 @@ internal fun createBlurEffect(
             setFloatUniform("in_blurOffset", hOffsets!!)
             setFloatUniform("in_blurWeight", hWeights!!)
             setFloatUniform("in_centerWeight", (1f - 2f * hPairWeightSum).fastCoerceAtLeast(0f))
-            setFloatUniform("in_maxCoord", texW - 0.5f, texH - 0.5f)
+            setFloatUniform("in_maxCoord", maxCoordX, maxCoordY)
             if (hInlineTint) setPremulTintUniform(tintColor)
             if (hInlineNoise) setFloatUniform("noise_coeff", ditherCoeff)
         }
@@ -153,7 +155,7 @@ internal fun createBlurEffect(
             setFloatUniform("in_blurOffset", shaderOffsets)
             setFloatUniform("in_blurWeight", shaderWeights)
             setFloatUniform("in_centerWeight", (1f - 2f * pairWeightSum).fastCoerceAtLeast(0f))
-            setFloatUniform("in_maxCoord", texW - 0.5f, texH - 0.5f)
+            setFloatUniform("in_maxCoord", maxCoordX, maxCoordY)
             if (hasInlineTint) setPremulTintUniform(tintColor)
             if (hasInlineNoise) setFloatUniform("noise_coeff", ditherCoeff)
         }
@@ -241,11 +243,11 @@ internal fun createProgressiveBlurEffect(
     val gradVecY = scope.progGradVecY
     val gradOffset = scope.progGradOffset
     val clampedCurve = scope.progClampedCurve
-    val (texW, texH) = backdropTextureSize(
-        (compW + padLeft + padRight).toInt(),
-        (compH + padTop + padBottom).toInt(),
-        downScale,
-    )
+    val paddedW = compW + padLeft + padRight
+    val paddedH = compH + padTop + padBottom
+    val (texW, texH) = backdropTextureSize(paddedW, paddedH, downScale)
+    val maxCoordX = backdropCoveredTexels(paddedW, downScale, texW) - 0.5f
+    val maxCoordY = backdropCoveredTexels(paddedH, downScale, texH) - 0.5f
     val curveKind = progressiveCurveKind(clampedCurve)
 
     // Shader uses σ = radius·0.5 + 0.5, so radius = 2·σ_ds − 1; capped at the constant loop bound.
@@ -282,7 +284,7 @@ internal fun createProgressiveBlurEffect(
                 inlineNoise = hInlineNoise,
             ),
         ).apply {
-            setFloatUniform("in_maxCoord", texW - 0.5f, texH - 0.5f)
+            setFloatUniform("in_maxCoord", maxCoordX, maxCoordY)
             setFloatUniform("in_maxRadius", maxRadiusX)
             setFloatUniform("in_gradVec", gradVecX, gradVecY)
             setFloatUniform("in_gradOffset", gradOffset)
@@ -314,7 +316,7 @@ internal fun createProgressiveBlurEffect(
                 inlineNoise = vInlineNoise,
             ),
         ).apply {
-            setFloatUniform("in_maxCoord", texW - 0.5f, texH - 0.5f)
+            setFloatUniform("in_maxCoord", maxCoordX, maxCoordY)
             setFloatUniform("in_maxRadius", maxRadiusY)
             setFloatUniform("in_gradVec", gradVecX, gradVecY)
             setFloatUniform("in_gradOffset", gradOffset)

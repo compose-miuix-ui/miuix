@@ -63,6 +63,7 @@ import top.yukonga.miuix.kmp.blur.internal.DOWNSAMPLE_4X_SHADER
 import top.yukonga.miuix.kmp.blur.internal.NOISE_DITHER_SHADER
 import top.yukonga.miuix.kmp.blur.internal.PROGRESSIVE_SHARP_MASK_MAX_DP
 import top.yukonga.miuix.kmp.blur.internal.ShapeProvider
+import top.yukonga.miuix.kmp.blur.internal.backdropCoveredTexels
 import top.yukonga.miuix.kmp.blur.internal.backdropPaddedExtent
 import top.yukonga.miuix.kmp.blur.internal.backdropTextureSize
 import top.yukonga.miuix.kmp.blur.internal.chain
@@ -895,8 +896,8 @@ private class DrawBackdropNode(
         val padL = target.padLeft
         val padT = target.padTop
         val level = target.downscaleFactor
-        val fullWidth = backdropPaddedExtent(size.width, padL, target.padRight).toInt()
-        val fullHeight = backdropPaddedExtent(size.height, padT, target.padBottom).toInt()
+        val fullWidth = backdropPaddedExtent(size.width, padL, target.padRight)
+        val fullHeight = backdropPaddedExtent(size.height, padT, target.padBottom)
         val effect = effectScope.renderEffect
         val longestSide = maxOf(fullWidth, fullHeight)
         if (level <= 1f && effect != null && longestSide > MAX_OFFSCREEN_PX) {
@@ -963,6 +964,8 @@ private class DrawBackdropNode(
                 slot = step,
                 source = source,
                 sourceSize = sourceSize,
+                sourceSampleWidth = backdropCoveredTexels(fullWidth, covered, sourceSize.width),
+                sourceSampleHeight = backdropCoveredTexels(fullHeight, covered, sourceSize.height),
                 dest = dest,
                 destSize = destSize,
                 scale = covered / next,
@@ -985,6 +988,8 @@ private class DrawBackdropNode(
                 slot = step,
                 source = source,
                 sourceSize = sourceSize,
+                sourceSampleWidth = backdropCoveredTexels(fullWidth, covered, sourceSize.width),
+                sourceSampleHeight = backdropCoveredTexels(fullHeight, covered, sourceSize.height),
                 dest = dest,
                 destSize = destSize,
                 scale = covered / next,
@@ -1006,6 +1011,8 @@ private class DrawBackdropNode(
                 slot = step,
                 source = source,
                 sourceSize = sourceSize,
+                sourceSampleWidth = backdropCoveredTexels(fullWidth, covered, sourceSize.width),
+                sourceSampleHeight = backdropCoveredTexels(fullHeight, covered, sourceSize.height),
                 dest = layer,
                 destSize = recordedSize(level),
                 scale = covered / level,
@@ -1514,13 +1521,13 @@ private class DrawBackdropNode(
         val level = primary.downscaleFactor
         val fullW = backdropPaddedExtent(effectScope.size.width, primary.padLeft, primary.padRight)
         val fullH = backdropPaddedExtent(effectScope.size.height, primary.padTop, primary.padBottom)
-        if (level <= 1f && maxOf(fullW.toInt(), fullH.toInt()) > MAX_OFFSCREEN_PX) {
+        if (level <= 1f && maxOf(fullW, fullH) > MAX_OFFSCREEN_PX) {
             layer.renderEffect = effect
             return
         }
-        val texSize = backdropTextureSize(fullW.toInt(), fullH.toInt(), level)
-        val coverW = maxOf(texSize.width.toFloat(), ceil(fullW / level))
-        val coverH = maxOf(texSize.height.toFloat(), ceil(fullH / level))
+        val texSize = backdropTextureSize(fullW, fullH, level)
+        val coverW = texSize.width.toFloat()
+        val coverH = texSize.height.toFloat()
         val wrapped = if (primaryWrappedResult != null &&
             primaryWrappedSource === effect &&
             primaryWrappedCoverW == coverW &&
@@ -1804,6 +1811,8 @@ private class DrawBackdropNode(
         slot: Int,
         source: GraphicsLayer,
         sourceSize: IntSize,
+        sourceSampleWidth: Int,
+        sourceSampleHeight: Int,
         dest: GraphicsLayer,
         destSize: IntSize,
         scale: Float,
@@ -1812,10 +1821,10 @@ private class DrawBackdropNode(
     ) {
         val coverW = maxOf(sourceSize.width, ceil(destSize.width / scale).toInt())
         val coverH = maxOf(sourceSize.height, ceil(destSize.height / scale).toInt())
-        source.renderEffect = target.downsampleEffect(slot, shaderKey, sourceSize.width, sourceSize.height, coverW, coverH) {
+        source.renderEffect = target.downsampleEffect(slot, shaderKey, sourceSampleWidth, sourceSampleHeight, coverW, coverH) {
             runtimeShaderEffect(
                 runtimeShader = effectScope.obtainRuntimeShader(shaderKey, shaderSrc).apply {
-                    setFloatUniform("maxCoord", sourceSize.width - 0.5f, sourceSize.height - 0.5f)
+                    setFloatUniform("maxCoord", sourceSampleWidth - 0.5f, sourceSampleHeight - 0.5f)
                 },
                 uniformShaderName = "child",
             ).preserveInputBounds(coverW.toFloat(), coverH.toFloat())

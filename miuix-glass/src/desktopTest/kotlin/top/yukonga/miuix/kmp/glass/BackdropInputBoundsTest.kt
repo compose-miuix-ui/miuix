@@ -237,7 +237,7 @@ class BackdropInputBoundsTest {
 
     @Test
     fun unpaddedDownscaledTextureBlurCoversTrailingPixelsWithoutWrapOrTransparency() = runSkikoComposeUiTest(
-        // 1175px width at scale=16 -> 1175 / 16 = 73.4375 -> fastRoundToInt = 73 (73 * 16 = 1168 < 1175).
+        // 1175px width at scale=16 -> 1175 / 16 = 73.4375 -> ceil = 74, covered = 73.
         // Left half RED, right half BLUE: rightmost pixel x=1174 must stay BLUE (no transparency, no RED wrap).
         size = Size(1175f, 420f),
         density = Density(3f),
@@ -273,5 +273,48 @@ class BackdropInputBoundsTest {
             rightEdge.alpha > 0.99f && rightEdge.blue > 0.9f && rightEdge.red < 0.05f,
             "Right edge truncated or wrapped! rightEdge=$rightEdge",
         )
+    }
+
+    @Test
+    fun unpaddedDownscaledProgressiveBlurCoversTrailingEdgesWithoutDarkening() = runSkikoComposeUiTest(
+        // 1221x421 at scale=8 -> 152.625 x 52.625 -> ceil 153x53, covered 152x52.
+        // Verifies both axes clamp inside covered texels on the trailing ceil column and row.
+        size = Size(1221f, 421f),
+        density = Density(3f),
+    ) {
+        setContent {
+            val backdrop = rememberLayerBackdrop()
+            Box(Modifier.size((1221f / 3f).dp, (421f / 3f).dp)) {
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .layerBackdrop(backdrop)
+                        .drawBehind {
+                            drawRect(Color.Blue)
+                        },
+                )
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .progressiveTextureBlur(
+                            backdrop = backdrop,
+                            shape = RectangleShape,
+                            blurRadius = 40f,
+                            gradient = ProgressiveBlur.Top,
+                        ),
+                )
+            }
+        }
+
+        val pixels = onRoot().captureToImage().toPixelMap()
+        val rightTop = pixels[1220, 10]
+        val rightMid = pixels[1220, 210]
+        val bottomRight = pixels[1220, 420]
+        for ((label, pixel) in listOf("rightTop" to rightTop, "rightMid" to rightMid, "bottomRight" to bottomRight)) {
+            assertTrue(
+                pixel.alpha > 0.99f && pixel.blue > 0.95f && pixel.red < 0.05f && pixel.green < 0.05f,
+                "Progressive blur edge artifact at $label=$pixel",
+            )
+        }
     }
 }

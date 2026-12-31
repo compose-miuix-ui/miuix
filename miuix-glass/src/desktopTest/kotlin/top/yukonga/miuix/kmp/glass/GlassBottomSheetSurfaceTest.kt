@@ -428,4 +428,42 @@ class GlassBottomSheetSurfaceTest {
             )
         }
     }
+
+    @Test
+    fun fullWidthSheetCoversTrailingPixelsOnNonMultipleWidth() = runSkikoComposeUiTest(
+        // 1220px width (common 1.5K screen) at scale=16 -> 76.25; must not leave a 4px unpainted strip at x=1216..1219.
+        size = Size(1220f, 900f),
+        density = Density(3f),
+    ) {
+        setContent {
+            MiuixTheme(colors = lightColorScheme()) {
+                DialogTestHost {
+                    val backdrop = rememberLayerBackdrop()
+                    Box(Modifier.fillMaxSize().layerBackdrop(backdrop).drawBehind { drawRect(Color.Black) })
+                    GlassBottomSheet(
+                        onDismissRequest = {},
+                        show = true,
+                        backdrop = backdrop,
+                        sheetMaxWidth = 640.dp,
+                        outsideMargin = DpSize(0.dp, 0.dp),
+                        stroke = null,
+                        modifier = Modifier.testTag("sheet"),
+                    ) {
+                        Box(Modifier.fillMaxWidth().height(200.dp))
+                    }
+                }
+            }
+        }
+        waitForIdle()
+        val sheet = onNodeWithTag("sheet").captureToImage().toPixelMap()
+        assertEquals(1220, sheet.width)
+        val midY = sheet.height / 2
+        val interior = sheet[sheet.width - 20, midY]
+        for (x in (sheet.width - 6) until sheet.width) {
+            assertColorNear(interior, sheet[x, midY], tolerance = 4f / 255f)
+        }
+        val bottomY = sheet.height - 1
+        assertColorNear(interior, sheet[sheet.width / 2, bottomY], tolerance = 4f / 255f)
+        assertColorNear(interior, sheet[sheet.width - 1, bottomY], tolerance = 4f / 255f)
+    }
 }

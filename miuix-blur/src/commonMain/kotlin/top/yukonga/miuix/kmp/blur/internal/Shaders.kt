@@ -206,10 +206,9 @@ internal fun buildProgressiveBlurShader(
         """
         float radius = in_maxRadius * (1.0 - smoothRaw);"""
     }
-    val centerCoord = "clamp(xy, float2(0.5), in_maxCoord)"
     fun axisSampleCoord(sign: String): String = when (axis) {
-        0 -> "float2(clamp(xy.x $sign o, 0.5, in_maxCoord.x), xy.y)"
-        else -> "float2(xy.x, clamp(xy.y $sign o, 0.5, in_maxCoord.y))"
+        0 -> "float2(clamp(clampedXy.x $sign o, 0.5, in_maxCoord.x), clampedXy.y)"
+        else -> "float2(clampedXy.x, clamp(clampedXy.y $sign o, 0.5, in_maxCoord.y))"
     }
     val tintUniform = inlineTintUniform(inlineTint)
     val noiseUniform = inlineNoiseUniform(inlineNoise)
@@ -243,9 +242,9 @@ ${indent}return outColor$maskSuffix;"""
     // In sharpBand, radius <= 0.004 implies 1 - m <= 0.008 -> rw < 0.001 and mw == 1.0.
     val earlyTint = inlineTint && !sharpBand
     val earlyReturn = if (unpremul || earlyTint) {
-        "\n            half4 s = child.eval($centerCoord);${finishExpr("s", "            ", applyTint = earlyTint, applyMask = false)}"
+        "\n            half4 s = child.eval(clampedXy);${finishExpr("s", "            ", applyTint = earlyTint, applyMask = false)}"
     } else {
-        "\n            return child.eval($centerCoord);"
+        "\n            return child.eval(clampedXy);"
     }
     val finalReturn = finishExpr("color", "        ")
     return """
@@ -258,6 +257,7 @@ ${indent}return outColor$maskSuffix;"""
         float raw = clamp(dot(xy, in_gradVec) + in_gradOffset, 0.0, 1.0);
         float smoothRaw = raw;$curveExpr
         smoothRaw = smoothRaw * smoothRaw * (3.0 - 2.0 * smoothRaw);$bandRamp
+        float2 clampedXy = clamp(xy, float2(0.5), in_maxCoord);
         if (radius <= 0.004) {$earlyReturn
         }
         float sigma = radius * 0.5 + 0.5;
@@ -267,7 +267,7 @@ ${indent}return outColor$maskSuffix;"""
         float gStep = q;
         float g = 1.0;
         float r1 = radius + 1.0;
-        half4 color = child.eval($centerCoord);
+        half4 color = child.eval(clampedXy);
         half wAcc = half(0.0);
         float a = 1.0;
         for (int j = 0; j < ${maxTap / 2}; j++) {
