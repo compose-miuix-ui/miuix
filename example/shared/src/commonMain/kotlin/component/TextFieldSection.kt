@@ -118,7 +118,7 @@ fun LazyListScope.textFieldSection() {
 }
 
 @Composable
-private fun PasswordVisibilityButton(visible: Boolean, onToggle: () -> Unit) {
+internal fun PasswordVisibilityButton(visible: Boolean, onToggle: () -> Unit) {
     IconButton(
         onClick = onToggle,
         // Lines the icon up with the 16.dp margin of the field.
