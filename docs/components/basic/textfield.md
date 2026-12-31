@@ -112,11 +112,11 @@ The TextFieldDefaults object provides default values for TextField components.
 
 #### Constants
 
-| Constant Name | Type   | Description                  | Default Value          |
-| ------------- | ------ | ---------------------------- | ---------------------- |
-| CornerRadius  | Dp     | Corner radius of the field   | 16.dp                  |
-| InsideMargin  | DpSize | Internal padding of the field| DpSize(16.dp, 16.dp)  |
-| ObfuscationCharacter | Char | Character drawn by `SecureTextField` | '\u2022' (•) |
+| Constant Name        | Type   | Description                          | Default Value        |
+| -------------------- | ------ | ------------------------------------ | -------------------- |
+| CornerRadius         | Dp     | Corner radius of the field           | 16.dp                |
+| InsideMargin         | DpSize | Internal padding of the field        | DpSize(16.dp, 16.dp) |
+| ObfuscationCharacter | Char   | Character drawn by `SecureTextField` | '\u2022' (•)         |
 
 #### `textFieldColors()` factory
 
@@ -186,13 +186,13 @@ SecureTextField(
 )
 ```
 
-`SecureTextField` is always a single line. It takes the parameters of `TextField` except `lineLimits` and `outputTransformation`, and these differ or are added:
+`SecureTextField` is always a single line. It accepts the same parameters as `TextField` except `lineLimits` and `outputTransformation`, with the following differences:
 
-| Property Name           | Type                | Description                                                                                             | Default Value                          | Required |
-| ----------------------- | ------------------- | ------------------------------------------------------------------------------------------------------- | -------------------------------------- | -------- |
-| keyboardOptions         | KeyboardOptions     | Keyboard options. The type is `KeyboardType.Password` and auto-correction is off unless specified here  | KeyboardOptions.Default                | No       |
-| textObfuscationMode     | TextObfuscationMode | How the text is obscured. `System` lets the platform decide whether the last character is briefly shown | TextObfuscationMode.System             | No       |
-| textObfuscationCharacter | Char               | Character drawn in place of the text                                                                    | TextFieldDefaults.ObfuscationCharacter | No       |
+| Property Name            | Type                | Description                                                                                             | Default Value                          | Required |
+| ------------------------ | ------------------- | ------------------------------------------------------------------------------------------------------- | -------------------------------------- | -------- |
+| keyboardOptions          | KeyboardOptions     | Keyboard options. The type is `KeyboardType.Password` and auto-correction is off unless specified here  | KeyboardOptions.Default                | No       |
+| textObfuscationMode      | TextObfuscationMode | How the text is obscured. `System` lets the platform decide whether the last character is briefly shown | TextObfuscationMode.System             | No       |
+| textObfuscationCharacter | Char                | Character drawn in place of the text                                                                    | TextFieldDefaults.ObfuscationCharacter | No       |
 
 ### Input Field with Validation
 

@@ -112,11 +112,11 @@ TextFieldDefaults 对象提供了 TextField 组件的默认值。
 
 #### 常量
 
-| 常量名       | 类型   | 说明           | 默认值                |
-| ------------ | ------ | -------------- | --------------------- |
-| CornerRadius | Dp     | 输入框圆角半径 | 16.dp                 |
-| InsideMargin | DpSize | 输入框内部边距 | DpSize(16.dp, 16.dp) |
-| ObfuscationCharacter | Char | `SecureTextField` 代替内容显示的字符 | '\u2022'（•） |
+| 常量名               | 类型   | 说明                                 | 默认值               |
+| -------------------- | ------ | ------------------------------------ | -------------------- |
+| CornerRadius         | Dp     | 输入框圆角半径                       | 16.dp                |
+| InsideMargin         | DpSize | 输入框内部边距                       | DpSize(16.dp, 16.dp) |
+| ObfuscationCharacter | Char   | `SecureTextField` 代替内容显示的字符 | '\u2022'（•）        |
 
 #### `textFieldColors()` 工厂
 
@@ -188,11 +188,11 @@ SecureTextField(
 
 `SecureTextField` 始终为单行。除 `lineLimits` 和 `outputTransformation` 外，参数与 `TextField` 相同，以下为有差异或新增的参数：
 
-| 属性名                   | 类型                | 说明                                                                       | 默认值                                 | 是否必须 |
-| ------------------------ | ------------------- | -------------------------------------------------------------------------- | -------------------------------------- | -------- |
-| keyboardOptions          | KeyboardOptions     | 键盘选项。未指定时，键盘类型为 `KeyboardType.Password`，并关闭自动更正     | KeyboardOptions.Default                | 否       |
-| textObfuscationMode      | TextObfuscationMode | 内容的隐藏方式。`System` 由平台决定是否短暂显示最后输入的字符              | TextObfuscationMode.System             | 否       |
-| textObfuscationCharacter | Char                | 代替内容显示的字符                                                         | TextFieldDefaults.ObfuscationCharacter | 否       |
+| 属性名                   | 类型                | 说明                                                                   | 默认值                                 | 是否必须 |
+| ------------------------ | ------------------- | ---------------------------------------------------------------------- | -------------------------------------- | -------- |
+| keyboardOptions          | KeyboardOptions     | 键盘选项。未指定时，键盘类型为 `KeyboardType.Password`，并关闭自动更正 | KeyboardOptions.Default                | 否       |
+| textObfuscationMode      | TextObfuscationMode | 内容的隐藏方式。`System` 由平台决定是否短暂显示最后输入的字符          | TextObfuscationMode.System             | 否       |
+| textObfuscationCharacter | Char                | 代替内容显示的字符                                                     | TextFieldDefaults.ObfuscationCharacter | 否       |
 
 ### 带验证的输入框
 

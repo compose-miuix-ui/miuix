@@ -107,7 +107,13 @@ The TextFieldPreferenceDefaults object provides default values for the TextField
 Use `SecureTextFieldPreference` for passwords. It looks the same, obscures its text, does not allow the text to be cut or copied, and is announced to autofill services as a password. Keep the password in memory with `remember { TextFieldState() }`, because `rememberTextFieldState` writes the text to the saved state.
 
 ```kotlin
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Hide
+import top.yukonga.miuix.kmp.icon.symbol.Show
 import top.yukonga.miuix.kmp.preference.SecureTextFieldPreference
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 val passwordState = remember { TextFieldState() }
 var passwordVisible by remember { mutableStateOf(false) }
@@ -131,12 +137,12 @@ SecureTextFieldPreference(
 )
 ```
 
-It takes the parameters of `TextFieldPreference`, and these differ or are added:
+It accepts the same parameters as `TextFieldPreference`, with the following differences:
 
 | Property Name            | Type                      | Description                                                                                             | Default Value                          | Required |
 | ------------------------ | ------------------------- | ------------------------------------------------------------------------------------------------------- | -------------------------------------- | -------- |
 | keyboardOptions          | KeyboardOptions           | Keyboard options. The type is `KeyboardType.Password` and auto-correction is off unless specified here  | KeyboardOptions.Default                | No       |
-| trailingIcon             | @Composable (() -> Unit)? | Icon after the text. It takes the place of the end margin                                               | null                                   | No       |
+| trailingIcon             | @Composable (() -> Unit)? | Trailing icon. It takes the place of the end margin                                                     | null                                   | No       |
 | textObfuscationMode      | TextObfuscationMode       | How the text is obscured. `System` lets the platform decide whether the last character is briefly shown | TextObfuscationMode.System             | No       |
 | textObfuscationCharacter | Char                      | Character drawn in place of the text                                                                    | TextFieldDefaults.ObfuscationCharacter | No       |
 

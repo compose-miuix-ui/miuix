@@ -20,6 +20,7 @@
 | [Text](./text)                                 | 展示各种样式的文字内容 | 标题、正文、描述文本 |
 | [SmallTitle](./smalltitle)                     | 小型标题组件           | 辅助标题、分类标识   |
 | [TextField](./textfield)                       | 接收用户文本输入       | 表单填写、搜索框     |
+| [SecureTextField](./textfield#密码输入框)      | 隐藏内容的密码输入框   | 登录、填写密码       |
 | [Switch](./switch)                             | 双态切换控件           | 设置项开关、功能启用 |
 | [Checkbox](./checkbox)                         | 多选控件               | 多项选择、条款同意   |
 | [RadioButton](./radiobutton)                   | 单选控件               | 单项选择、选项切换   |

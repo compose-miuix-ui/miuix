@@ -107,7 +107,13 @@ TextFieldPreferenceDefaults 对象提供了 TextFieldPreference 组件的默认�
 密码输入请使用 `SecureTextFieldPreference`。它的外观与 `TextFieldPreference` 一致，会隐藏内容、禁止剪切和复制，并向自动填充服务标明这是密码。请用 `remember { TextFieldState() }` 将密码只保存在内存中，因为 `rememberTextFieldState` 会把文本写入状态恢复数据。
 
 ```kotlin
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Hide
+import top.yukonga.miuix.kmp.icon.symbol.Show
 import top.yukonga.miuix.kmp.preference.SecureTextFieldPreference
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 val passwordState = remember { TextFieldState() }
 var passwordVisible by remember { mutableStateOf(false) }
@@ -133,12 +139,12 @@ SecureTextFieldPreference(
 
 参数与 `TextFieldPreference` 相同，以下为有差异或新增的参数：
 
-| 属性名                   | 类型                      | 说明                                                                   | 默认值                                 | 是否必须 |
-| ------------------------ | ------------------------- | ---------------------------------------------------------------------- | -------------------------------------- | -------- |
-| keyboardOptions          | KeyboardOptions           | 键盘选项。未指定时，键盘类型为 `KeyboardType.Password`，并关闭自动更正 | KeyboardOptions.Default                | 否       |
-| trailingIcon             | @Composable (() -> Unit)? | 内容之后的图标，会取代结束端的边距                                     | null                                   | 否       |
-| textObfuscationMode      | TextObfuscationMode       | 内容的隐藏方式。`System` 由平台决定是否短暂显示最后输入的字符          | TextObfuscationMode.System             | 否       |
-| textObfuscationCharacter | Char                      | 代替内容显示的字符                                                     | TextFieldDefaults.ObfuscationCharacter | 否       |
+| 属性名                   | 类型                      | 说明                                                                       | 默认值                                 | 是否必须 |
+| ------------------------ | ------------------------- | -------------------------------------------------------------------------- | -------------------------------------- | -------- |
+| keyboardOptions          | KeyboardOptions           | 键盘选项配置。未指定时，键盘类型为 `KeyboardType.Password`，并关闭自动更正 | KeyboardOptions.Default                | 否       |
+| trailingIcon             | @Composable (() -> Unit)? | 后置图标，会取代结束端的边距                                               | null                                   | 否       |
+| textObfuscationMode      | TextObfuscationMode       | 内容的隐藏方式。`System` 由平台决定是否短暂显示最后输入的字符              | TextObfuscationMode.System             | 否       |
+| textObfuscationCharacter | Char                      | 代替内容显示的字符                                                         | TextFieldDefaults.ObfuscationCharacter | 否       |
 
 ### 数字输入
 
