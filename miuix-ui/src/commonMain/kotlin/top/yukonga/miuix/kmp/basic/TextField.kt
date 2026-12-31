@@ -26,6 +26,7 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -58,7 +59,7 @@ import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * A [TextField] component with Miuix style.
+ * A [TextField] component with Miuix style. Use [SecureTextField] for passwords.
  *
  * @param state The [TextFieldState] to be shown in the text field.
  * @param modifier The modifier to be applied to the [TextField].
@@ -110,16 +111,7 @@ fun TextField(
     @Suppress("NAME_SHADOWING")
     val interactionSource = interactionSource ?: remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
-    val labelState by remember(state, label, useLabelAsPlaceholder) {
-        computedStateOf {
-            when {
-                label.isEmpty() -> LabelAnimState.Hidden
-                useLabelAsPlaceholder && state.text.isNotEmpty() -> LabelAnimState.Placeholder
-                state.text.isNotEmpty() -> LabelAnimState.Floating
-                else -> LabelAnimState.Normal
-            }
-        }
-    }
+    val labelState by rememberLabelAnimState(state, label, useLabelAsPlaceholder)
 
     val currentOnTextLayout by rememberUpdatedState(onTextLayout)
 
@@ -196,7 +188,7 @@ fun TextField(
         "it programmatically via state.edit { ... } or state.setTextAndPlaceCursorAtEnd(text); " +
         "observe text changes for side effects via snapshotFlow { state.text }.collect { ... }; " +
         "and replace onValueChange input filtering with InputTransformation, visualTransformation " +
-        "with OutputTransformation, singleLine/maxLines/minLines with TextFieldLineLimits, and " +
+        "with OutputTransformation (use SecureTextField for passwords), singleLine/maxLines/minLines with TextFieldLineLimits, and " +
         "keyboardActions with onKeyboardAction. See " +
         "https://developer.android.com/develop/ui/compose/text/migrate-state-based for full " +
         "migration guidance.",
@@ -315,7 +307,7 @@ fun TextField(
         "it programmatically via state.edit { ... } or state.setTextAndPlaceCursorAtEnd(text); " +
         "observe text changes for side effects via snapshotFlow { state.text }.collect { ... }; " +
         "and replace onValueChange input filtering with InputTransformation, visualTransformation " +
-        "with OutputTransformation, singleLine/maxLines/minLines with TextFieldLineLimits, and " +
+        "with OutputTransformation (use SecureTextField for passwords), singleLine/maxLines/minLines with TextFieldLineLimits, and " +
         "keyboardActions with onKeyboardAction. See " +
         "https://developer.android.com/develop/ui/compose/text/migrate-state-based for full " +
         "migration guidance.",
@@ -399,7 +391,23 @@ fun TextField(
     )
 }
 
-private enum class LabelAnimState { Hidden, Placeholder, Normal, Floating }
+internal enum class LabelAnimState { Hidden, Placeholder, Normal, Floating }
+
+@Composable
+internal fun rememberLabelAnimState(
+    state: TextFieldState,
+    label: String,
+    useLabelAsPlaceholder: Boolean,
+): State<LabelAnimState> = remember(state, label, useLabelAsPlaceholder) {
+    computedStateOf {
+        when {
+            label.isEmpty() -> LabelAnimState.Hidden
+            useLabelAsPlaceholder && state.text.isNotEmpty() -> LabelAnimState.Placeholder
+            state.text.isNotEmpty() -> LabelAnimState.Floating
+            else -> LabelAnimState.Normal
+        }
+    }
+}
 
 /** Contains default values used by [TextField]. */
 object TextFieldDefaults {
@@ -408,6 +416,9 @@ object TextFieldDefaults {
 
     /** The default inside margin of the [TextField]. */
     val InsideMargin = DpSize(16.dp, 16.dp)
+
+    /** The default character that [SecureTextField] draws in place of its text. */
+    val ObfuscationCharacter = '\u2022'
 
     /** The default border width when the [TextField] is focused. */
     internal val BorderWidth = 2.dp
@@ -455,11 +466,11 @@ data class TextFieldColors(
 
 /**
  * Builds the shared chrome (background, animated border, floating label, leading/trailing icons,
- * padding) around the inner text field. Centralizes derived state + animations so the three
- * [TextField] overloads only differ in the [BasicTextField] call.
+ * padding) around the inner text field. Centralizes derived state + animations so the
+ * [TextField] overloads and [SecureTextField] only differ in the foundation text field they call.
  */
 @Composable
-private fun TextFieldChrome(
+internal fun TextFieldChrome(
     label: String,
     labelState: LabelAnimState,
     colors: TextFieldColors,
