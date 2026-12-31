@@ -1,6 +1,8 @@
 // Copyright 2026, compose-miuix-ui contributors
 // SPDX-License-Identifier: Apache-2.0
 
+@file:OptIn(InternalAutofillHighlightApi::class)
+
 package top.yukonga.miuix.kmp.preference
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -9,6 +11,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
@@ -36,6 +39,10 @@ import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.BasicComponentColors
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.internal.InternalAutofillHighlightApi
+import top.yukonga.miuix.kmp.internal.ProvideAutofillHighlight
+import top.yukonga.miuix.kmp.internal.autofillHighlightContent
+import top.yukonga.miuix.kmp.internal.autofillHighlightRoot
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -72,33 +79,43 @@ fun TextFieldPreference(
     interactionSource: MutableInteractionSource? = null,
 ) {
     val textStyle = textFieldPreferenceTextStyle(colors, enabled)
+    val scrollState = rememberScrollState()
 
-    BasicTextField(
-        state = state,
-        modifier = modifier.fillMaxWidth(),
-        enabled = enabled,
-        readOnly = readOnly,
-        inputTransformation = inputTransformation,
-        textStyle = textStyle,
-        keyboardOptions = keyboardOptions,
-        onKeyboardAction = onKeyboardAction,
-        lineLimits = TextFieldLineLimits.SingleLine,
-        interactionSource = interactionSource,
-        cursorBrush = remember(colors.cursorColor) { SolidColor(colors.cursorColor) },
-        decorator = { innerTextField ->
-            TextFieldPreferenceRow(
-                isEmpty = state.text.isEmpty(),
-                title = title,
-                titleColor = titleColor,
-                placeholder = placeholder,
-                colors = colors,
-                textStyle = textStyle,
-                insideMargin = insideMargin,
-                enabled = enabled,
-                innerTextField = innerTextField,
-            )
-        },
-    )
+    ProvideAutofillHighlight(
+        isBoxedField = false,
+        accentColor = colors.cursorColor,
+        scrollState = scrollState,
+    ) { onTextLayout ->
+        BasicTextField(
+            state = state,
+            modifier = modifier.fillMaxWidth(),
+            enabled = enabled,
+            readOnly = readOnly,
+            inputTransformation = inputTransformation,
+            textStyle = textStyle,
+            keyboardOptions = keyboardOptions,
+            onKeyboardAction = onKeyboardAction,
+            lineLimits = TextFieldLineLimits.SingleLine,
+            onTextLayout = onTextLayout,
+            interactionSource = interactionSource,
+            cursorBrush = remember(colors.cursorColor) { SolidColor(colors.cursorColor) },
+            scrollState = scrollState,
+            decorator = { innerTextField ->
+                TextFieldPreferenceRow(
+                    isEmpty = state.text.isEmpty(),
+                    title = title,
+                    titleColor = titleColor,
+                    placeholder = placeholder,
+                    colors = colors,
+                    textStyle = textStyle,
+                    insideMargin = insideMargin,
+                    enabled = enabled,
+                    innerTextField = innerTextField,
+                    modifier = Modifier.autofillHighlightRoot(),
+                )
+            },
+        )
+    }
 }
 
 @Composable
@@ -147,7 +164,9 @@ internal fun TextFieldPreferenceRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            innerTextField()
+            Box(modifier = Modifier.autofillHighlightContent(), propagateMinConstraints = true) {
+                innerTextField()
+            }
         },
     )
 }

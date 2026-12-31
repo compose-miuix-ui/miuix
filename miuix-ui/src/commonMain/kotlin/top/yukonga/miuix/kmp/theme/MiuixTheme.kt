@@ -10,9 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
+import top.yukonga.miuix.kmp.internal.rememberMiuixThemeAutofillHighlight
 import top.yukonga.miuix.kmp.utils.MiuixOverscrollFactory
 import top.yukonga.miuix.kmp.utils.rememberMiuixIndication
 
@@ -35,7 +33,7 @@ fun MiuixTheme(
     val miuixColors = remember { rawColors.copy() }.apply { updateColorsFrom(rawColors) }
     val miuixTextStyles = remember { textStyles.copy() }.apply { updateTextStylesFrom(textStyles) }
     val miuixIndication = rememberMiuixIndication(miuixColors.onBackground, miuixColors.background)
-    val autofillHighlight = rememberAutofillHighlight(miuixColors.primary)
+    val autofillHighlight = rememberMiuixThemeAutofillHighlight(miuixColors.primary, miuixColors.background)
     CompositionLocalProvider(
         LocalColors provides miuixColors,
         LocalTextStyles provides miuixTextStyles,
@@ -67,7 +65,7 @@ fun MiuixTheme(
     val miuixColors = remember { colors.copy() }.apply { updateColorsFrom(colors) }
     val miuixTextStyles = remember { textStyles.copy() }.apply { updateTextStylesFrom(textStyles) }
     val miuixIndication = rememberMiuixIndication(miuixColors.onBackground, miuixColors.background)
-    val autofillHighlight = rememberAutofillHighlight(miuixColors.primary)
+    val autofillHighlight = rememberMiuixThemeAutofillHighlight(miuixColors.primary, miuixColors.background)
     CompositionLocalProvider(
         LocalColors provides miuixColors,
         LocalTextStyles provides miuixTextStyles,
@@ -78,10 +76,6 @@ fun MiuixTheme(
         content()
     }
 }
-
-/** Marks autofilled text fields. It is drawn over their content, so it has to stay translucent. */
-@Composable
-private fun rememberAutofillHighlight(primary: Color): Brush = remember(primary) { SolidColor(primary.copy(alpha = 0.2f)) }
 
 object MiuixTheme {
     val colorScheme: Colors

@@ -1,6 +1,8 @@
 // Copyright 2026, compose-miuix-ui contributors
 // SPDX-License-Identifier: Apache-2.0
 
+@file:OptIn(InternalAutofillHighlightApi::class)
+
 package top.yukonga.miuix.kmp.basic
 
 import androidx.compose.foundation.ScrollState
@@ -17,7 +19,6 @@ import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
@@ -28,6 +29,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
+import top.yukonga.miuix.kmp.internal.InternalAutofillHighlightApi
+import top.yukonga.miuix.kmp.internal.ProvideAutofillHighlight
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -94,43 +97,50 @@ fun SecureTextField(
     val isFocused by interactionSource.collectIsFocusedAsState()
     val labelState by rememberLabelAnimState(state, label, useLabelAsPlaceholder)
 
-    val currentOnTextLayout by rememberUpdatedState(onTextLayout)
-
     val contentColor = LocalContentColor.current
     val resolvedTextStyle = remember(textStyle, contentColor) {
         val textColor = textStyle.color.takeOrElse { contentColor }
         textStyle.copy(textColor)
     }
 
-    BasicSecureTextField(
-        state = state,
-        modifier = modifier,
-        enabled = enabled,
-        readOnly = readOnly,
-        inputTransformation = inputTransformation,
-        textStyle = resolvedTextStyle,
-        keyboardOptions = remember(keyboardOptions) { SecureKeyboardOptions.merge(keyboardOptions) },
-        onKeyboardAction = onKeyboardAction,
-        onTextLayout = currentOnTextLayout,
-        interactionSource = interactionSource,
-        cursorBrush = cursorBrush,
-        decorator = TextFieldDecorator { innerTextField ->
-            TextFieldChrome(
-                label = label,
-                labelState = labelState,
-                colors = colors,
-                cornerRadius = cornerRadius,
-                insideMargin = insideMargin,
-                leadingIcon = leadingIcon,
-                trailingIcon = trailingIcon,
-                isFocused = isFocused,
-                innerTextField = innerTextField,
-            )
-        },
-        textObfuscationMode = textObfuscationMode,
-        textObfuscationCharacter = textObfuscationCharacter,
+    ProvideAutofillHighlight(
+        isBoxedField = true,
+        hasFloatingLabel = labelState == LabelAnimState.Floating,
+        isSingleLine = true,
+        accentColor = colors.borderColor,
         scrollState = scrollState,
-    )
+        onTextLayout = onTextLayout,
+    ) { trackedOnTextLayout ->
+        BasicSecureTextField(
+            state = state,
+            modifier = modifier,
+            enabled = enabled,
+            readOnly = readOnly,
+            inputTransformation = inputTransformation,
+            textStyle = resolvedTextStyle,
+            keyboardOptions = remember(keyboardOptions) { SecureKeyboardOptions.merge(keyboardOptions) },
+            onKeyboardAction = onKeyboardAction,
+            onTextLayout = trackedOnTextLayout,
+            interactionSource = interactionSource,
+            cursorBrush = cursorBrush,
+            decorator = TextFieldDecorator { innerTextField ->
+                TextFieldChrome(
+                    label = label,
+                    labelState = labelState,
+                    colors = colors,
+                    cornerRadius = cornerRadius,
+                    insideMargin = insideMargin,
+                    leadingIcon = leadingIcon,
+                    trailingIcon = trailingIcon,
+                    isFocused = isFocused,
+                    innerTextField = innerTextField,
+                )
+            },
+            textObfuscationMode = textObfuscationMode,
+            textObfuscationCharacter = textObfuscationCharacter,
+            scrollState = scrollState,
+        )
+    }
 }
 
 /** Without these, options that only set the IME action would bring up a keyboard that learns the password. */

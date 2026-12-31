@@ -1,6 +1,8 @@
 // Copyright 2026, compose-miuix-ui contributors
 // SPDX-License-Identifier: Apache-2.0
 
+@file:OptIn(InternalAutofillHighlightApi::class)
+
 package top.yukonga.miuix.kmp.preference
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -8,6 +10,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicSecureTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
@@ -24,6 +27,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import top.yukonga.miuix.kmp.basic.BasicComponentColors
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
+import top.yukonga.miuix.kmp.internal.InternalAutofillHighlightApi
+import top.yukonga.miuix.kmp.internal.ProvideAutofillHighlight
+import top.yukonga.miuix.kmp.internal.autofillHighlightRoot
 
 /**
  * A single-line text field with a title for passwords and other secrets.
@@ -88,37 +94,50 @@ fun SecureTextFieldPreference(
         }
     }
 
-    BasicSecureTextField(
-        state = state,
-        modifier = modifier.fillMaxWidth(),
-        enabled = enabled,
-        readOnly = readOnly,
-        inputTransformation = inputTransformation,
-        textStyle = textStyle,
-        keyboardOptions = remember(keyboardOptions) { SecureKeyboardOptions.merge(keyboardOptions) },
-        onKeyboardAction = onKeyboardAction,
-        interactionSource = interactionSource,
-        cursorBrush = remember(colors.cursorColor) { SolidColor(colors.cursorColor) },
-        decorator = { innerTextField ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextFieldPreferenceRow(
-                    isEmpty = state.text.isEmpty(),
-                    title = title,
-                    titleColor = titleColor,
-                    placeholder = placeholder,
-                    colors = colors,
-                    textStyle = textStyle,
-                    insideMargin = rowMargin,
-                    enabled = enabled,
-                    innerTextField = innerTextField,
-                    modifier = Modifier.weight(1f),
-                )
-                trailingIcon?.invoke()
-            }
-        },
-        textObfuscationMode = textObfuscationMode,
-        textObfuscationCharacter = textObfuscationCharacter,
-    )
+    val scrollState = rememberScrollState()
+
+    ProvideAutofillHighlight(
+        isBoxedField = false,
+        accentColor = colors.cursorColor,
+        scrollState = scrollState,
+    ) { onTextLayout ->
+        BasicSecureTextField(
+            state = state,
+            modifier = modifier.fillMaxWidth(),
+            enabled = enabled,
+            readOnly = readOnly,
+            inputTransformation = inputTransformation,
+            textStyle = textStyle,
+            keyboardOptions = remember(keyboardOptions) { SecureKeyboardOptions.merge(keyboardOptions) },
+            onKeyboardAction = onKeyboardAction,
+            onTextLayout = onTextLayout,
+            interactionSource = interactionSource,
+            cursorBrush = remember(colors.cursorColor) { SolidColor(colors.cursorColor) },
+            scrollState = scrollState,
+            decorator = { innerTextField ->
+                Row(
+                    modifier = Modifier.autofillHighlightRoot(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TextFieldPreferenceRow(
+                        isEmpty = state.text.isEmpty(),
+                        title = title,
+                        titleColor = titleColor,
+                        placeholder = placeholder,
+                        colors = colors,
+                        textStyle = textStyle,
+                        insideMargin = rowMargin,
+                        enabled = enabled,
+                        innerTextField = innerTextField,
+                        modifier = Modifier.weight(1f),
+                    )
+                    trailingIcon?.invoke()
+                }
+            },
+            textObfuscationMode = textObfuscationMode,
+            textObfuscationCharacter = textObfuscationCharacter,
+        )
+    }
 }
 
 /** Without these, options that only set the IME action would bring up a keyboard that learns the password. */

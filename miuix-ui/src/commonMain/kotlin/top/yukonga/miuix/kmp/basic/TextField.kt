@@ -1,6 +1,8 @@
 // Copyright 2025, compose-miuix-ui contributors
 // SPDX-License-Identifier: Apache-2.0
 
+@file:OptIn(InternalAutofillHighlightApi::class)
+
 package top.yukonga.miuix.kmp.basic
 
 import androidx.compose.animation.animateColorAsState
@@ -53,6 +55,10 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import top.yukonga.miuix.kmp.internal.InternalAutofillHighlightApi
+import top.yukonga.miuix.kmp.internal.ProvideAutofillHighlight
+import top.yukonga.miuix.kmp.internal.autofillHighlightContent
+import top.yukonga.miuix.kmp.internal.autofillHighlightRoot
 import top.yukonga.miuix.kmp.squircle.squircleBackground
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.theme.LocalContentColor
@@ -113,43 +119,50 @@ fun TextField(
     val isFocused by interactionSource.collectIsFocusedAsState()
     val labelState by rememberLabelAnimState(state, label, useLabelAsPlaceholder)
 
-    val currentOnTextLayout by rememberUpdatedState(onTextLayout)
-
     val contentColor = LocalContentColor.current
     val resolvedTextStyle = remember(textStyle, contentColor) {
         val textColor = textStyle.color.takeOrElse { contentColor }
         textStyle.copy(textColor)
     }
 
-    BasicTextField(
-        state = state,
-        modifier = modifier,
-        enabled = enabled,
-        readOnly = readOnly,
-        textStyle = resolvedTextStyle,
-        cursorBrush = cursorBrush,
-        keyboardOptions = keyboardOptions,
-        onKeyboardAction = onKeyboardAction,
-        lineLimits = lineLimits,
-        onTextLayout = currentOnTextLayout,
-        interactionSource = interactionSource,
-        inputTransformation = inputTransformation,
-        outputTransformation = outputTransformation,
+    ProvideAutofillHighlight(
+        isBoxedField = true,
+        hasFloatingLabel = labelState == LabelAnimState.Floating,
+        isSingleLine = lineLimits == TextFieldLineLimits.SingleLine,
+        accentColor = colors.borderColor,
         scrollState = scrollState,
-        decorator = TextFieldDecorator { innerTextField ->
-            TextFieldChrome(
-                label = label,
-                labelState = labelState,
-                colors = colors,
-                cornerRadius = cornerRadius,
-                insideMargin = insideMargin,
-                leadingIcon = leadingIcon,
-                trailingIcon = trailingIcon,
-                isFocused = isFocused,
-                innerTextField = innerTextField,
-            )
-        },
-    )
+        onTextLayout = onTextLayout,
+    ) { trackedOnTextLayout ->
+        BasicTextField(
+            state = state,
+            modifier = modifier,
+            enabled = enabled,
+            readOnly = readOnly,
+            textStyle = resolvedTextStyle,
+            cursorBrush = cursorBrush,
+            keyboardOptions = keyboardOptions,
+            onKeyboardAction = onKeyboardAction,
+            lineLimits = lineLimits,
+            onTextLayout = trackedOnTextLayout,
+            interactionSource = interactionSource,
+            inputTransformation = inputTransformation,
+            outputTransformation = outputTransformation,
+            scrollState = scrollState,
+            decorator = TextFieldDecorator { innerTextField ->
+                TextFieldChrome(
+                    label = label,
+                    labelState = labelState,
+                    colors = colors,
+                    cornerRadius = cornerRadius,
+                    insideMargin = insideMargin,
+                    leadingIcon = leadingIcon,
+                    trailingIcon = trailingIcon,
+                    isFocused = isFocused,
+                    innerTextField = innerTextField,
+                )
+            },
+        )
+    }
 }
 
 /**
@@ -544,6 +557,7 @@ private fun TextFieldDecorationBox(
 ) {
     Box(
         modifier = Modifier
+            .autofillHighlightRoot()
             .squircleBackground(color = backgroundColor, cornerRadius = cornerRadius)
             .squircleBorder(
                 width = borderWidth,
@@ -580,7 +594,9 @@ private fun TextFieldDecorationBox(
                     )
                 }
                 Box(
-                    modifier = Modifier.offset(y = if (labelState == LabelAnimState.Floating) insideMargin.height / 2 else 0.dp),
+                    modifier = Modifier
+                        .offset(y = if (labelState == LabelAnimState.Floating) insideMargin.height / 2 else 0.dp)
+                        .autofillHighlightContent(),
                     contentAlignment = Alignment.CenterStart,
                 ) {
                     innerTextField()
