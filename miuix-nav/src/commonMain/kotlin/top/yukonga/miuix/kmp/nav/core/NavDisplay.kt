@@ -900,6 +900,16 @@ private fun NavDisplayLayout(
                         windowPositionToLocal = windowPositionToLocal,
                         hostCoordinates = hostCoordinates,
                     )
+                    // Disposed before the host's SaveableStateProvider. An entry that has finished
+                    // leaving would otherwise serialize its state only for the cleanup SideEffect
+                    // to discard it. A culled or revived entry still owns its state.
+                    DisposableEffect(entry, stateHolder, backStack) {
+                        onDispose {
+                            if (entry.presentation.isRemoving && entry.key !in backStack && entry in finishedLeaving) {
+                                stateHolder.removeState(entry.contentKey)
+                            }
+                        }
+                    }
                 }
             }
         }
