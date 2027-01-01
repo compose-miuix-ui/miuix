@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -28,6 +29,7 @@ import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
 import top.yukonga.miuix.kmp.nav.core.NavKey
 import top.yukonga.miuix.kmp.nav.core.rememberNavBackStack
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 @Serializable
 private sealed interface RestoreRoute : NavKey
@@ -92,6 +94,73 @@ private fun ComposeUiTest.emulateSaveAndRestore(harness: RestorationHarness) {
  */
 @OptIn(ExperimentalTestApi::class)
 class NavStateRestorationTest {
+
+    @Test
+    fun sameEntryRevivedDuringPopKeepsItsState() = runComposeUiTest {
+        var stack: NavBackStack? = null
+        var created = 0
+        setContent {
+            val backStack = rememberNavBackStack<RestoreRoute>(RestoreHome)
+            stack = backStack
+            NavDisplay(backStack = backStack, effects = NavDisplayEffects.None) {
+                entry<RestoreHome> { BasicText("home") }
+                entry<RestoreDetail> {
+                    val instance = rememberSaveable { ++created }
+                    BasicText("instance-$instance")
+                }
+            }
+        }
+        val backStack = checkNotNull(stack)
+        backStack.add(RestoreDetail(42))
+        waitForIdle()
+        mainClock.autoAdvance = false
+        backStack.removeLastOrNull()
+        mainClock.advanceTimeBy(64)
+        backStack.add(RestoreDetail(42))
+        mainClock.autoAdvance = true
+        waitForIdle()
+        onNodeWithText("instance-1").assertExists()
+    }
+
+    @Test
+    fun poppedEntryDoesNotSerializeDiscardedState() = runComposeUiTest {
+        var stack: NavBackStack? = null
+        var created = 0
+        var saves = 0
+        val saver = Saver<Int, Int>(
+            save = {
+                saves++
+                it
+            },
+            restore = { it },
+        )
+        setContent {
+            val backStack = rememberNavBackStack<RestoreRoute>(RestoreHome)
+            stack = backStack
+            NavDisplay(backStack = backStack, effects = NavDisplayEffects.None) {
+                entry<RestoreHome> { BasicText("home") }
+                entry<RestoreDetail> {
+                    val instance = rememberSaveable(saver = saver) { ++created }
+                    BasicText("instance-$instance")
+                }
+            }
+        }
+
+        val backStack = checkNotNull(stack)
+        backStack.add(RestoreDetail(42))
+        waitForIdle()
+        onNodeWithText("instance-1").assertExists()
+        // Compose may check saveability at registration. Count only calls triggered by removal.
+        val beforePop = saves
+        backStack.removeLastOrNull()
+        waitForIdle()
+        onNodeWithText("instance-1").assertDoesNotExist()
+        assertEquals(beforePop, saves, "a popped entry should not serialize state that is discarded immediately")
+
+        backStack.add(RestoreDetail(42))
+        waitForIdle()
+        onNodeWithText("instance-2").assertExists()
+    }
 
     @Test
     fun rememberSaveableRestoresAcrossMixedRouteHierarchy() = runComposeUiTest {
