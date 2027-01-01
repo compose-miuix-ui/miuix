@@ -33,7 +33,12 @@ kotlin {
         withHostTest {}
     }
 
-    jvm("desktop")
+    jvm("desktop") {
+        // Avoid bootstrapping a JVM type switch on the first navigation settle.
+        compilerOptions {
+            freeCompilerArgs.add("-Xwhen-expressions=inline")
+        }
+    }
 
     iosArm64()
     iosSimulatorArm64()
