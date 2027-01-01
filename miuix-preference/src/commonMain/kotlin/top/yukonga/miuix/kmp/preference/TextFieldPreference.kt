@@ -83,7 +83,6 @@ fun TextFieldPreference(
 
     ProvideAutofillHighlight(
         isBoxedField = false,
-        accentColor = colors.cursorColor,
         scrollState = scrollState,
     ) { onTextLayout ->
         BasicTextField(

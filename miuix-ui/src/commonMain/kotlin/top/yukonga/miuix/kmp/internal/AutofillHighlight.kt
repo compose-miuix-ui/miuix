@@ -93,7 +93,7 @@ internal class MiuixAutofillHighlightBrush(
         val pillPath = Path().apply { addSquircleRect(localW, localH, radius, squircleEnabled = squircleEnabled) }
         val fillPaint = Paint().apply {
             isAntiAlias = true
-            color = accentColor.copy(alpha = if (isDark) 0.14f else 0.08f)
+            color = accentColor.copy(alpha = accentColor.alpha * if (isDark) 0.14f else 0.08f)
             style = PaintingStyle.Fill
         }
         canvas.save()
@@ -106,7 +106,7 @@ internal class MiuixAutofillHighlightBrush(
         val lineBottom = localTop + localH - 0.5f * density * scale
         val linePaint = Paint().apply {
             isAntiAlias = true
-            color = accentColor.copy(alpha = if (isDark) 0.72f else 0.58f)
+            color = accentColor.copy(alpha = accentColor.alpha * if (isDark) 0.72f else 0.58f)
             style = PaintingStyle.Fill
         }
         canvas.drawRoundRect(
@@ -244,7 +244,6 @@ fun ProvideAutofillHighlight(
     isBoxedField: Boolean,
     hasFloatingLabel: Boolean = false,
     isSingleLine: Boolean = true,
-    accentColor: Color = MiuixTheme.colorScheme.primary,
     scrollState: ScrollState? = null,
     onTextLayout: (Density.(getResult: () -> TextLayoutResult?) -> Unit)? = null,
     content: @Composable (onTextLayout: (Density.(getResult: () -> TextLayoutResult?) -> Unit)?) -> Unit,
@@ -273,7 +272,9 @@ fun ProvideAutofillHighlight(
         }
         state.pillResolver = resolver
 
-        val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
+        val colorScheme = MiuixTheme.colorScheme
+        val accentColor = colorScheme.primary
+        val isDark = colorScheme.background.luminance() < 0.5f
         val squircleEnabled = isSquircleEnabled()
         val generation = state.brushGeneration
         remember(state, resolver, isBoxedField, hasFloatingLabel, accentColor, isDark, density, squircleEnabled, generation) {

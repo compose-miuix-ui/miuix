@@ -129,7 +129,6 @@ fun TextField(
         isBoxedField = true,
         hasFloatingLabel = labelState == LabelAnimState.Floating,
         isSingleLine = lineLimits == TextFieldLineLimits.SingleLine,
-        accentColor = colors.borderColor,
         scrollState = scrollState,
         onTextLayout = onTextLayout,
     ) { trackedOnTextLayout ->

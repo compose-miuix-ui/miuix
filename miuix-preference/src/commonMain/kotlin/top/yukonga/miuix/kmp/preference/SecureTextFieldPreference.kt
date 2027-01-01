@@ -98,7 +98,6 @@ fun SecureTextFieldPreference(
 
     ProvideAutofillHighlight(
         isBoxedField = false,
-        accentColor = colors.cursorColor,
         scrollState = scrollState,
     ) { onTextLayout ->
         BasicSecureTextField(

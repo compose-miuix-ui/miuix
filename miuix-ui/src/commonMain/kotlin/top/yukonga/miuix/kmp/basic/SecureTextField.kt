@@ -107,7 +107,6 @@ fun SecureTextField(
         isBoxedField = true,
         hasFloatingLabel = labelState == LabelAnimState.Floating,
         isSingleLine = true,
-        accentColor = colors.borderColor,
         scrollState = scrollState,
         onTextLayout = onTextLayout,
     ) { trackedOnTextLayout ->
