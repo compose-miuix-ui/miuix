@@ -99,6 +99,7 @@ GlassNavigationRail(
     onSelect = { selectedIndex = it },
     backdrop = backdrop,
     state = railState,
+    progressiveBlur = true,
     scrollState = scrollState,
 )
 ```
@@ -120,6 +121,7 @@ Once the panel has settled, the destination column scrolls under the toggle head
 | secondaryItems | List&lt;GlassNavigationItem&gt; | Optional secondary destinations shown below a divider while expanded | emptyList() | No |
 | showToggle | Boolean | Show the built-in expand/collapse toggle | true | No |
 | defaultWindowInsetsPadding | Boolean | Apply default window insets padding. Disable when the caller handles insets | true | No |
+| progressiveBlur | Boolean | Fade and progressively blur rows under the expanded header while scrolling. Falls back to a gradient without a backdrop or shader support | false | No |
 | collapsedTop | Dp | Capsule top offset within the available area | GlassNavigationRailDefaults.CollapsedTop | No |
 | expandedWidth | Dp | Panel width while expanded | GlassNavigationRailDefaults.ExpandedWidth | No |
 | style | GlassStyle | Rendering style | GlassDefaults.Style | No |
