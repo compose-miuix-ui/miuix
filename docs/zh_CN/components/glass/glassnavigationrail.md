@@ -99,6 +99,7 @@ GlassNavigationRail(
     onSelect = { selectedIndex = it },
     backdrop = backdrop,
     state = railState,
+    progressiveBlur = true,
     scrollState = scrollState,
 )
 ```
@@ -120,6 +121,7 @@ GlassNavigationRail(
 | secondaryItems | List&lt;GlassNavigationItem&gt; | 展开态下显示在分割线下方的次级目标列表（折叠态隐藏） | emptyList() | 否 |
 | showToggle | Boolean | 是否显示内置展开/折叠开关 | true | 否 |
 | defaultWindowInsetsPadding | Boolean | 应用默认窗口安全区间距。调用方自行处理安全区时可关闭 | true | 否 |
+| progressiveBlur | Boolean | 展开后滚动时，在顶部显示渐变和渐进模糊。无采样源或不支持模糊时仅显示渐变 | false | 否 |
 | collapsedTop | Dp | 胶囊相对可用区域的顶部偏移 | GlassNavigationRailDefaults.CollapsedTop | 否 |
 | expandedWidth | Dp | 展开时的面板宽度 | GlassNavigationRailDefaults.ExpandedWidth | 否 |
 | style | GlassStyle | 渲染风格 | GlassDefaults.Style | 否 |

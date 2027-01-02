@@ -607,6 +607,7 @@ private fun PersistentGlassNavigationRail(
         modifier = modifier.windowInsetsPadding(LocalAppPageInsets.current.windowInsets),
         state = state,
         secondaryItems = secondaryItems,
+        progressiveBlur = true,
     )
 }
 

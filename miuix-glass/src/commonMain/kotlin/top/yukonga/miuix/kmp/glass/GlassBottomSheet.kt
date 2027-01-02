@@ -5,9 +5,7 @@ package top.yukonga.miuix.kmp.glass
 
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.updateTransition
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -21,22 +19,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.blur.progressiveTextureBlurBand
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.glass.internal.GlassHeaderContext
 import top.yukonga.miuix.kmp.glass.internal.LocalGlassHeaderContext
@@ -49,7 +39,6 @@ import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassMaterial
 import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.material.GlassShape
-import top.yukonga.miuix.kmp.material.internal.InternalGraphicsResourceApi
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -198,19 +187,6 @@ fun GlassBottomSheet(
     } else {
         null
     }
-    val density = LocalDensity.current
-    val overhangPx = with(density) { GlassBottomSheetDefaults.ProgressiveBlurOverhang.roundToPx().coerceAtLeast(0) }
-    val scrimColor = MiuixTheme.colorScheme.surfaceContainer
-    val scrimBrush = remember(scrimColor) {
-        Brush.verticalGradient(
-            0f to scrimColor.copy(alpha = 0.36f),
-            0.25f to scrimColor.copy(alpha = 0.31f),
-            0.5f to scrimColor.copy(alpha = 0.22f),
-            0.75f to scrimColor.copy(alpha = 0.11f),
-            0.9f to scrimColor.copy(alpha = 0.03f),
-            1f to Color.Transparent,
-        )
-    }
     var headerSession by remember { mutableIntStateOf(0) }
     var isContentScrolled by remember(headerSession) { mutableStateOf(false) }
     val headerTransition = key(headerSession) {
@@ -286,57 +262,13 @@ fun GlassBottomSheet(
             }
         }
     val headerBackground: @Composable (scrollOffset: () -> Float, headerHeightPx: () -> Int) -> Unit =
-        remember(sheetSceneBackdrop, maskProgress, overhangPx, containerColor, scrimBrush) {
+        remember(sheetSceneBackdrop, maskProgress, containerColor) {
             { scrollOffset, headerHeightPx ->
                 LaunchedEffect(scrollOffset, headerSession) {
                     snapshotFlow { scrollOffset() > 0.5f }
                         .collect { isContentScrolled = it }
                 }
-                val bandActive by remember(maskProgress) {
-                    computedStateOf { maskProgress.value > 0.001f }
-                }
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .layout { measurable, constraints ->
-                            val heightPx = (headerHeightPx() + overhangPx).coerceIn(0, constraints.maxHeight)
-                            val placeable = measurable.measure(constraints.copy(minHeight = heightPx, maxHeight = heightPx))
-                            layout(placeable.width, heightPx) {
-                                placeable.placeRelative(0, 0)
-                            }
-                        }
-                        .graphicsLayer {
-                            alpha = maskProgress.value
-                        }
-                        .then(
-                            if (sheetSceneBackdrop != null) {
-                                @OptIn(InternalGraphicsResourceApi::class)
-                                Modifier
-                                    .progressiveTextureBlurBand(
-                                        backdrop = sheetSceneBackdrop,
-                                        shape = RectangleShape,
-                                        blurRadius = GlassBottomSheetDefaults.ProgressiveBlurRadius.value,
-                                        enabled = bandActive,
-                                    )
-                                    .drawBehind {
-                                        if (bandActive) drawRect(brush = scrimBrush)
-                                    }
-                            } else {
-                                Modifier.drawWithCache {
-                                    val headerFraction = (headerHeightPx().toFloat() / size.height.coerceAtLeast(1f)).coerceIn(0f, 0.9f)
-                                    val fadeBrush = Brush.verticalGradient(
-                                        0f to containerColor,
-                                        (headerFraction * 0.75f) to containerColor,
-                                        headerFraction to containerColor.copy(alpha = 0.85f),
-                                        1f to Color.Transparent,
-                                    )
-                                    onDrawBehind {
-                                        if (bandActive) drawRect(fadeBrush)
-                                    }
-                                }
-                            },
-                        ),
-                )
+                GlassHeaderBand(sheetSceneBackdrop, containerColor, { maskProgress.value }, headerHeightPx)
             }
         }
 

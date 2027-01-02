@@ -113,6 +113,8 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TopAppBarDefaults
 import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.SidebarExpand
 import top.yukonga.miuix.kmp.icon.symbol.TopNavigation
@@ -258,6 +260,8 @@ fun rememberGlassNavigationRailState(initialExpanded: Boolean = true): GlassNavi
  *   bar and the display cutout, with at least [GlassNavigationRailDefaults.MinTopInset] above
  *   the built-in offset and at least [GlassNavigationRailDefaults.Margin] below the expanded panel.
  *   Disable to handle insets yourself and keep a fixed bottom margin.
+ * @param progressiveBlur Fade and progressively blur rows scrolling beneath the expanded header.
+ *   Without a backdrop or runtime shader support, only the gradient is drawn.
  * @param collapsedTop Top of the collapsed capsule, relative to the safe area.
  * @param expandedWidth Panel width while expanded.
  * @param style The glass material style.
@@ -287,6 +291,7 @@ fun GlassNavigationRail(
     secondaryItems: List<GlassNavigationItem> = emptyList(),
     showToggle: Boolean = true,
     defaultWindowInsetsPadding: Boolean = true,
+    progressiveBlur: Boolean = false,
     collapsedTop: Dp = GlassNavigationRailDefaults.CollapsedTop,
     expandedWidth: Dp = GlassNavigationRailDefaults.ExpandedWidth,
     style: GlassStyle = GlassDefaults.Style,
@@ -431,6 +436,7 @@ fun GlassNavigationRail(
             toggleContentDescription = if (expanded) collapseContentDescription else expandContentDescription,
             onSelect = onSelect,
             scrollState = scrollState,
+            progressiveBlur = progressiveBlur,
         )
     }
 }
@@ -468,6 +474,7 @@ private fun GlassNavigationRailPanel(
     toggleContentDescription: String,
     onSelect: (Int) -> Unit,
     scrollState: ScrollState,
+    progressiveBlur: Boolean,
 ) {
     val expanded = state.expanded
     // The corner eases from the capsule's half-height to the panel's radius on the morph's clock,
@@ -534,6 +541,39 @@ private fun GlassNavigationRailPanel(
         interaction.updateWidths(widths)
         if (!pressed && collapsedTargetIndex in items.indices) interaction.settle(collapsedTargetIndex)
     }
+    val scrollMask = if (progressiveBlur) {
+        val scrolled by remember(scrollState) { computedStateOf { scrollState.value > 0 } }
+        animateFloatAsState(
+            targetValue = if (scrolled) 1f else 0f,
+            animationSpec = GlassMotion.headerBandFade(),
+            label = "railHeaderMask",
+        )
+    } else {
+        null
+    }
+    // Scrolling stops at the start of a morph, but the header follows the panel until it closes.
+    val maskProgress = remember(state, scrollMask) {
+        { if (scrollMask == null) 0f else scrollMask.value * state.progress }
+    }
+    val overlayHeader by remember(maskProgress) {
+        computedStateOf { maskProgress() > 0.001f }
+    }
+    val fallback = glassBarFallback(backdrop)
+    // Capture the panel and its rows together, leaving the header and toggle out of the sample.
+    val capturePanel = progressiveBlur && fallback == null
+    val sceneBackdrop = if (capturePanel && overlayHeader) rememberLayerBackdrop() else null
+    val panel = Modifier
+        .glassPanel(
+            backdrop = backdrop,
+            shape = shape,
+            style = style,
+            alpha = alpha,
+            material = material,
+            stroke = stroke,
+            shadow = if (capturePanel) null else shadow,
+            shading = false,
+            fallback = fallback,
+        )
     Box(
         Modifier
             .layout { measurable, _ ->
@@ -549,25 +589,18 @@ private fun GlassNavigationRailPanel(
                     y = lerp(collapsedTop.toPx(), expandedTop.toPx(), state.progress).fastRoundToInt(),
                 )
             }
-            .glassPanel(
-                backdrop = backdrop,
-                shape = shape,
-                style = style,
-                alpha = alpha,
-                material = material,
-                stroke = stroke,
-                shadow = shadow,
-                shading = false,
-                fallback = glassBarFallback(backdrop),
-            )
+            .then(if (capturePanel) Modifier.glassShadow(shape, shadow, alpha) else panel)
             .clip(shape),
     ) {
         Box(
             Modifier
                 .fillMaxSize()
+                .then(if (sceneBackdrop != null) Modifier.layerBackdrop(sceneBackdrop) else Modifier)
+                .then(if (capturePanel) panel else Modifier)
                 // Rows scrolled up pass under the toggle's header, not over it.
                 .drawWithContent {
-                    clipRect(top = RailHeaderHeight.toPx() * state.progress) {
+                    val top = if (progressiveBlur) 0f else RailHeaderHeight.toPx() * state.progress
+                    clipRect(top = top) {
                         this@drawWithContent.drawContent()
                     }
                 }
@@ -725,6 +758,14 @@ private fun GlassNavigationRailPanel(
                     }
                 }
             }
+        }
+        if (overlayHeader) {
+            GlassHeaderBand(
+                sceneBackdrop = sceneBackdrop,
+                containerColor = if (sceneBackdrop != null) MiuixTheme.colorScheme.background else MiuixTheme.colorScheme.surfaceContainer,
+                maskProgress = maskProgress,
+                headerHeightPx = { (headerHeightPx * state.progress).fastRoundToInt() },
+            )
         }
         if (showToggle) {
             Box(

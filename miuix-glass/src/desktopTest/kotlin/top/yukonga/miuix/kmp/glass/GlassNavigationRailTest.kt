@@ -45,6 +45,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.symbol.toImageVector
@@ -340,27 +342,47 @@ class GlassNavigationRailTest {
     @Test
     fun theExpandedColumnScrollsToADestinationBelowThePanel() = runComposeUiTest {
         val many = List(14) { GlassNavigationItem(MiuixIcons.Symbol.Search.toImageVector(), "Item $it") }
+        var blurEnabled by mutableStateOf(true)
         setContent {
             DialogTestHost {
                 Box(Modifier.size(800.dp, 360.dp)) {
+                    val backdrop = rememberLayerBackdrop()
+                    Box(Modifier.matchParentSize().layerBackdrop(backdrop))
                     GlassNavigationRail(
                         items = many,
                         selectedIndex = 0,
                         onSelect = {},
-                        backdrop = null,
+                        backdrop = if (blurEnabled) backdrop else null,
+                        progressiveBlur = true,
                         defaultWindowInsetsPadding = false,
                     )
                 }
             }
         }
+        val toggle = onNodeWithContentDescription(GlassNavigationRailDefaults.CollapseContentDescription)
+        val initialBounds = toggle.getUnclippedBoundsInRoot()
         val last = onNodeWithText("Item 13")
         assertTrue(last.getUnclippedBoundsInRoot().top > 360.dp)
 
         last.performScrollTo()
         waitForIdle()
 
+        assertEquals(initialBounds, toggle.getUnclippedBoundsInRoot())
         val bounds = last.getUnclippedBoundsInRoot()
         assertTrue(bounds.bottom <= 360.dp, "the last destination ended at ${bounds.bottom}")
+
+        for (enabled in listOf(true, false)) {
+            runOnIdle { blurEnabled = enabled }
+            waitForIdle()
+            mainClock.autoAdvance = false
+            toggle.performClick()
+            mainClock.advanceTimeBy(150)
+            onNodeWithContentDescription(GlassNavigationRailDefaults.ExpandContentDescription).performClick()
+            mainClock.autoAdvance = true
+            waitForIdle()
+            assertEquals(initialBounds, toggle.getUnclippedBoundsInRoot())
+            assertEquals(bounds, last.getUnclippedBoundsInRoot())
+        }
     }
 
     @Test
