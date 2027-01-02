@@ -106,6 +106,7 @@ private val availableComponents = listOf(
     AvailableComponent("GlassTransformPopup", "glassTransformPopup") { GlassTransformPopupDemo() },
     AvailableComponent("GlassPopup", "glassPopup") { GlassPopupDemo() },
     AvailableComponent("GlassSecondaryPopup", "glassSecondaryPopup") { GlassSecondaryPopupDemo() },
+    AvailableComponent("GlassIconDropdownMenu", "glassIconDropdownMenu") { GlassIconDropdownMenuDemo() },
     AvailableComponent("GlassDropdownPopup", "glassDropdownPopup") { GlassDropdownPopupDemo() },
     AvailableComponent("GlassDropdownPreference", "glassDropdownPreference") { GlassDropdownPreferenceDemo() },
     AvailableComponent("GlassDialog", "glassDialog") { GlassDialogDemo() },

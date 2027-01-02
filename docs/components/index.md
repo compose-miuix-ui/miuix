@@ -97,6 +97,7 @@ Independent glass components provided by `miuix-glass`. See the [Glass overview]
 | [GlassTransformPopup](./glass/glasstransformpopup) | Menu transforming from its button | Toolbar overflow actions |
 | [GlassPopup](./glass/glasspopup) | Anchored glass menu | Action selection |
 | [GlassSecondaryPopup](./glass/glasssecondarypopup) | Submenu beside a primary menu | Cascading menus |
+| [GlassIconDropdownMenu](./glass/glassicondropdownmenu) | Cascading menu transforming from a glass button | Toolbar overflow actions |
 | [GlassDropdownPopup](./glass/glassdropdownpopup) | Glass dropdown from a settings row | Option selection |
 | [GlassPopupItem](./glass/glasspopup#glasspopupitem) | Menu row with optional icon and selection | Custom popup content |
 | [GlassDropdownPreference](./glass/glassdropdownpreference) | Preference row with a managed glass dropdown | Settings selection |

@@ -39,6 +39,7 @@ fun WindowIconCascadingDropdownMenu(
     cornerRadius: Dp = IconButtonDefaults.CornerRadius,
     minHeight: Dp = IconButtonDefaults.MinHeight,
     minWidth: Dp = IconButtonDefaults.MinWidth,
+    dismissAllOnBackOrOutside: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     WindowIconCascadingDropdownMenu(
@@ -48,6 +49,7 @@ fun WindowIconCascadingDropdownMenu(
         maxHeight = maxHeight,
         dropdownColors = dropdownColors,
         collapseOnSelection = collapseOnSelection,
+        dismissAllOnBackOrOutside = dismissAllOnBackOrOutside,
         surface = null,
         onExpandedChange = onExpandedChange,
         backgroundColor = backgroundColor,
@@ -67,6 +69,8 @@ fun WindowIconCascadingDropdownMenu(
  * triggers; cascading depth is limited to 2. Keep the entry and item order stable while the menu is
  * shown; item state such as [top.yukonga.miuix.kmp.basic.DropdownItem.selected] may change.
  *
+ * @param dismissAllOnBackOrOutside When true, back and outside taps dismiss the entire popup.
+ *   When false, they collapse an expanded submenu first.
  * @param surface Paints the popup panel, given the silhouette it must fill. Pass `null` explicitly
  *   to use the default shadow and fill.
  */
@@ -84,6 +88,7 @@ fun WindowIconCascadingDropdownMenu(
     cornerRadius: Dp = IconButtonDefaults.CornerRadius,
     minHeight: Dp = IconButtonDefaults.MinHeight,
     minWidth: Dp = IconButtonDefaults.MinWidth,
+    dismissAllOnBackOrOutside: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val entries = remember(entry) { listOf(entry) }
@@ -94,6 +99,7 @@ fun WindowIconCascadingDropdownMenu(
         maxHeight = maxHeight,
         dropdownColors = dropdownColors,
         collapseOnSelection = collapseOnSelection,
+        dismissAllOnBackOrOutside = dismissAllOnBackOrOutside,
         surface = surface,
         onExpandedChange = onExpandedChange,
         backgroundColor = backgroundColor,
@@ -121,6 +127,7 @@ fun WindowIconCascadingDropdownMenu(
     cornerRadius: Dp = IconButtonDefaults.CornerRadius,
     minHeight: Dp = IconButtonDefaults.MinHeight,
     minWidth: Dp = IconButtonDefaults.MinWidth,
+    dismissAllOnBackOrOutside: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     WindowIconCascadingDropdownMenu(
@@ -130,6 +137,7 @@ fun WindowIconCascadingDropdownMenu(
         maxHeight = maxHeight,
         dropdownColors = dropdownColors,
         collapseOnSelection = collapseOnSelection,
+        dismissAllOnBackOrOutside = dismissAllOnBackOrOutside,
         surface = null,
         onExpandedChange = onExpandedChange,
         backgroundColor = backgroundColor,
@@ -149,6 +157,8 @@ fun WindowIconCascadingDropdownMenu(
  * item state such as
  * [top.yukonga.miuix.kmp.basic.DropdownItem.selected] may change.
  *
+ * @param dismissAllOnBackOrOutside When true, back and outside taps dismiss the entire popup.
+ *   When false, they collapse an expanded submenu first.
  * @param surface Paints the popup panel, given the silhouette it must fill. Pass `null` explicitly
  *   to use the default shadow and fill.
  */
@@ -166,6 +176,7 @@ fun WindowIconCascadingDropdownMenu(
     cornerRadius: Dp = IconButtonDefaults.CornerRadius,
     minHeight: Dp = IconButtonDefaults.MinHeight,
     minWidth: Dp = IconButtonDefaults.MinWidth,
+    dismissAllOnBackOrOutside: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val isDropdownExpanded = remember { mutableStateOf(false) }
@@ -218,6 +229,7 @@ fun WindowIconCascadingDropdownMenu(
                 maxHeight = maxHeight,
                 dropdownColors = dropdownColors,
                 collapseOnSelection = collapseOnSelection,
+                dismissAllOnBackOrOutside = dismissAllOnBackOrOutside,
                 surface = surface,
             )
         }

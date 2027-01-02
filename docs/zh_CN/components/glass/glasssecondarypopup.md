@@ -123,7 +123,7 @@ Box(Modifier.fillMaxSize()) {
 
 ## 进阶用法
 
-使用 `GlassIconDropdownMenu` 可自动管理选项。传入 `entries` 可显示由分隔线隔开的分组选项，传入 `entry` 可使用单个 `DropdownEntry`。菜单行会渲染 `DropdownItem` 的图标和摘要，`children` 非空的选项会打开子菜单。设置 `collapseOnSelection = true` 可在选中选项后关闭两级菜单，设为 `false` 则保持子菜单打开。
+使用 [`GlassIconDropdownMenu`](./glassicondropdownmenu) 可自动管理选项。传入 `entries` 可显示由分隔线隔开的分组选项，传入 `entry` 可使用单个 `DropdownEntry`。菜单行会渲染 `DropdownItem` 的图标和摘要，`children` 非空的选项会打开子菜单。设置 `collapseOnSelection = true` 可在选中选项后关闭两级菜单，设为 `false` 则保持子菜单打开。
 
 ### 叠层与关闭
 
@@ -144,3 +144,5 @@ GlassSecondaryPopup(
 ```
 
 需显式传入二级背景采样源；`materialAnchor` 共享一级菜单的外观，不继承其场景采样。
+
+在 `GlassIconDropdownMenu` 上设置 `dismissAllOnBackOrOutside = true`，可在系统返回或点击两级菜单之外时关闭整个菜单。默认值 `false` 先收起二级菜单。点击二级菜单标题或被遮罩的一级菜单仍只收起二级菜单。预测性返回遵循所选策略，取消手势后恢复两级菜单。

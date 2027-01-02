@@ -95,7 +95,10 @@ fun WindowIconCascadingDropdownMenuDemo() {
                     SmallTopAppBar(
                         title = "Library",
                         actions = {
-                            WindowIconCascadingDropdownMenu(entries = entries) {
+                            WindowIconCascadingDropdownMenu(
+                                entries = entries,
+                                dismissAllOnBackOrOutside = true,
+                            ) {
                                 Icon(
                                     painter = rememberSymbolPainter(MiuixIcons.Symbol.Tune),
                                     tint = MiuixTheme.colorScheme.onBackground,

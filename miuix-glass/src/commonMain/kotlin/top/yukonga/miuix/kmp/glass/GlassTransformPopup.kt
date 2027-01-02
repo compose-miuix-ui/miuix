@@ -74,6 +74,8 @@ import top.yukonga.miuix.kmp.material.GlassStyle
 @Stable
 class GlassPopupAnchor {
 
+    internal var cascadingState: GlassCascadingPopupState? by mutableStateOf(null)
+
     internal var secondaryBackProgressState: State<Float>? by mutableStateOf(null)
 
     /** Predictive-back progress published by an attached [GlassDropdownPopup]. */
@@ -661,11 +663,19 @@ fun BoxScope.GlassTransformPopup(
     val backProgress = rememberGlassPopupBackProgress(
         show = show,
         active = active,
-        enabled = show && !stacked,
+        enabled = show && (!stacked || anchor.cascadingState?.dismissAllOnBackOrOutside?.value == true),
         retainWhenInactive = false,
         resetSpec = GlassMotion.transformBounds(true),
         onDismissRequest = onDismissRequest,
     )
+
+    val cascadeState = anchor.cascadingState
+    DisposableEffect(cascadeState, backProgress) {
+        cascadeState?.primaryBackProgress = backProgress
+        onDispose {
+            if (cascadeState?.primaryBackProgress === backProgress) cascadeState.primaryBackProgress = null
+        }
+    }
 
     fun geometryProgress() = popupFractionWithBack(bounds.value, backProgress.value)
     fun centerProgress() = popupFractionWithBack(center.value, backProgress.value)
@@ -826,7 +836,7 @@ fun BoxScope.GlassTransformPopup(
             travel.endCenterY = settled.rect.center.y
             travel.endWidth = end.width
             travel.endHeight = end.height
-            transformFrame(
+            val frame = transformFrame(
                 anchor = rect,
                 end = end,
                 placement = settled,
@@ -835,6 +845,12 @@ fun BoxScope.GlassTransformPopup(
                 startRadius = anchor.cornerRadius,
                 endRadius = cornerRadius,
             )
+            // Match the corner-origin scale applied by panelLayer when the primary is stacked.
+            val scale = 1f - 0.05f * stackedProgress()
+            val left = frame.rect.left + if (rect.center.x < travel.endCenterX) 0f else frame.rect.width * (1f - scale)
+            val top = frame.rect.top + if (rect.center.y < travel.endCenterY) 0f else frame.rect.height * (1f - scale)
+            cascadeState?.primaryBounds = Rect(left, top, left + frame.rect.width * scale, top + frame.rect.height * scale)
+            frame
         },
         contentLayer = { end, _ ->
             val rect = startRect()

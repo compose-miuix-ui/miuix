@@ -20,6 +20,7 @@
 | [GlassTransformPopup](./glasstransformpopup) | 从按钮变换展开的菜单 | 工具栏更多操作 |
 | [GlassPopup](./glasspopup) | 锚定式玻璃菜单 | 操作选择 |
 | [GlassSecondaryPopup](./glasssecondarypopup) | 一级菜单旁的二级菜单 | 级联菜单 |
+| [GlassIconDropdownMenu](./glassicondropdownmenu) | 从玻璃按钮展开的级联菜单 | 工具栏更多操作 |
 | [GlassDropdownPopup](./glassdropdownpopup) | 从设置行展开的玻璃下拉弹窗 | 选项选择 |
 | [GlassDropdownPreference](./glassdropdownpreference) | 内置玻璃下拉弹窗的设置行 | 设置选项选择 |
 | [GlassDialog](./glassdialog) | 遮罩之上的玻璃对话框 | 提示与确认 |

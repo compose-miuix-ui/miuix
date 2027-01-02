@@ -151,6 +151,7 @@ internal fun CascadingListPopupLayout(
     maxHeight: Dp? = null,
     minWidth: Dp = 200.dp,
     collapseOnSelection: Boolean = true,
+    dismissAllOnBackOrOutside: Boolean = false,
     surface: (@Composable (Shape) -> Modifier)? = null,
     componentBounds: IntRect? = null,
     useWindowComponentBounds: Boolean = false,
@@ -187,6 +188,7 @@ internal fun CascadingListPopupLayout(
     val arrowEndDeg = remember(layoutDirection) { CascadingPopupDefaults.arrowRotation(layoutDirection) }
 
     val currentOnDismiss by rememberUpdatedState(onDismissRequest)
+    val currentDismissAllOnBackOrOutside by rememberUpdatedState(dismissAllOnBackOrOutside)
     val currentOnDismissFinished by rememberUpdatedState(onDismissFinished)
     val coroutineScope = rememberCoroutineScope()
     // Defer enter until both are measured — otherwise transformOrigin and offset jump on frame 1.
@@ -287,7 +289,7 @@ internal fun CascadingListPopupLayout(
     val anchorBoundsByPosition = remember { HashMap<CascadingItemPosition, IntRect>() }
     val onOutsideTap: () -> Unit = remember {
         {
-            if (expandedItemPosition != null) {
+            if (!currentDismissAllOnBackOrOutside && expandedItemPosition != null) {
                 expandedItemPosition = null
             } else {
                 currentOnDismiss()
@@ -302,7 +304,7 @@ internal fun CascadingListPopupLayout(
             onBackCancelled = {
                 // Reset whichever track the gesture drove; depth cannot change mid-gesture.
                 coroutineScope.launch {
-                    if (expandedItemPosition != null) {
+                    if (!currentDismissAllOnBackOrOutside && expandedItemPosition != null) {
                         backExpandProgress.animateTo(
                             0f,
                             folmeSpring(EXPAND_SPRING_DAMPING, EXPAND_SPRING_RESPONSE),
@@ -312,7 +314,7 @@ internal fun CascadingListPopupLayout(
                     }
                 }
             },
-            // Mirror outside-tap: depth > 0 collapses the secondary, depth 0 dismisses the popup.
+            // Back and outside taps follow the same dismissal policy.
             onBackCompleted = onOutsideTap,
         )
 
@@ -325,7 +327,7 @@ internal fun CascadingListPopupLayout(
                         transitionState.direction == NavigationEventTransitionState.TRANSITIONING_BACK
                     ) {
                         val progress = transitionState.latestEvent.progress
-                        if (expandedItemPosition != null) {
+                        if (!currentDismissAllOnBackOrOutside && expandedItemPosition != null) {
                             // Preview secondary → primary collapse along the expand-tree.
                             backExpandProgress.snapTo(progress)
                         } else {

@@ -131,6 +131,21 @@ WindowIconCascadingDropdownMenu(
 级联深度上限为 2。二级菜单中的项不会再处理自己的 `children`；更深层的子树会被静默忽略。
 :::
 
+## 外部点击与返回的关闭策略
+
+默认 `dismissAllOnBackOrOutside = false`：二级菜单展开时，点击整个菜单之外的区域或触发系统返回，会先收回二级菜单；再次操作才关闭整个弹窗。设为 `true` 时，两种操作都直接请求关闭整个弹窗，预测性返回手势也会预览整个弹窗的退出。
+
+点击被遮罩的主菜单仍只收回二级菜单。此参数独立于控制叶子项选中后是否关闭的 `collapseOnSelection`。
+
+```kotlin
+WindowIconCascadingDropdownMenu(
+    entries = entries,
+    dismissAllOnBackOrOutside = true,
+) {
+    // 图标内容
+}
+```
+
 ## 属性
 
 ### WindowIconCascadingDropdownMenu 属性（Entries 重载）
@@ -143,6 +158,7 @@ WindowIconCascadingDropdownMenu(
 | maxHeight           | Dp?                       | 级联弹窗任一面的最大高度                                            | null                                | 否       |
 | dropdownColors      | DropdownColors            | 下拉选项的颜色配置                                                  | DropdownDefaults.dropdownColors()   | 否       |
 | collapseOnSelection | Boolean                   | 选中任何叶子项后是否关闭弹出框                                      | true                                | 否       |
+| dismissAllOnBackOrOutside | Boolean | 为 true 时，外部点击或系统返回关闭整个弹窗；为 false 时，先收回已展开的二级菜单 | false | 否 |
 | onExpandedChange    | ((Boolean) -> Unit)?      | 展开状态变化时的回调                                                | null                                | 否       |
 | backgroundColor     | Color                     | 底层 `IconButton` 的背景颜色                                        | Color.Unspecified                   | 否       |
 | cornerRadius        | Dp                        | 底层 `IconButton` 的圆角半径                                        | IconButtonDefaults.CornerRadius     | 否       |
@@ -156,6 +172,7 @@ WindowIconCascadingDropdownMenu(
 | ------------------- | ------------- | ------------------------------- | ------ | -------- |
 | entry               | DropdownEntry | 单个下拉选项分组                | -      | 是       |
 | collapseOnSelection | Boolean       | 选中任何叶子项后是否关闭弹出框  | true   | 否       |
+| dismissAllOnBackOrOutside | Boolean | 为 true 时，外部点击或系统返回关闭整个弹窗；为 false 时，先收回已展开的二级菜单 | false | 否 |
 
 其余参数与上方 entries 重载完全一致。
 

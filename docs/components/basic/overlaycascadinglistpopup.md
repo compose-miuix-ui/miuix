@@ -122,6 +122,21 @@ OverlayCascadingListPopup(
 )
 ```
 
+## Outside Tap and Back Dismissal
+
+By default, `dismissAllOnBackOrOutside = false`: while a submenu is expanded, tapping outside the entire menu or navigating back collapses the submenu first. Repeating the action dismisses the popup. Set it to `true` to request dismissal of the entire popup on either action; predictive back also previews the entire popup's exit.
+
+Tapping the masked primary menu still only collapses the submenu. This parameter is independent of `collapseOnSelection`, which controls dismissal after selecting a leaf.
+
+```kotlin
+OverlayCascadingListPopup(
+    show = showPopup,
+    entries = entries,
+    onDismissRequest = { showPopup = false },
+    dismissAllOnBackOrOutside = true,
+)
+```
+
 ## Properties
 
 ### OverlayCascadingListPopup
@@ -141,6 +156,7 @@ OverlayCascadingListPopup(
 | renderInRootScaffold  | Boolean                     | Whether to render the popup in the root (outermost) Scaffold. When true, the popup covers the full screen. When false, it renders within the current Scaffold's bounds with position compensation. | true |
 | dropdownColors        | DropdownColors              | Colors used by every row.                                                                                                                                                    | DropdownDefaults.dropdownColors()          |
 | collapseOnSelection   | Boolean                     | When true, selecting any leaf dismisses the popup.                                                                                                                           | true                                       |
+| dismissAllOnBackOrOutside | Boolean | When true, outside taps and back dismiss the entire popup; when false, they collapse an expanded submenu first | false |
 
 ### DropdownEntry
 

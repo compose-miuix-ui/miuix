@@ -250,6 +250,7 @@ private class MainPageMenuState(
     var cascadingViewIndex by mutableIntStateOf(0)
     var cascadingFilterIndex by mutableIntStateOf(0)
     var cascadingCollapseOnSelection by mutableStateOf(true)
+    var cascadingDismissAllOnBackOrOutside by mutableStateOf(false)
     var selectedMultiOptions by mutableStateOf(setOf("Multi selection 2", "Multi selection 3"))
 }
 
@@ -288,6 +289,7 @@ private fun MainPageTopBarActions(
             OverlayIconCascadingDropdownMenu(
                 entries = cascadingEntries,
                 collapseOnSelection = menuState.cascadingCollapseOnSelection,
+                dismissAllOnBackOrOutside = menuState.cascadingDismissAllOnBackOrOutside,
             ) {
                 Icon(
                     painter = rememberSymbolPainter(MiuixIcons.Symbol.Tune),
@@ -345,6 +347,7 @@ private fun BoxScope.MainPageGlassMenus(
         entries = cascadingEntries,
         backdrop = pageBackdrop,
         collapseOnSelection = menuState.cascadingCollapseOnSelection,
+        dismissAllOnBackOrOutside = menuState.cascadingDismissAllOnBackOrOutside,
     )
     GlassIconDropdownMenu(
         show = menuState.showMoreMenu,
@@ -363,6 +366,7 @@ private fun rememberMainPageCascadingEntries(menuState: MainPageMenuState): List
     menuState.cascadingViewIndex,
     menuState.cascadingFilterIndex,
     menuState.cascadingCollapseOnSelection,
+    menuState.cascadingDismissAllOnBackOrOutside,
 ) {
     val sortLabels = listOf("Sort by capture date", "Sort by date added")
     val viewLabels = listOf("Group by date", "Compact")
@@ -384,6 +388,13 @@ private fun rememberMainPageCascadingEntries(menuState: MainPageMenuState): List
                     selected = menuState.cascadingCollapseOnSelection,
                     onClick = {
                         menuState.cascadingCollapseOnSelection = !menuState.cascadingCollapseOnSelection
+                    },
+                ),
+                DropdownItem(
+                    text = "Dismiss Entire Menu",
+                    selected = menuState.cascadingDismissAllOnBackOrOutside,
+                    onClick = {
+                        menuState.cascadingDismissAllOnBackOrOutside = !menuState.cascadingDismissAllOnBackOrOutside
                     },
                 ),
                 DropdownItem(

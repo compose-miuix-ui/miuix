@@ -77,7 +77,7 @@ fun BoxScope.GlassSecondaryPopup(
     val backProgress = rememberGlassPopupBackProgress(
         show = show,
         active = active,
-        enabled = show,
+        enabled = show && materialAnchor?.cascadingState?.dismissAllOnBackOrOutside?.value != true,
         retainWhenInactive = false,
         resetSpec = GlassMotion.secondaryPopup(true),
         onDismissRequest = onDismissRequest,
@@ -108,6 +108,7 @@ fun BoxScope.GlassSecondaryPopup(
     val resolvedVisuals = materialAnchor?.popupVisuals ?: visuals
     GlassPopupSurface(
         onDismissRequest = onDismissRequest,
+        onOutsideTap = materialAnchor?.cascadingState?.onSecondaryOutsideTap,
         backdrop = backdrop ?: source?.backdrop,
         sizing = sizing,
         visuals = resolvedVisuals,

@@ -89,6 +89,7 @@ fun WindowCascadingListPopupDemo() {
                     show = showPopup,
                     entries = entries,
                     onDismissRequest = { showPopup = false },
+                    dismissAllOnBackOrOutside = true,
                     alignment = PopupPositionProvider.Align.TopStart,
                 )
             }

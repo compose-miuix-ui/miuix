@@ -3,6 +3,7 @@
 
 package component
 
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
@@ -19,6 +20,14 @@ import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.basic.Switch
+import top.yukonga.miuix.kmp.blur.LayerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassIconDropdownMenu
+import top.yukonga.miuix.kmp.glass.GlassPopupAnchor
+import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
+import top.yukonga.miuix.kmp.glass.glassPopupAnchor
+import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.menu.OverlayDropdownMenu
@@ -28,6 +37,7 @@ import top.yukonga.miuix.kmp.menu.WindowDropdownMenu
 import top.yukonga.miuix.kmp.menu.WindowIconCascadingDropdownMenu
 import top.yukonga.miuix.kmp.menu.WindowIconDropdownMenu
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 fun LazyListScope.textMenuSection() {
@@ -98,42 +108,130 @@ fun LazyListScope.iconMenuSection() {
             )
         }
     }
+}
 
-    item(key = "cascadingMenus") {
-        var overlaySelection by remember { mutableStateOf("Name") }
-        var windowSelection by remember { mutableStateOf("Name") }
-        val overlayEntry = remember(overlaySelection) {
-            cascadingMenuEntry(overlaySelection) { overlaySelection = it }
+@Composable
+fun CascadingMenuTopBarAction(
+    onSelect: (String) -> Unit,
+    onShowGlassMenu: () -> Unit,
+    selection: String,
+    glassAnchor: GlassPopupAnchor,
+    useGlassPopup: Boolean,
+    useWindowPopup: Boolean,
+    dismissAllOnBackOrOutside: Boolean,
+) {
+    if (useGlassPopup) {
+        GlassIconButton(
+            onClick = onShowGlassMenu,
+            modifier = Modifier.glassPopupAnchor(
+                anchor = glassAnchor,
+                cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
+                floating = true,
+            ),
+        ) {
+            Icon(
+                imageVector = MiuixIcons.Symbol.More.toImageVector(),
+                contentDescription = "Open glass cascading menu",
+                modifier = Modifier.size(28.dp).glassPopupAnchorContent(glassAnchor),
+            )
         }
-        val windowEntry = remember(windowSelection) {
-            cascadingMenuEntry(windowSelection) { windowSelection = it }
-        }
+        return
+    }
+    val entry = remember(selection, onSelect) {
+        cascadingMenuEntry(selection, onSelect)
+    }
+    val menuIcon: @Composable () -> Unit = {
+        Icon(
+            painter = rememberSymbolPainter(MiuixIcons.Symbol.More),
+            contentDescription = if (useWindowPopup) "Open window cascading menu" else "Open overlay cascading menu",
+            modifier = Modifier.size(24.dp),
+        )
+    }
+    if (useWindowPopup) {
+        WindowIconCascadingDropdownMenu(
+            entry = entry,
+            dismissAllOnBackOrOutside = dismissAllOnBackOrOutside,
+            content = menuIcon,
+        )
+    } else {
+        OverlayIconCascadingDropdownMenu(
+            entry = entry,
+            dismissAllOnBackOrOutside = dismissAllOnBackOrOutside,
+            content = menuIcon,
+        )
+    }
+}
 
-        SmallTitle(text = "Cascading Menus")
+@Composable
+fun BoxScope.CascadingGlassMenu(
+    onSelect: (String) -> Unit,
+    onDismissRequest: () -> Unit,
+    selection: String,
+    anchor: GlassPopupAnchor,
+    backdrop: LayerBackdrop?,
+    show: Boolean,
+    dismissAllOnBackOrOutside: Boolean,
+) {
+    val entry = remember(selection, onSelect) { cascadingMenuEntry(selection, onSelect) }
+    GlassIconDropdownMenu(
+        show = show,
+        onDismissRequest = onDismissRequest,
+        anchor = anchor,
+        anchorContent = {
+            Icon(MiuixIcons.Symbol.More.toImageVector(), contentDescription = null, modifier = Modifier.size(28.dp))
+        },
+        entry = entry,
+        backdrop = backdrop,
+        dismissAllOnBackOrOutside = dismissAllOnBackOrOutside,
+    )
+}
+
+fun LazyListScope.cascadingMenuTestSection(
+    onUseGlassPopupChange: (Boolean) -> Unit,
+    onUseWindowPopupChange: (Boolean) -> Unit,
+    onDismissAllChange: (Boolean) -> Unit,
+    useGlassPopup: Boolean,
+    useWindowPopup: Boolean,
+    dismissAllOnBackOrOutside: Boolean,
+) {
+    item(key = "cascadingMenuTest") {
+        SmallTitle(text = "Cascading menu test")
         Card(
             modifier = Modifier
                 .padding(horizontal = 12.dp)
                 .padding(bottom = 12.dp),
         ) {
             BasicComponent(
-                title = "Overlay Cascading Menu",
-                summary = "Icon-triggered overlay menu with submenus",
+                title = "Glass menu",
+                summary = "Transform the button into a glass menu",
                 endActions = {
-                    OverlayIconCascadingDropdownMenu(entry = overlayEntry) {
-                        MenuMoreIcon(contentDescription = "Open overlay cascading menu")
-                    }
+                    Switch(checked = useGlassPopup, onCheckedChange = onUseGlassPopupChange)
                 },
             )
+            if (!useGlassPopup) {
+                BasicComponent(
+                    title = "Window popup",
+                    summary = if (useWindowPopup) "Window" else "Overlay",
+                    endActions = {
+                        Switch(
+                            checked = useWindowPopup,
+                            onCheckedChange = onUseWindowPopupChange,
+                        )
+                    },
+                )
+            }
             BasicComponent(
-                title = "Window Cascading Menu",
-                summary = "Icon-triggered window menu with submenus",
+                title = "Dismiss entire menu",
+                summary = "Close both levels on back or an outside tap",
                 endActions = {
-                    WindowIconCascadingDropdownMenu(entry = windowEntry) {
-                        MenuMoreIcon(contentDescription = "Open window cascading menu")
-                    }
+                    Switch(
+                        checked = dismissAllOnBackOrOutside,
+                        onCheckedChange = onDismissAllChange,
+                    )
                 },
             )
         }
+        SmallTitle(text = "Open the top-right menu, then Sort by. Tap outside or go back.")
     }
 }
 
@@ -165,11 +263,6 @@ private fun cascadingMenuEntry(
 ): DropdownEntry = DropdownEntry(
     items = listOf(
         DropdownItem(
-            text = "Sort by",
-            summary = "Open sorting options",
-            children = menuSelectionEntry(selected, onSelect).items,
-        ),
-        DropdownItem(
             text = "Favorites",
             selected = selected == "Favorites",
             onClick = { onSelect("Favorites") },
@@ -177,6 +270,11 @@ private fun cascadingMenuEntry(
         DropdownItem(
             text = "Archive (disabled)",
             enabled = false,
+        ),
+        DropdownItem(
+            text = "Sort by",
+            summary = "Open sorting options",
+            children = menuSelectionEntry(selected, onSelect).items,
         ),
     ),
 )
