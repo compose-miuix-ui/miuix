@@ -84,4 +84,6 @@ Box(Modifier.fillMaxSize()) {
 
 预测性返回按所选策略预览二级收起或整组关闭。取消手势会恢复展开的两级菜单。菜单打开期间参数更新立即生效。
 
+关闭整个菜单时，二级面板立即退出，一级菜单保留原有按钮形变和玻璃材质动画。仅收回二级时，仍播放原有收回动画。
+
 底层手动管理接口见 [GlassTransformPopup](./glasstransformpopup) 和 [GlassSecondaryPopup](./glasssecondarypopup)。

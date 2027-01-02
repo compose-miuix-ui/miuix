@@ -153,6 +153,8 @@ OverlayIconCascadingDropdownMenu(
 }
 ```
 
+关闭整个弹窗时，二级面板立即退出，一级菜单继续播放原有退出动画。仅收回二级时，仍播放原有收回动画。
+
 ## 属性
 
 ### OverlayIconCascadingDropdownMenu 属性（Entries 重载）

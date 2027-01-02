@@ -208,7 +208,9 @@ internal fun CascadingListPopupLayout(
             launch { enterAlpha.animateTo(1f, ListPopupDefaults.AlphaEnterAnimationSpec) }
         } else {
             if (!internalVisible.value) return@LaunchedEffect
+            // Drop the secondary before the existing primary exit animation starts.
             expandedItemPosition = null
+            displayedItemPosition = null
             launch { enterFraction.animateTo(0f, ListPopupDefaults.FractionAnimationSpec) }
             launch { dimProgress.animateTo(0f, ListPopupDefaults.DimExitAnimationSpec) }
             enterAlpha.animateTo(0f, ListPopupDefaults.AlphaExitAnimationSpec)
@@ -378,7 +380,7 @@ internal fun CascadingListPopupLayout(
                             entries = entries,
                             interactive = show,
                             expandedItem = expandedItem,
-                            displayedItem = displayedItem,
+                            displayedItem = displayedItem.takeIf { show },
                             onExpand = { position -> expandedItemPosition = position },
                             onCollapseSecondary = { expandedItemPosition = null },
                             onLeafSelected = { item ->

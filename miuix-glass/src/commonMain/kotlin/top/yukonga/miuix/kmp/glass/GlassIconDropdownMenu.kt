@@ -143,12 +143,16 @@ fun BoxScope.GlassIconDropdownMenu(
             if (anchor.cascadingState === cascadeState) anchor.cascadingState = null
         }
     }
-    LaunchedEffect(show) {
-        popupShow = show
-        if (!show) submenu = false
-    }
     var submenuPresent by remember { mutableStateOf(false) }
     val submenuPathState = remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    LaunchedEffect(show) {
+        popupShow = show
+        if (!show) {
+            submenu = false
+            submenuPresent = false
+            submenuPathState.value = null
+        }
+    }
     val submenuPath = submenuPathState.value
     var submenuAnchor by remember { mutableStateOf(Rect.Zero) }
     var primaryWidth by remember { mutableStateOf(sizing.minWidth) }
@@ -168,7 +172,9 @@ fun BoxScope.GlassIconDropdownMenu(
         label = "glassCascadeVisibility",
     )
 
-    val secondaryActive = submenuShown || submenuPresent
+    // Full dismissal drops the secondary before the primary transforms back into its button.
+    // A secondary-only dismissal keeps it composed until the row-collapse spring settles.
+    val secondaryActive = show && (submenuShown || submenuPresent)
     val primaryBackdrop = if (secondaryActive && secondaryBackdrop != null) rememberLayerBackdrop() else null
     val layeredBackdrop = if (primaryBackdrop != null && secondaryBackdrop != null) {
         remember(secondaryBackdrop, primaryBackdrop) {
@@ -281,7 +287,7 @@ fun BoxScope.GlassIconDropdownMenu(
                 submenuPathState.value = null
             }
         }
-        // Submenu dismissal collapses to the row; full dismissal also moves toward the toolbar anchor.
+        // This layer follows the whole-menu predictive Back preview; committed dismissal removes it.
         Box(
             Modifier.matchParentSize()
                 .onGloballyPositioned { hostOriginState.value = it.positionInWindow() }

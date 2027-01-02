@@ -227,6 +227,12 @@ class CascadingListPopupDismissTest {
             } else {
                 outsideTap()
             }
+            mainClock.advanceTimeByFrame()
+            waitForIdle()
+            if (!show.value) {
+                onAllNodesWithText("Child", useUnmergedTree = true).assertCountEquals(0)
+                onNodeWithText("Primary only", useUnmergedTree = true).assertExists()
+            }
             mainClock.advanceTimeBy(1000)
             waitForIdle()
         }

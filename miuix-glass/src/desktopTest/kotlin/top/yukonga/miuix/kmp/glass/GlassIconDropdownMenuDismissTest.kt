@@ -206,6 +206,12 @@ class GlassIconDropdownMenuDismissTest {
             } else {
                 onNodeWithTag("host").performTouchInput { click(Offset(16f, 470f)) }
             }
+            mainClock.advanceTimeByFrame()
+            waitForIdle()
+            if (!show.value) {
+                onNodeWithText("Child", useUnmergedTree = true).assertDoesNotExist()
+                onNodeWithText("Primary only", useUnmergedTree = true).assertExists()
+            }
             settle()
         }
         if (cancelFirst) {

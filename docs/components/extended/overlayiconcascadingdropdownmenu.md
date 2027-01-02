@@ -153,6 +153,8 @@ OverlayIconCascadingDropdownMenu(
 }
 ```
 
+When dismissing the whole popup, the secondary panel exits immediately while the primary keeps its existing exit animation. Secondary-only dismissal retains the existing collapse animation.
+
 ## Properties
 
 ### OverlayIconCascadingDropdownMenu Properties (Entries Overload)

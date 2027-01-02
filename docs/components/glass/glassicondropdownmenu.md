@@ -84,4 +84,6 @@ Under either policy, tapping the submenu header or the masked primary menu only 
 
 Predictive Back previews the selected policy, and cancellation restores both expanded panels. Policy changes apply while the menu is open.
 
+Whole-menu dismissal removes the secondary immediately while preserving the primary button transformation and glass material animation. Secondary-only dismissal retains the existing collapse animation.
+
 For manually managed panels, see [GlassTransformPopup](./glasstransformpopup) and [GlassSecondaryPopup](./glasssecondarypopup).
