@@ -97,6 +97,34 @@ class CascadingListPopupDismissTest {
     @Test
     fun windowPrimaryTapStillCollapsesSubmenu() = checkDismissal(window = true, dismissAll = true, primaryTap = true)
 
+    @Test
+    fun overlayCancellationRestoresMenusAfterPolicyChangesDuringGesture() {
+        for (policy in listOf(false, true)) {
+            checkDismissal(window = false, dismissAll = policy, back = true, cancelFirst = true, updateDuringGesture = true)
+        }
+    }
+
+    @Test
+    fun windowCancellationRestoresMenusAfterPolicyChangesDuringGesture() {
+        for (policy in listOf(false, true)) {
+            checkDismissal(window = true, dismissAll = policy, back = true, cancelFirst = true, updateDuringGesture = true)
+        }
+    }
+
+    @Test
+    fun overlayBackCompletionUsesPolicyChangedDuringGesture() {
+        for (policy in listOf(false, true)) {
+            checkDismissal(window = false, dismissAll = policy, back = true, updateDuringGesture = true)
+        }
+    }
+
+    @Test
+    fun windowBackCompletionUsesPolicyChangedDuringGesture() {
+        for (policy in listOf(false, true)) {
+            checkDismissal(window = true, dismissAll = policy, back = true, updateDuringGesture = true)
+        }
+    }
+
     private fun checkDismissal(
         window: Boolean,
         dismissAll: Boolean,
@@ -104,6 +132,7 @@ class CascadingListPopupDismissTest {
         updatePolicy: Boolean = false,
         cancelFirst: Boolean = false,
         primaryTap: Boolean = false,
+        updateDuringGesture: Boolean = false,
     ) = runComposeUiTest {
         mainClock.autoAdvance = false
         val dispatcher = NavigationEventDispatcher()
@@ -113,7 +142,7 @@ class CascadingListPopupDismissTest {
         val input = DirectNavigationEventInput()
         dispatcher.addInput(input)
         val show = mutableStateOf(false)
-        val policy = mutableStateOf(if (updatePolicy) !dismissAll else dismissAll)
+        val policy = mutableStateOf(if (updatePolicy || (updateDuringGesture && !cancelFirst)) !dismissAll else dismissAll)
         var dismissals = 0
         var backgroundClicks = 0
         val entries = listOf(
@@ -143,7 +172,7 @@ class CascadingListPopupDismissTest {
                                     show.value = false
                                 }
                                 if (window) {
-                                    if (!dismissAll && !updatePolicy) {
+                                    if (!dismissAll && !updatePolicy && !updateDuringGesture) {
                                         WindowCascadingListPopup(
                                             show = show.value,
                                             entries = entries,
@@ -161,7 +190,7 @@ class CascadingListPopupDismissTest {
                                         )
                                     }
                                 } else {
-                                    if (!dismissAll && !updatePolicy) {
+                                    if (!dismissAll && !updatePolicy && !updateDuringGesture) {
                                         OverlayCascadingListPopup(
                                             show = show.value,
                                             entries = entries,
@@ -196,6 +225,7 @@ class CascadingListPopupDismissTest {
         onNodeWithTag("anchor").performClick()
         mainClock.advanceTimeBy(1000)
         waitForIdle()
+        val primaryBeforeExpansion = onNodeWithText("Primary only").fetchSemanticsNode().boundsInRoot
         onNodeWithText("Submenu").performClick()
         mainClock.advanceTimeBy(1000)
         waitForIdle()
@@ -223,6 +253,11 @@ class CascadingListPopupDismissTest {
         fun dismiss() {
             if (back) {
                 startBack()
+                if (updateDuringGesture) {
+                    runOnIdle { policy.value = dismissAll }
+                    mainClock.advanceTimeByFrame()
+                    waitForIdle()
+                }
                 runOnIdle { input.backCompleted() }
             } else {
                 outsideTap()
@@ -239,12 +274,18 @@ class CascadingListPopupDismissTest {
 
         if (cancelFirst) {
             val expanded = onNodeWithText("Primary only").fetchSemanticsNode().boundsInRoot
+            val expandedChild = onAllNodesWithText("Child").onFirst().fetchSemanticsNode().boundsInRoot
             startBack()
             val preview = onNodeWithText("Primary only").fetchSemanticsNode().boundsInRoot
             if (dismissAll) {
                 assertTrue(preview.width < expanded.width, "The primary must retreat when dismissing all levels")
             } else {
                 assertTrue(preview.width > expanded.width, "The primary must grow back when collapsing only the submenu")
+            }
+            if (updateDuringGesture) {
+                runOnIdle { policy.value = !dismissAll }
+                mainClock.advanceTimeByFrame()
+                waitForIdle()
             }
             runOnIdle { input.backCancelled() }
             mainClock.advanceTimeBy(1000)
@@ -255,8 +296,18 @@ class CascadingListPopupDismissTest {
             assertEquals(expanded.width, restored.width, 1f)
             assertEquals(expanded.height, restored.height, 1f)
             onAllNodesWithText("Child").onFirst().assertIsDisplayed()
+            val restoredChild = onAllNodesWithText("Child").onFirst().fetchSemanticsNode().boundsInRoot
+            assertEquals(expandedChild.left, restoredChild.left, 1f)
+            assertEquals(expandedChild.top, restoredChild.top, 1f)
+            assertEquals(expandedChild.width, restoredChild.width, 1f)
+            assertEquals(expandedChild.height, restoredChild.height, 1f)
             assertEquals(0, dismissals)
             assertTrue(show.value)
+            if (updateDuringGesture) {
+                runOnIdle { policy.value = dismissAll }
+                mainClock.advanceTimeByFrame()
+                waitForIdle()
+            }
         }
 
         if (primaryTap) {
@@ -277,6 +328,13 @@ class CascadingListPopupDismissTest {
                 assertTrue(show.value)
                 assertEquals(0, dismissals)
                 onNodeWithText("Primary only").assertIsDisplayed()
+                if (updateDuringGesture) {
+                    val recovered = onNodeWithText("Primary only").fetchSemanticsNode().boundsInRoot
+                    assertEquals(primaryBeforeExpansion.left, recovered.left, 1f)
+                    assertEquals(primaryBeforeExpansion.top, recovered.top, 1f)
+                    assertEquals(primaryBeforeExpansion.width, recovered.width, 1f)
+                    assertEquals(primaryBeforeExpansion.height, recovered.height, 1f)
+                }
                 dismiss()
             }
         }

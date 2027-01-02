@@ -146,6 +146,8 @@ WindowIconCascadingDropdownMenu(
 }
 ```
 
+If the policy changes during a Back gesture, completion uses the latest value and cancellation restores the expanded menu.
+
 When dismissing the whole popup, the secondary panel exits immediately while the primary keeps its existing exit animation. Secondary-only dismissal retains the existing collapse animation.
 
 ## Properties

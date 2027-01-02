@@ -293,6 +293,12 @@ internal fun CascadingListPopupLayout(
         {
             if (!currentDismissAllOnBackOrOutside && expandedItemPosition != null) {
                 expandedItemPosition = null
+                // A policy change during Back may leave the primary preview track active.
+                if (backEnterProgress.value != 0f) {
+                    coroutineScope.launch {
+                        backEnterProgress.animateTo(0f, ListPopupDefaults.ResetAnimationSpec)
+                    }
+                }
             } else {
                 currentOnDismiss()
             }
@@ -304,16 +310,15 @@ internal fun CascadingListPopupLayout(
             state = backState,
             isBackEnabled = show,
             onBackCancelled = {
-                // Reset whichever track the gesture drove; depth cannot change mid-gesture.
+                // The policy may change mid-gesture; restore both preview tracks.
                 coroutineScope.launch {
-                    if (!currentDismissAllOnBackOrOutside && expandedItemPosition != null) {
+                    launch {
                         backExpandProgress.animateTo(
                             0f,
                             folmeSpring(EXPAND_SPRING_DAMPING, EXPAND_SPRING_RESPONSE),
                         )
-                    } else {
-                        backEnterProgress.animateTo(0f, ListPopupDefaults.ResetAnimationSpec)
                     }
+                    backEnterProgress.animateTo(0f, ListPopupDefaults.ResetAnimationSpec)
                 }
             },
             // Back and outside taps follow the same dismissal policy.
