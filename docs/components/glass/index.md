@@ -20,6 +20,7 @@
 | [GlassTransformPopup](./glasstransformpopup) | Menu transforming from its button | Toolbar overflow actions |
 | [GlassPopup](./glasspopup) | Anchored glass menu | Action selection |
 | [GlassSecondaryPopup](./glasssecondarypopup) | Submenu beside a primary menu | Cascading menus |
+| [GlassIconDropdownMenu](./glassicondropdownmenu) | Cascading menu transforming from a glass button | Toolbar overflow actions |
 | [GlassDropdownPopup](./glassdropdownpopup) | Glass dropdown from a settings row | Option selection |
 | [GlassDropdownPreference](./glassdropdownpreference) | Preference row with a managed glass dropdown | Settings selection |
 | [GlassDialog](./glassdialog) | Glass dialog over a scrim | Prompts and confirmation |

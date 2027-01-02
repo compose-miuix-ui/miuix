@@ -41,6 +41,7 @@ fun OverlayCascadingListPopup(
     renderInRootScaffold: Boolean = true,
     dropdownColors: DropdownColors = DropdownDefaults.dropdownColors(),
     collapseOnSelection: Boolean = true,
+    dismissAllOnBackOrOutside: Boolean = false,
 ) {
     OverlayCascadingListPopup(
         show = show,
@@ -56,6 +57,7 @@ fun OverlayCascadingListPopup(
         renderInRootScaffold = renderInRootScaffold,
         dropdownColors = dropdownColors,
         collapseOnSelection = collapseOnSelection,
+        dismissAllOnBackOrOutside = dismissAllOnBackOrOutside,
         surface = null,
     )
 }
@@ -83,6 +85,8 @@ fun OverlayCascadingListPopup(
  * @param renderInRootScaffold Whether to render in the outermost Scaffold.
  * @param dropdownColors Colors used by every row.
  * @param collapseOnSelection When true, selecting any leaf dismisses the popup.
+ * @param dismissAllOnBackOrOutside When true, back and outside taps dismiss the entire popup.
+ *   When false, they collapse an expanded submenu first.
  */
 @Composable
 fun OverlayCascadingListPopup(
@@ -100,6 +104,7 @@ fun OverlayCascadingListPopup(
     renderInRootScaffold: Boolean = true,
     dropdownColors: DropdownColors = DropdownDefaults.dropdownColors(),
     collapseOnSelection: Boolean = true,
+    dismissAllOnBackOrOutside: Boolean = false,
 ) {
     CascadingListPopupLayout(
         show = show,
@@ -130,6 +135,7 @@ fun OverlayCascadingListPopup(
         minWidth = minWidth,
         dropdownColors = dropdownColors,
         collapseOnSelection = collapseOnSelection,
+        dismissAllOnBackOrOutside = dismissAllOnBackOrOutside,
         surface = surface,
     )
 }

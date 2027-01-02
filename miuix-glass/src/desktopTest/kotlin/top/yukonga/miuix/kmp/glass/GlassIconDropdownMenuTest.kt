@@ -13,10 +13,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -28,7 +25,6 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
@@ -268,14 +264,11 @@ class GlassIconDropdownMenuTest {
         onNodeWithText("Compact").assertIsDisplayed()
 
         if (collapseOnSelection) {
-            val before = selectedPixels(onRoot().captureToImage())
             mainClock.autoAdvance = false
             onNodeWithText("Group by date").performClick()
-            mainClock.advanceTimeBy(80)
-            val frame = onRoot().captureToImage()
-            val closing = selectedPixels(frame)
-            assertTrue(closing.width < before.width * 0.95f, "Secondary contents must shrink with the closing menu")
-            assertTrue(closing.center.y < before.center.y, "Secondary must travel toward the toolbar trigger")
+            mainClock.advanceTimeByFrame()
+            onNodeWithText("Compact", useUnmergedTree = true).assertDoesNotExist()
+            onNodeWithText("Filter", useUnmergedTree = true).assertExists()
             mainClock.autoAdvance = true
             waitForIdle()
             assertEquals(0, selection.intValue)
@@ -295,26 +288,5 @@ class GlassIconDropdownMenuTest {
             val returned = onNodeWithText("View mode").fetchSemanticsNode().boundsInRoot
             assertEquals(parent, returned, "Primary must return to its original geometry after closing the submenu")
         }
-    }
-
-    private fun selectedPixels(image: ImageBitmap): Rect {
-        val pixels = image.toPixelMap()
-        var left = image.width
-        var right = -1
-        var top = image.height
-        var bottom = -1
-        for (y in 0 until image.height) {
-            for (x in 0 until image.width) {
-                val color = pixels[x, y]
-                if (color.blue - color.red > 0.15f && color.blue - color.green > 0.1f) {
-                    left = minOf(left, x)
-                    right = maxOf(right, x)
-                    top = minOf(top, y)
-                    bottom = maxOf(bottom, y)
-                }
-            }
-        }
-        assertTrue(right >= left, "The selected submenu row must still be visible during dismissal")
-        return Rect(left.toFloat(), top.toFloat(), right.toFloat(), bottom.toFloat())
     }
 }

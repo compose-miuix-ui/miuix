@@ -7,11 +7,14 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,6 +45,10 @@ import top.yukonga.miuix.kmp.layout.CascadingPopupDefaults
  * apply to an open submenu.
  * The secondary backdrop combines [secondaryBackdrop] with a recording of the primary popup,
  * excluding the secondary itself. Keep the supplied scene backdrop outside both popup layers.
+ *
+ * @param dismissAllOnBackOrOutside When true, Back and taps outside both menus dismiss the entire
+ *   menu. When false, they collapse an open submenu first. Taps on the primary menu and submenu
+ *   header always collapse only the submenu.
  */
 @Composable
 fun BoxScope.GlassIconDropdownMenu(
@@ -57,6 +64,7 @@ fun BoxScope.GlassIconDropdownMenu(
     horizontalAlignment: Alignment.Horizontal = Alignment.End,
     visuals: GlassPopupVisuals = GlassPopupDefaults.visuals(),
     collapseOnSelection: Boolean = true,
+    dismissAllOnBackOrOutside: Boolean = false,
 ) {
     val entries = remember(entry) { listOf(entry) }
     GlassIconDropdownMenu(
@@ -72,6 +80,7 @@ fun BoxScope.GlassIconDropdownMenu(
         horizontalAlignment = horizontalAlignment,
         visuals = visuals,
         collapseOnSelection = collapseOnSelection,
+        dismissAllOnBackOrOutside = dismissAllOnBackOrOutside,
     )
 }
 
@@ -83,6 +92,10 @@ fun BoxScope.GlassIconDropdownMenu(
  * apply to an open submenu.
  * The secondary backdrop combines [secondaryBackdrop] with a recording of the primary popup,
  * excluding the secondary itself. Keep the supplied scene backdrop outside both popup layers.
+ *
+ * @param dismissAllOnBackOrOutside When true, Back and taps outside both menus dismiss the entire
+ *   menu. When false, they collapse an open submenu first. Taps on the primary menu and submenu
+ *   header always collapse only the submenu.
  */
 // The caller modifier belongs to the primary panel, not its full-page recording layer.
 @Suppress("ktlint:compose:modifier-not-used-at-root")
@@ -100,6 +113,7 @@ fun BoxScope.GlassIconDropdownMenu(
     horizontalAlignment: Alignment.Horizontal = Alignment.End,
     visuals: GlassPopupVisuals = GlassPopupDefaults.visuals(),
     collapseOnSelection: Boolean = entries.size <= 1,
+    dismissAllOnBackOrOutside: Boolean = false,
 ) {
     var hasOpened by remember { mutableStateOf(show) }
     if (show) hasOpened = true
@@ -107,12 +121,38 @@ fun BoxScope.GlassIconDropdownMenu(
     var popupShow by remember { mutableStateOf(false) }
     val density = LocalDensity.current
     var submenu by remember { mutableStateOf(false) }
-    LaunchedEffect(show) {
-        popupShow = show
-        if (!show) submenu = false
+    val currentDismissAll = rememberUpdatedState(dismissAllOnBackOrOutside)
+    val cascadeState = remember { GlassCascadingPopupState(currentDismissAll) }
+    val currentOnDismiss by rememberUpdatedState(onDismissRequest)
+    val onSecondaryOutsideTap: (Offset) -> Unit = remember {
+        { position ->
+            if (!currentDismissAll.value || cascadeState.primaryBounds.contains(position)) {
+                submenu = false
+            } else {
+                submenu = false
+                currentOnDismiss()
+            }
+        }
+    }
+    SideEffect {
+        cascadeState.onSecondaryOutsideTap = onSecondaryOutsideTap
+    }
+    DisposableEffect(anchor, cascadeState) {
+        anchor.cascadingState = cascadeState
+        onDispose {
+            if (anchor.cascadingState === cascadeState) anchor.cascadingState = null
+        }
     }
     var submenuPresent by remember { mutableStateOf(false) }
     val submenuPathState = remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    LaunchedEffect(show) {
+        popupShow = show
+        if (!show) {
+            submenu = false
+            submenuPresent = false
+            submenuPathState.value = null
+        }
+    }
     val submenuPath = submenuPathState.value
     var submenuAnchor by remember { mutableStateOf(Rect.Zero) }
     var primaryWidth by remember { mutableStateOf(sizing.minWidth) }
@@ -132,7 +172,9 @@ fun BoxScope.GlassIconDropdownMenu(
         label = "glassCascadeVisibility",
     )
 
-    val secondaryActive = submenuShown || submenuPresent
+    // Full dismissal drops the secondary before the primary transforms back into its button.
+    // A secondary-only dismissal keeps it composed until the row-collapse spring settles.
+    val secondaryActive = show && (submenuShown || submenuPresent)
     val primaryBackdrop = if (secondaryActive && secondaryBackdrop != null) rememberLayerBackdrop() else null
     val layeredBackdrop = if (primaryBackdrop != null && secondaryBackdrop != null) {
         remember(secondaryBackdrop, primaryBackdrop) {
@@ -245,12 +287,17 @@ fun BoxScope.GlassIconDropdownMenu(
                 submenuPathState.value = null
             }
         }
-        // Submenu dismissal collapses to the row; full dismissal also moves toward the toolbar anchor.
+        // This layer follows the whole-menu predictive Back preview; committed dismissal removes it.
         Box(
             Modifier.matchParentSize()
                 .onGloballyPositioned { hostOriginState.value = it.positionInWindow() }
                 .graphicsLayer {
-                    val progress = menuVisibility.value.coerceIn(0f, 1f)
+                    val backProgress = if (cascadeState.dismissAllOnBackOrOutside.value) {
+                        cascadeState.primaryBackProgress?.value ?: 0f
+                    } else {
+                        0f
+                    }
+                    val progress = popupFractionWithBack(menuVisibility.value, backProgress).coerceIn(0f, 1f)
                     val trigger = anchor.containerBounds
                     val closedScale = (trigger.width / primaryWidth.toPx()).coerceIn(0f, 1f)
                     val scale = closedScale + (1f - closedScale) * progress
@@ -312,4 +359,13 @@ fun BoxScope.GlassIconDropdownMenu(
             }
         }
     }
+}
+
+/** Shared dismissal policy and geometry for the two layers of a managed glass menu. */
+internal class GlassCascadingPopupState(
+    val dismissAllOnBackOrOutside: State<Boolean>,
+) {
+    var primaryBackProgress: State<Float>? by mutableStateOf(null)
+    var primaryBounds: Rect = Rect.Zero
+    var onSecondaryOutsideTap: ((Offset) -> Unit)? = null
 }

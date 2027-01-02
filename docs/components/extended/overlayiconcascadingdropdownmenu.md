@@ -138,6 +138,25 @@ The menu is also implicitly disabled when no `DropdownEntry` contains any items.
 Cascading depth is capped at 2. Items at the secondary level cannot have their own `children`; deeper trees are silently ignored.
 :::
 
+## Outside Tap and Back Dismissal
+
+By default, `dismissAllOnBackOrOutside = false`: while a submenu is expanded, tapping outside the entire menu or navigating back collapses the submenu first. Repeating the action dismisses the popup. Set it to `true` to request dismissal of the entire popup on either action; predictive back also previews the entire popup's exit.
+
+Tapping the masked primary menu still only collapses the submenu. This parameter is independent of `collapseOnSelection`, which controls dismissal after selecting a leaf.
+
+```kotlin
+OverlayIconCascadingDropdownMenu(
+    entries = entries,
+    dismissAllOnBackOrOutside = true,
+) {
+    // Icon content
+}
+```
+
+Cancelling a predictive Back gesture restores the expanded menu.
+
+When dismissing the whole popup, the secondary panel exits immediately while the primary keeps its existing exit animation. Secondary-only dismissal retains the existing collapse animation.
+
 ## Properties
 
 ### OverlayIconCascadingDropdownMenu Properties (Entries Overload)
@@ -151,6 +170,7 @@ Cascading depth is capped at 2. Items at the secondary level cannot have their o
 | dropdownColors       | DropdownColors            | Color configuration for dropdown items                                                                                                                                       | DropdownDefaults.dropdownColors()   | No       |
 | renderInRootScaffold | Boolean                   | Whether to render the popup in the root (outermost) Scaffold. When true, the popup covers the full screen. When false, it renders within the current Scaffold's bounds with position compensation | true | No |
 | collapseOnSelection  | Boolean                   | Whether to close the popup after a leaf is selected                                                                                                                          | true                                | No       |
+| dismissAllOnBackOrOutside | Boolean | When true, outside taps and back dismiss the entire popup; when false, they collapse an expanded submenu first | false | No |
 | onExpandedChange     | ((Boolean) -> Unit)?      | Callback when the expanded state changes                                                                                                                                     | null                                | No       |
 | backgroundColor      | Color                     | Background color of the underlying `IconButton`                                                                                                                              | Color.Unspecified                   | No       |
 | cornerRadius         | Dp                        | Corner radius of the underlying `IconButton`                                                                                                                                 | IconButtonDefaults.CornerRadius     | No       |
@@ -164,6 +184,7 @@ Cascading depth is capped at 2. Items at the secondary level cannot have their o
 | ------------------- | ------------- | -------------------------------------------------------------------- | ------------- | -------- |
 | entry               | DropdownEntry | Single dropdown entry group                                          | -             | Yes      |
 | collapseOnSelection | Boolean       | Whether to close the popup after a leaf is selected                  | true          | No       |
+| dismissAllOnBackOrOutside | Boolean | When true, outside taps and back dismiss the entire popup; when false, they collapse an expanded submenu first | false | No |
 
 All other parameters are identical to the entries overload above.
 

@@ -214,9 +214,11 @@ internal fun BoxScope.GlassPopupSurface(
     interactive: Boolean = true,
     dismissible: Boolean = true,
     scrollable: Boolean = false,
+    onOutsideTap: ((Offset) -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val currentOnDismissRequest by rememberUpdatedState(onDismissRequest)
+    val currentOnOutsideTap by rememberUpdatedState(onOutsideTap)
     val systemBars = WindowInsets.systemBars
     val displayCutout = WindowInsets.displayCutout
     val frameInsets = LocalWindowComponentFrame.current?.insets
@@ -241,7 +243,14 @@ internal fun BoxScope.GlassPopupSurface(
                             val released = change.changedToUp()
                             change.consume()
                             if (!change.pressed) {
-                                if (released) currentOnDismissRequest()
+                                if (released) {
+                                    val outsideTap = currentOnOutsideTap
+                                    if (outsideTap != null) {
+                                        outsideTap(change.position + hostOrigin.value)
+                                    } else {
+                                        currentOnDismissRequest()
+                                    }
+                                }
                                 break
                             }
                         }

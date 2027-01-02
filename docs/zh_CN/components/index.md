@@ -97,6 +97,7 @@ Scaffold 组件为跨平台提供了一个合适的弹出窗口的容器。`Over
 | [GlassTransformPopup](./glass/glasstransformpopup) | 从按钮变换展开的菜单 | 工具栏更多操作 |
 | [GlassPopup](./glass/glasspopup) | 锚定式玻璃菜单 | 操作选择 |
 | [GlassSecondaryPopup](./glass/glasssecondarypopup) | 一级菜单旁的二级菜单 | 级联菜单 |
+| [GlassIconDropdownMenu](./glass/glassicondropdownmenu) | 从玻璃按钮展开的级联菜单 | 工具栏更多操作 |
 | [GlassDropdownPopup](./glass/glassdropdownpopup) | 从设置行展开的玻璃下拉弹窗 | 选项选择 |
 | [GlassPopupItem](./glass/glasspopup#glasspopupitem) | 菜单行组件（可选图标、摘要、勾选及子菜单） | 弹窗菜单项 |
 | [GlassDropdownPreference](./glass/glassdropdownpreference) | 内置玻璃下拉弹窗的设置行 | 设置选项选择 |

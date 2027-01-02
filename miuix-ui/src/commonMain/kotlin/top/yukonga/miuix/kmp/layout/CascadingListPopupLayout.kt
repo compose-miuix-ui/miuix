@@ -151,6 +151,7 @@ internal fun CascadingListPopupLayout(
     maxHeight: Dp? = null,
     minWidth: Dp = 200.dp,
     collapseOnSelection: Boolean = true,
+    dismissAllOnBackOrOutside: Boolean = false,
     surface: (@Composable (Shape) -> Modifier)? = null,
     componentBounds: IntRect? = null,
     useWindowComponentBounds: Boolean = false,
@@ -187,6 +188,7 @@ internal fun CascadingListPopupLayout(
     val arrowEndDeg = remember(layoutDirection) { CascadingPopupDefaults.arrowRotation(layoutDirection) }
 
     val currentOnDismiss by rememberUpdatedState(onDismissRequest)
+    val currentDismissAllOnBackOrOutside by rememberUpdatedState(dismissAllOnBackOrOutside)
     val currentOnDismissFinished by rememberUpdatedState(onDismissFinished)
     val coroutineScope = rememberCoroutineScope()
     // Defer enter until both are measured — otherwise transformOrigin and offset jump on frame 1.
@@ -206,7 +208,9 @@ internal fun CascadingListPopupLayout(
             launch { enterAlpha.animateTo(1f, ListPopupDefaults.AlphaEnterAnimationSpec) }
         } else {
             if (!internalVisible.value) return@LaunchedEffect
+            // Drop the secondary before the existing primary exit animation starts.
             expandedItemPosition = null
+            displayedItemPosition = null
             launch { enterFraction.animateTo(0f, ListPopupDefaults.FractionAnimationSpec) }
             launch { dimProgress.animateTo(0f, ListPopupDefaults.DimExitAnimationSpec) }
             enterAlpha.animateTo(0f, ListPopupDefaults.AlphaExitAnimationSpec)
@@ -287,8 +291,14 @@ internal fun CascadingListPopupLayout(
     val anchorBoundsByPosition = remember { HashMap<CascadingItemPosition, IntRect>() }
     val onOutsideTap: () -> Unit = remember {
         {
-            if (expandedItemPosition != null) {
+            if (!currentDismissAllOnBackOrOutside && expandedItemPosition != null) {
                 expandedItemPosition = null
+                // A policy change during Back may leave the primary preview track active.
+                if (backEnterProgress.value != 0f) {
+                    coroutineScope.launch {
+                        backEnterProgress.animateTo(0f, ListPopupDefaults.ResetAnimationSpec)
+                    }
+                }
             } else {
                 currentOnDismiss()
             }
@@ -300,19 +310,18 @@ internal fun CascadingListPopupLayout(
             state = backState,
             isBackEnabled = show,
             onBackCancelled = {
-                // Reset whichever track the gesture drove; depth cannot change mid-gesture.
+                // The policy may change mid-gesture; restore both preview tracks.
                 coroutineScope.launch {
-                    if (expandedItemPosition != null) {
+                    launch {
                         backExpandProgress.animateTo(
                             0f,
                             folmeSpring(EXPAND_SPRING_DAMPING, EXPAND_SPRING_RESPONSE),
                         )
-                    } else {
-                        backEnterProgress.animateTo(0f, ListPopupDefaults.ResetAnimationSpec)
                     }
+                    backEnterProgress.animateTo(0f, ListPopupDefaults.ResetAnimationSpec)
                 }
             },
-            // Mirror outside-tap: depth > 0 collapses the secondary, depth 0 dismisses the popup.
+            // Back and outside taps follow the same dismissal policy.
             onBackCompleted = onOutsideTap,
         )
 
@@ -325,7 +334,7 @@ internal fun CascadingListPopupLayout(
                         transitionState.direction == NavigationEventTransitionState.TRANSITIONING_BACK
                     ) {
                         val progress = transitionState.latestEvent.progress
-                        if (expandedItemPosition != null) {
+                        if (!currentDismissAllOnBackOrOutside && expandedItemPosition != null) {
                             // Preview secondary → primary collapse along the expand-tree.
                             backExpandProgress.snapTo(progress)
                         } else {
@@ -376,7 +385,7 @@ internal fun CascadingListPopupLayout(
                             entries = entries,
                             interactive = show,
                             expandedItem = expandedItem,
-                            displayedItem = displayedItem,
+                            displayedItem = displayedItem.takeIf { show },
                             onExpand = { position -> expandedItemPosition = position },
                             onCollapseSecondary = { expandedItemPosition = null },
                             onLeafSelected = { item ->

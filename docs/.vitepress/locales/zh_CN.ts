@@ -148,6 +148,7 @@ export default defineConfig({
                         { text: "GlassTransformPopup", link: "/zh_CN/components/glass/glasstransformpopup" },
                         { text: "GlassPopup", link: "/zh_CN/components/glass/glasspopup" },
                         { text: "GlassSecondaryPopup", link: "/zh_CN/components/glass/glasssecondarypopup" },
+                        { text: "GlassIconDropdownMenu", link: "/zh_CN/components/glass/glassicondropdownmenu" },
                         { text: "GlassDropdownPopup", link: "/zh_CN/components/glass/glassdropdownpopup" },
                         { text: "GlassDropdownPreference", link: "/zh_CN/components/glass/glassdropdownpreference" },
                         { text: "GlassDialog", link: "/zh_CN/components/glass/glassdialog" },

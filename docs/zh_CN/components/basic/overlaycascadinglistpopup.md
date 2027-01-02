@@ -122,6 +122,25 @@ OverlayCascadingListPopup(
 )
 ```
 
+## 外部点击与返回的关闭策略
+
+默认 `dismissAllOnBackOrOutside = false`：二级菜单展开时，点击整个菜单之外的区域或触发系统返回，会先收回二级菜单；再次操作才关闭整个弹窗。设为 `true` 时，两种操作都直接请求关闭整个弹窗，预测性返回手势也会预览整个弹窗的退出。
+
+点击被遮罩的主菜单仍只收回二级菜单。此参数独立于控制叶子项选中后是否关闭的 `collapseOnSelection`。
+
+```kotlin
+OverlayCascadingListPopup(
+    show = showPopup,
+    entries = entries,
+    onDismissRequest = { showPopup = false },
+    dismissAllOnBackOrOutside = true,
+)
+```
+
+取消预测性返回手势时，菜单恢复展开状态。
+
+关闭整个弹窗时，二级面板立即退出，一级菜单继续播放原有退出动画。仅收回二级时，仍播放原有收回动画。
+
 ## 属性
 
 ### OverlayCascadingListPopup
@@ -141,6 +160,7 @@ OverlayCascadingListPopup(
 | renderInRootScaffold  | Boolean                     | 是否在根（最外层）Scaffold 中渲染弹窗。为 true 时，弹窗覆盖全屏。为 false 时，在当前 Scaffold 的范围内渲染并进行位置补偿 | true                                       |
 | dropdownColors        | DropdownColors              | 每一行使用的颜色配置                                                                                           | DropdownDefaults.dropdownColors()          |
 | collapseOnSelection   | Boolean                     | 为 true 时，选中任何叶子项后即关闭弹窗                                                                         | true                                       |
+| dismissAllOnBackOrOutside | Boolean | 为 true 时，外部点击或系统返回关闭整个弹窗；为 false 时，先收回已展开的二级菜单 | false |
 
 ### DropdownEntry
 

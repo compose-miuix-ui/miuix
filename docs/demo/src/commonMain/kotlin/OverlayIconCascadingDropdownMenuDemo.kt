@@ -95,7 +95,10 @@ fun OverlayIconCascadingDropdownMenuDemo() {
                     SmallTopAppBar(
                         title = "Library",
                         actions = {
-                            OverlayIconCascadingDropdownMenu(entries = entries) {
+                            OverlayIconCascadingDropdownMenu(
+                                entries = entries,
+                                dismissAllOnBackOrOutside = true,
+                            ) {
                                 Icon(
                                     painter = rememberSymbolPainter(MiuixIcons.Symbol.Tune),
                                     tint = MiuixTheme.colorScheme.onBackground,

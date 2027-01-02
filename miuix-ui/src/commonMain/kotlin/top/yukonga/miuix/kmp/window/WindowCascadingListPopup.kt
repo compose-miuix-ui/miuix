@@ -35,6 +35,7 @@ fun WindowCascadingListPopup(
     minWidth: Dp = 200.dp,
     dropdownColors: DropdownColors = DropdownDefaults.dropdownColors(),
     collapseOnSelection: Boolean = true,
+    dismissAllOnBackOrOutside: Boolean = false,
 ) {
     WindowCascadingListPopup(
         show = show,
@@ -49,6 +50,7 @@ fun WindowCascadingListPopup(
         minWidth = minWidth,
         dropdownColors = dropdownColors,
         collapseOnSelection = collapseOnSelection,
+        dismissAllOnBackOrOutside = dismissAllOnBackOrOutside,
         surface = null,
     )
 }
@@ -76,6 +78,8 @@ fun WindowCascadingListPopup(
  * @param minWidth Minimum width of the popup.
  * @param dropdownColors Colors used by every row.
  * @param collapseOnSelection When true, selecting any leaf dismisses the popup.
+ * @param dismissAllOnBackOrOutside When true, back and outside taps dismiss the entire popup.
+ *   When false, they collapse an expanded submenu first.
  */
 @Composable
 fun WindowCascadingListPopup(
@@ -92,6 +96,7 @@ fun WindowCascadingListPopup(
     minWidth: Dp = 200.dp,
     dropdownColors: DropdownColors = DropdownDefaults.dropdownColors(),
     collapseOnSelection: Boolean = true,
+    dismissAllOnBackOrOutside: Boolean = false,
 ) {
     CascadingListPopupLayout(
         show = show,
@@ -116,6 +121,7 @@ fun WindowCascadingListPopup(
         minWidth = minWidth,
         dropdownColors = dropdownColors,
         collapseOnSelection = collapseOnSelection,
+        dismissAllOnBackOrOutside = dismissAllOnBackOrOutside,
         surface = surface,
     )
 }
